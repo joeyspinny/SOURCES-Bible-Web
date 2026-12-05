@@ -1,0 +1,1194 @@
+/* ==========================================================================
+   CanonZoomExplorer — Unified 4-Level Spatial Zoom View
+   Museum-archival light aesthetic matching src/styles/index.css
+   ========================================================================== */
+
+.cz-root {
+  width: 100%;
+  min-height: calc(100vh - var(--header-height));
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 0%, #fcfaf6 0%, var(--bg-parchment) 68%);
+}
+
+/* Sticky Persistent Zoom Breadcrumb & Depth Strip */
+.cz-sticky-bar {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 30;
+  background: rgba(247, 244, 238, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.cz-sticky-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 11px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cz-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cz-crumb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.cz-crumb-btn:hover {
+  color: var(--ink-primary);
+  background: var(--bg-linen);
+  border-color: var(--rule-hairline);
+}
+
+.cz-crumb-btn.is-current {
+  color: var(--ink-primary);
+  background: var(--bg-paper);
+  border-color: var(--rule-hairline);
+  font-weight: 600;
+  box-shadow: var(--shadow-subtle);
+  cursor: default;
+}
+
+.cz-crumb-sep {
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+}
+
+.cz-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cz-depth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--bg-linen);
+  border: 1px solid var(--rule-hairline);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.cz-depth-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cz-depth-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.cz-depth-dot.is-filled {
+  background: var(--ink-primary);
+}
+
+.cz-terms-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.cz-terms-btn:hover,
+.cz-terms-btn.is-open {
+  border-color: var(--rule-strong);
+  background: var(--bg-linen);
+}
+
+/* Collapsible Plain-English Terms Strip */
+.cz-terms-drawer {
+  border-top: 1px solid var(--rule-hairline);
+  background: var(--bg-paper);
+  animation: czSlideDown 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cz-terms-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 28px 18px;
+}
+
+.cz-terms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.cz-term-card {
+  padding: 10px 12px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.cz-term-title {
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--ink-primary);
+  margin-bottom: 3px;
+}
+
+.cz-term-desc {
+  font-size: 0.77rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+/* Main Stage & Smooth Spatial Zoom Transitions */
+.cz-stage {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 26px 28px 68px;
+  flex: 1;
+}
+
+.cz-level-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cz-level-frame.is-zoom-in {
+  animation: czZoomIn 270ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cz-level-frame.is-zoom-out {
+  animation: czZoomOut 270ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes czZoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.968) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes czZoomOut {
+  from {
+    opacity: 0;
+    transform: scale(1.028) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes czSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   LEVEL 1 — Whole Bible (All 66 Books)
+   ========================================================================== */
+.cz-l1-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.cz-l1-title {
+  margin: 4px 0 6px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 2.8vw, 2.55rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.cz-l1-lead {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.95rem;
+  max-width: 650px;
+}
+
+.cz-l1-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cz-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cz-search-box input {
+  width: 260px;
+  padding: 8px 30px 8px 34px;
+  font-size: 0.86rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color var(--transition-fast), width var(--transition-fast);
+}
+
+.cz-search-box input:focus {
+  border-color: var(--rule-strong);
+  width: 295px;
+}
+
+/* Iconic Starter Books Row */
+.cz-iconic-strip {
+  padding: 14px 18px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cz-iconic-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cz-iconic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.84rem;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.cz-iconic-chip:hover {
+  border-color: var(--rule-strong);
+  background: var(--bg-linen);
+  transform: translateY(-1px);
+}
+
+.cz-iconic-hook {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+/* Testament & Literary Shelves */
+.cz-testament-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cz-testament-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.cz-testament-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 600;
+}
+
+.cz-shelves-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.cz-shelf-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cz-shelf-card.is-wide {
+  grid-column: 1 / -1;
+}
+
+.cz-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cz-shelf-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.cz-book-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 9px;
+}
+
+.cz-book-tile {
+  position: relative;
+  text-align: left;
+  padding: 11px 12px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast),
+    transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.cz-book-tile:hover {
+  border-color: var(--rule-strong);
+  background: var(--bg-paper);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-subtle);
+}
+
+.cz-book-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cz-book-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cz-tradition-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cz-book-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-book-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+}
+
+.cz-spotlight-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(179, 75, 58, 0.1);
+  border: 1px solid rgba(179, 75, 58, 0.25);
+  color: #963829;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   LEVEL 2 — Book View (Chapters + Original Sources)
+   ========================================================================== */
+.cz-book-hero {
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cz-book-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.cz-book-display-title {
+  margin: 4px 0 8px;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+.cz-survival-summary {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  max-width: 720px;
+}
+
+.cz-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cz-metric-card {
+  padding: 12px 15px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+}
+
+.cz-metric-value {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.15;
+  margin-top: 3px;
+}
+
+.cz-metric-sub {
+  font-size: 0.77rem;
+  color: var(--ink-secondary);
+  margin-top: 3px;
+}
+
+.cz-source-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.cz-tradition-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cz-tradition-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.cz-tradition-pill:hover {
+  border-color: var(--rule-strong);
+  background: var(--bg-linen);
+}
+
+.cz-tradition-pill.is-static {
+  cursor: default;
+}
+
+.cz-tradition-pill.is-static:hover {
+  background: var(--bg-parchment);
+  border-color: var(--rule-hairline);
+}
+
+/* Split Layout: Chapter Grid + Surviving Manuscripts */
+.cz-l2-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.cz-chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cz-chapter-tile {
+  position: relative;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-parchment);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform var(--transition-fast), border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.cz-chapter-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-subtle);
+}
+
+.cz-chapter-num {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.cz-chapter-age {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+}
+
+.cz-chapter-date {
+  font-size: 0.71rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-chapter-spotlight-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(179, 75, 58, 0.14);
+  color: #963829;
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
+/* Manuscript Gallery List / Grid */
+.cz-ms-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.cz-ms-card {
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.cz-ms-card:hover {
+  border-color: var(--rule-strong);
+  background: var(--bg-paper);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-subtle);
+}
+
+.cz-ms-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-linen);
+  flex-shrink: 0;
+}
+
+.cz-ms-thumb-placeholder {
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-hairline);
+  background: linear-gradient(145deg, var(--bg-linen), #e5ddd0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.cz-ms-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ==========================================================================
+   LEVEL 3 — Chapter View (Verses + Chapter Original Sources)
+   ========================================================================== */
+.cz-chapter-header-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.cz-chapter-title {
+  margin: 3px 0 4px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 2.5vw, 2.3rem);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.cz-spotlight-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.cz-spotlight-card {
+  text-align: left;
+  padding: 15px 16px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-left: 3px solid var(--accent-assumption);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color var(--transition-fast), transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.cz-spotlight-card:hover {
+  border-color: var(--rule-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-subtle);
+}
+
+.cz-discovery-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(179, 75, 58, 0.1);
+  color: #963829;
+  border: 1px solid rgba(179, 75, 58, 0.25);
+}
+
+.cz-discovery-pill.is-dss {
+  background: rgba(168, 90, 50, 0.12);
+  color: #84411f;
+  border-color: rgba(168, 90, 50, 0.28);
+}
+
+.cz-discovery-pill.is-papyri {
+  background: rgba(156, 115, 39, 0.12);
+  color: #7c5919;
+  border-color: rgba(156, 115, 39, 0.28);
+}
+
+.cz-discovery-pill.is-consensus {
+  background: rgba(77, 107, 83, 0.12);
+  color: #39553e;
+  border-color: rgba(77, 107, 83, 0.28);
+}
+
+.cz-l3-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.cz-verse-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.cz-verse-btn {
+  position: relative;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-parchment);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.cz-verse-btn:hover {
+  border-color: var(--rule-strong);
+  background: var(--bg-paper);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-subtle);
+}
+
+.cz-verse-btn.is-spotlight {
+  border-color: rgba(179, 75, 58, 0.45);
+  background: rgba(179, 75, 58, 0.08);
+  font-weight: 600;
+}
+
+.cz-verse-jump-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cz-verse-jump-input {
+  width: 72px;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  text-align: center;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.cz-verse-jump-input:focus {
+  border-color: var(--rule-strong);
+}
+
+/* ==========================================================================
+   LEVEL 4 — Verse & Original Sources View
+   ========================================================================== */
+.cz-l4-header {
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cz-l4-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cz-curated-switcher {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.cz-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border-radius: 999px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.cz-pill-btn:hover {
+  background: var(--bg-linen);
+  border-color: var(--rule-strong);
+}
+
+.cz-pill-btn.is-active {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+/* Serene Cormorant Garamond ESV Verse Card */
+.cz-esv-heart-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-lg);
+  padding: 26px 30px;
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cz-esv-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.42rem, 2.2vw, 1.85rem);
+  line-height: 1.48;
+  color: var(--ink-primary);
+  padding-left: 18px;
+  border-left: 3px solid var(--rule-strong);
+}
+
+.cz-esv-footnote-mark {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--accent-assumption);
+  vertical-align: super;
+  margin-left: 3px;
+}
+
+.cz-esv-footnotes {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+
+/* Connected Original Sources Cards */
+.cz-witness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.cz-witness-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.cz-witness-card:hover {
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-subtle);
+}
+
+.cz-witness-photo-btn {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: var(--bg-linen);
+  cursor: pointer;
+  display: block;
+  overflow: hidden;
+}
+
+.cz-witness-photo {
+  width: 100%;
+  height: 158px;
+  object-fit: cover;
+  display: block;
+  transition: transform 240ms ease;
+}
+
+.cz-witness-photo-btn:hover .cz-witness-photo {
+  transform: scale(1.03);
+}
+
+.cz-witness-photo-caption {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(30, 27, 24, 0.78);
+  color: var(--ink-inverse);
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cz-witness-body {
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+.cz-preservation-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.cz-preservation-badge.is-intact {
+  background: rgba(77, 107, 83, 0.12);
+  color: #39553e;
+  border: 1px solid rgba(77, 107, 83, 0.28);
+}
+
+.cz-preservation-badge.is-fragmentary {
+  background: rgba(156, 115, 39, 0.12);
+  color: #7c5919;
+  border: 1px solid rgba(156, 115, 39, 0.28);
+}
+
+.cz-preservation-badge.is-damaged {
+  background: rgba(91, 100, 112, 0.12);
+  color: #4b525c;
+  border: 1px solid rgba(91, 100, 112, 0.28);
+}
+
+.cz-preservation-badge.is-variant {
+  background: rgba(179, 75, 58, 0.12);
+  color: #963829;
+  border: 1px solid rgba(179, 75, 58, 0.3);
+}
+
+.cz-witness-reading-box {
+  padding: 9px 11px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Decisions + Translation Timeline Grid */
+.cz-l4-bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.cz-decision-box {
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cz-decision-box.is-assumption {
+  background: rgba(179, 75, 58, 0.06);
+  border: 1px solid rgba(179, 75, 58, 0.24);
+  border-left: 3px solid var(--accent-assumption);
+}
+
+.cz-decision-box.is-consensus {
+  background: rgba(77, 107, 83, 0.06);
+  border: 1px solid rgba(77, 107, 83, 0.24);
+  border-left: 3px solid var(--accent-lxx);
+}
+
+.cz-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-left: 18px;
+  margin-top: 14px;
+}
+
+.cz-timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--rule-strong);
+}
+
+.cz-timeline-step {
+  position: relative;
+  padding: 11px 13px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cz-timeline-step::before {
+  content: '';
+  position: absolute;
+  left: -17px;
+  top: 15px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bg-paper);
+  border: 2px solid var(--ink-secondary);
+}
+
+.cz-timeline-step.is-discovery::before {
+  border-color: var(--accent-dss);
+  background: var(--accent-dss);
+}
+
+.cz-timeline-step.is-esv {
+  border-color: var(--rule-strong);
+  background: var(--bg-paper);
+}
+
+.cz-timeline-step.is-esv::before {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+}
+
+@media (max-width: 980px) {
+  .cz-sticky-bar {
+    top: 0;
+  }
+
+  .cz-sticky-inner,
+  .cz-terms-inner,
+  .cz-stage {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .cz-metrics-grid,
+  .cz-l2-split,
+  .cz-l3-split {
+    grid-template-columns: 1fr;
+  }
+
+  .cz-search-box input,
+  .cz-search-box input:focus {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-level-frame.is-zoom-in,
+  .cz-level-frame.is-zoom-out,
+  .cz-terms-drawer {
+    animation: none;
+  }
+}

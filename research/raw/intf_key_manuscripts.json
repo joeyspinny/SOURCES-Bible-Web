@@ -1,0 +1,597 @@
+{
+  "10001": {
+    "docID": "10001",
+    "gaNum": "P1",
+    "primaryName": "P1",
+    "orig": "III",
+    "origEarly": "200.0",
+    "origLate": "299.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Penn Museum",
+        "place": "Philadelphia, PA",
+        "country": "USA",
+        "shelfNumber": "E 2746",
+        "leaves": "2 Frg (1 Dbl.)",
+        "contentOverview": "Mt 1,1-9.12; 1,14-20.23"
+      }
+    ]
+  },
+  "10004": {
+    "docID": "10004",
+    "gaNum": "P4",
+    "primaryName": "P4",
+    "orig": "III",
+    "origEarly": "200.0",
+    "origLate": "299.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Biblioth\u00e8que Nationale",
+        "place": "Paris",
+        "country": "France",
+        "shelfNumber": "Suppl. Gr. 1120",
+        "leaves": "6 Frg (4 Blatt)",
+        "contentOverview": "L 1,58-60.62-2,1.6-7; 3,8-4,2.29-32.34-35; 5,3-8.30-6,16"
+      }
+    ]
+  },
+  "10005": {
+    "docID": "10005",
+    "gaNum": "P5",
+    "primaryName": "P5",
+    "orig": "III",
+    "origEarly": "",
+    "origLate": "299.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "British Library",
+        "place": "London",
+        "country": "United Kingdom",
+        "shelfNumber": "Inv. Nr. 782",
+        "leaves": "1 Frg (2 Folien)",
+        "contentOverview": "J 1,23-31; 1,33-40; 20,11-17.19-20.22-25"
+      },
+      {
+        "instName": "British Library",
+        "place": "London",
+        "country": "United Kingdom",
+        "shelfNumber": "Inv. Nr. 2484",
+        "leaves": "1 Frg",
+        "contentOverview": "J 16,14-22; 16,22-30"
+      }
+    ]
+  },
+  "10013": {
+    "docID": "10013",
+    "gaNum": "P13",
+    "primaryName": "P13",
+    "orig": "III/IV",
+    "origEarly": "",
+    "origLate": "399.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "British Library",
+        "place": "London",
+        "country": "United Kingdom",
+        "shelfNumber": "Inv. Nr. 1532v",
+        "leaves": "1 Frg",
+        "contentOverview": "c"
+      },
+      {
+        "instName": "The Egyptian Museum",
+        "place": "Cairo",
+        "country": "Egypt",
+        "shelfNumber": "PSI 1292",
+        "leaves": "1 Frg",
+        "contentOverview": ""
+      }
+    ]
+  },
+  "10023": {
+    "docID": "10023",
+    "gaNum": "P23",
+    "primaryName": "P23",
+    "orig": "III (A)",
+    "origEarly": "200.0",
+    "origLate": "225.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Spurlock Museum of World Cultures at Illinois",
+        "place": "Urbana, IL",
+        "country": "USA",
+        "shelfNumber": "1914.21.0025 (P.Oxy X 1229)",
+        "leaves": "1 Frg",
+        "contentOverview": "Jc 1,10-12; 1,15-18"
+      }
+    ]
+  },
+  "10045": {
+    "docID": "10045",
+    "gaNum": "P45",
+    "primaryName": "P45",
+    "orig": "III",
+    "origEarly": "",
+    "origLate": "299.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "Chester Beatty Library",
+        "place": "Dublin",
+        "country": "Ireland",
+        "shelfNumber": "CBL BP I",
+        "leaves": "",
+        "contentOverview": "Mt 20:24-32; 21:13-19; Mk 4:36-40; 5:15-26; 5:38-6:3,16-25,36-50; 7:3-15; 7:25-8:1,10-26; 8:34-9:9,18-31; 11:27-12:1,5-8,13-19,24-28; Lk 6:31-41; 6:45-7:7; 9:26-41; 9:45-10:1,6-22; 10:26-11:1,6-25,28-46; 11:50-12:12,18-37; 12:42-13:1,6-24; 13:29-14:10,17-33; Jn 4:51,54; 5:21,24; 10:7-25; 10:30-11:10,18-36,42-57; Ac 4:27-36; 5:10-21,30-39; 6:7-7:2,10-21,32-41; 7:52-8:1,14-25; 8:34-9:6,16-27; 9:35-10:2,10-23,31-41; 11:2-14; 11:24-12:5,13-22; 13:6-16,25-36; 13:46-14:3,15-23; 15:2-7,19-27; 15:38-16:4, 15-21, 32-40; 17:9-17"
+      },
+      {
+        "instName": "\u00d6sterreichische Nationalbibliothek",
+        "place": "Wien",
+        "country": "Austria",
+        "shelfNumber": "Pap. G. 31974",
+        "leaves": "2.0",
+        "contentOverview": "Mt 25:41-26:39"
+      }
+    ]
+  },
+  "10046": {
+    "docID": "10046",
+    "gaNum": "P46",
+    "primaryName": "P46",
+    "orig": "III (A)",
+    "origEarly": "",
+    "origLate": "225.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "Chester Beatty Library",
+        "place": "Dublin",
+        "country": "Ireland",
+        "shelfNumber": "CBL BP II",
+        "leaves": "56, f 1-10",
+        "contentOverview": "p"
+      },
+      {
+        "instName": "University of Michigan Library",
+        "place": "Ann Arbor, MI",
+        "country": "USA",
+        "shelfNumber": "Inv. Nr. 6238",
+        "leaves": "30.0",
+        "contentOverview": "p"
+      }
+    ]
+  },
+  "10047": {
+    "docID": "10047",
+    "gaNum": "P47",
+    "primaryName": "P47",
+    "orig": "E III",
+    "origEarly": "200.0",
+    "origLate": "299.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Chester Beatty Library",
+        "place": "Dublin",
+        "country": "Ireland",
+        "shelfNumber": "CBL BP III",
+        "leaves": "10 Frg (10 Bl.)",
+        "contentOverview": "Ap 9,10-11,3; 11,5-16,15; 16,17-17,2"
+      }
+    ]
+  },
+  "10052": {
+    "docID": "10052",
+    "gaNum": "P52",
+    "primaryName": "P52",
+    "orig": "II (M)",
+    "origEarly": "125.0",
+    "origLate": "175.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "John Rylands University Library of Manchester",
+        "place": "Manchester",
+        "country": "United Kingdom",
+        "shelfNumber": "Gr. P. 457",
+        "leaves": "1 Frg",
+        "contentOverview": "J 18,31-33.37-38"
+      }
+    ]
+  },
+  "10064": {
+    "docID": "10064",
+    "gaNum": "P64",
+    "primaryName": "P64",
+    "orig": "III (A)",
+    "origEarly": "",
+    "origLate": "225.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "Magdalen College",
+        "place": "Oxford",
+        "country": "United Kingdom",
+        "shelfNumber": "Ms. Gr. 17",
+        "leaves": "3 Frg (3 Bl.)",
+        "contentOverview": "eP: Mt"
+      },
+      {
+        "instName": "Abadia de Montserrat",
+        "place": "Montserrat",
+        "country": "Spain",
+        "shelfNumber": "P. Monts.Roca inv. no. 1",
+        "leaves": "2 Frg (3 Bl.)",
+        "contentOverview": "eP: Mt"
+      }
+    ]
+  },
+  "10066": {
+    "docID": "10066",
+    "gaNum": "P66",
+    "primaryName": "P66",
+    "orig": "III (A)",
+    "origEarly": "",
+    "origLate": "225.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "Bibliotheca Bodmeriana",
+        "place": "Cologny/Genf",
+        "country": "Switzerland",
+        "shelfNumber": "P. Bodmer II",
+        "leaves": "?",
+        "contentOverview": "eP: J"
+      },
+      {
+        "instName": "Chester Beatty Library",
+        "place": "Dublin",
+        "country": "Ireland",
+        "shelfNumber": "CBL BP XIX",
+        "leaves": "1.0",
+        "contentOverview": "eP: J"
+      },
+      {
+        "instName": "Institut f\u00fcr Altertumskunde",
+        "place": "K\u00f6ln",
+        "country": "Germany",
+        "shelfNumber": "Inv. Nr. 4274/4298",
+        "leaves": "?",
+        "contentOverview": "eP: J"
+      }
+    ]
+  },
+  "10067": {
+    "docID": "10067",
+    "gaNum": "P67",
+    "primaryName": "P67",
+    "orig": "",
+    "origEarly": "0.0",
+    "origLate": "0.0",
+    "lang": "grc",
+    "shelfInstances": []
+  },
+  "10072": {
+    "docID": "10072",
+    "gaNum": "P72",
+    "primaryName": "P72",
+    "orig": "III/IV",
+    "origEarly": "",
+    "origLate": "399.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "Bibliotheca Bodmeriana",
+        "place": "Cologny/Genf",
+        "country": "Switzerland",
+        "shelfNumber": "P. Bodmer VII",
+        "leaves": "?",
+        "contentOverview": "Jd"
+      },
+      {
+        "instName": "Biblioteca Apostolica Vaticana",
+        "place": "Citt\u00e0 del Vaticano",
+        "country": "Vatican City",
+        "shelfNumber": "P. Bodmer VIII",
+        "leaves": "18.0",
+        "contentOverview": "1P 1,1-5,14; 2P 1,1-3,18"
+      }
+    ]
+  },
+  "10075": {
+    "docID": "10075",
+    "gaNum": "P75",
+    "primaryName": "P75",
+    "orig": "III (A)",
+    "origEarly": "200.0",
+    "origLate": "225.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Biblioteca Apostolica Vaticana",
+        "place": "Citt\u00e0 del Vaticano",
+        "country": "Vatican City",
+        "shelfNumber": "Pap. Hanna.1 (Mater.Verbi)",
+        "leaves": "50 (64)",
+        "contentOverview": "L 3,18-4,2+; 4,34-5,10; 5,37-18,18+; 22,4-24, 53; J 1,1-11,45. 48-57; 12,3-13, 10; 14,8-15,10"
+      }
+    ]
+  },
+  "10090": {
+    "docID": "10090",
+    "gaNum": "P90",
+    "primaryName": "P90",
+    "orig": "II",
+    "origEarly": "100.0",
+    "origLate": "199.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Sackler Library",
+        "place": "Oxford",
+        "country": "United Kingdom",
+        "shelfNumber": "P. Oxy. 3523",
+        "leaves": "1 Frg",
+        "contentOverview": "J 18,36-19,7"
+      }
+    ]
+  },
+  "10098": {
+    "docID": "10098",
+    "gaNum": "P98",
+    "primaryName": "P98",
+    "orig": "II (?)",
+    "origEarly": "150.0",
+    "origLate": "250.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "French Institute for Eastern Archaeology",
+        "place": "Cairo",
+        "country": "Egypt",
+        "shelfNumber": "P. IFAO inv. 237b",
+        "leaves": "1 Frg",
+        "contentOverview": "Ap 1,13-20"
+      }
+    ]
+  },
+  "10100": {
+    "docID": "10100",
+    "gaNum": "P100",
+    "primaryName": "P100",
+    "orig": "III/IV",
+    "origEarly": "200.0",
+    "origLate": "399.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Sackler Library",
+        "place": "Oxford",
+        "country": "United Kingdom",
+        "shelfNumber": "P. Oxy. 4449",
+        "leaves": "",
+        "contentOverview": ""
+      }
+    ]
+  },
+  "10104": {
+    "docID": "10104",
+    "gaNum": "P104",
+    "primaryName": "P104",
+    "orig": "II",
+    "origEarly": "100.0",
+    "origLate": "199.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Sackler Library",
+        "place": "Oxford",
+        "country": "United Kingdom",
+        "shelfNumber": "P. Oxy. 4404",
+        "leaves": "1 Frg",
+        "contentOverview": "Mt 21,34-37.43-45 (?)"
+      }
+    ]
+  },
+  "10115": {
+    "docID": "10115",
+    "gaNum": "P115",
+    "primaryName": "P115",
+    "orig": "III/IV",
+    "origEarly": "200.0",
+    "origLate": "399.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Sackler Library",
+        "place": "Oxford",
+        "country": "United Kingdom",
+        "shelfNumber": "P. Oxy. 4499",
+        "leaves": "26 Frg",
+        "contentOverview": "Ap 2,1-3.13-15.27-29; 3,10-12; 5,8-9; 6,4-6; 8,3-8.11-9,5.7-16.18-10,4. 8; 11,5.8-15.18-12,6.9-10.12-17; 13,1-3.6-12.13-16.17-14,3.5-7.10-11.14-16.18-15,1.5-7"
+      }
+    ]
+  },
+  "20001": {
+    "docID": "20001",
+    "gaNum": "1.0",
+    "primaryName": "1.0",
+    "orig": "IV",
+    "origEarly": "300.0",
+    "origLate": "399.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "British Library",
+        "place": "London",
+        "country": "United Kingdom",
+        "shelfNumber": "Add. 43725",
+        "leaves": "148.0",
+        "contentOverview": "eapr"
+      }
+    ]
+  },
+  "20002": {
+    "docID": "20002",
+    "gaNum": "2.0",
+    "primaryName": "2.0",
+    "orig": "V",
+    "origEarly": "400.0",
+    "origLate": "499.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "British Library",
+        "place": "London",
+        "country": "United Kingdom",
+        "shelfNumber": "Royal 1 D.VIII",
+        "leaves": "144.0",
+        "contentOverview": "eapr \u2020"
+      }
+    ]
+  },
+  "20003": {
+    "docID": "20003",
+    "gaNum": "3.0",
+    "primaryName": "3.0",
+    "orig": "IV",
+    "origEarly": "300.0",
+    "origLate": "399.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Biblioteca Apostolica Vaticana",
+        "place": "Citt\u00e0 del Vaticano",
+        "country": "Vatican City",
+        "shelfNumber": "Vat. gr. 1209, p. 1235-1518 (p. 1519-1536: GA1957)",
+        "leaves": "142.0",
+        "contentOverview": "eap \u2020"
+      }
+    ]
+  },
+  "20004": {
+    "docID": "20004",
+    "gaNum": "4.0",
+    "primaryName": "4.0",
+    "orig": "V",
+    "origEarly": "400.0",
+    "origLate": "499.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Biblioth\u00e8que Nationale",
+        "place": "Paris",
+        "country": "France",
+        "shelfNumber": "Gr. 9",
+        "leaves": "145.0",
+        "contentOverview": "eapr \u2020"
+      }
+    ]
+  },
+  "20005": {
+    "docID": "20005",
+    "gaNum": "5.0",
+    "primaryName": "5.0",
+    "orig": "V",
+    "origEarly": "400.0",
+    "origLate": "499.0",
+    "lang": "g-l",
+    "shelfInstances": [
+      {
+        "instName": "Cambridge University Library",
+        "place": "Cambridge",
+        "country": "United Kingdom",
+        "shelfNumber": "Ms. Nn. 2.41",
+        "leaves": "415.0",
+        "contentOverview": "ea \u2020"
+      }
+    ]
+  },
+  "20006": {
+    "docID": "20006",
+    "gaNum": "6.0",
+    "primaryName": "6.0",
+    "orig": "VI",
+    "origEarly": "500.0",
+    "origLate": "599.0",
+    "lang": "g-l",
+    "shelfInstances": [
+      {
+        "instName": "Biblioth\u00e8que Nationale",
+        "place": "Paris",
+        "country": "France",
+        "shelfNumber": "Gr. 107 AB",
+        "leaves": "533.0",
+        "contentOverview": "p \u2020"
+      }
+    ]
+  },
+  "20032": {
+    "docID": "20032",
+    "gaNum": "32.0",
+    "primaryName": "32.0",
+    "orig": "IV/ V",
+    "origEarly": "",
+    "origLate": "499.0",
+    "lang": "",
+    "shelfInstances": [
+      {
+        "instName": "Smithsonian Institution, Freer Gallery of Art",
+        "place": "Washington D.C.",
+        "country": "USA",
+        "shelfNumber": "F1906.274",
+        "leaves": "187.0",
+        "contentOverview": "e \u2020"
+      },
+      {
+        "instName": "Smithsonian Institution, Freer Gallery of Art",
+        "place": "Washington D.C.",
+        "country": "USA",
+        "shelfNumber": "6.274",
+        "leaves": "187.0",
+        "contentOverview": "e \u2020"
+      }
+    ]
+  },
+  "30033": {
+    "docID": "30033",
+    "gaNum": "33.0",
+    "primaryName": "33.0",
+    "orig": "IX",
+    "origEarly": "800.0",
+    "origLate": "899.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Biblioth\u00e8que Nationale",
+        "place": "Paris",
+        "country": "France",
+        "shelfNumber": "Gr. 14",
+        "leaves": "143.0",
+        "contentOverview": "eap \u2020"
+      }
+    ]
+  },
+  "32815": {
+    "docID": "32815",
+    "gaNum": "2815.0",
+    "primaryName": "2815.0",
+    "orig": "XII",
+    "origEarly": "1100.0",
+    "origLate": "1199.0",
+    "lang": "g",
+    "shelfInstances": [
+      {
+        "instName": "Universit\u00e4tsbibliothek",
+        "place": "Basel",
+        "country": "Switzerland",
+        "shelfNumber": "AN IV 4",
+        "leaves": "216.0",
+        "contentOverview": "ap"
+      }
+    ]
+  }
+}
