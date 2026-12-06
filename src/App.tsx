@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Compass,
   Info,
+  KeyRound,
   ScrollText,
   Search,
   Sparkles,
@@ -12,7 +13,12 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useBibleData } from './hooks/useBibleData';
-import { useBibleManifest } from './hooks/useBibleText';
+import {
+  DEFAULT_ESV_LICENSING_NOTE,
+  DEFAULT_TRANSLATIONS,
+  useBibleManifest,
+  useEsvApiKey,
+} from './hooks/useBibleText';
 import { ContinuousBibleStage } from './components/ContinuousBibleStage';
 import { BookFlowDiagram } from './components/BookFlowDiagram';
 import { VerseProvenanceView } from './components/VerseProvenanceView';
@@ -20,8 +26,10 @@ import { ManuscriptModal } from './components/ManuscriptModal';
 import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { CanonZoomExplorer } from './components/CanonZoomExplorer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
+import { EsvKeyModal } from './components/EsvKeyModal';
 import { TRADITION_META, getTraditionColor, getTraditionLabel } from './constants/traditions';
 import { assetUrl } from './utils/assetUrl';
+import { ESV_OPEN_MODAL_EVENT } from './utils/esvApi';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from './types/bible';
 
 type ViewMode = 'narrative' | '3d' | 'zoom' | 'table' | 'manuscripts';
@@ -55,6 +63,7 @@ export function App(): React.ReactElement {
   const { dataset, isUsingCompiledDataset, booksById, manuscriptsById, versesByBookId } =
     useBibleData();
   const { manifest } = useBibleManifest();
+  const { hasEsvKey } = useEsvApiKey();
 
   const manuscriptsMap = useMemo(
     () => new Map<string, Manuscript>(Object.entries(manuscriptsById)),
@@ -62,8 +71,9 @@ export function App(): React.ReactElement {
   );
 
   const [viewMode, setViewMode] = useState<ViewMode>('3d');
-  const [translationId, setTranslationId] = useState<string>('bsb');
+  const [translationId, setTranslationId] = useState<string>('esv');
   const [showTranslationInfo, setShowTranslationInfo] = useState<boolean>(false);
+  const [showEsvKeyModal, setShowEsvKeyModal] = useState<boolean>(false);
   const [testamentFilter, setTestamentFilter] = useState<'ALL' | 'OT' | 'NT'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [traditionFilter, setTraditionFilter] = useState<ManuscriptTradition | 'ALL'>('ALL');
@@ -89,6 +99,14 @@ export function App(): React.ReactElement {
   const flowSectionRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollToFlowRef = useRef<boolean>(false);
   const translationInfoRef = useRef<HTMLDivElement | null>(null);
+
+  const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
+
+  useEffect(() => {
+    const onOpenEsvModal = () => setShowEsvKeyModal(true);
+    window.addEventListener(ESV_OPEN_MODAL_EVENT, onOpenEsvModal);
+    return () => window.removeEventListener(ESV_OPEN_MODAL_EVENT, onOpenEsvModal);
+  }, []);
 
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
@@ -379,84 +397,79 @@ export function App(): React.ReactElement {
 
           <div className="translation-selector-wrap" ref={translationInfoRef}>
             <div className="translation-pill-group" role="group" aria-label="Bible Translation">
-              {(
-                manifest?.translations ?? [
-                  {
-                    id: 'bsb',
-                    shortName: 'BSB',
-                    name: 'Berean Standard Bible (BSB)',
-                    license: 'Public Domain (CC0)',
-                    description:
-                      'Modern, transparent English translation based on the same critical Hebrew & Greek texts as the ESV.',
-                    fullText: true,
-                  },
-                  {
-                    id: 'web',
-                    shortName: 'WEB',
-                    name: 'World English Bible (WEB)',
-                    license: 'Public Domain',
-                    description:
-                      'Modern public-domain update of the 1901 American Standard Version (the same historical lineage behind the RSV and ESV).',
-                    fullText: true,
-                  },
-                ]
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`translation-pill-btn ${translationId === t.id ? 'is-active' : ''}`}
-                  onClick={() => setTranslationId(t.id)}
-                  title={`${t.name} — ${t.license}`}
-                  aria-pressed={translationId === t.id}
-                >
-                  {t.shortName}
-                </button>
-              ))}
+              {availableTranslations.map((t) => {
+                const isEsv = t.id === 'esv';
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`translation-pill-btn ${translationId === t.id ? 'is-active' : ''}`}
+                    onClick={() => setTranslationId(t.id)}
+                    title={
+                      isEsv
+                        ? hasEsvKey
+                          ? `${t.name} — Connected to live Crossway ESV API`
+                          : `${t.name} — Connect free Crossway API key for live ESV text (showing BSB fallback)`
+                        : `${t.name} — ${t.license}`
+                    }
+                    aria-pressed={translationId === t.id}
+                    data-testid={`translation-pill-${t.id}`}
+                  >
+                    <span>{t.shortName}</span>
+                    {isEsv && hasEsvKey && (
+                      <span
+                        className="esv-live-dot"
+                        aria-label="ESV API key connected"
+                        title="Live Crossway ESV API connected"
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
+            <button
+              type="button"
+              className={`translation-info-btn ${hasEsvKey ? 'is-esv-connected' : ''}`}
+              onClick={() => setShowEsvKeyModal(true)}
+              aria-label={hasEsvKey ? 'Manage Crossway ESV API key' : 'Connect Crossway ESV API key'}
+              title={
+                hasEsvKey
+                  ? 'ESV API key connected — click to manage or disconnect'
+                  : 'Connect your free Crossway ESV API key for live ESV text'
+              }
+              data-testid="header-esv-key-btn"
+            >
+              <KeyRound size={13} />
+            </button>
             <button
               type="button"
               className={`translation-info-btn ${showTranslationInfo ? 'is-open' : ''}`}
               onClick={() => setShowTranslationInfo((prev) => !prev)}
               aria-label="Bible translation and ESV licensing info"
               aria-expanded={showTranslationInfo}
-              title={
-                manifest?.esvLicensingNote ??
-                'Full-text reading uses public-domain modern translations (BSB CC0 / WEB Public Domain) paired with ESV textual-basis analytics and curated ESV footnotes.'
-              }
+              title={manifest?.esvLicensingNote ?? DEFAULT_ESV_LICENSING_NOTE}
             >
               <Info size={13} />
             </button>
 
             {showTranslationInfo && (
               <div className="translation-info-popover" role="note">
-                <div className="translation-info-title">Full-Text &amp; ESV Licensing Note</div>
-                <div>
-                  {manifest?.esvLicensingNote ??
-                    'The full ESV text is copyrighted by Crossway and cannot be redistributed in bulk. This app provides full-text reading in public-domain modern translations (BSB CC0 & WEB Public Domain) paired with ESV textual-basis analytics and curated ESV footnotes.'}
-                </div>
+                <div className="translation-info-title">ESV Primary &amp; Licensing Note</div>
+                <div>{manifest?.esvLicensingNote ?? DEFAULT_ESV_LICENSING_NOTE}</div>
+                <button
+                  type="button"
+                  className="btn-archival btn-archival-primary"
+                  style={{ width: '100%', justifyContent: 'center', padding: '6px 10px', fontSize: '0.78rem' }}
+                  onClick={() => {
+                    setShowTranslationInfo(false);
+                    setShowEsvKeyModal(true);
+                  }}
+                >
+                  <KeyRound size={13} />
+                  <span>{hasEsvKey ? 'Manage ESV API Key' : 'Connect ESV Key'}</span>
+                </button>
                 <div className="translation-info-list">
-                  {(
-                    manifest?.translations ?? [
-                      {
-                        id: 'bsb',
-                        shortName: 'BSB',
-                        name: 'Berean Standard Bible (BSB)',
-                        license: 'Public Domain (CC0)',
-                        description:
-                          'Modern translation anchored in the critical Hebrew & Greek texts.',
-                        fullText: true,
-                      },
-                      {
-                        id: 'web',
-                        shortName: 'WEB',
-                        name: 'World English Bible (WEB)',
-                        license: 'Public Domain',
-                        description:
-                          'Modern update of the 1901 ASV lineage behind the RSV and ESV.',
-                        fullText: true,
-                      },
-                    ]
-                  ).map((t) => (
+                  {availableTranslations.map((t) => (
                     <div key={t.id} className="translation-info-item">
                       <strong>{t.shortName}</strong>
                       <span className="translation-info-license">{t.license}</span>
@@ -845,6 +858,7 @@ export function App(): React.ReactElement {
             initialBookId={zoomInitialBookId}
             translationId={translationId}
             onChangeTranslation={setTranslationId}
+            onOpenEsvModal={() => setShowEsvKeyModal(true)}
             onSelectManuscript={(id) => setActiveManuscriptId(id)}
             onSelectTradition={(tradition) => setSelectedTradition(tradition)}
             onOpenBookFlow={handleOpenBookFlow}
@@ -884,6 +898,7 @@ export function App(): React.ReactElement {
               testamentFilter={testamentFilter}
               translationId={translationId}
               onChangeTranslation={setTranslationId}
+              onOpenEsvModal={() => setShowEsvKeyModal(true)}
               onSelectBook={(id) => setSelectedBookId(id)}
               onSelectTradition={(tradition) => setSelectedTradition(tradition)}
               onSelectManuscript={(id) => setActiveManuscriptId(id)}
@@ -1125,6 +1140,12 @@ export function App(): React.ReactElement {
         booksById={booksById}
         onClose={() => setActiveManuscriptId(null)}
         onSelectBook={(bookId) => handleEnterBook(bookId)}
+      />
+
+      <EsvKeyModal
+        isOpen={showEsvKeyModal}
+        onClose={() => setShowEsvKeyModal(false)}
+        onConnected={() => setTranslationId('esv')}
       />
 
       {showMethodologyModal && (

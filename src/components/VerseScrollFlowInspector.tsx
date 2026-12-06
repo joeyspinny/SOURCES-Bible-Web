@@ -12,6 +12,7 @@ import {
   Eye,
   EyeOff,
   History,
+  KeyRound,
   Languages,
   Layers,
   MapPin,
@@ -74,6 +75,11 @@ import {
   sortExactHighlightsOldestFirst,
   sortPixelWitnessesOldestFirst,
 } from '../utils/sourcePriority';
+import {
+  ESV_COPYRIGHT_NOTICE,
+  ESV_ORG_URL,
+  requestOpenEsvModal,
+} from '../utils/esvApi';
 import '../styles/verseScrollFlow.css';
 
 export interface VerseScrollFlowInspectorProps {
@@ -82,6 +88,10 @@ export interface VerseScrollFlowInspectorProps {
   verse: number;
   englishText: string | null;
   translationLabel: string;
+  isEsvLive?: boolean;
+  isEsvFallback?: boolean;
+  esvError?: string | null;
+  onOpenEsvModal?: () => void;
   originalVerse: OriginalVerseData | null;
   curatedProvenance: VerseProvenance | null;
   manuscripts: Manuscript[];
@@ -1010,6 +1020,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   verse,
   englishText,
   translationLabel,
+  isEsvLive = false,
+  isEsvFallback = false,
+  esvError = null,
+  onOpenEsvModal,
   originalVerse,
   curatedProvenance,
   manuscripts,
@@ -1017,6 +1031,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onSelectManuscript,
   onSelectTradition,
 }) => {
+  const openEsvModal = onOpenEsvModal ?? requestOpenEsvModal;
   const isOT = book.testament === 'OT';
   const { index: folioIndex, loading: folioLoading } = useFolioIndex();
   const {
@@ -2381,6 +2396,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <span>Inspect {shortSiglum} Source</span>
             <ArrowUpRight size={14} aria-hidden="true" />
           </button>
+          {isQumranManuscript(ems) && !ems.imagePath && ems.sourceUrl && (
+            <a
+              href={ems.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="vsf-qumran-iaa-link"
+              data-testid="vsf-qumran-iaa-link"
+              title={`Open official Israel Antiquities Authority (IAA) fragment photograph for ${ems.name} (${ems.siglum})`}
+            >
+              <ExternalLink size={13} aria-hidden="true" />
+              <span>View Official IAA Photo ↗</span>
+            </a>
+          )}
         </div>
       </aside>
     );
@@ -4172,6 +4200,55 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       ? `Click any word above to pinpoint its exact scroll pixels (currently highlighting “${activeWord.gloss}”).`
                       : `Click any English word above to highlight its exact ancient scroll letters.`}
                 </p>
+              )}
+
+              {isEsvFallback && (
+                <div
+                  className="esv-connect-banner esv-connect-banner-compact"
+                  role="note"
+                  data-testid="esv-connect-banner"
+                >
+                  <div className="esv-connect-banner-text">
+                    <KeyRound size={13} className="esv-banner-icon" aria-hidden="true" />
+                    <span>
+                      {esvError
+                        ? `ESV primary · ${esvError} (showing BSB)`
+                        : 'ESV primary · Connect your free Crossway API key for live ESV text (showing BSB)'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="esv-connect-btn"
+                    onClick={openEsvModal}
+                    data-testid="esv-connect-btn"
+                  >
+                    <span>{esvError ? 'Manage ESV Key' : 'Connect ESV Key'}</span>
+                  </button>
+                </div>
+              )}
+
+              {isEsvLive && (
+                <div
+                  className="esv-attribution-bar esv-attribution-bar-compact"
+                  role="note"
+                  data-testid="esv-attribution-notice"
+                >
+                  <div className="esv-attribution-text">
+                    <span className="esv-live-badge">ESV LIVE</span>
+                    <span>
+                      {ESV_COPYRIGHT_NOTICE}{' '}
+                      <a
+                        href={ESV_ORG_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="esv-org-link"
+                      >
+                        <span>esv.org</span>
+                        <ExternalLink size={11} aria-hidden="true" />
+                      </a>
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
           </div>

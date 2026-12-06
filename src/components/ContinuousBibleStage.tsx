@@ -7,8 +7,10 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   GitBranch,
   Info,
+  KeyRound,
   ScrollText,
   Sparkles,
   X,
@@ -26,10 +28,17 @@ import {
   getTraditionColor,
 } from '../constants/traditions';
 import {
+  DEFAULT_ESV_LICENSING_NOTE,
+  DEFAULT_TRANSLATIONS,
   useBibleManifest,
   useBookText,
   useOriginalBookText,
 } from '../hooks/useBibleText';
+import {
+  ESV_COPYRIGHT_NOTICE,
+  ESV_ORG_URL,
+  requestOpenEsvModal,
+} from '../utils/esvApi';
 import {
   EXACT_FOLIO_HIGHLIGHTS,
   getExactFolioHighlightsForVerse,
@@ -50,6 +59,7 @@ export interface ContinuousBibleStageProps {
   testamentFilter: 'ALL' | 'OT' | 'NT';
   translationId: string;
   onChangeTranslation: (id: string) => void;
+  onOpenEsvModal?: () => void;
   onSelectBook: (bookId: string | null) => void;
   onSelectTradition: (tradition: ManuscriptTradition | null) => void;
   onSelectManuscript: (manuscriptId: string) => void;
@@ -94,6 +104,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   testamentFilter,
   translationId,
   onChangeTranslation,
+  onOpenEsvModal,
   onSelectBook,
   onSelectTradition,
   onSelectManuscript,
@@ -121,12 +132,19 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
 
   // Load Bible manifest & lazy-loaded book texts when inside Depth 3 or 4
   const { manifest } = useBibleManifest();
+  const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
+  const openEsvModal = onOpenEsvModal ?? requestOpenEsvModal;
+
   const activeBookIdForText = selectedBook && depth >= 3 ? selectedBook.id : null;
   const {
     chapters: bookChapters,
     loading: bookTextLoading,
     error: bookTextError,
-  } = useBookText(activeBookIdForText, translationId);
+    isEsvLive,
+    isEsvFallback,
+    esvError,
+    hasEsvKey,
+  } = useBookText(activeBookIdForText, translationId, selectedChapter);
   const { chapters: originalChapters } = useOriginalBookText(
     selectedBook && depth >= 4 ? selectedBook.id : null,
     selectedChapter
@@ -381,15 +399,18 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   }, [curatedVersesForBook, selectedChapter, selectedVerse]);
 
   const activeTranslation = useMemo(() => {
-    if (!manifest) return null;
     return (
-      manifest.translations.find((t) => t.id === translationId) ??
-      manifest.translations[0] ??
+      availableTranslations.find((t) => t.id === translationId) ??
+      availableTranslations[0] ??
       null
     );
-  }, [manifest, translationId]);
+  }, [availableTranslations, translationId]);
 
-  const translationLabel = activeTranslation?.shortName ?? translationId.toUpperCase();
+  const translationLabel = isEsvLive
+    ? 'ESV'
+    : isEsvFallback
+      ? 'BSB'
+      : activeTranslation?.shortName ?? translationId.toUpperCase();
 
   // Chapter navigation helpers
   const maxVerseInChapter = useMemo(() => {
@@ -736,12 +757,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                     {/* Bible Version Switcher */}
                     <div className="cbs-version-group">
                       <div className="cbs-version-pills" role="group" aria-label="Bible Translation">
-                        {(
-                          manifest?.translations ?? [
-                            { id: 'bsb', shortName: 'BSB', name: 'Berean Standard Bible (BSB)' },
-                            { id: 'web', shortName: 'WEB', name: 'World English Bible (WEB)' },
-                          ]
-                        ).map((t) => (
+                        {availableTranslations.map((t) => (
                           <button
                             key={t.id}
                             type="button"
@@ -751,7 +767,10 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                             onClick={() => onChangeTranslation(t.id)}
                             title={t.name}
                           >
-                            {t.shortName}
+                            <span>{t.shortName}</span>
+                            {t.id === 'esv' && hasEsvKey && (
+                              <span className="esv-live-dot" aria-label="ESV API connected" />
+                            )}
                           </button>
                         ))}
                       </div>
@@ -762,16 +781,29 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                           className="cbs-esv-indicator"
                           onClick={() => setShowEsvInfo((v) => !v)}
                           aria-expanded={showEsvInfo}
-                          title="About ESV licensing & public-domain full text"
+                          title="About Crossway ESV API & public-domain fallback"
                         >
                           <Sparkles size={12} />
-                          <span>ESV Spotlight Notes</span>
+                          <span>{isEsvLive ? 'Live ESV API' : 'ESV Primary'}</span>
                           <Info size={12} />
                         </button>
                         {showEsvInfo && (
                           <div className="cbs-esv-popover" role="note">
-                            {manifest?.esvLicensingNote ??
-                              'The full ESV text is copyrighted by Crossway and cannot be redistributed in bulk. This reader provides full public-domain text (BSB & WEB) alongside ESV book statistics and brief curated ESV spotlight notes.'}
+                            <p style={{ margin: '0 0 8px' }}>
+                              {manifest?.esvLicensingNote ?? DEFAULT_ESV_LICENSING_NOTE}
+                            </p>
+                            <button
+                              type="button"
+                              className="btn-archival btn-archival-primary"
+                              style={{ width: '100%', justifyContent: 'center', padding: '5px 10px', fontSize: '0.76rem' }}
+                              onClick={() => {
+                                setShowEsvInfo(false);
+                                openEsvModal();
+                              }}
+                            >
+                              <KeyRound size={12} />
+                              <span>{hasEsvKey ? 'Manage ESV API Key' : 'Connect ESV Key'}</span>
+                            </button>
                           </div>
                         )}
                       </div>
@@ -879,8 +911,13 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                     <div className="cbs-scripture-head">
                       <div>
                         <div className="eyebrow">
-                          {activeTranslation?.name ?? translationLabel} ·{' '}
-                          {activeTranslation?.license ?? 'Public Domain'}
+                          {isEsvLive
+                            ? 'English Standard Version (ESV) · Official Crossway ESV API'
+                            : isEsvFallback
+                              ? 'Berean Standard Bible (BSB) · Public Domain (CC0) · ESV Fallback'
+                              : `${activeTranslation?.name ?? translationLabel} · ${
+                                  activeTranslation?.license ?? 'Public Domain'
+                                }`}
                         </div>
                         <h3 className="font-serif cbs-chapter-heading">
                           {selectedBook.name} — Chapter {selectedChapter}
@@ -927,6 +964,63 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                         </button>
                       </div>
                     </div>
+
+                    {isEsvFallback && (
+                      <div
+                        className="esv-connect-banner"
+                        role="note"
+                        data-testid="esv-connect-banner"
+                      >
+                        <div className="esv-connect-banner-text">
+                          <KeyRound size={14} className="esv-banner-icon" aria-hidden="true" />
+                          <span>
+                            {esvError
+                              ? `ESV primary · ${esvError} (showing BSB)`
+                              : 'ESV primary · Connect your free Crossway API key for live ESV text (showing BSB)'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="esv-connect-btn"
+                          onClick={openEsvModal}
+                          data-testid="esv-connect-btn"
+                        >
+                          <span>{esvError ? 'Manage ESV Key' : 'Connect ESV Key'}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {isEsvLive && (
+                      <div
+                        className="esv-attribution-bar"
+                        role="note"
+                        data-testid="esv-attribution-notice"
+                      >
+                        <div className="esv-attribution-text">
+                          <span className="esv-live-badge">ESV LIVE</span>
+                          <span>
+                            {ESV_COPYRIGHT_NOTICE}{' '}
+                            <a
+                              href={ESV_ORG_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="esv-org-link"
+                            >
+                              <span>esv.org</span>
+                              <ExternalLink size={11} aria-hidden="true" />
+                            </a>
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="esv-manage-btn"
+                          onClick={openEsvModal}
+                        >
+                          <KeyRound size={12} aria-hidden="true" />
+                          <span>Manage Key</span>
+                        </button>
+                      </div>
+                    )}
 
                     <div className="cbs-verse-hint">
                       Click any verse below to zoom into its original Hebrew/Greek script, key
@@ -1159,12 +1253,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
 
                   <div className="cbs-verse-topbar-right">
                     <div className="cbs-version-pills" role="group" aria-label="Bible Translation">
-                      {(
-                        manifest?.translations ?? [
-                          { id: 'bsb', shortName: 'BSB', name: 'Berean Standard Bible (BSB)' },
-                          { id: 'web', shortName: 'WEB', name: 'World English Bible (WEB)' },
-                        ]
-                      ).map((t) => (
+                      {availableTranslations.map((t) => (
                         <button
                           key={t.id}
                           type="button"
@@ -1174,7 +1263,10 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                           onClick={() => onChangeTranslation(t.id)}
                           title={t.name}
                         >
-                          {t.shortName}
+                          <span>{t.shortName}</span>
+                          {t.id === 'esv' && hasEsvKey && (
+                            <span className="esv-live-dot" aria-label="ESV API connected" />
+                          )}
                         </button>
                       ))}
                     </div>
@@ -1209,6 +1301,10 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                     verse={selectedVerse}
                     englishText={currentVerseText}
                     translationLabel={translationLabel}
+                    isEsvLive={isEsvLive}
+                    isEsvFallback={isEsvFallback}
+                    esvError={esvError}
+                    onOpenEsvModal={openEsvModal}
                     originalVerse={currentOriginalVerse}
                     curatedProvenance={matchingCuratedProvenance}
                     manuscripts={manuscripts}

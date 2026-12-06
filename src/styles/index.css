@@ -1363,6 +1363,8 @@ a:hover {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .vsf-earliest-cta-btn {
@@ -1789,5 +1791,405 @@ a:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Wave 13: Crossway ESV API Integration & Non-Bundled Qumran IAA Photo Link
+   ========================================================================== */
+
+.vsf-qumran-iaa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 74, 43, 0.45);
+  background: var(--bg-paper);
+  color: #5d3015;
+  font-size: 0.79rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(45, 33, 24, 0.08);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast), transform var(--transition-fast);
+}
+
+.vsf-qumran-iaa-link:hover {
+  background: #fdf6e7;
+  border-color: rgba(139, 74, 43, 0.75);
+  color: #3f1f0c;
+  transform: translateY(-1px);
+}
+
+/* Live ESV indicator dot inside translation pills */
+.translation-pill-btn,
+.cbs-version-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.esv-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3d7a4b;
+  box-shadow: 0 0 0 2px rgba(61, 122, 75, 0.22);
+  flex-shrink: 0;
+}
+
+.translation-info-btn.is-esv-connected {
+  color: #3d7a4b;
+}
+
+/* Sleek 1-Line Archival Bar — ESV Primary Connect Banner */
+.esv-connect-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 13px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #fdfaf2 0%, #f5ecd9 100%);
+  border: 1px solid rgba(156, 115, 39, 0.36);
+  border-left: 3px solid var(--accent-papyri);
+  font-size: 0.8rem;
+  color: var(--ink-primary);
+}
+
+.esv-connect-banner-compact {
+  margin-top: 10px;
+  padding: 7px 10px;
+  font-size: 0.74rem;
+}
+
+.esv-connect-banner-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 260px;
+  line-height: 1.4;
+  color: #4f3a1a;
+}
+
+.esv-banner-icon {
+  color: var(--accent-papyri);
+  flex-shrink: 0;
+}
+
+.esv-connect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #2d2118;
+  background: linear-gradient(135deg, #2d2118 0%, #4b2f1c 100%);
+  color: #fcf7eb;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.esv-connect-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(45, 33, 24, 0.22);
+}
+
+/* Official Crossway ESV Attribution Notice Bar */
+.esv-attribution-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 13px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #f7fbf8 0%, #edf4ee 100%);
+  border: 1px solid rgba(77, 107, 83, 0.34);
+  border-left: 3px solid var(--accent-lxx);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.esv-attribution-bar-compact {
+  margin-top: 10px;
+  padding: 7px 10px;
+  font-size: 0.71rem;
+}
+
+.esv-attribution-text {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  flex: 1 1 280px;
+}
+
+.esv-live-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(61, 122, 75, 0.14);
+  border: 1px solid rgba(61, 122, 75, 0.4);
+  color: #295934;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.esv-org-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+  color: #295934;
+}
+
+.esv-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(77, 107, 83, 0.42);
+  background: var(--bg-paper);
+  color: #295934;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.esv-manage-btn:hover {
+  background: #f2f8f3;
+  border-color: rgba(77, 107, 83, 0.72);
+}
+
+/* Crossway ESV API Key Modal */
+.esv-modal-backdrop {
+  z-index: 95;
+}
+
+.esv-modal-panel {
+  width: min(560px, 100%);
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-strong);
+}
+
+.esv-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.esv-modal-title {
+  margin: 4px 0 0;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink-primary);
+}
+
+.esv-modal-lead {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.esv-modal-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  font-size: 0.83rem;
+  line-height: 1.48;
+  color: var(--ink-primary);
+}
+
+.esv-modal-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.esv-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-linen);
+  border: 1px solid var(--rule-strong);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.esv-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--accent-mt);
+}
+
+.esv-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.esv-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.esv-connected-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(61, 122, 75, 0.14);
+  border: 1px solid rgba(61, 122, 75, 0.4);
+  color: #295934;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.esv-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.esv-key-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink-primary);
+  outline: none;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.esv-key-input:focus {
+  border-color: var(--accent-mt);
+  background: var(--bg-paper);
+}
+
+.esv-reveal-btn {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.esv-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.81rem;
+  line-height: 1.4;
+}
+
+.esv-status-banner.is-valid {
+  background: rgba(61, 122, 75, 0.1);
+  border: 1px solid rgba(61, 122, 75, 0.36);
+  color: #24512f;
+}
+
+.esv-status-banner.is-error {
+  background: rgba(179, 75, 58, 0.08);
+  border: 1px solid rgba(179, 75, 58, 0.35);
+  color: #8c3123;
+}
+
+.esv-status-banner.is-info {
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  color: var(--ink-secondary);
+}
+
+.esv-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.esv-modal-actions-left,
+.esv-modal-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.esv-disconnect-btn {
+  color: #8c3123;
+  border-color: rgba(179, 75, 58, 0.36);
+}
+
+.esv-disconnect-btn:hover {
+  background: rgba(179, 75, 58, 0.08);
+  border-color: rgba(179, 75, 58, 0.65);
+}
+
+.esv-modal-footnote {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hairline);
+  font-size: 0.75rem;
+  line-height: 1.48;
+  color: var(--ink-muted);
+}
+
+.esv-spin {
+  animation: esv-rotate 1s linear infinite;
+}
+
+@keyframes esv-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 
 

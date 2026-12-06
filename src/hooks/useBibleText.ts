@@ -1,4 +1,14 @@
 import { useEffect, useState } from 'react';
+import {
+  clearStoredEsvApiKey,
+  fetchEsvChapter,
+  getCachedEsvBookChapters,
+  getCachedEsvChapter,
+  getEsvBookName,
+  getStoredEsvApiKey,
+  setStoredEsvApiKey,
+  subscribeEsvKeyChange,
+} from '../utils/esvApi';
 
 export type BibleTranslationId = string;
 
@@ -10,6 +20,41 @@ export interface BibleTranslationInfo {
   description: string;
   fullText: boolean;
 }
+
+export const ESV_TRANSLATION_INFO: BibleTranslationInfo = {
+  id: 'esv',
+  name: 'English Standard Version (ESV)',
+  shortName: 'ESV',
+  license: 'Official Crossway ESV API',
+  description:
+    'Primary translation fetched live via your free personal Crossway ESV API key, with seamless BSB public-domain fallback when unconnected.',
+  fullText: true,
+};
+
+export const DEFAULT_TRANSLATIONS: BibleTranslationInfo[] = [
+  ESV_TRANSLATION_INFO,
+  {
+    id: 'bsb',
+    name: 'Berean Standard Bible (BSB)',
+    shortName: 'BSB',
+    license: 'Public Domain (CC0)',
+    description:
+      'Modern, transparent English translation based on the same critical Hebrew & Greek texts as the ESV.',
+    fullText: true,
+  },
+  {
+    id: 'web',
+    name: 'World English Bible (WEB)',
+    shortName: 'WEB',
+    license: 'Public Domain',
+    description:
+      'Modern public-domain update of the 1901 American Standard Version (the same historical lineage behind the RSV and ESV).',
+    fullText: true,
+  },
+];
+
+export const DEFAULT_ESV_LICENSING_NOTE =
+  'ESV is the primary translation via the official Crossway ESV API (connect your own free personal API key from api.esv.org; no ESV text is bundled). When no key is connected, the reader seamlessly falls back to the public-domain Berean Standard Bible (BSB).';
 
 export interface BibleManifestBookMeta {
   chapters: number;
@@ -52,6 +97,18 @@ export interface OriginalBookData {
 function getBaseBibleTextUrl(): string {
   const base = import.meta.env.BASE_URL || '/';
   return `${base.endsWith('/') ? base : `${base}/`}bible-text`;
+}
+
+function normalizeManifest(raw: BibleManifest): BibleManifest {
+  const existing = Array.isArray(raw.translations) ? raw.translations : [];
+  const nonEsv = existing.filter((t) => t.id.toLowerCase() !== 'esv');
+  const ordered = [ESV_TRANSLATION_INFO, ...nonEsv];
+  return {
+    ...raw,
+    defaultTranslation: 'esv',
+    translations: ordered,
+    esvLicensingNote: DEFAULT_ESV_LICENSING_NOTE,
+  };
 }
 
 // Module-level caches & in-flight deduplication maps
@@ -115,8 +172,9 @@ async function fetchManifest(): Promise<BibleManifest> {
   const url = `${getBaseBibleTextUrl()}/manifest.json`;
   manifestInFlight = fetchJsonWithRetry<BibleManifest>(url, 'Bible manifest')
     .then((data) => {
-      manifestCache = data;
-      return data;
+      const normalized = normalizeManifest(data);
+      manifestCache = normalized;
+      return normalized;
     })
     .finally(() => {
       manifestInFlight = null;
@@ -291,45 +349,252 @@ export function useBibleManifest(): {
   return { manifest, loading, error };
 }
 
+export function useEsvApiKey(): {
+  apiKey: string | null;
+  hasEsvKey: boolean;
+  setApiKey: (key: string) => void;
+  clearApiKey: () => void;
+} {
+  const [apiKey, setApiKeyState] = useState<string | null>(() => getStoredEsvApiKey());
+
+  useEffect(() => {
+    setApiKeyState(getStoredEsvApiKey());
+    return subscribeEsvKeyChange(() => {
+      setApiKeyState(getStoredEsvApiKey());
+    });
+  }, []);
+
+  return {
+    apiKey,
+    hasEsvKey: Boolean(apiKey),
+    setApiKey: setStoredEsvApiKey,
+    clearApiKey: clearStoredEsvApiKey,
+  };
+}
+
 export function useBookText(
   bookId: string | null,
   translationId: string,
+  chapter?: number | null,
 ): {
   chapters: Record<string, Record<string, string>> | null;
   loading: boolean;
   error: string | null;
+  isEsvLive: boolean;
+  isEsvFallback: boolean;
+  esvError: string | null;
+  hasEsvKey: boolean;
 } {
-  const normalizedTranslation = (translationId || 'bsb').toLowerCase();
-  const cacheKey = bookId ? `${normalizedTranslation}:${bookId}` : null;
+  const normalizedTranslation = (translationId || 'esv').toLowerCase();
+  const isEsvSelected = normalizedTranslation === 'esv';
+  const targetChapter =
+    typeof chapter === 'number' && Number.isFinite(chapter) && chapter > 0
+      ? Math.floor(chapter)
+      : null;
 
-  const [chapters, setChapters] = useState<Record<string, Record<string, string>> | null>(() =>
-    cacheKey ? (bookTextCache.get(cacheKey) ?? null) : null,
-  );
-  const [loading, setLoading] = useState<boolean>(() =>
-    Boolean(cacheKey && !bookTextCache.has(cacheKey)),
-  );
+  const { apiKey: esvKey, hasEsvKey } = useEsvApiKey();
+
+  const staticTranslation = isEsvSelected ? 'bsb' : normalizedTranslation;
+  const staticCacheKey = bookId ? `${staticTranslation}:${bookId}` : null;
+
+  const [chapters, setChapters] = useState<Record<string, Record<string, string>> | null>(() => {
+    if (!bookId) return null;
+    if (isEsvSelected && esvKey && targetChapter !== null) {
+      const bookName = getEsvBookName(bookId);
+      const cachedCh = getCachedEsvChapter(bookName, targetChapter);
+      if (cachedCh) {
+        return {
+          ...getCachedEsvBookChapters(bookName),
+          [String(targetChapter)]: cachedCh,
+        };
+      }
+      return null;
+    }
+    return staticCacheKey ? (bookTextCache.get(staticCacheKey) ?? null) : null;
+  });
+
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (!bookId) return false;
+    if (isEsvSelected && esvKey) {
+      const bookName = getEsvBookName(bookId);
+      const ch = targetChapter ?? 1;
+      return !getCachedEsvChapter(bookName, ch);
+    }
+    return Boolean(staticCacheKey && !bookTextCache.has(staticCacheKey));
+  });
+
   const [error, setError] = useState<string | null>(null);
+  const [isEsvLive, setIsEsvLive] = useState<boolean>(() => {
+    if (!bookId || !isEsvSelected || !esvKey) return false;
+    const bookName = getEsvBookName(bookId);
+    return Boolean(getCachedEsvChapter(bookName, targetChapter ?? 1));
+  });
+  const [isEsvFallback, setIsEsvFallback] = useState<boolean>(
+    () => Boolean(bookId && isEsvSelected && !esvKey),
+  );
+  const [esvError, setEsvError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!bookId || !cacheKey) {
+    if (!bookId) {
       setChapters(null);
       setLoading(false);
       setError(null);
+      setIsEsvLive(false);
+      setIsEsvFallback(false);
+      setEsvError(null);
       return;
     }
 
+    let cancelled = false;
+
+    if (isEsvSelected) {
+      if (!esvKey) {
+        const bsbCacheKey = `bsb:${bookId}`;
+        const cachedBsb = bookTextCache.get(bsbCacheKey);
+        if (cachedBsb) {
+          setChapters(cachedBsb);
+          setLoading(false);
+          setError(null);
+          setIsEsvLive(false);
+          setIsEsvFallback(true);
+          setEsvError(null);
+          return;
+        }
+
+        setLoading(true);
+        setError(null);
+        setIsEsvLive(false);
+        setIsEsvFallback(true);
+        setEsvError(null);
+
+        fetchBookText(bookId, 'bsb')
+          .then((data) => {
+            if (!cancelled) {
+              setChapters(data);
+              setLoading(false);
+              setIsEsvLive(false);
+              setIsEsvFallback(true);
+            }
+          })
+          .catch((err: unknown) => {
+            if (!cancelled) {
+              setError(err instanceof Error ? err.message : 'Unable to load fallback BSB text');
+              setChapters(null);
+              setLoading(false);
+            }
+          });
+
+        return () => {
+          cancelled = true;
+        };
+      }
+
+      const bookName = getEsvBookName(bookId);
+      const chapterToFetch = targetChapter ?? 1;
+      const cachedEsv = getCachedEsvChapter(bookName, chapterToFetch);
+
+      if (cachedEsv && targetChapter !== null) {
+        setChapters({
+          ...getCachedEsvBookChapters(bookName),
+          [String(chapterToFetch)]: cachedEsv,
+        });
+        setLoading(false);
+        setError(null);
+        setIsEsvLive(true);
+        setIsEsvFallback(false);
+        setEsvError(null);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+      setEsvError(null);
+
+      fetchEsvChapter(bookName, chapterToFetch, esvKey)
+        .then(async (esvVerses) => {
+          if (cancelled) return;
+          if (targetChapter !== null) {
+            setChapters({
+              ...getCachedEsvBookChapters(bookName),
+              [String(chapterToFetch)]: esvVerses,
+            });
+            setLoading(false);
+            setError(null);
+            setIsEsvLive(true);
+            setIsEsvFallback(false);
+            setEsvError(null);
+          } else {
+            // Caller requested book-level map without a specific chapter: overlay live ESV chapter onto BSB
+            const bsbBase = await fetchBookText(bookId, 'bsb').catch(
+              () => ({}) as Record<string, Record<string, string>>,
+            );
+            if (cancelled) return;
+            setChapters({
+              ...bsbBase,
+              ...getCachedEsvBookChapters(bookName),
+              [String(chapterToFetch)]: esvVerses,
+            });
+            setLoading(false);
+            setError(null);
+            setIsEsvLive(true);
+            setIsEsvFallback(false);
+            setEsvError(null);
+          }
+        })
+        .catch((esvErr: unknown) => {
+          if (cancelled) return;
+          const esvErrMsg =
+            esvErr instanceof Error ? esvErr.message : 'Unable to reach Crossway ESV API';
+          // Gracefully fall back to BSB if offline or invalid key
+          fetchBookText(bookId, 'bsb')
+            .then((bsbData) => {
+              if (!cancelled) {
+                setChapters(bsbData);
+                setLoading(false);
+                setError(null);
+                setIsEsvLive(false);
+                setIsEsvFallback(true);
+                setEsvError(esvErrMsg);
+              }
+            })
+            .catch((bsbErr: unknown) => {
+              if (!cancelled) {
+                setError(
+                  bsbErr instanceof Error ? bsbErr.message : 'Unable to load book text',
+                );
+                setChapters(null);
+                setLoading(false);
+                setIsEsvLive(false);
+                setIsEsvFallback(true);
+                setEsvError(esvErrMsg);
+              }
+            });
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    // Standard static public-domain translation (BSB / WEB)
+    const cacheKey = `${normalizedTranslation}:${bookId}`;
     const cached = bookTextCache.get(cacheKey);
     if (cached) {
       setChapters(cached);
       setLoading(false);
       setError(null);
+      setIsEsvLive(false);
+      setIsEsvFallback(false);
+      setEsvError(null);
       return;
     }
 
-    let cancelled = false;
     setChapters(null);
     setLoading(true);
     setError(null);
+    setIsEsvLive(false);
+    setIsEsvFallback(false);
+    setEsvError(null);
 
     fetchBookText(bookId, normalizedTranslation)
       .then((data) => {
@@ -349,9 +614,17 @@ export function useBookText(
     return () => {
       cancelled = true;
     };
-  }, [bookId, normalizedTranslation, cacheKey]);
+  }, [bookId, normalizedTranslation, isEsvSelected, esvKey, targetChapter]);
 
-  return { chapters, loading, error };
+  return {
+    chapters,
+    loading,
+    error,
+    isEsvLive,
+    isEsvFallback,
+    esvError,
+    hasEsvKey,
+  };
 }
 
 export function useOriginalBookText(
