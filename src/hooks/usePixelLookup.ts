@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 
 export interface PixelBox {
   x: number;
@@ -80,9 +81,25 @@ const chapterPixelCache = new Map<string, ChapterPixelMap>();
 const chapterInFlight = new Map<string, Promise<ChapterPixelMap>>();
 let apiBackendUnavailable = false;
 
-function getStaticPixelMapBaseUrl(): string {
+function getStaticChapterPixelUrl(bookId: string, chapter: number): string {
+  return assetUrl(`/pixel-map/${encodeURIComponent(bookId)}/${chapter}.json`);
+}
+
+function canUseLocalPixelApiFallback(): boolean {
+  if (apiBackendUnavailable) return false;
+  if (typeof window === 'undefined') return false;
   const base = import.meta.env.BASE_URL || '/';
-  return `${base.endsWith('/') ? base : `${base}/`}pixel-map`;
+  if (base !== '/') return false;
+  return /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+}
+
+function hasPopulatedPixelData(data: ChapterPixelMap): boolean {
+  if (data.verses) {
+    for (const list of Object.values(data.verses)) {
+      if (Array.isArray(list) && list.length > 0) return true;
+    }
+  }
+  return Boolean(data.omittedInWitnesses && Object.keys(data.omittedInWitnesses).length > 0);
 }
 
 async function fetchJsonStrict<T>(url: string): Promise<T> {
@@ -110,25 +127,42 @@ async function loadChapterPixelMap(bookId: string, chapter: number): Promise<Cha
   const existing = chapterInFlight.get(key);
   if (existing) return existing;
 
+  const staticUrl = getStaticChapterPixelUrl(bookId, chapter);
   const apiUrl = `/api/pixels/${encodeURIComponent(bookId)}/${chapter}`;
-  const staticUrl = `${getStaticPixelMapBaseUrl()}/${encodeURIComponent(bookId)}/${chapter}.json`;
 
   const promise = (async (): Promise<ChapterPixelMap> => {
-    if (!apiBackendUnavailable) {
+    let emptyFallback: ChapterPixelMap | null = null;
+
+    // Static-first: loads directly from BASE_URL/pixel-map/<book>/<ch>.json
+    // with zero backend dependency and zero /api/pixels 404 console errors on GitHub Pages.
+    try {
+      const staticData = await fetchJsonStrict<ChapterPixelMap>(staticUrl);
+      if (staticData && staticData.verses) {
+        if (hasPopulatedPixelData(staticData)) {
+          chapterPixelCache.set(key, staticData);
+          return staticData;
+        }
+        emptyFallback = staticData;
+      }
+    } catch {
+      // Fall through to optional local API fallback if running locally at root
+    }
+
+    if (canUseLocalPixelApiFallback()) {
       try {
-        const data = await fetchJsonStrict<ChapterPixelMap>(apiUrl);
-        if (data && data.verses) {
-          chapterPixelCache.set(key, data);
-          return data;
+        const apiData = await fetchJsonStrict<ChapterPixelMap>(apiUrl);
+        if (apiData && apiData.verses && (hasPopulatedPixelData(apiData) || !emptyFallback)) {
+          chapterPixelCache.set(key, apiData);
+          return apiData;
         }
       } catch {
         apiBackendUnavailable = true;
       }
     }
 
-    const fallbackData = await fetchJsonStrict<ChapterPixelMap>(staticUrl);
-    chapterPixelCache.set(key, fallbackData);
-    return fallbackData;
+    const resolved = emptyFallback ?? { bookId, chapter, verses: {} };
+    chapterPixelCache.set(key, resolved);
+    return resolved;
   })().finally(() => {
     chapterInFlight.delete(key);
   });

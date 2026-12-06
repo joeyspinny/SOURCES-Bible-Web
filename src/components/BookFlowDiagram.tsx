@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import type { BookAnalysis, FlowLink, FlowNode, Manuscript } from '../types/bible';
 import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
+import { assetUrl } from '../utils/assetUrl';
 
 export interface BookFlowDiagramProps {
   book: BookAnalysis;
@@ -576,7 +577,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
               >
                 {ms.imagePath ? (
                   <img
-                    src={ms.imagePath}
+                    src={assetUrl(ms.imagePath)}
                     alt={`${ms.name} (${ms.siglum})`}
                     className="manuscript-thumb"
                     style={{ aspectRatio: '16 / 10' }}

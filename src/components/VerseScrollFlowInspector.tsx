@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -60,11 +61,14 @@ import {
   type IntermediarySourceBook,
 } from '../data/intermediarySources';
 import {
+  extractQumranCaveBadge,
   formatAgeAdvantageLabel,
   getEarliestAttestingManuscriptsForVerse,
   getManuscriptMidYear,
+  getSameManuscriptColumns,
   getWitnessPriorityBadge,
   isDeadSeaScrollSource,
+  isQumranManuscript,
   isUltraAncientSource,
   sortBookshelfSourcesOldestFirst,
   sortExactHighlightsOldestFirst,
@@ -784,7 +788,11 @@ function computeZoomCropGeometry(
         );
       core = unionBoxes([...activeBoxes, ...nearby]);
     }
-  } else if (vbValid && vb.w <= 55 && vb.h <= 32) {
+  } else if (
+    vbValid &&
+    vb.h <= 35 &&
+    (vb.w <= 55 || imgAspect < 0.75 || isDeadSeaScrollSource(witness.manuscriptId))
+  ) {
     core = vb;
   } else if (witness.words.length > 0) {
     const first = getWordEntryBoxes(witness.words[0])[0]?.pct;
@@ -1130,15 +1138,50 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     };
   }, [primaryPixelWitnesses, sameLanguageExactHighlights, resolvedPrimaryFolio, manuscriptsById, isOT]);
 
+  const hasExactPixelDss = useMemo(
+    () =>
+      primaryPixelWitnesses.some((w) =>
+        isDeadSeaScrollSource(w.manuscriptId, manuscriptsById.get(w.manuscriptId)?.tradition),
+      ) ||
+      sameLanguageExactHighlights.some((h) =>
+        isDeadSeaScrollSource(h.manuscriptId, manuscriptsById.get(h.manuscriptId)?.tradition),
+      ),
+    [primaryPixelWitnesses, sameLanguageExactHighlights, manuscriptsById],
+  );
+
+  const additionalQumranWitnesses = useMemo(() => {
+    if (!hasExactPixelDss) return [];
+    const exactIds = new Set<string>([
+      ...primaryPixelWitnesses.map((w) => w.manuscriptId.toLowerCase()),
+      ...sameLanguageExactHighlights.map((h) => h.manuscriptId.toLowerCase()),
+    ]);
+    return ultraEarlyAttesting.filter(
+      (ms) => isQumranManuscript(ms) && !exactIds.has(ms.id.toLowerCase()),
+    );
+  }, [hasExactPixelDss, primaryPixelWitnesses, sameLanguageExactHighlights, ultraEarlyAttesting]);
+
   const earliestSurvivingBanner = useMemo(() => {
     if (ultraEarlyAttesting.length === 0) return null;
+    if (hasExactPixelDss) return null;
 
-    // Prefer primary-language witness (DSS / Pre-DSS for OT, Early NT Papyrus for NT) ahead of LXX translation
-    const primaryCandidate = ultraEarlyAttesting.find((ms) =>
-      isOT
-        ? ms.tradition === 'pre_dss_hebrew' || ms.tradition === 'dead_sea_scrolls'
-        : ms.tradition === 'nt_papyri',
+    const dssAttesting = ultraEarlyAttesting.filter((ms) =>
+      isDeadSeaScrollSource(ms.id, ms.tradition),
     );
+    const imagedDss = dssAttesting.filter((ms) => Boolean(ms.imagePath && ms.imagePath.trim()));
+    const qumranLxxImaged = ultraEarlyAttesting.find(
+      (ms) => ms.id.toLowerCase() === '4qlxxlev-b' && Boolean(ms.imagePath && ms.imagePath.trim()),
+    );
+
+    // Always prefer an attesting Qumran Dead Sea Scroll with a verified authentic photograph,
+    // then oldest primary-language witness (Pre-DSS / text-only DSS for OT, Early NT Papyrus for NT).
+    const primaryCandidate =
+      imagedDss[0] ??
+      ultraEarlyAttesting.find((ms) =>
+        isOT
+          ? ms.tradition === 'pre_dss_hebrew' || ms.tradition === 'dead_sea_scrolls'
+          : ms.tradition === 'nt_papyri',
+      ) ??
+      qumranLxxImaged;
     const candidate = primaryCandidate ?? ultraEarlyAttesting[0];
     if (!candidate) return null;
 
@@ -1167,7 +1210,21 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
     const ageAdvantage = formatAgeAdvantageLabel(candidateMidYear, baselineMidYear, baselineName);
     const badge = getWitnessPriorityBadge(candidate.id, candidate.tradition, candidate.dateDisplay);
-    const otherEarlyWitnesses = ultraEarlyAttesting.filter((ms) => ms.id !== candidate.id).slice(0, 3);
+    const otherEarlyWitnesses = ultraEarlyAttesting
+      .filter((ms) => ms.id !== candidate.id)
+      .slice(0, 4);
+    const hasAuthenticQumranImage =
+      isQumranManuscript(candidate) && Boolean(candidate.imagePath && candidate.imagePath.trim());
+    const caveBadge = extractQumranCaveBadge(candidate.discoveryLocation);
+    const bookCov = candidate.coverage.find(
+      (c) => c.bookId.toLowerCase() === book.id.toLowerCase(),
+    );
+    const coverageSummary =
+      bookCov?.verseRanges && bookCov.verseRanges.length > 0
+        ? bookCov.verseRanges.join('; ')
+        : bookCov?.chapters && bookCov.chapters.length > 0
+          ? `Chapters ${bookCov.chapters[0]}–${bookCov.chapters[bookCov.chapters.length - 1]}`
+          : `${book.name} ${chapter}:${verse}`;
 
     return {
       manuscript: candidate,
@@ -1175,8 +1232,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       ageAdvantage,
       baselineName,
       otherEarlyWitnesses,
+      hasAuthenticQumranImage,
+      caveBadge,
+      coverageSummary,
     };
-  }, [ultraEarlyAttesting, oldestExactPhotoInfo, isOT]);
+  }, [ultraEarlyAttesting, hasExactPixelDss, oldestExactPhotoInfo, isOT, book.id, book.name, chapter, verse]);
 
   const getWitnessAgeComparison = (
     witnessId: string,
@@ -1228,6 +1288,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     'primary',
   );
   const [selectedWitnessIdx, setSelectedWitnessIdx] = useState(0);
+  const [selectedColumnIdx, setSelectedColumnIdx] = useState(0);
   const [viewMode, setViewMode] = useState<'zoomed' | 'full'>('zoomed');
   const [wordSelection, setWordSelection] = useState<WordSelectionState>({ source: 'default' });
   const [showAllWords, setShowAllWords] = useState(false);
@@ -1237,10 +1298,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const [columnOverride, setColumnOverride] = useState<number | null>(null);
   const [expandedLexiconDef, setExpandedLexiconDef] = useState(false);
   const [activeBookshelfSourceId, setActiveBookshelfSourceId] = useState<string | null>(null);
+  const [enlargedQumranManuscript, setEnlargedQumranManuscript] = useState<Manuscript | null>(null);
 
   useEffect(() => {
     setWitnessMode('primary');
     setSelectedWitnessIdx(0);
+    setSelectedColumnIdx(0);
     setViewMode('zoomed');
     setWordSelection({ source: 'default' });
     setShowAllWords(false);
@@ -1248,21 +1311,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setColumnOverride(null);
     setExpandedLexiconDef(false);
     setActiveBookshelfSourceId(null);
+    setEnlargedQumranManuscript(null);
   }, [book.id, chapter, verse]);
 
   useEffect(() => {
-    if (!activeBookshelfSourceId) return;
+    setSelectedColumnIdx(0);
+  }, [witnessMode, selectedWitnessIdx]);
+
+  useEffect(() => {
+    if (!activeBookshelfSourceId && !enlargedQumranManuscript) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setActiveBookshelfSourceId(null);
+        if (enlargedQumranManuscript) {
+          setEnlargedQumranManuscript(null);
+        } else {
+          setActiveBookshelfSourceId(null);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeBookshelfSourceId]);
+  }, [activeBookshelfSourceId, enlargedQumranManuscript]);
 
-  const activePixelWitness: PixelWitnessEntry | null = useMemo(() => {
+  const basePixelWitness: PixelWitnessEntry | null = useMemo(() => {
     if (witnessMode === 'secondary-lxx') {
       return secondaryGreekLxxWitness?.pixelWitness ?? null;
     }
@@ -1271,6 +1343,18 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     }
     return null;
   }, [witnessMode, secondaryGreekLxxWitness, primaryPixelWitnesses, selectedWitnessIdx]);
+
+  const activeWitnessColumns: PixelWitnessEntry[] = useMemo(() => {
+    if (!basePixelWitness) return [];
+    if (witnessMode !== 'primary') return [basePixelWitness];
+    const cols = getSameManuscriptColumns(rawPixelWitnesses, basePixelWitness.manuscriptId);
+    return cols.length > 0 ? cols : [basePixelWitness];
+  }, [basePixelWitness, witnessMode, rawPixelWitnesses]);
+
+  const activePixelWitness: PixelWitnessEntry | null = useMemo(() => {
+    if (activeWitnessColumns.length === 0) return basePixelWitness;
+    return activeWitnessColumns[selectedColumnIdx] ?? activeWitnessColumns[0] ?? basePixelWitness;
+  }, [activeWitnessColumns, selectedColumnIdx, basePixelWitness]);
 
   const activeHighlight: ExactFolioHighlight | null = useMemo(() => {
     if (activePixelWitness) return null;
@@ -1779,23 +1863,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
     let query: PixelWordQuery = { englishWord: tok.clean };
 
-    if (activePixelWitness) {
-      const matched = findBestMatchingWordIndices(activePixelWitness, query);
-      if (matched.length > 0) {
-        const wd = activePixelWitness.words[matched[0]];
-        if (wd) {
-          query = {
-            englishWord: tok.clean,
-            strongs: wd.strongs,
-            orig: wd.orig,
-            ancient: wd.fullAncient || wd.ancient,
-            gloss: wd.gloss,
-            translit: wd.translit,
-            englishPhraseMatch: wd.englishPhraseMatch,
-          };
-        }
-      }
-    } else if (originalVerse?.words && originalVerse.words.length > 0) {
+    const enrichFromWordEntry = (wd: {
+      strongs?: string;
+      orig?: string;
+      ancient?: string;
+      fullAncient?: string;
+      gloss?: string;
+      translit?: string;
+      englishPhraseMatch?: string;
+    }) => {
+      query = {
+        englishWord: tok.clean,
+        strongs: wd.strongs || query.strongs,
+        orig: wd.orig || query.orig,
+        ancient: wd.fullAncient || wd.ancient || query.ancient,
+        gloss: wd.gloss || query.gloss,
+        translit: wd.translit || query.translit,
+        englishPhraseMatch: wd.englishPhraseMatch || query.englishPhraseMatch,
+      };
+    };
+
+    // Helper: enrich query from critical originalVerse.words (read-only) so Strong's & Hebrew root
+    // can match Qumran orthography even when an English translation word differs from a wordBox gloss.
+    const tryEnrichFromOriginalVerse = () => {
+      if (!originalVerse?.words || originalVerse.words.length === 0) return;
       const synthetic: PixelWitnessEntry = {
         manuscriptId: 'orig',
         manuscriptName: 'orig',
@@ -1824,19 +1915,51 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         })),
       };
       const matched = findBestMatchingWordIndices(synthetic, query);
-      if (matched.length > 0) {
-        const wd = originalVerse.words[matched[0]];
-        if (wd) {
-          query = {
-            englishWord: tok.clean,
-            strongs: wd.strongs,
-            orig: wd.orig,
-            ancient: wd.ancient,
-            gloss: wd.gloss,
-            translit: wd.translit,
-          };
+      if (matched.length > 0 && originalVerse.words[matched[0]]) {
+        enrichFromWordEntry(originalVerse.words[matched[0]]);
+      }
+    };
+
+    if (activePixelWitness) {
+      // 1. Direct match on the currently displayed witness column (e.g. 1QIsa-a Col. 26)
+      let matched = findBestMatchingWordIndices(activePixelWitness, query);
+      if (matched.length > 0 && activePixelWitness.words[matched[0]]) {
+        enrichFromWordEntry(activePixelWitness.words[matched[0]]);
+      } else {
+        // 2. Enrich via originalVerse / read-only Strong's lookup (NEVER switching away from active witness!)
+        tryEnrichFromOriginalVerse();
+        if (!query.strongs) {
+          for (const otherWitness of primaryPixelWitnesses) {
+            if (otherWitness.manuscriptId === activePixelWitness.manuscriptId) continue;
+            const otherMatched = findBestMatchingWordIndices(otherWitness, query);
+            if (otherMatched.length > 0 && otherWitness.words[otherMatched[0]]) {
+              enrichFromWordEntry(otherWitness.words[otherMatched[0]]);
+              break;
+            }
+          }
+        }
+
+        // Retry matching on the active witness column using enriched Strong's / Hebrew root
+        matched = findBestMatchingWordIndices(activePixelWitness, query);
+        if (matched.length > 0 && activePixelWitness.words[matched[0]]) {
+          enrichFromWordEntry(activePixelWitness.words[matched[0]]);
+        } else if (activeWitnessColumns.length > 1) {
+          // 3. If the verse spans two columns on the SAME scroll (e.g. 1QIsa-a Col. 26 -> Col. 27),
+          // stay on the exact same Qumran manuscript and pan to its sibling column.
+          for (let colIdx = 0; colIdx < activeWitnessColumns.length; colIdx += 1) {
+            if (colIdx === selectedColumnIdx) continue;
+            const siblingCol = activeWitnessColumns[colIdx];
+            const colMatch = findBestMatchingWordIndices(siblingCol, query);
+            if (colMatch.length > 0 && siblingCol.words[colMatch[0]]) {
+              setSelectedColumnIdx(colIdx);
+              enrichFromWordEntry(siblingCol.words[colMatch[0]]);
+              break;
+            }
+          }
         }
       }
+    } else {
+      tryEnrichFromOriginalVerse();
     }
 
     setWordSelection({
@@ -2052,22 +2175,168 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
   const renderEarliestSurvivingBanner = () => {
     if (!earliestSurvivingBanner) return null;
-    const { manuscript: ems, badge, ageAdvantage, otherEarlyWitnesses } = earliestSurvivingBanner;
+    const {
+      manuscript: ems,
+      badge,
+      ageAdvantage,
+      baselineName,
+      otherEarlyWitnesses,
+      hasAuthenticQumranImage,
+      caveBadge,
+      coverageSummary,
+    } = earliestSurvivingBanner;
     const kindClass = badge ? `is-${badge.kind}` : 'is-dss';
     const shortSiglum = ems.siglum.split('(')[0].trim() || ems.name;
     const conciseNote = ems.significance || ems.summary;
+
+    if (hasAuthenticQumranImage && ems.imagePath) {
+      return (
+        <aside
+          className={`vsf-earliest-banner vsf-qumran-priority-card ${kindClass}`}
+          aria-label="Qumran Dead Sea Scroll Authentic Photograph"
+          data-testid="vsf-earliest-surviving-banner"
+          data-qumran-photo="true"
+          data-manuscript-id={ems.id}
+        >
+          <figure className="vsf-qumran-photo-figure">
+            <button
+              type="button"
+              className="vsf-qumran-photo-trigger"
+              data-testid="vsf-qumran-photo-trigger"
+              onClick={() => setEnlargedQumranManuscript(ems)}
+              aria-label={`Enlarge authentic Qumran photograph of ${ems.name} (${ems.siglum})`}
+            >
+              <img
+                src={assetUrl(ems.imagePath)}
+                alt={`${ems.name} (${ems.siglum}) — authentic Qumran Dead Sea Scroll photograph attesting ${book.name} ${chapter}:${verse}`}
+                className="vsf-qumran-photo-img"
+                data-testid="vsf-qumran-priority-img"
+                loading="eager"
+              />
+              <span className="vsf-qumran-photo-zoom-pill" aria-hidden="true">
+                <ZoomIn size={12} />
+                <span>Inspect Scroll Photo</span>
+              </span>
+            </button>
+            <figcaption className="vsf-qumran-photo-caption">
+              <strong>Surviving Qumran Scroll Photograph:</strong> Authentic archival image of{' '}
+              {shortSiglum} (unmapped to individual word pixels), paired with the complete{' '}
+              {baselineName} exact-pixel folio below.
+              {ems.imageCredit && (
+                <span className="vsf-qumran-photo-credit">{ems.imageCredit}</span>
+              )}
+            </figcaption>
+          </figure>
+
+          <div className="vsf-qumran-card-content">
+            <div className="vsf-earliest-banner-top">
+              <span className={`vsf-priority-badge ${kindClass}`}>
+                ★ QUMRAN · {badge?.shortTag.toUpperCase() || 'DEAD SEA SCROLL'}
+              </span>
+              <span className="vsf-qumran-siglum-chip">{shortSiglum}</span>
+              {caveBadge && (
+                <span className="vsf-qumran-cave-chip">
+                  <MapPin size={11} aria-hidden="true" />
+                  <span>{caveBadge}</span>
+                </span>
+              )}
+              <span className="vsf-earliest-date-chip">{ems.dateDisplay}</span>
+              {ageAdvantage && (
+                <span className="vsf-age-compare-chip" data-testid="vsf-earliest-age-chip">
+                  {ageAdvantage}
+                </span>
+              )}
+            </div>
+
+            <div className="vsf-earliest-banner-title-row">
+              <h4 className="vsf-earliest-banner-title">
+                {ems.name} ({ems.siglum}) — Attests {book.name} {chapter}:{verse}
+              </h4>
+            </div>
+
+            <div className="vsf-qumran-coverage-row">
+              <span className="vsf-qumran-coverage-badge">
+                <ScrollText size={12} aria-hidden="true" />
+                <span>
+                  Preserves {book.name}: <strong>{coverageSummary}</strong>
+                </span>
+              </span>
+              <span className="vsf-qumran-lang-pill">
+                {ems.language} · {ems.script}
+              </span>
+            </div>
+
+            <p className="vsf-earliest-banner-note">{conciseNote}</p>
+
+            {otherEarlyWitnesses.length > 0 && (
+              <div className="vsf-earliest-also-row">
+                <span className="vsf-earliest-also-label">Also attested in:</span>
+                {otherEarlyWitnesses.map((other) => (
+                  <button
+                    key={other.id}
+                    type="button"
+                    className="vsf-earliest-also-chip"
+                    onClick={() =>
+                      isQumranManuscript(other) && other.imagePath
+                        ? setEnlargedQumranManuscript(other)
+                        : setActiveBookshelfSourceId(other.id)
+                    }
+                    title={
+                      isQumranManuscript(other) && other.imagePath
+                        ? `View authentic Qumran photograph of ${other.name}`
+                        : `Inspect ${other.name}`
+                    }
+                  >
+                    {other.siglum.split('(')[0].trim()} · {other.dateDisplay}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="vsf-qumran-card-actions">
+              <button
+                type="button"
+                className="vsf-earliest-cta-btn"
+                data-testid="vsf-qumran-enlarge-btn"
+                onClick={() => setEnlargedQumranManuscript(ems)}
+              >
+                <Maximize2 size={14} aria-hidden="true" />
+                <span>Enlarge Scroll Photo</span>
+              </button>
+              <button
+                type="button"
+                className="vsf-qumran-secondary-btn"
+                data-testid="vsf-earliest-modal-btn"
+                onClick={() => setActiveBookshelfSourceId(ems.id)}
+              >
+                <BookOpen size={14} aria-hidden="true" />
+                <span>Inspect {shortSiglum} Record</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </aside>
+      );
+    }
 
     return (
       <aside
         className={`vsf-earliest-banner ${kindClass}`}
         aria-label="Earliest Surviving Source Priority Notice"
         data-testid="vsf-earliest-surviving-banner"
+        data-qumran-photo="false"
       >
         <div className="vsf-earliest-banner-main">
           <div className="vsf-earliest-banner-top">
             <span className={`vsf-priority-badge ${kindClass}`}>
               ★ EARLIEST SURVIVING SOURCE · {badge?.shortTag.toUpperCase() || 'ANCIENT WITNESS'}
             </span>
+            {caveBadge && (
+              <span className="vsf-qumran-cave-chip">
+                <MapPin size={11} aria-hidden="true" />
+                <span>{caveBadge}</span>
+              </span>
+            )}
             <span className="vsf-earliest-date-chip">{ems.dateDisplay}</span>
             {ageAdvantage && (
               <span className="vsf-age-compare-chip" data-testid="vsf-earliest-age-chip">
@@ -2296,6 +2565,35 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         {renderWitnessSwitcher()}
         {renderOmissionNotice()}
 
+        {!isSecondaryLxxView && additionalQumranWitnesses.length > 0 && (
+          <div className="vsf-qumran-companion-bar" role="note">
+            <span className="vsf-qumran-companion-label">Additional Qumran witness:</span>
+            {additionalQumranWitnesses.map((qms) => (
+              <button
+                key={qms.id}
+                type="button"
+                className="vsf-qumran-companion-chip"
+                onClick={() =>
+                  qms.imagePath
+                    ? setEnlargedQumranManuscript(qms)
+                    : setActiveBookshelfSourceId(qms.id)
+                }
+                title={
+                  qms.imagePath
+                    ? `View authentic Qumran scroll photograph of ${qms.name} (${qms.siglum})`
+                    : `Inspect ${qms.name} (${qms.siglum})`
+                }
+              >
+                <ScrollText size={11} aria-hidden="true" />
+                <span>
+                  {qms.siglum.split('(')[0].trim()} · {qms.dateDisplay}
+                  {qms.imagePath ? ' · Photo' : ''}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {isSecondaryLxxView && (
           <div className="vsf-lxx-callout" role="note">
             <Languages size={15} />
@@ -2331,6 +2629,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 </button>
               </div>
 
+              {activeWitnessColumns.length > 1 && (
+                <div
+                  className="vsf-col-selector"
+                  role="group"
+                  aria-label="Scroll column continuation"
+                >
+                  {activeWitnessColumns.map((colWitness, colIdx) => {
+                    const isColActive = colIdx === selectedColumnIdx;
+                    return (
+                      <button
+                        key={`${colWitness.manuscriptId}-${colWitness.folio}-${colIdx}`}
+                        type="button"
+                        className={`vsf-col-pill ${isColActive ? 'is-active' : ''}`}
+                        onClick={() => setSelectedColumnIdx(colIdx)}
+                        aria-pressed={isColActive}
+                        title={`View ${colWitness.folio} (${colWitness.words.length} mapped words)`}
+                      >
+                        {colWitness.folio}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {isSplitAcrossLines && (
                 <span className="vsf-split-pill">
                   Line-wrap split: lines {splitLines.join(' → ')} (both parts highlighted)
@@ -2354,7 +2676,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     }}
                   >
                     <img
-                      src={witness.imagePath}
+                      src={assetUrl(witness.imagePath)}
                       alt={`${witness.manuscriptName} ${witness.folio} zoomed to ${book.name} ${chapter}:${verse}`}
                       className="vsf-zoom-crop-img"
                       onLoad={(e) => handleImageLoad(witness.imagePath, e)}
@@ -2440,7 +2762,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               <div className="vsf-scroll-frame">
                 <div className="vsf-scroll-canvas">
                   <img
-                    src={witness.imagePath}
+                    src={assetUrl(witness.imagePath)}
                     alt={`${witness.manuscriptName} ${witness.folio} full page`}
                     className="vsf-scroll-img"
                     onLoad={(e) => handleImageLoad(witness.imagePath, e)}
@@ -2548,7 +2870,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
             <div className="vsf-loupe-viewport">
               <img
-                src={witness.imagePath}
+                src={assetUrl(witness.imagePath)}
                 alt={`Magnified ink strokes for ${primaryWd?.orig || book.name}`}
                 className="vsf-loupe-zoom-img"
                 style={{
@@ -2776,7 +3098,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <div className="vsf-scroll-frame">
               <div className="vsf-scroll-canvas">
                 <img
-                  src={activeHighlight.imagePath}
+                  src={assetUrl(activeHighlight.imagePath)}
                   alt={activeHighlight.folioLabel}
                   className="vsf-scroll-img"
                   onLoad={(e) => handleImageLoad(activeHighlight.imagePath, e)}
@@ -2865,7 +3187,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
             <div className="vsf-loupe-viewport">
               <img
-                src={activeHighlight.imagePath}
+                src={assetUrl(activeHighlight.imagePath)}
                 alt={`Magnified detail: ${activeRegion.label}`}
                 className="vsf-loupe-zoom-img"
                 style={{
@@ -3050,7 +3372,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <div className="vsf-scroll-frame">
               <div className="vsf-scroll-canvas">
                 <img
-                  src={resolved.imagePath}
+                  src={assetUrl(resolved.imagePath)}
                   alt={`${resolved.manuscriptName} fol. ${resolved.folio} — ${book.name} ${resolved.verseRangeLabel}`}
                   className="vsf-scroll-img"
                   onLoad={(e) => handleImageLoad(resolved.imagePath, e)}
@@ -3117,7 +3439,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
             <div className="vsf-loupe-viewport">
               <img
-                src={resolved.imagePath}
+                src={assetUrl(resolved.imagePath)}
                 alt={`Magnified ${resolved.language} column on fol. ${resolved.folio}`}
                 className="vsf-loupe-zoom-img"
                 style={{
@@ -3392,6 +3714,21 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           </header>
 
           <div className="vsf-source-modal-body">
+            {activeBookshelfSource.sampleImagePath &&
+              (isDeadSeaScrollSource(activeBookshelfSource.id) ||
+                activeBookshelfSource.id.toLowerCase() === '4qlxxlev-b') && (
+                <figure className="vsf-source-modal-photo">
+                  <img
+                    src={assetUrl(activeBookshelfSource.sampleImagePath)}
+                    alt={`${activeBookshelfSource.title} — authentic Qumran Dead Sea Scroll photograph`}
+                    className="vsf-source-modal-photo-img"
+                  />
+                  <figcaption className="vsf-source-modal-photo-caption">
+                    Authentic surviving Qumran manuscript photograph ({activeBookshelfSource.dateDisplay}).
+                  </figcaption>
+                </figure>
+              )}
+
             <div className="vsf-source-info-card">
               <h4 className="vsf-source-info-heading">
                 <BookOpen size={13} aria-hidden="true" />
@@ -4024,6 +4361,101 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       </section>
 
       {renderSourceModal()}
+
+      {enlargedQumranManuscript && enlargedQumranManuscript.imagePath && (() => {
+        const qms = enlargedQumranManuscript;
+        const qmsImg = qms.imagePath;
+        if (!qmsImg) return null;
+        const shortSig = qms.siglum.split('(')[0].trim() || qms.name;
+        const cave = extractQumranCaveBadge(qms.discoveryLocation);
+        const cov = qms.coverage.find((c) => c.bookId.toLowerCase() === book.id.toLowerCase());
+        const covLabel = cov?.verseRanges?.length
+          ? cov.verseRanges.join('; ')
+          : `${book.name} ${chapter}:${verse}`;
+        return (
+          <div
+            className="vsf-qumran-lightbox-backdrop"
+            data-testid="vsf-qumran-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vsf-qumran-lightbox-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setEnlargedQumranManuscript(null);
+              }
+            }}
+          >
+            <div className="vsf-qumran-lightbox-panel">
+              <div className="vsf-qumran-lightbox-header">
+                <div className="vsf-qumran-lightbox-title-group">
+                  <div className="vsf-earliest-banner-top">
+                    <span className="vsf-priority-badge is-dss">
+                      ★ QUMRAN · DEAD SEA SCROLL
+                    </span>
+                    <span className="vsf-qumran-siglum-chip">{shortSig}</span>
+                    {cave && (
+                      <span className="vsf-qumran-cave-chip">
+                        <MapPin size={11} aria-hidden="true" />
+                        <span>{cave}</span>
+                      </span>
+                    )}
+                    <span className="vsf-earliest-date-chip">{qms.dateDisplay}</span>
+                  </div>
+                  <h3 id="vsf-qumran-lightbox-title" className="vsf-qumran-lightbox-title">
+                    {qms.name} ({qms.siglum})
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className="vsf-source-close-btn"
+                  data-testid="vsf-qumran-lightbox-close"
+                  onClick={() => setEnlargedQumranManuscript(null)}
+                  aria-label="Close enlarged Qumran scroll photograph"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="vsf-qumran-lightbox-stage">
+                <img
+                  src={assetUrl(qmsImg)}
+                  alt={`${qms.name} (${qms.siglum}) — authentic Qumran scroll photograph`}
+                  className="vsf-qumran-lightbox-img"
+                />
+              </div>
+
+              <div className="vsf-qumran-lightbox-footer">
+                <div className="vsf-qumran-lightbox-meta">
+                  <p className="vsf-qumran-lightbox-provenance">
+                    <strong>Surviving Qumran Scroll Photograph:</strong> Attests{' '}
+                    <strong>
+                      {book.name} {chapter}:{verse}
+                    </strong>{' '}
+                    (preserves {covLabel}). {qms.repository}.
+                  </p>
+                  {qms.imageCredit && (
+                    <span className="vsf-qumran-photo-credit">{qms.imageCredit}</span>
+                  )}
+                </div>
+                <div className="vsf-qumran-lightbox-actions">
+                  <button
+                    type="button"
+                    className="vsf-qumran-secondary-btn"
+                    onClick={() => {
+                      const targetId = qms.id;
+                      setEnlargedQumranManuscript(null);
+                      onSelectManuscript(targetId);
+                    }}
+                  >
+                    <span>Inspect Full Manuscript Record</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 import {
   AlertTriangle,
   ArrowDown,
@@ -875,7 +876,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                     <div className="vpv-scroll-top">
                       {showThumb && (
                         <img
-                          src={w.imagePath!}
+                          src={assetUrl(w.imagePath!)}
                           alt={w.label}
                           className="vpv-scroll-thumb"
                           onError={() =>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 import {
   AlertCircle,
   ArrowLeft,
@@ -1047,7 +1048,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                               >
                                 {hasPhoto ? (
                                   <img
-                                    src={ms.imagePath!}
+                                    src={assetUrl(ms.imagePath!)}
                                     alt={`${ms.name} (${ms.siglum})`}
                                     className="cbs-ms-photo"
                                     onError={() =>

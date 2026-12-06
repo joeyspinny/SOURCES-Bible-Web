@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -1445,7 +1446,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         >
                           {showImg ? (
                             <img
-                              src={ms.imagePath!}
+                              src={assetUrl(ms.imagePath!)}
                               alt={ms.name}
                               className="cz-ms-thumb"
                               onError={() =>
@@ -1820,7 +1821,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                           >
                             {showImg ? (
                               <img
-                                src={ms.imagePath!}
+                                src={assetUrl(ms.imagePath!)}
                                 alt={ms.name}
                                 className="cz-ms-thumb"
                                 onError={() =>
@@ -2196,7 +2197,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 aria-label={`Inspect photograph of ${src.label}`}
                               >
                                 <img
-                                  src={src.imagePath!}
+                                  src={assetUrl(src.imagePath!)}
                                   alt={src.label}
                                   className="cz-witness-photo"
                                   onError={() =>
@@ -2210,7 +2211,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                               </button>
                             ) : (
                               <img
-                                src={src.imagePath!}
+                                src={assetUrl(src.imagePath!)}
                                 alt={src.label}
                                 className="cz-witness-photo"
                                 onError={() =>

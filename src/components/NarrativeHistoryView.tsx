@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 import {
   Archive,
   ArrowLeft,
@@ -387,7 +388,7 @@ export const NarrativeHistoryView: React.FC<NarrativeHistoryViewProps> = ({
                   >
                     {showPhoto ? (
                       <img
-                        src={manuscript.imagePath!}
+                        src={assetUrl(manuscript.imagePath!)}
                         alt={`${manuscript.name} (${manuscript.siglum})`}
                         className="nh-artifact-img"
                         onError={() => handleImageError(manuscript.id)}

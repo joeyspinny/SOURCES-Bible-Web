@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, ExternalLink, MapPin, Maximize2, Minimize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
 import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
+import { assetUrl } from '../utils/assetUrl';
 
 export interface ManuscriptModalProps {
   manuscript: Manuscript | null;
@@ -136,7 +137,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                   title={isZoomed ? 'Click to return to fit view' : 'Click to magnify plate'}
                 >
                   <img
-                    src={manuscript.imagePath!}
+                    src={assetUrl(manuscript.imagePath!)}
                     alt={`${manuscript.name} (${manuscript.siglum})`}
                     onError={() => setImgFailed(true)}
                     style={{

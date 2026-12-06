@@ -21,6 +21,7 @@ import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { CanonZoomExplorer } from './components/CanonZoomExplorer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
 import { TRADITION_META, getTraditionColor, getTraditionLabel } from './constants/traditions';
+import { assetUrl } from './utils/assetUrl';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from './types/bible';
 
 type ViewMode = 'narrative' | '3d' | 'zoom' | 'table' | 'manuscripts';
@@ -769,7 +770,7 @@ export function App(): React.ReactElement {
                       onClick={() => setActiveManuscriptId(ms.id)}
                     >
                       {ms.imagePath ? (
-                        <img src={ms.imagePath} alt={ms.name} className="manuscript-thumb" />
+                        <img src={assetUrl(ms.imagePath)} alt={ms.name} className="manuscript-thumb" />
                       ) : (
                         <div className="manuscript-thumb-placeholder">
                           <span className="siglum" style={{ marginBottom: 6 }}>
@@ -1074,7 +1075,7 @@ export function App(): React.ReactElement {
                     onClick={() => setActiveManuscriptId(ms.id)}
                   >
                     {ms.imagePath ? (
-                      <img src={ms.imagePath} alt={ms.name} className="manuscript-thumb" />
+                      <img src={assetUrl(ms.imagePath)} alt={ms.name} className="manuscript-thumb" />
                     ) : (
                       <div className="manuscript-thumb-placeholder">
                         <span className="siglum" style={{ marginBottom: 6 }}>

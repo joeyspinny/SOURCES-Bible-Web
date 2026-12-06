@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 import { Archive, BookOpen, ScrollText, Sparkles, X } from 'lucide-react';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from '../types/bible';
 import {
@@ -247,7 +248,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
                       <div className="tgd-ms-thumb-wrap">
                         {showImg ? (
                           <img
-                            src={ms.imagePath!}
+                            src={assetUrl(ms.imagePath!)}
                             alt={`${ms.name} (${ms.siglum})`}
                             className="tgd-ms-thumb"
                             loading="lazy"

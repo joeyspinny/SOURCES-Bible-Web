@@ -204,11 +204,66 @@ export function isUltraAncientSource(
   return mid < 320;
 }
 
+function getWitnessPrecisionTier(w: PixelWitnessEntry): number {
+  if (w.precision === 'hand-verified-word') return 3;
+  if (w.precision === 'word-exact') return 2;
+  if (w.precision === 'cv-ocr-word') return 1;
+  return 0;
+}
+
 function getWitnessPrecisionScore(w: PixelWitnessEntry): number {
-  const precisionBonus =
-    w.precision === 'hand-verified-word' ? 200 : w.precision === 'word-exact' ? 100 : 0;
+  const precisionBonus = getWitnessPrecisionTier(w) * 100;
   const wordCount = Array.isArray(w.words) ? w.words.length : 0;
   return precisionBonus + wordCount;
+}
+
+/**
+ * Returns all distinct column/folio entries in `rawWitnesses` that belong to
+ * `manuscriptId` (e.g. Great Isaiah Scroll Col. 26 + Col. 27 when a verse
+ * wraps across two scroll columns), deduplicating overlapping entries on the
+ * exact same image.
+ */
+export function getSameManuscriptColumns(
+  rawWitnesses: PixelWitnessEntry[],
+  manuscriptId: string,
+): PixelWitnessEntry[] {
+  if (!Array.isArray(rawWitnesses) || rawWitnesses.length === 0 || !manuscriptId) return [];
+  const targetId = manuscriptId.trim().toLowerCase();
+  const byImage = new Map<string, PixelWitnessEntry>();
+  for (const w of rawWitnesses) {
+    if ((w.manuscriptId || '').trim().toLowerCase() !== targetId) continue;
+    const imgKey = `${(w.imagePath || '').trim().toLowerCase()}|${(w.folio || '').trim().toLowerCase()}`;
+    const existing = byImage.get(imgKey);
+    if (!existing || getWitnessPrecisionScore(w) > getWitnessPrecisionScore(existing)) {
+      byImage.set(imgKey, w);
+    }
+  }
+  return Array.from(byImage.values());
+}
+
+/**
+ * True if the manuscript is a Qumran / Judean Desert Dead Sea Scroll
+ * (including Qumran Cave 4 Greek Septuagint fragment 4QLXXLev-b / 4Q120).
+ */
+export function isQumranManuscript(ms?: Manuscript | null): boolean {
+  if (!ms) return false;
+  if (isDeadSeaScrollSource(ms.id, ms.tradition)) return true;
+  if (ms.id.trim().toLowerCase() === '4qlxxlev-b') return true;
+  return false;
+}
+
+/**
+ * Extracts a concise Qumran / Judean Desert discovery badge (e.g. "Qumran Cave 11",
+ * "Qumran Cave 4", "Wadi Murabba'at") from a manuscript's discoveryLocation string.
+ */
+export function extractQumranCaveBadge(discoveryLocation?: string | null): string | null {
+  if (!discoveryLocation) return null;
+  const caveMatch = discoveryLocation.match(/Qumran\s+Cave\s+\d+[a-z]?/i);
+  if (caveMatch) return caveMatch[0];
+  const murMatch = discoveryLocation.match(/Wadi\s+Murabba['’]?at/i);
+  if (murMatch) return murMatch[0];
+  if (/Qumran/i.test(discoveryLocation)) return 'Qumran';
+  return null;
 }
 
 function isPrimaryLanguageWitnessId(id: string, isOT: boolean): boolean {
@@ -235,7 +290,8 @@ function isPrimaryLanguageWitnessId(id: string, isOT: boolean): boolean {
  * Strictly orders primary-language exact-match pixel witnesses oldest extant source FIRST
  * (Ketef Hinnom / Nash Papyrus / Dead Sea Scrolls / 2nd–3rd c. NT Papyri ahead of
  * Codex Vaticanus, Codex Sinaiticus, and Leningrad Codex), deduplicating redundant
- * entries with the same manuscriptId.
+ * entries with the same manuscriptId while preserving the starting column on
+ * multi-column scroll splits (e.g. 1QIsa-a Col. 26 before Col. 27 on Isaiah 33:1).
  */
 export function sortPixelWitnessesOldestFirst(
   witnesses: PixelWitnessEntry[],
@@ -251,7 +307,11 @@ export function sortPixelWitnessesOldestFirst(
       byId.set(key, w);
       continue;
     }
-    if (getWitnessPrecisionScore(w) > getWitnessPrecisionScore(existing)) {
+    const sameImage =
+      (existing.imagePath || '').trim().toLowerCase() ===
+      (w.imagePath || '').trim().toLowerCase();
+    const tierDiff = getWitnessPrecisionTier(w) - getWitnessPrecisionTier(existing);
+    if (tierDiff > 0 || (sameImage && getWitnessPrecisionScore(w) > getWitnessPrecisionScore(existing))) {
       byId.set(key, w);
     }
   }
@@ -302,6 +362,9 @@ export function sortExactHighlightsOldestFirst(
 // Accurate Chapter + Verse-Range Coverage Matching
 // ---------------------------------------------------------------------------
 
+const BOOK_PREFIX_PATTERN =
+  /^(?:(?:1|2|3)\s*)?(?:gen(?:esis)?|exod(?:us)?|lev(?:iticus)?|num(?:bers)?|deut(?:eronomy)?|josh(?:ua)?|judg(?:es)?|ruth|sam(?:uel)?|kgs|kings|chr(?:onicles)?|ezra|neh(?:emiah)?|esth(?:er)?|job|ps(?:alms?)?|prov(?:erbs)?|eccl(?:esiastes)?|qoh(?:eleth)?|song(?:\s+of\s+solomon)?|cant(?:icles)?|isa(?:iah)?|jer(?:emiah)?|lam(?:entations)?|ezek(?:iel)?|dan(?:iel)?|hos(?:ea)?|joel|amos|obad(?:iah)?|jonah|mic(?:ah)?|nah(?:um)?|hab(?:akkuk)?|zeph(?:aniah)?|hag(?:gai)?|zech(?:ariah)?|mal(?:achi)?|matt(?:hew)?|mark|luke|john|acts|rom(?:ans)?|cor(?:inthians)?|gal(?:atians)?|eph(?:esians)?|phil(?:ippians)?|col(?:ossians)?|thess(?:alonians)?|tim(?:othy)?|titus|phlm|philemon|heb(?:rews)?|jas|james|pet(?:er)?|jude|rev(?:elation)?)\.?\s+/i;
+
 function toVerseOrderKey(ch: number, vs: number): number {
   return ch * 1000 + vs;
 }
@@ -309,54 +372,77 @@ function toVerseOrderKey(ch: number, vs: number): number {
 function parseSingleRangeSegment(
   segment: string,
   defaultChapter: number,
+  hasChapterContext = true,
 ): {
   startKey: number;
   endKey: number;
   endChapter: number;
-  isChapterOnly: boolean;
+  isChapterRange: boolean;
 } | null {
-  const cleaned = segment
-    .replace(/^(?:isa|ps|psalms?|gen|exod|lev|num|deut)\s+/i, '')
+  const raw = segment.trim();
+  if (!raw) return null;
+
+  const hasBookPrefix = BOOK_PREFIX_PATTERN.test(raw);
+  const cleaned = raw
+    .replace(BOOK_PREFIX_PATTERN, '')
+    .replace(/\bch(?:ap(?:ters?)?|\.)?\s*/i, '')
     .trim();
   if (!cleaned) return null;
 
-  // Verse-only range within defaultChapter (e.g. "13-22", "6-7", "29-32")
+  // Segment without colon: either a book-prefixed chapter range (e.g. "Ps 93-150", "Isa 40")
+  // or a verse-only continuation within defaultChapter (e.g. "13-22", "6-7", "12")
   if (!cleaned.includes(':')) {
-    const verseRange = cleaned.match(/^(\d{1,3})\s*[–-]\s*(\d{1,3})$/);
-    if (verseRange) {
-      const v1 = Number(verseRange[1]);
-      const v2 = Number(verseRange[2]);
+    const numRange = cleaned.match(/^(\d{1,3})[a-z]?\s*[–—-]\s*(\d{1,3}|end)[a-z]?$/i);
+    if (numRange) {
+      const n1 = Number(numRange[1]);
+      const n2 = numRange[2].toLowerCase() === 'end' ? 999 : Number(numRange[2]);
+      if (hasBookPrefix || (!hasChapterContext && /^ch/i.test(raw))) {
+        return {
+          startKey: toVerseOrderKey(n1, 1),
+          endKey: toVerseOrderKey(n2, 999),
+          endChapter: n2,
+          isChapterRange: true,
+        };
+      }
       return {
-        startKey: toVerseOrderKey(defaultChapter, v1),
-        endKey: toVerseOrderKey(defaultChapter, v2),
+        startKey: toVerseOrderKey(defaultChapter, n1),
+        endKey: toVerseOrderKey(defaultChapter, n2),
         endChapter: defaultChapter,
-        isChapterOnly: false,
+        isChapterRange: false,
       };
     }
 
-    const singleNum = cleaned.match(/^(\d{1,3})$/);
+    const singleNum = cleaned.match(/^(\d{1,3})[a-z]?$/i);
     if (singleNum) {
-      const v = Number(singleNum[1]);
+      const n = Number(singleNum[1]);
+      if (hasBookPrefix) {
+        return {
+          startKey: toVerseOrderKey(n, 1),
+          endKey: toVerseOrderKey(n, 999),
+          endChapter: n,
+          isChapterRange: true,
+        };
+      }
       return {
-        startKey: toVerseOrderKey(defaultChapter, v),
-        endKey: toVerseOrderKey(defaultChapter, v),
+        startKey: toVerseOrderKey(defaultChapter, n),
+        endKey: toVerseOrderKey(defaultChapter, n),
         endChapter: defaultChapter,
-        isChapterOnly: false,
+        isChapterRange: false,
       };
     }
     return null;
   }
 
   // Range with at least one colon:
-  // Examples: "1:1-66:end", "62-2:1", "18:31-33", "23:7", "1:1-13:end"
-  const parts = cleaned.split(/\s*[–-]\s*/);
+  // Examples: "1:1-66:end", "Isa 7:20-66:24", "18:31-33", "23:7", "1:1-13:end"
+  const parts = cleaned.split(/\s*[–—-]\s*/);
   const left = parts[0]?.trim() || '';
   const right = parts[1]?.trim() || '';
 
   let startCh = defaultChapter;
   let startVs = 1;
-  const leftCv = left.match(/^(\d{1,3}):(\d{1,3})$/);
-  const leftV = left.match(/^(\d{1,3})$/);
+  const leftCv = left.match(/^(\d{1,3}):(\d{1,3})[a-z]?$/i);
+  const leftV = left.match(/^(\d{1,3})[a-z]?$/i);
   if (leftCv) {
     startCh = Number(leftCv[1]);
     startVs = Number(leftCv[2]);
@@ -372,14 +458,14 @@ function parseSingleRangeSegment(
       startKey: toVerseOrderKey(startCh, startVs),
       endKey: toVerseOrderKey(startCh, startVs),
       endChapter: startCh,
-      isChapterOnly: false,
+      isChapterRange: false,
     };
   }
 
   let endCh = startCh;
   let endVs = startVs;
-  const rightCv = right.match(/^(\d{1,3}):(\d{1,3}|end)$/i);
-  const rightV = right.match(/^(\d{1,3}|end)$/i);
+  const rightCv = right.match(/^(\d{1,3}):(\d{1,3}|end)[a-z]?$/i);
+  const rightV = right.match(/^(\d{1,3}|end)[a-z]?$/i);
   if (rightCv) {
     endCh = Number(rightCv[1]);
     endVs = rightCv[2].toLowerCase() === 'end' ? 999 : Number(rightCv[2]);
@@ -392,7 +478,7 @@ function parseSingleRangeSegment(
     startKey: toVerseOrderKey(startCh, startVs),
     endKey: toVerseOrderKey(endCh, endVs),
     endChapter: endCh,
-    isChapterOnly: false,
+    isChapterRange: false,
   };
 }
 
@@ -408,12 +494,14 @@ function matchesVerseRangeList(
     rangeText.matchAll(/\((?:missing|omits)\s+([^)]+)\)/gi),
   );
   for (const om of omissionMatches) {
-    const omSegs = om[1].split(',').map((s) => s.trim());
+    const omSegs = om[1].split(/[,;]+/).map((s) => s.trim());
     let curCh = chapter;
+    let hasChCtx = false;
     for (const seg of omSegs) {
-      const parsed = parseSingleRangeSegment(seg, curCh);
+      const parsed = parseSingleRangeSegment(seg, curCh, hasChCtx);
       if (parsed) {
         curCh = parsed.endChapter;
+        hasChCtx = true;
         if (targetKey >= parsed.startKey && targetKey <= parsed.endKey) {
           return false;
         }
@@ -423,31 +511,21 @@ function matchesVerseRangeList(
 
   // Strip parenthetical annotations before parsing positive ranges
   const stripped = rangeText.replace(/\([^)]*\)/g, '').trim();
-  if (!stripped) return true;
+  if (!stripped || !/\d/.test(stripped)) return true;
 
   const segments = stripped
-    .split(',')
+    .split(/[,;]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 
   let currentChapter = chapter;
+  let hasChapterContext = false;
   for (const seg of segments) {
-    // Special case: "Ps 93-150" without colon is chapter range
-    if (!seg.includes(':') && /^\s*(?:ps|psalms?)\s+\d+\s*[–-]\s*\d+/i.test(seg)) {
-      const m = seg.match(/(\d+)\s*[–-]\s*(\d+)/);
-      if (m && chapter >= Number(m[1]) && chapter <= Number(m[2])) {
-        return true;
-      }
-      continue;
-    }
-
-    const parsed = parseSingleRangeSegment(seg, currentChapter);
+    const parsed = parseSingleRangeSegment(seg, currentChapter, hasChapterContext);
     if (!parsed) continue;
     currentChapter = parsed.endChapter;
+    hasChapterContext = true;
 
-    if (parsed.isChapterOnly) {
-      return true;
-    }
     if (targetKey >= parsed.startKey && targetKey <= parsed.endKey) {
       return true;
     }
@@ -466,12 +544,14 @@ function isExplicitlyOmittedInRangeText(
     rangeText.matchAll(/\((?:missing|omits)\s+([^)]+)\)/gi),
   );
   for (const om of omissionMatches) {
-    const omSegs = om[1].split(',').map((s) => s.trim());
+    const omSegs = om[1].split(/[,;]+/).map((s) => s.trim());
     let curCh = chapter;
+    let hasChCtx = false;
     for (const seg of omSegs) {
-      const parsed = parseSingleRangeSegment(seg, curCh);
+      const parsed = parseSingleRangeSegment(seg, curCh, hasChCtx);
       if (parsed) {
         curCh = parsed.endChapter;
+        hasChCtx = true;
         if (targetKey >= parsed.startKey && targetKey <= parsed.endKey) {
           return true;
         }
