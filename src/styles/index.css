@@ -2251,6 +2251,79 @@ a:hover {
   }
 }
 
+/* ==========================================================================
+   Textual Criticism & What It Means (Calm Museum-Archival Editorial Flow)
+   ========================================================================== */
+
+.vsf-tc-section {
+  gap: 11px;
+}
+
+.vsf-tc-kicker {
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vsf-tc-kicker.is-notable-variant {
+  color: #8b5e14;
+}
+
+.vsf-tc-kicker.is-notable-variant::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b58124;
+  flex-shrink: 0;
+}
+
+.vsf-tc-headline {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.38rem;
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ink-primary);
+}
+
+.vsf-tc-observe {
+  margin: 2px 0;
+  padding: 3px 0 3px 13px;
+  border-left: 2.5px solid rgba(156, 115, 39, 0.52);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.87rem;
+  line-height: 1.52;
+  color: var(--ink-primary);
+}
+
+.vsf-tc-section.is-notable-variant .vsf-tc-observe {
+  border-left-color: var(--vsf-ochre);
+}
+
+.vsf-tc-observe-icon {
+  flex-shrink: 0;
+  color: #8b5e14;
+  margin-top: 3px;
+}
+
+.vsf-tc-prose {
+  margin: 0;
+  font-size: 0.91rem;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+}
+
+.vsf-tc-meaning {
+  margin: 0;
+  font-size: 0.91rem;
+  line-height: 1.58;
+  color: var(--ink-primary);
+}
+
 
 
 

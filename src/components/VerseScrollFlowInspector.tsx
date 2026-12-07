@@ -60,6 +60,7 @@ import {
   getIntermediarySourceById,
   type IntermediarySourceBook,
 } from '../data/intermediarySources';
+import { getTextualCriticismInsight } from '../data/textualCriticismInsights';
 import {
   extractQumranCaveBadge,
   formatAgeAdvantageLabel,
@@ -1762,6 +1763,37 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return null;
   }, [activeBookshelfSourceId, manuscriptsById, book.name, chapter, verse]);
 
+  const attestedWitnessIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const w of primaryPixelWitnesses) ids.add(w.manuscriptId);
+    for (const w of lxxPixelWitnesses) ids.add(w.manuscriptId);
+    for (const h of sameLanguageExactHighlights) ids.add(h.manuscriptId);
+    if (secondaryGreekLxxWitness?.exactHighlight) {
+      ids.add(secondaryGreekLxxWitness.exactHighlight.manuscriptId);
+    }
+    if (resolvedPrimaryFolio) ids.add(resolvedPrimaryFolio.manuscriptId);
+    for (const ms of earliestAttestingManuscripts) ids.add(ms.id);
+    if (curatedProvenance?.originalScrolls) {
+      for (const s of curatedProvenance.originalScrolls) {
+        if (s.manuscriptId) ids.add(s.manuscriptId);
+      }
+    }
+    return Array.from(ids);
+  }, [
+    primaryPixelWitnesses,
+    lxxPixelWitnesses,
+    sameLanguageExactHighlights,
+    secondaryGreekLxxWitness,
+    resolvedPrimaryFolio,
+    earliestAttestingManuscripts,
+    curatedProvenance,
+  ]);
+
+  const textualCriticismInsight = useMemo(
+    () => getTextualCriticismInsight(book.id, chapter, verse, attestedWitnessIds),
+    [book.id, chapter, verse, attestedWitnessIds],
+  );
+
   const criticalTextDisplay =
     originalVerse?.text ||
     curatedProvenance?.originalScrolls.find((w) => w.readingOriginal)?.readingOriginal ||
@@ -2252,7 +2284,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 data-testid="vsf-earliest-modal-btn"
                 onClick={() => setActiveBookshelfSourceId(ems.id)}
               >
-                <span>Inspect {shortSiglum} Record</span>
+                <span>Read {shortSiglum} history</span>
                 <ArrowUpRight size={13} aria-hidden="true" />
               </button>
             </div>
@@ -3273,7 +3305,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   } as React.CSSProperties
                 }
                 onClick={() => setActiveBookshelfSourceId(src.id)}
-                aria-label={`Inspect ${src.title} (${src.dateDisplay})`}
+                aria-label={`Read about ${src.title} (${src.dateDisplay})`}
                 title={`${src.title} · ${src.dateDisplay}${isUltraAncient ? ' · ★ Earliest Antiquity Witness' : ''}`}
               >
                 <span className="vsf-spine-band" aria-hidden="true" />
@@ -3604,7 +3636,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       )
                     }
                   >
-                    {lexiconIsHebrew ? 'Hebrew Lexicon ↗' : 'Greek Lexicon ↗'}
+                    About this lexicon →
                   </button>
                 </div>
 
@@ -3673,7 +3705,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     data-testid="vsf-shortcut-critical-edition"
                     onClick={() => setActiveBookshelfSourceId(isOT ? 'bhs' : 'na28')}
                   >
-                    {stage2Badge} ↗
+                    About {stage2Badge} →
                   </button>
                 </div>
                 <div
@@ -3764,6 +3796,43 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
         return renderNoExactPhotoNotice();
       })()}
+
+      {/* Textual Criticism & What It Means */}
+      <section
+        className={`vsf-linear-section vsf-tc-section${
+          textualCriticismInsight.variantType === 'notable-variant' ? ' is-notable-variant' : ''
+        }`}
+        aria-label="Textual Criticism and What It Means"
+        data-testid="vsf-textual-criticism"
+      >
+        <div
+          className={`vsf-linear-kicker vsf-tc-kicker${
+            textualCriticismInsight.variantType === 'notable-variant' ? ' is-notable-variant' : ''
+          }`}
+        >
+          Textual Criticism
+        </div>
+
+        <h3 className="vsf-section-title vsf-tc-headline">
+          {textualCriticismInsight.headline}
+        </h3>
+
+        {textualCriticismInsight.whatToObserveInImages && (
+          <p className="vsf-tc-observe" data-testid="vsf-tc-observe">
+            <Eye size={15} className="vsf-tc-observe-icon" aria-hidden="true" />
+            <span>
+              <strong>Look in the manuscripts above:</strong>{' '}
+              {textualCriticismInsight.whatToObserveInImages}
+            </span>
+          </p>
+        )}
+
+        <p className="vsf-tc-prose">{textualCriticismInsight.textualInsight}</p>
+
+        <p className="vsf-tc-meaning">
+          <strong>What it means:</strong> {textualCriticismInsight.whatItMeans}
+        </p>
+      </section>
 
       {/* Contributing Sources Bookshelf */}
       {renderBookshelfSection()}
