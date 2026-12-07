@@ -10,7 +10,6 @@ import {
   ExternalLink,
   GitCompare,
   HelpCircle,
-  KeyRound,
   ScrollText,
   Search,
   Sparkles,
@@ -34,11 +33,6 @@ import {
   useBookText,
   useOriginalBookText,
 } from '../hooks/useBibleText';
-import {
-  ESV_COPYRIGHT_NOTICE,
-  ESV_ORG_URL,
-  requestOpenEsvModal,
-} from '../utils/esvApi';
 import { getExactFolioHighlightsForVerse } from '../data/scrollHighlights';
 import { VerseScrollFlowInspector } from './VerseScrollFlowInspector';
 import '../styles/canonZoom.css';
@@ -51,7 +45,6 @@ export interface CanonZoomExplorerProps {
   initialBookId?: string | null;
   translationId?: string;
   onChangeTranslation?: (id: string) => void;
-  onOpenEsvModal?: () => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition: (tradition: ManuscriptTradition) => void;
   onOpenBookFlow: (bookId: string) => void;
@@ -381,7 +374,6 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
   initialBookId = null,
   translationId,
   onChangeTranslation,
-  onOpenEsvModal,
   onSelectManuscript,
   onSelectTradition,
   onOpenBookFlow,
@@ -392,10 +384,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
     return map;
   }, [books]);
 
-  const [localTranslationId, setLocalTranslationId] = useState<string>('esv');
+  const [localTranslationId, setLocalTranslationId] = useState<string>('bsb');
   const activeTranslationId = translationId ?? localTranslationId;
   const handleTranslationChange = onChangeTranslation ?? setLocalTranslationId;
-  const openEsvModal = onOpenEsvModal ?? requestOpenEsvModal;
 
   const [depth, setDepth] = useState<ZoomDepth>(() =>
     initialBookId && books.some((b) => b.id === initialBookId) ? 2 : 1
@@ -424,10 +415,6 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
     chapters: bookTextChapters,
     loading: bookTextLoading,
     error: bookTextError,
-    isEsvLive,
-    isEsvFallback,
-    esvError,
-    hasEsvKey,
   } = useBookText(
     selectedBookId && depth >= 3 ? selectedBookId : null,
     activeTranslationId,
@@ -446,11 +433,8 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
     );
   }, [activeTranslationId, availableTranslations]);
 
-  const translationShortLabel = isEsvLive
-    ? 'ESV'
-    : isEsvFallback
-      ? 'BSB'
-      : activeTranslationMeta?.shortName ?? activeTranslationId.toUpperCase();
+  const translationShortLabel =
+    activeTranslationMeta?.shortName ?? (activeTranslationId || 'bsb').toUpperCase();
 
   useEffect(() => {
     if (initialBookId !== prevInitialBookIdRef.current) {
@@ -1674,18 +1658,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                   <div className="cz-chapter-reader-bar">
                     <span style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
                       <strong style={{ color: 'var(--ink-primary)' }}>
-                        {isEsvLive
-                          ? 'English Standard Version (ESV)'
-                          : isEsvFallback
-                            ? 'Berean Standard Bible (BSB)'
-                            : activeTranslationMeta?.name ?? translationShortLabel}
+                        {activeTranslationMeta?.name ?? translationShortLabel}
                       </strong>{' '}
-                      ·{' '}
-                      {isEsvLive
-                        ? 'Official Crossway ESV API'
-                        : isEsvFallback
-                          ? 'Public Domain (CC0) · ESV Fallback'
-                          : activeTranslationMeta?.license ?? 'Public Domain'}
+                      · {activeTranslationMeta?.license ?? 'Public Domain'}
                     </span>
 
                     <div className="translation-pill-group" role="group" aria-label="Chapter Translation">
@@ -1700,70 +1675,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                           title={t.name}
                         >
                           <span>{t.shortName}</span>
-                          {t.id === 'esv' && hasEsvKey && (
-                            <span className="esv-live-dot" aria-label="ESV API connected" />
-                          )}
                         </button>
                       ))}
                     </div>
                   </div>
-
-                  {isEsvFallback && (
-                    <div
-                      className="esv-connect-banner"
-                      role="note"
-                      data-testid="esv-connect-banner"
-                    >
-                      <div className="esv-connect-banner-text">
-                        <KeyRound size={14} className="esv-banner-icon" aria-hidden="true" />
-                        <span>
-                          {esvError
-                            ? `ESV primary · ${esvError} (showing BSB)`
-                            : 'ESV primary · Connect your free Crossway API key for live ESV text (showing BSB)'}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="esv-connect-btn"
-                        onClick={openEsvModal}
-                        data-testid="esv-connect-btn"
-                      >
-                        <span>{esvError ? 'Manage ESV Key' : 'Connect ESV Key'}</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {isEsvLive && (
-                    <div
-                      className="esv-attribution-bar"
-                      role="note"
-                      data-testid="esv-attribution-notice"
-                    >
-                      <div className="esv-attribution-text">
-                        <span className="esv-live-badge">ESV LIVE</span>
-                        <span>
-                          {ESV_COPYRIGHT_NOTICE}{' '}
-                          <a
-                            href={ESV_ORG_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="esv-org-link"
-                          >
-                            <span>esv.org</span>
-                            <ExternalLink size={11} aria-hidden="true" />
-                          </a>
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="esv-manage-btn"
-                        onClick={openEsvModal}
-                      >
-                        <KeyRound size={12} aria-hidden="true" />
-                        <span>Manage Key</span>
-                      </button>
-                    </div>
-                  )}
 
                   {bookTextLoading ? (
                     <div style={{ padding: '22px 12px', fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
@@ -2055,10 +1970,6 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 verse={selectedVerseNumber}
                 englishText={currentLevel4EnglishText}
                 translationLabel={translationShortLabel}
-                isEsvLive={isEsvLive}
-                isEsvFallback={isEsvFallback}
-                esvError={esvError}
-                onOpenEsvModal={openEsvModal}
                 originalVerse={currentLevel4OriginalVerse}
                 curatedProvenance={activeCuratedVerse}
                 manuscripts={manuscripts}

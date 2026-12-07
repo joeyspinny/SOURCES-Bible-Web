@@ -6,18 +6,17 @@ import {
   ArrowUpRight,
   BookOpen,
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Eye,
   EyeOff,
   History,
-  KeyRound,
   Languages,
   Layers,
   MapPin,
   Maximize2,
-  ScrollText,
   Sparkles,
   X,
   ZoomIn,
@@ -48,7 +47,7 @@ import {
 } from '../hooks/usePixelLookup';
 import { useLexiconEntry, normalizeStrongs } from '../hooks/useLexicon';
 import { useHistoricalVerseExamples } from '../hooks/useHistoricalTranslations';
-import { TRADITION_META, getTraditionColor } from '../constants/traditions';
+import { TRADITION_META } from '../constants/traditions';
 import {
   getExactFolioHighlightsForVerse,
   type ExactFolioHighlight,
@@ -75,11 +74,6 @@ import {
   sortExactHighlightsOldestFirst,
   sortPixelWitnessesOldestFirst,
 } from '../utils/sourcePriority';
-import {
-  ESV_COPYRIGHT_NOTICE,
-  ESV_ORG_URL,
-  requestOpenEsvModal,
-} from '../utils/esvApi';
 import '../styles/verseScrollFlow.css';
 
 export interface VerseScrollFlowInspectorProps {
@@ -88,10 +82,6 @@ export interface VerseScrollFlowInspectorProps {
   verse: number;
   englishText: string | null;
   translationLabel: string;
-  isEsvLive?: boolean;
-  isEsvFallback?: boolean;
-  esvError?: string | null;
-  onOpenEsvModal?: () => void;
   originalVerse: OriginalVerseData | null;
   curatedProvenance: VerseProvenance | null;
   manuscripts: Manuscript[];
@@ -1020,10 +1010,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   verse,
   englishText,
   translationLabel,
-  isEsvLive = false,
-  isEsvFallback = false,
-  esvError = null,
-  onOpenEsvModal,
   originalVerse,
   curatedProvenance,
   manuscripts,
@@ -1031,7 +1017,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onSelectManuscript,
   onSelectTradition,
 }) => {
-  const openEsvModal = onOpenEsvModal ?? requestOpenEsvModal;
   const isOT = book.testament === 'OT';
   const { index: folioIndex, loading: folioLoading } = useFolioIndex();
   const {
@@ -1307,7 +1292,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const [viewMode, setViewMode] = useState<'zoomed' | 'full'>('zoomed');
   const [wordSelection, setWordSelection] = useState<WordSelectionState>({ source: 'default' });
   const [showAllWords, setShowAllWords] = useState(false);
-  const [stage4Mode, setStage4Mode] = useState<'selected' | 'esv'>('selected');
+  const [textualNotesOpen, setTextualNotesOpen] = useState(false);
   const [imgAspectMap, setImgAspectMap] = useState<Record<string, number>>({});
   const [showColumnLocator, setShowColumnLocator] = useState(true);
   const [columnOverride, setColumnOverride] = useState<number | null>(null);
@@ -1322,7 +1307,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setViewMode('zoomed');
     setWordSelection({ source: 'default' });
     setShowAllWords(false);
-    setStage4Mode('selected');
+    setTextualNotesOpen(false);
     setColumnOverride(null);
     setExpandedLexiconDef(false);
     setActiveBookshelfSourceId(null);
@@ -1822,17 +1807,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     curatedProvenance?.consolidatedSolution.assumptionsRequired[0] ||
     null;
 
-  const canShowEsvToggle =
-    Boolean(curatedProvenance?.esvText) &&
-    !translationLabel.toUpperCase().startsWith('ESV');
-
-  const displayedEnglishText =
-    stage4Mode === 'esv' && curatedProvenance?.esvText
-      ? curatedProvenance.esvText
-      : englishText ?? curatedProvenance?.esvText ?? null;
-
-  const activeEnglishLabel =
-    stage4Mode === 'esv' && curatedProvenance?.esvText ? 'ESV (Curated)' : translationLabel;
+  const displayedEnglishText = englishText ?? curatedProvenance?.esvText ?? null;
+  const activeEnglishLabel = translationLabel;
 
   const englishTokens = useMemo(
     () => (displayedEnglishText ? tokenizeEnglishText(displayedEnglishText) : []),
@@ -2093,14 +2069,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     setSelectedWitnessIdx(idx);
                   }}
                 >
-                  {priorityBadge ? (
-                    <span className={`vsf-tab-priority-badge is-${priorityBadge.kind}`}>
-                      {priorityBadge.tabBadgeText}
-                    </span>
-                  ) : (
-                    <Sparkles size={13} />
-                  )}
-                  <span>{formatPixelWitnessTabLabel(pw, folioMs)}</span>
+                  <span>
+                    {priorityBadge ? '★ ' : ''}
+                    {formatPixelWitnessTabLabel(pw, folioMs)}
+                  </span>
                 </button>
               );
             })
@@ -2131,14 +2103,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     setSelectedWitnessIdx(idx);
                   }}
                 >
-                  {priorityBadge ? (
-                    <span className={`vsf-tab-priority-badge is-${priorityBadge.kind}`}>
-                      {priorityBadge.tabBadgeText}
-                    </span>
-                  ) : (
-                    <Sparkles size={13} />
-                  )}
                   <span>
+                    {priorityBadge ? '★ ' : ''}
                     {folioMs ? `${folioMs.siglum} (${folioMs.dateDisplay})` : folio.folioLabel}
                   </span>
                 </button>
@@ -2161,11 +2127,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             }`}
             onClick={() => setWitnessMode('resolved-folio')}
           >
-            <ScrollText size={13} />
             <span>
               {isOT
-                ? `Actual Hebrew Folio — Leningrad Codex (${resolvedPrimaryFolio.dateDisplay})`
-                : `Actual ${resolvedPrimaryFolio.language} Folio (${resolvedPrimaryFolio.dateDisplay})`}
+                ? `Leningrad Codex (${resolvedPrimaryFolio.dateDisplay})`
+                : `${resolvedPrimaryFolio.manuscriptName} (${resolvedPrimaryFolio.dateDisplay})`}
             </span>
           </button>
         )}
@@ -2180,7 +2145,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             }`}
             onClick={() => setWitnessMode('secondary-lxx')}
           >
-            <Languages size={13} />
             <span>{secondaryGreekLxxWitness.tabLabel}</span>
           </button>
         )}
@@ -2207,7 +2171,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (hasAuthenticQumranImage && ems.imagePath) {
       return (
         <aside
-          className={`vsf-earliest-banner vsf-qumran-priority-card ${kindClass}`}
+          className={`vsf-linear-qumran-card ${kindClass}`}
           aria-label="Qumran Dead Sea Scroll Authentic Photograph"
           data-testid="vsf-earliest-surviving-banner"
           data-qumran-photo="true"
@@ -2228,105 +2192,68 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 data-testid="vsf-qumran-priority-img"
                 loading="eager"
               />
-              <span className="vsf-qumran-photo-zoom-pill" aria-hidden="true">
-                <ZoomIn size={12} />
-                <span>Inspect Scroll Photo</span>
-              </span>
             </button>
             <figcaption className="vsf-qumran-photo-caption">
-              <strong>Surviving Qumran Scroll Photograph:</strong> Authentic archival image of{' '}
-              {shortSiglum} (unmapped to individual word pixels), paired with the complete{' '}
-              {baselineName} exact-pixel folio below.
-              {ems.imageCredit && (
-                <span className="vsf-qumran-photo-credit">{ems.imageCredit}</span>
-              )}
+              Archival photo of {shortSiglum} (paired with {baselineName} exact-pixel folio below)
+              {ems.imageCredit ? ` · ${ems.imageCredit}` : ''}
             </figcaption>
           </figure>
 
           <div className="vsf-qumran-card-content">
-            <div className="vsf-earliest-banner-top">
-              <span className={`vsf-priority-badge ${kindClass}`}>
-                ★ QUMRAN · {badge?.shortTag.toUpperCase() || 'DEAD SEA SCROLL'}
-              </span>
-              <span className="vsf-qumran-siglum-chip">{shortSiglum}</span>
-              {caveBadge && (
-                <span className="vsf-qumran-cave-chip">
-                  <MapPin size={11} aria-hidden="true" />
-                  <span>{caveBadge}</span>
-                </span>
-              )}
-              <span className="vsf-earliest-date-chip">{ems.dateDisplay}</span>
-              {ageAdvantage && (
-                <span className="vsf-age-compare-chip" data-testid="vsf-earliest-age-chip">
-                  {ageAdvantage}
-                </span>
-              )}
+            <div className="vsf-linear-kicker" data-testid="vsf-earliest-age-chip">
+              ★ {badge?.shortTag || 'Dead Sea Scroll'} · {shortSiglum}
+              {caveBadge ? ` · ${caveBadge}` : ''} · {ems.dateDisplay}
+              {ageAdvantage ? ` · ${ageAdvantage}` : ''}
             </div>
 
-            <div className="vsf-earliest-banner-title-row">
-              <h4 className="vsf-earliest-banner-title">
-                {ems.name} ({ems.siglum}) — Attests {book.name} {chapter}:{verse}
-              </h4>
-            </div>
+            <h4 className="vsf-earliest-banner-title">
+              {ems.name} — Attests {book.name} {chapter}:{verse}
+            </h4>
 
-            <div className="vsf-qumran-coverage-row">
-              <span className="vsf-qumran-coverage-badge">
-                <ScrollText size={12} aria-hidden="true" />
-                <span>
-                  Preserves {book.name}: <strong>{coverageSummary}</strong>
-                </span>
-              </span>
-              <span className="vsf-qumran-lang-pill">
-                {ems.language} · {ems.script}
-              </span>
-            </div>
-
-            <p className="vsf-earliest-banner-note">{conciseNote}</p>
+            <p className="vsf-earliest-banner-note">
+              {conciseNote} Preserves {book.name}: <strong>{coverageSummary}</strong> ({ems.language} · {ems.script}).
+            </p>
 
             {otherEarlyWitnesses.length > 0 && (
-              <div className="vsf-earliest-also-row">
-                <span className="vsf-earliest-also-label">Also attested in:</span>
-                {otherEarlyWitnesses.map((other) => (
-                  <button
-                    key={other.id}
-                    type="button"
-                    className="vsf-earliest-also-chip"
-                    onClick={() =>
-                      isQumranManuscript(other) && other.imagePath
-                        ? setEnlargedQumranManuscript(other)
-                        : setActiveBookshelfSourceId(other.id)
-                    }
-                    title={
-                      isQumranManuscript(other) && other.imagePath
-                        ? `View authentic Qumran photograph of ${other.name}`
-                        : `Inspect ${other.name}`
-                    }
-                  >
-                    {other.siglum.split('(')[0].trim()} · {other.dateDisplay}
-                  </button>
+              <div className="vsf-linear-inline-links">
+                <span>Also attested in:</span>
+                {otherEarlyWitnesses.map((other, idx) => (
+                  <React.Fragment key={other.id}>
+                    {idx > 0 && <span aria-hidden="true">·</span>}
+                    <button
+                      type="button"
+                      className="vsf-inline-text-btn"
+                      onClick={() =>
+                        isQumranManuscript(other) && other.imagePath
+                          ? setEnlargedQumranManuscript(other)
+                          : setActiveBookshelfSourceId(other.id)
+                      }
+                    >
+                      {other.siglum.split('(')[0].trim()} ({other.dateDisplay})
+                    </button>
+                  </React.Fragment>
                 ))}
               </div>
             )}
 
-            <div className="vsf-qumran-card-actions">
+            <div className="vsf-linear-actions">
               <button
                 type="button"
-                className="vsf-earliest-cta-btn"
+                className="vsf-inline-action-link"
                 data-testid="vsf-qumran-enlarge-btn"
                 onClick={() => setEnlargedQumranManuscript(ems)}
               >
-                <Maximize2 size={14} aria-hidden="true" />
-                <span>Enlarge Scroll Photo</span>
+                <Maximize2 size={13} aria-hidden="true" />
+                <span>Enlarge Photo</span>
               </button>
               <button
                 type="button"
-                className="vsf-qumran-secondary-btn"
+                className="vsf-inline-action-link"
                 data-testid="vsf-earliest-modal-btn"
                 onClick={() => setActiveBookshelfSourceId(ems.id)}
               >
-                <BookOpen size={14} aria-hidden="true" />
                 <span>Inspect {shortSiglum} Record</span>
-                <ArrowUpRight size={14} aria-hidden="true" />
+                <ArrowUpRight size={13} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -2336,66 +2263,23 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
     return (
       <aside
-        className={`vsf-earliest-banner ${kindClass}`}
-        aria-label="Earliest Surviving Source Priority Notice"
+        className={`vsf-linear-callout ${kindClass}`}
+        aria-label="Earliest Surviving Source Notice"
         data-testid="vsf-earliest-surviving-banner"
         data-qumran-photo="false"
       >
-        <div className="vsf-earliest-banner-main">
-          <div className="vsf-earliest-banner-top">
-            <span className={`vsf-priority-badge ${kindClass}`}>
-              ★ EARLIEST SURVIVING SOURCE · {badge?.shortTag.toUpperCase() || 'ANCIENT WITNESS'}
-            </span>
-            {caveBadge && (
-              <span className="vsf-qumran-cave-chip">
-                <MapPin size={11} aria-hidden="true" />
-                <span>{caveBadge}</span>
-              </span>
-            )}
-            <span className="vsf-earliest-date-chip">{ems.dateDisplay}</span>
-            {ageAdvantage && (
-              <span className="vsf-age-compare-chip" data-testid="vsf-earliest-age-chip">
-                {ageAdvantage}
-              </span>
-            )}
+        <div className="vsf-linear-callout-main">
+          <div className="vsf-linear-callout-line">
+            <strong>
+              Oldest known witness: {ems.name} ({shortSiglum}, {ems.dateDisplay})
+            </strong>
+            {caveBadge ? ` · ${caveBadge}` : ''}
+            {ageAdvantage ? ` · ${ageAdvantage}` : ''}
           </div>
-
-          <div className="vsf-earliest-banner-title-row">
-            <h4 className="vsf-earliest-banner-title">
-              {ems.name} ({ems.siglum}) — Attests {book.name} {chapter}:{verse}
-            </h4>
-          </div>
-
           <p className="vsf-earliest-banner-note">{conciseNote}</p>
-
-          {otherEarlyWitnesses.length > 0 && (
-            <div className="vsf-earliest-also-row">
-              <span className="vsf-earliest-also-label">Also attested in:</span>
-              {otherEarlyWitnesses.map((other) => (
-                <button
-                  key={other.id}
-                  type="button"
-                  className="vsf-earliest-also-chip"
-                  onClick={() => setActiveBookshelfSourceId(other.id)}
-                >
-                  {other.siglum.split('(')[0].trim()} · {other.dateDisplay}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
-        <div className="vsf-earliest-banner-actions">
-          <button
-            type="button"
-            className="vsf-earliest-cta-btn"
-            data-testid="vsf-earliest-modal-btn"
-            onClick={() => setActiveBookshelfSourceId(ems.id)}
-          >
-            <BookOpen size={14} aria-hidden="true" />
-            <span>Inspect {shortSiglum} Source</span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </button>
+        <div className="vsf-linear-callout-actions">
           {isQumranManuscript(ems) && !ems.imagePath && ems.sourceUrl && (
             <a
               href={ems.sourceUrl}
@@ -2409,6 +2293,15 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               <span>View Official IAA Photo ↗</span>
             </a>
           )}
+          <button
+            type="button"
+            className="vsf-inline-action-link"
+            data-testid="vsf-earliest-modal-btn"
+            onClick={() => setActiveBookshelfSourceId(ems.id)}
+          >
+            <span>Source Details</span>
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </button>
         </div>
       </aside>
     );
@@ -2519,117 +2412,69 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       : '';
 
     return (
-      <section className="vsf-section" aria-label="Exact Pixel Ancient Scroll Viewer">
+      <section className="vsf-linear-section" aria-label="Exact Pixel Ancient Scroll Viewer">
         <div className="vsf-section-header">
           <div className="vsf-section-title-group">
-            <div className="vsf-priority-badge-row">
-              {isSecondaryLxxView && secondaryGreekLxxWitness ? (
-                <span className="vsf-folio-badge is-secondary-lxx">
-                  <Languages size={13} />
-                  <span>{secondaryGreekLxxWitness.tabLabel}</span>
-                </span>
-              ) : priorityBadge ? (
-                <span
-                  className={`vsf-priority-badge is-${priorityBadge.kind}`}
-                  data-testid="vsf-active-priority-badge"
-                >
-                  <span>{priorityBadge.badgeText}</span>
-                </span>
-              ) : (
-                <span className="vsf-folio-badge is-exact">
-                  <Sparkles size={13} />
-                  <span>
-                    Exact Scroll Pixels · {witness.precision === 'hand-verified-word' ? 'Hand-Verified' : 'Word-Exact'} Alignment
-                  </span>
-                </span>
-              )}
-              {ageComparisonLabel && (
-                <span
-                  className="vsf-age-compare-chip"
-                  data-testid="vsf-active-age-chip"
-                >
-                  {ageComparisonLabel}
-                </span>
-              )}
+            <div className="vsf-linear-kicker" data-testid="vsf-active-priority-badge">
+              {isSecondaryLxxView && secondaryGreekLxxWitness
+                ? secondaryGreekLxxWitness.tabLabel
+                : priorityBadge
+                  ? `★ ${priorityBadge.badgeText}${ageComparisonLabel ? ` · ${ageComparisonLabel}` : ''}`
+                  : `Exact Scroll Pixels · ${witness.precision === 'hand-verified-word' ? 'Hand-Verified' : 'Word-Exact'}`}
             </div>
             <h3 className="vsf-section-title">
-              {ms ? `${ms.name} (${ms.siglum})` : witness.manuscriptName} ·{' '}
-              {witness.folio.startsWith('p.') || witness.folio.startsWith('fol.')
-                ? witness.folio
-                : `${witness.folio}`}
+              {ms ? `${ms.name} (${ms.siglum})` : witness.manuscriptName} · {witness.folio}
             </h3>
             <p className="vsf-section-subtitle">
-              {book.name} {chapter}:{verse} — Column {witness.column}, Lines {witness.lineStart}
-              {witness.lineEnd !== witness.lineStart ? `–${witness.lineEnd}` : ''} ({witness.language} ·{' '}
-              {witness.dateDisplay}). Click any word in the English text above or directly on the scroll below.
+              Col. {witness.column}, Lines {witness.lineStart}
+              {witness.lineEnd !== witness.lineStart ? `–${witness.lineEnd}` : ''} · {witness.language} ·{' '}
+              {witness.dateDisplay}
+              {ms && traditionMeta && onSelectTradition ? (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    className="vsf-inline-text-btn"
+                    onClick={() => onSelectTradition(ms.tradition)}
+                  >
+                    {traditionMeta.label}
+                  </button>
+                </>
+              ) : null}
             </p>
           </div>
-
-          {ms && traditionMeta && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              {onSelectTradition ? (
-                <button
-                  type="button"
-                  className="vsf-tradition-pill"
-                  onClick={() => onSelectTradition(ms.tradition)}
-                  title={`Explore ${traditionMeta.label}`}
-                >
-                  <span
-                    className="vsf-tradition-swatch"
-                    style={{ backgroundColor: getTraditionColor(ms.tradition) }}
-                  />
-                  <span>{traditionMeta.label}</span>
-                  <span>· {ms.dateDisplay}</span>
-                </button>
-              ) : (
-                <span className="vsf-stage-badge">
-                  {traditionMeta.label} · {ms.dateDisplay}
-                </span>
-              )}
-            </div>
-          )}
         </div>
 
         {renderWitnessSwitcher()}
         {renderOmissionNotice()}
 
         {!isSecondaryLxxView && additionalQumranWitnesses.length > 0 && (
-          <div className="vsf-qumran-companion-bar" role="note">
-            <span className="vsf-qumran-companion-label">Additional Qumran witness:</span>
-            {additionalQumranWitnesses.map((qms) => (
-              <button
-                key={qms.id}
-                type="button"
-                className="vsf-qumran-companion-chip"
-                onClick={() =>
-                  qms.imagePath
-                    ? setEnlargedQumranManuscript(qms)
-                    : setActiveBookshelfSourceId(qms.id)
-                }
-                title={
-                  qms.imagePath
-                    ? `View authentic Qumran scroll photograph of ${qms.name} (${qms.siglum})`
-                    : `Inspect ${qms.name} (${qms.siglum})`
-                }
-              >
-                <ScrollText size={11} aria-hidden="true" />
-                <span>
-                  {qms.siglum.split('(')[0].trim()} · {qms.dateDisplay}
-                  {qms.imagePath ? ' · Photo' : ''}
-                </span>
-              </button>
+          <div className="vsf-linear-inline-links" role="note">
+            <span>Additional Qumran witness:</span>
+            {additionalQumranWitnesses.map((qms, idx) => (
+              <React.Fragment key={qms.id}>
+                {idx > 0 && <span aria-hidden="true">·</span>}
+                <button
+                  type="button"
+                  className="vsf-inline-text-btn"
+                  onClick={() =>
+                    qms.imagePath
+                      ? setEnlargedQumranManuscript(qms)
+                      : setActiveBookshelfSourceId(qms.id)
+                  }
+                >
+                  {qms.siglum.split('(')[0].trim()} ({qms.dateDisplay})
+                </button>
+              </React.Fragment>
             ))}
           </div>
         )}
 
         {isSecondaryLxxView && (
-          <div className="vsf-lxx-callout" role="note">
-            <Languages size={15} />
-            <span>
-              Secondary Translation Note: Written in Koine Greek (an ancient translation of the
-              Hebrew Old Testament), shown alongside primary Hebrew/Aramaic witnesses for comparison.
-            </span>
-          </div>
+          <p className="vsf-linear-note-line" role="note">
+            Secondary Translation Note: Koine Greek translation of the Hebrew Old Testament, shown
+            alongside primary Hebrew/Aramaic witnesses for comparison.
+          </p>
         )}
 
         <div className="vsf-viewer-grid">
@@ -2644,7 +2489,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   aria-pressed={viewMode === 'zoomed'}
                 >
                   <ZoomIn size={13} />
-                  <span>Zoomed Scroll Text</span>
+                  <span>Zoomed Scroll</span>
                 </button>
                 <button
                   type="button"
@@ -2653,7 +2498,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   aria-pressed={viewMode === 'full'}
                 >
                   <Maximize2 size={13} />
-                  <span>Full Folio Page</span>
+                  <span>Full Folio</span>
                 </button>
               </div>
 
@@ -2682,8 +2527,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               )}
 
               {isSplitAcrossLines && (
-                <span className="vsf-split-pill">
-                  Line-wrap split: lines {splitLines.join(' → ')} (both parts highlighted)
+                <span className="vsf-linear-inline-meta">
+                  Lines {splitLines.join(' → ')} linked
                 </span>
               )}
             </div>
@@ -2710,7 +2555,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       onLoad={(e) => handleImageLoad(witness.imagePath, e)}
                     />
 
-                    {/* Subtle dashed verse extent frame */}
                     {witness.verseBoxPct && witness.verseBoxPct.w > 0 && (
                       <div
                         className="vsf-verse-boundary-box"
@@ -2723,7 +2567,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       />
                     )}
 
-                    {/* Connector line when a word wraps across two lines */}
                     {activeBoxList.length === 2 && (
                       <svg
                         className="vsf-zoom-connector-svg"
@@ -2744,7 +2587,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       </svg>
                     )}
 
-                    {/* Clickable word boxes directly on the zoomed ancient scroll */}
                     {witness.words.map((wd, wIdx) => {
                       const isActive = activeSet.has(wIdx);
                       const isFirstActive =
@@ -2775,12 +2617,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
                   <div className="vsf-zoom-crop-hud">
                     <span className="vsf-zoom-crop-pill">
-                      {crop.zoomFactor.toFixed(1)}× Zoomed Scroll Text ·{' '}
-                      {witness.folio} · Col. {witness.column}
+                      {crop.zoomFactor.toFixed(1)}× · {witness.folio} · Col. {witness.column}
                     </span>
                     {!hasExactPixelMatchForSelection && wordSelection.source === 'english' && (
                       <span className="vsf-zoom-crop-pill">
-                        Showing verse region (no 1:1 token for “{wordSelection.englishWord}”)
+                        Verse region (“{wordSelection.englishWord}”)
                       </span>
                     )}
                   </div>
@@ -2836,41 +2677,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </div>
             )}
 
-            <div className="vsf-scroll-meta">
-              <div className="vsf-scroll-meta-title">
-                {witness.manuscriptName} · {witness.folio} · Col. {witness.column} (Lines{' '}
-                {witness.lineStart}–{witness.lineEnd})
-              </div>
-              <div className="vsf-scroll-meta-desc">
-                Glowing molten-gold boxes sit on the exact manuscript ink pixels for{' '}
-                <strong>{book.name} {chapter}:{verse}</strong>. Faint outlines show neighboring
-                words on the scroll—click any box to inspect its strokes and English meaning.
-              </div>
-              <div className="vsf-scroll-meta-footer">
-                <span className="vsf-credit-line">
-                  {ms?.imageCredit || `${witness.manuscriptName} archival digital facsimile`}
-                </span>
-                {ms && (
-                  <button
-                    type="button"
-                    className="vsf-inspect-btn"
-                    onClick={() => onSelectManuscript(ms.id)}
-                  >
-                    <span>Inspect Full Manuscript Record</span>
-                    <ArrowUpRight size={14} />
-                  </button>
-                )}
-              </div>
+            <div className="vsf-linear-caption-row">
+              <span className="vsf-credit-line">
+                {ms?.imageCredit || `${witness.manuscriptName} archival digital facsimile`}
+              </span>
+              {ms && (
+                <button
+                  type="button"
+                  className="vsf-inline-action-link"
+                  onClick={() => onSelectManuscript(ms.id)}
+                >
+                  <span>Full Manuscript Record</span>
+                  <ArrowUpRight size={13} />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Right: Ultra-Close Word Loupe & Exact Word Metadata */}
-          <div className="vsf-loupe-card">
+          {/* Right: Streamlined Stroke Loupe */}
+          <div className="vsf-linear-loupe">
             <div className="vsf-loupe-header">
               <span className="vsf-loupe-title">
                 <ZoomIn size={14} />
                 <span>
-                  Word Stroke Loupe · #{activeWordIndex + 1} of {allKeyWordItems.length}
+                  Stroke Loupe · #{activeWordIndex + 1} of {allKeyWordItems.length}
                 </span>
               </span>
 
@@ -2913,12 +2743,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   height: `${loupe.reticleHeightPct}%`,
                 }}
               />
-              <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}× stroke loupe</span>
+              <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}×</span>
             </div>
 
-            <div className="vsf-loupe-letters-panel">
-              <div className="vsf-loupe-metric-box">
-                <span className="vsf-loupe-metric-label">Exact Scroll Letters</span>
+            <div className="vsf-linear-loupe-readout">
+              <div className="vsf-linear-loupe-col">
+                <span className="vsf-loupe-metric-label">Scroll Letters</span>
                 <span
                   className={`vsf-loupe-ancient-display ${
                     witnessIsGreek ? 'is-greek' : 'is-hebrew'
@@ -2926,16 +2756,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 >
                   {displayAncient || '—'}
                 </span>
-                <span className="vsf-loupe-translit">
-                  {splitLines.length > 0
-                    ? `Col. ${witness.column} · Line${splitLines.length > 1 ? 's' : ''} ${splitLines.join(' & ')}`
-                    : witness.folio}
-                  {primaryWd ? ` · ${primaryWd.px.w}×${primaryWd.px.h}px` : ''}
-                </span>
               </div>
-
-              <div className="vsf-loupe-metric-box">
-                <span className="vsf-loupe-metric-label">Critical Form &amp; Gloss</span>
+              <div className="vsf-linear-loupe-col">
+                <span className="vsf-loupe-metric-label">Form &amp; Gloss</span>
                 <span
                   className={`vsf-loupe-modern-display ${
                     witnessIsGreek ? 'is-greek' : 'is-hebrew'
@@ -2943,90 +2766,21 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 >
                   {primaryWd?.orig || activeWord?.orig || '—'}
                 </span>
-                <span className="vsf-loupe-translit">
-                  {activeWord?.translit || primaryWd?.translit || ''}
-                  {(primaryWd?.strongs || activeWord?.strongs)
-                    ? ` · ${primaryWd?.strongs || activeWord?.strongs}`
-                    : ''}
-                </span>
                 <span className="vsf-loupe-gloss">
                   “{primaryWd?.gloss || activeWord?.gloss || '—'}”
                 </span>
               </div>
             </div>
 
-            {lexiconEntry && (
-              <div className="vsf-loupe-lexicon" data-testid="vsf-loupe-lexicon">
-                <div className="vsf-lexicon-eyebrow">
-                  <span className="vsf-lexicon-label">
-                    <BookOpen size={11} />
-                    <span>
-                      {lexiconEntry.language} Lexicon · {lexiconEntry.strongs}
-                      {lexiconEntry.partOfSpeech ? ` · ${lexiconEntry.partOfSpeech}` : ''}
-                    </span>
-                  </span>
-                </div>
-                <p className="vsf-lexicon-short">{lexiconEntry.shortDef}</p>
-                {visibleFullDef && <p className="vsf-lexicon-full">{visibleFullDef}</p>}
-                {lexiconEntry.derivation && (
-                  <div className="vsf-lexicon-root">
-                    <strong>Root / Derivation:</strong> {lexiconEntry.derivation}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="vsf-letter-guide">
-              <span className="vsf-letter-guide-label">
-                {primaryWd?.letterGuide
-                  ? 'How to Spot These Letters on the Scroll'
-                  : isSplitAcrossLines
-                    ? 'Scriptio Continua Line-Wrap Match'
-                    : 'Exact Manuscript Coordinate Guide'}
-              </span>
-              <p className="vsf-letter-guide-text">
-                {primaryWd?.letterGuide ? (
-                  primaryWd.letterGuide
-                ) : isSplitAcrossLines ? (
-                  <>
-                    In early continuous-script copying,{' '}
-                    <strong>{displayAncient}</strong> wraps across the column margin from{' '}
-                    <strong>line {splitLines[0]}</strong>
-                    {witness.words[activePixelWordIndices[0]]?.ancient !==
-                    witness.words[activePixelWordIndices[1]]?.ancient ? (
-                      <>
-                        {' '}
-                        (<code>{witness.words[activePixelWordIndices[0]]?.ancient}</code>)
-                      </>
-                    ) : null}{' '}
-                    onto <strong>line {splitLines[splitLines.length - 1]}</strong>
-                    {witness.words[activePixelWordIndices[0]]?.ancient !==
-                    witness.words[activePixelWordIndices[1]]?.ancient ? (
-                      <>
-                        {' '}
-                        (<code>{witness.words[activePixelWordIndices[1]]?.ancient}</code>)
-                      </>
-                    ) : null}
-                    . Both segments are linked and highlighted in gold on the zoomed scroll.
-                  </>
-                ) : primaryWd ? (
-                  <>
-                    Aligned directly to <strong>{witness.manuscriptName}</strong> (
-                    <strong>{witness.folio}</strong>, col. {witness.column}
-                    {primaryWd.line ? `, line ${primaryWd.line}` : ''}) at pixel coordinates{' '}
-                    <code>
-                      ({primaryWd.px.x}, {primaryWd.px.y}, {primaryWd.px.w}×{primaryWd.px.h}px)
-                    </code>
-                    .
-                  </>
-                ) : (
-                  <>
-                    Click any word in the English verse above or click directly on any outlined word
-                    box in the zoomed manuscript view to lock onto its ink strokes.
-                  </>
-                )}
-              </p>
-            </div>
+            <p className="vsf-linear-note-line">
+              {primaryWd?.letterGuide
+                ? primaryWd.letterGuide
+                : isSplitAcrossLines
+                  ? `Continuous script wraps across line ${splitLines[0]} and line ${splitLines[splitLines.length - 1]}.`
+                  : primaryWd
+                    ? `${witness.folio}, col. ${witness.column}${primaryWd.line ? `, line ${primaryWd.line}` : ''}.`
+                    : 'Click any word above or outlined ink box to inspect its strokes.'}
+            </p>
           </div>
         </div>
       </section>
@@ -3049,76 +2803,45 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       : null;
 
     return (
-      <section className="vsf-section" aria-label="Highlighted Ancient Scroll Viewer">
+      <section className="vsf-linear-section" aria-label="Highlighted Ancient Scroll Viewer">
         <div className="vsf-section-header">
           <div className="vsf-section-title-group">
-            <div className="vsf-priority-badge-row">
-              {isSecondaryLxxView && secondaryGreekLxxWitness ? (
-                <span className="vsf-folio-badge is-secondary-lxx">
-                  <Languages size={13} />
-                  <span>{secondaryGreekLxxWitness.tabLabel}</span>
-                </span>
-              ) : priorityBadge ? (
-                <span
-                  className={`vsf-priority-badge is-${priorityBadge.kind}`}
-                  data-testid="vsf-active-priority-badge"
-                >
-                  <span>{priorityBadge.badgeText}</span>
-                </span>
-              ) : (
-                <span className="vsf-folio-badge is-exact">
-                  <Sparkles size={13} />
-                  <span>Exact Ancient Folio Match — Spot the Letters on the Scroll</span>
-                </span>
-              )}
-              {ageComparisonLabel && (
-                <span className="vsf-age-compare-chip" data-testid="vsf-active-age-chip">
-                  {ageComparisonLabel}
-                </span>
-              )}
+            <div className="vsf-linear-kicker" data-testid="vsf-active-priority-badge">
+              {isSecondaryLxxView && secondaryGreekLxxWitness
+                ? secondaryGreekLxxWitness.tabLabel
+                : priorityBadge
+                  ? `★ ${priorityBadge.badgeText}${ageComparisonLabel ? ` · ${ageComparisonLabel}` : ''}`
+                  : 'Exact Ancient Folio Match'}
             </div>
             <h3 className="vsf-section-title">
               {ms ? `${ms.name} (${ms.siglum})` : activeHighlight.folioLabel}
             </h3>
-            <p className="vsf-section-subtitle">{activeHighlight.scriptDescription}</p>
+            <p className="vsf-section-subtitle">
+              {activeHighlight.scriptDescription}
+              {ms && traditionMeta && onSelectTradition ? (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    className="vsf-inline-text-btn"
+                    onClick={() => onSelectTradition(ms.tradition)}
+                  >
+                    {traditionMeta.label} ({ms.dateDisplay})
+                  </button>
+                </>
+              ) : null}
+            </p>
           </div>
-
-          {ms && traditionMeta && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              {onSelectTradition ? (
-                <button
-                  type="button"
-                  className="vsf-tradition-pill"
-                  onClick={() => onSelectTradition(ms.tradition)}
-                  title={`Explore ${traditionMeta.label}`}
-                >
-                  <span
-                    className="vsf-tradition-swatch"
-                    style={{ backgroundColor: getTraditionColor(ms.tradition) }}
-                  />
-                  <span>{traditionMeta.label}</span>
-                  <span>· {ms.dateDisplay}</span>
-                </button>
-              ) : (
-                <span className="vsf-stage-badge">
-                  {traditionMeta.label} · {ms.dateDisplay}
-                </span>
-              )}
-            </div>
-          )}
         </div>
 
         {renderWitnessSwitcher()}
         {renderOmissionNotice()}
 
         {isSecondaryLxxView && (
-          <div className="vsf-lxx-callout" role="note">
-            <Languages size={15} />
-            <span>
-              Written in Koine Greek (an ancient translation of the Hebrew), shown alongside the
-              Hebrew Leningrad Codex for comparison.
-            </span>
-          </div>
+          <p className="vsf-linear-note-line" role="note">
+            Written in Koine Greek (an ancient translation of the Hebrew), shown alongside the
+            Hebrew Leningrad Codex for comparison.
+          </p>
         )}
 
         <div className="vsf-viewer-grid">
@@ -3160,34 +2883,27 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </div>
             </div>
 
-            <div className="vsf-scroll-meta">
-              <div className="vsf-scroll-meta-title">{activeHighlight.folioLabel}</div>
-              <div className="vsf-scroll-meta-desc">
-                Click any numbered highlight box on the manuscript—or tap a Key Word chip above—to
-                zoom into the exact strokes.
-              </div>
-              <div className="vsf-scroll-meta-footer">
-                <span className="vsf-credit-line">{activeHighlight.imageCredit}</span>
-                {ms && (
-                  <button
-                    type="button"
-                    className="vsf-inspect-btn"
-                    onClick={() => onSelectManuscript(ms.id)}
-                  >
-                    <span>Inspect Full Manuscript Record</span>
-                    <ArrowUpRight size={14} />
-                  </button>
-                )}
-              </div>
+            <div className="vsf-linear-caption-row">
+              <span className="vsf-credit-line">{activeHighlight.imageCredit}</span>
+              {ms && (
+                <button
+                  type="button"
+                  className="vsf-inline-action-link"
+                  onClick={() => onSelectManuscript(ms.id)}
+                >
+                  <span>Full Manuscript Record</span>
+                  <ArrowUpRight size={13} />
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="vsf-loupe-card">
+          <div className="vsf-linear-loupe">
             <div className="vsf-loupe-header">
               <span className="vsf-loupe-title">
                 <ZoomIn size={14} />
                 <span>
-                  Magnified Letter Loupe · #{activeRegionIndex + 1} of {activeHighlight.regions.length}
+                  Letter Loupe · #{activeRegionIndex + 1} of {activeHighlight.regions.length}
                 </span>
               </span>
 
@@ -3230,12 +2946,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   height: `${loupe.reticleHeightPct}%`,
                 }}
               />
-              <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}× zoom</span>
+              <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}×</span>
             </div>
 
-            <div className="vsf-loupe-letters-panel">
-              <div className="vsf-loupe-metric-box">
-                <span className="vsf-loupe-metric-label">Exact Ancient Letters</span>
+            <div className="vsf-linear-loupe-readout">
+              <div className="vsf-linear-loupe-col">
+                <span className="vsf-loupe-metric-label">Ancient Letters</span>
                 <span
                   className={`vsf-loupe-ancient-display ${
                     regionIsGreek ? 'is-greek' : 'is-hebrew'
@@ -3243,11 +2959,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 >
                   {activeRegion.ancientLetters}
                 </span>
-                <span className="vsf-loupe-translit">{activeRegion.label}</span>
               </div>
-
-              <div className="vsf-loupe-metric-box">
-                <span className="vsf-loupe-metric-label">Critical Form &amp; Meaning</span>
+              <div className="vsf-linear-loupe-col">
+                <span className="vsf-loupe-metric-label">Form &amp; Gloss</span>
                 <span
                   className={`vsf-loupe-modern-display ${
                     regionIsGreek ? 'is-greek' : 'is-hebrew'
@@ -3255,15 +2969,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 >
                   {activeRegion.originalWord}
                 </span>
-                <span className="vsf-loupe-translit">{activeRegion.transliteration}</span>
                 <span className="vsf-loupe-gloss">“{activeRegion.englishGloss}”</span>
               </div>
             </div>
 
-            <div className="vsf-letter-guide">
-              <span className="vsf-letter-guide-label">How to Spot These Letters on the Scroll</span>
-              <p className="vsf-letter-guide-text">{activeRegion.letterGuide}</p>
-            </div>
+            <p className="vsf-linear-note-line">{activeRegion.letterGuide}</p>
           </div>
         </div>
       </section>
@@ -3303,54 +3013,37 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               ]
           : [];
 
-    const badgeText =
+    const kickerText =
       resolved.manuscriptId === 'leningrad-codex' || isOT
-        ? `Actual Hebrew Folio — Leningrad Codex (${resolved.dateDisplay})`
-        : `Actual ${resolved.language} Folio — ${resolved.manuscriptName} (${resolved.dateDisplay})`;
+        ? `Hebrew Folio · Leningrad Codex (${resolved.dateDisplay})`
+        : `${resolved.language} Folio · ${resolved.manuscriptName} (${resolved.dateDisplay})`;
 
     return (
-      <section className="vsf-section" aria-label="Actual Manuscript Folio Viewer">
+      <section className="vsf-linear-section" aria-label="Actual Manuscript Folio Viewer">
         <div className="vsf-section-header">
           <div className="vsf-section-title-group">
-            <span className="vsf-folio-badge is-hebrew-folio">
-              <ScrollText size={13} />
-              <span>{badgeText}</span>
-            </span>
+            <div className="vsf-linear-kicker">{kickerText}</div>
             <h3 className="vsf-section-title">
               {resolved.manuscriptName} · fol. {resolved.folio} ({book.name}{' '}
               {resolved.verseRangeLabel})
             </h3>
             <p className="vsf-section-subtitle">
-              Actual {resolved.language} manuscript page containing {book.name} {chapter}:{verse}
-              {isRtl
-                ? ` — ${resolved.columns}-column Tiberian Masoretic Hebrew (read right-to-left).`
-                : ` — ${resolved.columns}-column Greek manuscript page.`}
+              {resolved.columns}-column {resolved.language} manuscript page
+              {isRtl ? ' (read right-to-left)' : ''}
+              {ms && traditionMeta && onSelectTradition ? (
+                <>
+                  {' · '}
+                  <button
+                    type="button"
+                    className="vsf-inline-text-btn"
+                    onClick={() => onSelectTradition(ms.tradition)}
+                  >
+                    {traditionMeta.label}
+                  </button>
+                </>
+              ) : null}
             </p>
           </div>
-
-          {ms && traditionMeta && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              {onSelectTradition ? (
-                <button
-                  type="button"
-                  className="vsf-tradition-pill"
-                  onClick={() => onSelectTradition(ms.tradition)}
-                  title={`Explore ${traditionMeta.label}`}
-                >
-                  <span
-                    className="vsf-tradition-swatch"
-                    style={{ backgroundColor: getTraditionColor(ms.tradition) }}
-                  />
-                  <span>{traditionMeta.label}</span>
-                  <span>· {ms.dateDisplay}</span>
-                </button>
-              ) : (
-                <span className="vsf-stage-badge">
-                  {traditionMeta.label} · {ms.dateDisplay}
-                </span>
-              )}
-            </div>
-          )}
         </div>
 
         {renderWitnessSwitcher()}
@@ -3366,7 +3059,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 aria-pressed={showColumnLocator}
               >
                 {showColumnLocator ? <Eye size={13} /> : <EyeOff size={13} />}
-                <span>{showColumnLocator ? 'Column Locator: On' : 'Column Locator: Off'}</span>
+                <span>{showColumnLocator ? 'Locator: On' : 'Locator: Off'}</span>
               </button>
 
               {colOptions.length > 0 && (
@@ -3427,40 +3120,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </div>
             </div>
 
-            <div className="vsf-scroll-meta">
-              <div className="vsf-scroll-meta-title">
-                fol. {resolved.folio} · {book.name} {resolved.verseRangeLabel} ({resolved.columns}
-                -column {resolved.language})
-              </div>
-              <div className="vsf-scroll-meta-desc">
-                {resolved.note ? `${resolved.note}. ` : ''}
-                {isRtl
-                  ? 'Hebrew columns are read right-to-left (Right → Center → Left). Toggle the locator or switch columns above to pan the loupe.'
-                  : 'Toggle the column locator or switch columns above to pan the loupe across this folio.'}
-              </div>
-              <div className="vsf-scroll-meta-footer">
-                <span className="vsf-credit-line">{resolved.imageCredit}</span>
-                {ms && (
-                  <button
-                    type="button"
-                    className="vsf-inspect-btn"
-                    onClick={() => onSelectManuscript(ms.id)}
-                  >
-                    <span>Inspect Full Manuscript Record</span>
-                    <ArrowUpRight size={14} />
-                  </button>
-                )}
-              </div>
+            <div className="vsf-linear-caption-row">
+              <span className="vsf-credit-line">
+                {resolved.note ? `${resolved.note} · ` : ''}
+                {resolved.imageCredit}
+              </span>
+              {ms && (
+                <button
+                  type="button"
+                  className="vsf-inline-action-link"
+                  onClick={() => onSelectManuscript(ms.id)}
+                >
+                  <span>Full Manuscript Record</span>
+                  <ArrowUpRight size={13} />
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="vsf-loupe-card">
+          <div className="vsf-linear-loupe">
             <div className="vsf-loupe-header">
               <span className="vsf-loupe-title">
                 <ZoomIn size={14} />
                 <span>
-                  Magnified {isHebrewOrAramaic ? 'Hebrew' : 'Greek'} Script Loupe ·{' '}
-                  {activeCol.label}
+                  {isHebrewOrAramaic ? 'Hebrew' : 'Greek'} Loupe · {activeCol.label}
                 </span>
               </span>
             </div>
@@ -3482,72 +3165,36 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   height: `${loupe.reticleHeightPct}%`,
                 }}
               />
-              <span className="vsf-loupe-zoom-badge">
-                {loupe.scale.toFixed(1)}× {isHebrewOrAramaic ? 'Hebrew' : 'Greek'} loupe
-              </span>
+              <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}×</span>
             </div>
 
-            <div className="vsf-specimen-compare">
-              <span className="vsf-loupe-metric-label">
-                {book.name} {chapter}:{verse} in {resolved.language} (Compare Directly With Folio)
-              </span>
-
-              {criticalTextDisplay ? (
-                <div className={`vsf-script-box ${isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'}`}>
-                  {renderHighlightedScript(
-                    criticalTextDisplay,
-                    activeCriticalTarget,
-                    isHebrewOrAramaic ? 'hebrew-pointed' : 'greek-accented',
-                    activeCriticalRange,
-                    [activeAncientTarget],
-                  )}
+            {activeWord && (
+              <div className="vsf-linear-loupe-readout">
+                <div className="vsf-linear-loupe-col">
+                  <span className="vsf-loupe-metric-label">Consonants</span>
+                  <span
+                    className={`vsf-loupe-ancient-display ${
+                      isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
+                    }`}
+                  >
+                    {activeWord.ancient}
+                  </span>
                 </div>
-              ) : null}
-
-              {ancientScriptDisplay && (
-                <div
-                  className={`vsf-script-box ${
-                    isHebrewOrAramaic ? 'is-ancient-hebrew' : 'is-ancient-greek'
-                  }`}
-                >
-                  {renderHighlightedScript(
-                    ancientScriptDisplay,
-                    activeAncientTarget,
-                    isHebrewOrAramaic ? 'hebrew-ancient' : 'greek-ancient',
-                    activeAncientRange,
-                    [activeCriticalTarget],
-                  )}
+                <div className="vsf-linear-loupe-col">
+                  <span className="vsf-loupe-metric-label">Pointed &amp; Gloss</span>
+                  <span
+                    className={`vsf-loupe-modern-display ${
+                      isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
+                    }`}
+                  >
+                    {activeWord.orig}
+                  </span>
+                  <span className="vsf-loupe-gloss">
+                    {activeWord.translit} · “{activeWord.gloss}”
+                  </span>
                 </div>
-              )}
-
-              {activeWord && (
-                <div className="vsf-loupe-letters-panel">
-                  <div className="vsf-loupe-metric-box">
-                    <span className="vsf-loupe-metric-label">Consonants (Ancient)</span>
-                    <span
-                      className={`vsf-loupe-ancient-display ${
-                        isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                      }`}
-                    >
-                      {activeWord.ancient}
-                    </span>
-                  </div>
-                  <div className="vsf-loupe-metric-box">
-                    <span className="vsf-loupe-metric-label">Pointed &amp; Gloss</span>
-                    <span
-                      className={`vsf-loupe-modern-display ${
-                        isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                      }`}
-                    >
-                      {activeWord.orig}
-                    </span>
-                    <span className="vsf-loupe-translit">
-                      {activeWord.translit} · “{activeWord.gloss}”
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -3557,10 +3204,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const renderNoExactPhotoNotice = () => {
     if (pixelsLoading || (isOT && folioLoading && sameLanguageExactHighlights.length === 0)) {
       return (
-        <section className="vsf-section" aria-label="Scroll Pixel Index Loading">
-          <div className="vsf-empty-notice">
-            Loading exact scroll word coordinates for {book.name} {chapter}:{verse}…
-          </div>
+        <section className="vsf-linear-section" aria-label="Scroll Pixel Index Loading">
+          <p className="vsf-linear-note-line">
+            Loading manuscript coordinates for {book.name} {chapter}:{verse}…
+          </p>
         </section>
       );
     }
@@ -3571,12 +3218,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       .join(', ');
 
     return (
-      <section
-        className="vsf-section vsf-no-photo-section"
-        aria-label="Exact Manuscript Match Status"
-      >
+      <section className="vsf-linear-section" aria-label="Exact Manuscript Match Status">
         {renderOmissionNotice()}
-        <p className="vsf-no-exact-photo-note" data-testid="vsf-no-exact-photo-note">
+        <p className="vsf-linear-note-line" data-testid="vsf-no-exact-photo-note">
           {omittedInWitnesses.length > 0
             ? `No 4th-century folio photograph exists for ${verseRefLabel} because the earliest uncial codices (${omittedNames}) omit this passage in the firsthand text.`
             : `No exact-page folio photograph is cataloged for ${verseRefLabel}—inspect the contributing sources on the bookshelf below.`}
@@ -3587,25 +3231,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
   const renderBookshelfSection = () => (
     <section
-      className="vsf-section vsf-bookshelf-section"
+      className="vsf-linear-section vsf-bookshelf-section"
       aria-label="Contributing Sources Bookshelf"
       data-testid="vsf-sources-bookshelf"
     >
       <div className="vsf-section-header">
         <div className="vsf-section-title-group">
-          <span className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <BookOpen size={12} />
-            <span>Contributing Sources Bookshelf · {book.name} {chapter}:{verse}</span>
+          <span className="vsf-linear-kicker">
+            Contributing Sources Bookshelf · {contributingBookshelf.length} Sources (Oldest-First)
           </span>
           <h3 className="vsf-section-title">
-            Sources Contributing to This Verse (Oldest-First)
+            Sources Contributing to {book.name} {chapter}:{verse}
           </h3>
-          <p className="vsf-section-subtitle">
-            Arranged chronologically oldest-first from left to right. Click any spine to read its
-            history, preservation story, and role in translating {book.name} {chapter}:{verse}.
-          </p>
         </div>
-        <span className="vsf-stage-badge">{contributingBookshelf.length} Sources</span>
       </div>
 
       <div className="vsf-bookshelf-stage">
@@ -3822,42 +3460,195 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     );
   };
 
+  const hasTextualNotes = Boolean(
+    (hasAssumption && assumptionNote) ||
+      (curatedProvenance &&
+        (curatedProvenance.esvFootnotes.length > 0 ||
+          curatedProvenance.esvResult?.renderingNote)),
+  );
+
   return (
-    <div className="vsf-root">
-      {/* Section 1: 4-Stage Intermediate Flow Transformation Strip */}
-      <section className="vsf-section" aria-label="Verse Transmission Flow">
-        <div className="vsf-section-header">
-          <div className="vsf-section-title-group">
-            <span className="eyebrow">
-              Verse Transmission Flow · {book.name} {chapter}:{verse}
-            </span>
-            <h3 className="vsf-section-title">
-              From Ancient Scroll Script to Readable English
-            </h3>
-            <p className="vsf-section-subtitle">
-              Click any English word in Stage 4 or any {scriptLanguage} word chip in Stage 3 to jump
-              directly to its exact ink pixels on the ancient scroll below.
-            </p>
-          </div>
+    <div className="vsf-root vsf-linear-root">
+      {/* Section 1: Calm Linear Verse, Word Study & Original Script */}
+      <section className="vsf-linear-section" aria-label="Verse and Word Provenance">
+        <div className="vsf-linear-kicker">
+          {book.name} {chapter}:{verse} · {activeEnglishLabel}
         </div>
 
-        <div className="vsf-flow-grid">
-          {/* Stage 1: Ancient Scroll Script */}
-          <div className="vsf-stage-card">
-            <div className="vsf-stage-top">
-              <span className="vsf-stage-num">
-                <span className="vsf-stage-dot">1</span>
-                <span>Ancient Scroll Script</span>
-              </span>
-              <span className="vsf-stage-badge">
-                {isHebrewOrAramaic ? 'Unpointed Consonants' : 'Scriptio Continua'}
-              </span>
+        {displayedEnglishText ? (
+          <blockquote className="vsf-linear-english" aria-label="Clickable English verse text">
+            {englishTokens.map((tok, i) => {
+              if (!tok.isWord) {
+                return <React.Fragment key={`sep-${i}`}>{tok.text}</React.Fragment>;
+              }
+              const isDirectClicked =
+                wordSelection.source === 'english' &&
+                wordSelection.tokenIdx === tok.tokenIdx;
+              const isRelated = relatedEnglishTokenIndices.has(tok.tokenIdx);
+              const cls = isDirectClicked
+                ? 'is-active'
+                : wordSelection.source === 'english'
+                  ? isRelated
+                    ? 'is-related'
+                    : ''
+                  : isRelated
+                    ? 'is-active'
+                    : '';
+              return (
+                <button
+                  key={`eng-${tok.tokenIdx}-${tok.clean}`}
+                  type="button"
+                  className={`vsf-english-word-btn ${cls}`}
+                  onClick={() => handleClickEnglishWord(tok)}
+                  title={`Highlight “${tok.text}” on the ancient scroll`}
+                >
+                  {tok.text}
+                </button>
+              );
+            })}
+          </blockquote>
+        ) : (
+          <p className="vsf-linear-note-line">
+            English verse text unavailable for {book.name} {chapter}:{verse}.
+          </p>
+        )}
+
+        {/* Key Word Chips + Clean Borderless Inline Lexicon */}
+        {allKeyWordItems.length > 0 && (
+          <div className="vsf-linear-words-block">
+            <div className="vsf-keyword-list" role="group" aria-label="Key original words">
+              {visibleKeyWordItems.map(({ item }) => {
+                const isActive = activeWord?.id === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`vsf-keyword-chip ${isActive ? 'is-active' : ''}`}
+                    onClick={() => handleSelectWordChip(item)}
+                    aria-pressed={isActive}
+                  >
+                    {item.regionNumber !== undefined && (
+                      <span className="vsf-chip-num">{item.regionNumber}</span>
+                    )}
+                    <span
+                      className={`vsf-chip-orig ${
+                        isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
+                      }`}
+                    >
+                      {item.orig}
+                    </span>
+                    <span className="vsf-chip-gloss">{item.gloss}</span>
+                  </button>
+                );
+              })}
+              {allKeyWordItems.length > 12 && (
+                <button
+                  type="button"
+                  className="vsf-inline-text-btn"
+                  onClick={() => setShowAllWords((prev) => !prev)}
+                >
+                  {showAllWords ? 'Show fewer' : `+${allKeyWordItems.length - 12} more`}
+                </button>
+              )}
             </div>
 
-            <div className="vsf-stage-body">
-              {ancientScriptDisplay ? (
+            {(lexiconEntry || (lexiconLoading && canonicalActiveStrongs) || activeWord) && (
+              <div className="vsf-linear-lexicon" data-testid="vsf-lexicon-card">
+                <div className="vsf-linear-lexicon-head">
+                  {lexiconEntry ? (
+                    <div className="vsf-lexicon-lemma-row">
+                      <span
+                        className={`vsf-lexicon-lemma ${
+                          lexiconIsHebrew ? 'is-hebrew' : 'is-greek'
+                        }`}
+                      >
+                        {lexiconEntry.lemma}
+                      </span>
+                      {lexiconEntry.translit && (
+                        <span className="vsf-lexicon-translit">
+                          {lexiconEntry.translit}
+                          {lexiconEntry.pronunciation ? ` /${lexiconEntry.pronunciation}/` : ''}
+                        </span>
+                      )}
+                      {lexiconEntry.partOfSpeech && (
+                        <span className="vsf-linear-inline-meta">· {lexiconEntry.partOfSpeech}</span>
+                      )}
+                      {lexiconEntry.strongs && (
+                        <span className="vsf-linear-inline-meta">· {lexiconEntry.strongs}</span>
+                      )}
+                    </div>
+                  ) : lexiconLoading ? (
+                    <span className="vsf-linear-note-line">
+                      Loading definition for {canonicalActiveStrongs}…
+                    </span>
+                  ) : activeWord ? (
+                    <div className="vsf-lexicon-lemma-row">
+                      <span
+                        className={`vsf-lexicon-lemma ${
+                          isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
+                        }`}
+                      >
+                        {activeWord.orig}
+                      </span>
+                      <span className="vsf-lexicon-translit">{activeWord.translit}</span>
+                    </div>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    className="vsf-inline-text-btn"
+                    data-testid="vsf-shortcut-lexicon"
+                    onClick={() =>
+                      setActiveBookshelfSourceId(
+                        lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon',
+                      )
+                    }
+                  >
+                    {lexiconIsHebrew ? 'Hebrew Lexicon ↗' : 'Greek Lexicon ↗'}
+                  </button>
+                </div>
+
+                {lexiconEntry ? (
+                  <>
+                    <p className="vsf-lexicon-short">{lexiconEntry.shortDef}</p>
+                    {visibleFullDef && (
+                      <p className="vsf-lexicon-full">
+                        {visibleFullDef}{' '}
+                        {shouldTruncateFullDef && (
+                          <button
+                            type="button"
+                            className="vsf-lexicon-toggle"
+                            onClick={() => setExpandedLexiconDef((prev) => !prev)}
+                          >
+                            {expandedLexiconDef ? 'Show less' : 'Read full definition'}
+                          </button>
+                        )}
+                      </p>
+                    )}
+                    {lexiconEntry.derivation && (
+                      <p className="vsf-linear-note-line">
+                        <strong>Root:</strong> {lexiconEntry.derivation}
+                      </p>
+                    )}
+                  </>
+                ) : activeWord ? (
+                  <p className="vsf-lexicon-short">“{activeWord.gloss}”</p>
+                ) : null}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Clean Unboxed Ancient & Critical Script Lines */}
+        {(ancientScriptDisplay || criticalTextDisplay) && (
+          <div className="vsf-linear-scripts">
+            {ancientScriptDisplay && (
+              <div className="vsf-linear-script-row">
+                <span className="vsf-linear-script-label">
+                  {isHebrewOrAramaic ? 'Unpointed Consonants' : 'Scriptio Continua'}
+                </span>
                 <div
-                  className={`vsf-script-box ${
+                  className={`vsf-linear-script-text ${
                     isHebrewOrAramaic ? 'is-ancient-hebrew' : 'is-ancient-greek'
                   }`}
                 >
@@ -3869,40 +3660,24 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     [activeCriticalTarget],
                   )}
                 </div>
-              ) : (
-                <div className="vsf-empty-notice">Original ancient script loading…</div>
-              )}
+              </div>
+            )}
 
-              <p className="vsf-stage-note">
-                {isHebrewOrAramaic
-                  ? 'Ancient Hebrew scrolls recorded consonants without vowel points or punctuation.'
-                  : 'Early Greek scrolls wrote continuous uppercase letters with no spaces between words.'}
-              </p>
-            </div>
-          </div>
-
-          {/* Stage 2: Consolidated Critical Edition */}
-          <div className={`vsf-stage-card ${hasAssumption ? 'is-accent-assumption' : ''}`}>
-            <div className="vsf-stage-top">
-              <span className="vsf-stage-num">
-                <span className="vsf-stage-dot">2</span>
-                <span>Critical Edition</span>
-              </span>
-              <button
-                type="button"
-                className="vsf-stage-badge vsf-stage-badge-btn"
-                data-testid="vsf-shortcut-critical-edition"
-                onClick={() => setActiveBookshelfSourceId(isOT ? 'bhs' : 'na28')}
-                title={`Inspect ${isOT ? 'BHS Critical Edition' : 'NA28 Critical Edition'}`}
-              >
-                {stage2Badge}
-              </button>
-            </div>
-
-            <div className="vsf-stage-body">
-              {criticalTextDisplay ? (
+            {criticalTextDisplay && (
+              <div className="vsf-linear-script-row">
+                <div className="vsf-linear-script-label-row">
+                  <span className="vsf-linear-script-label">Critical Edition</span>
+                  <button
+                    type="button"
+                    className="vsf-inline-text-btn"
+                    data-testid="vsf-shortcut-critical-edition"
+                    onClick={() => setActiveBookshelfSourceId(isOT ? 'bhs' : 'na28')}
+                  >
+                    {stage2Badge} ↗
+                  </button>
+                </div>
                 <div
-                  className={`vsf-script-box ${isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'}`}
+                  className={`vsf-linear-script-text ${isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'}`}
                 >
                   {renderHighlightedScript(
                     criticalTextDisplay,
@@ -3912,353 +3687,58 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     [activeAncientTarget],
                   )}
                 </div>
-              ) : (
-                <div className="vsf-empty-notice">Critical text loading…</div>
-              )}
+              </div>
+            )}
+          </div>
+        )}
 
-              {hasAssumption && assumptionNote ? (
-                <div className="vsf-assumption-callout" role="note">
-                  <AlertTriangle size={14} />
-                  <span>
+        {/* Collapsed-by-Default Textual & Translation Notes */}
+        {hasTextualNotes && (
+          <div className="vsf-linear-notes-disclosure">
+            <button
+              type="button"
+              className="vsf-disclosure-btn"
+              data-testid="vsf-textual-notes-toggle"
+              aria-expanded={textualNotesOpen}
+              onClick={() => setTextualNotesOpen((prev) => !prev)}
+            >
+              {textualNotesOpen ? (
+                <ChevronDown size={14} aria-hidden="true" />
+              ) : (
+                <ChevronRight size={14} aria-hidden="true" />
+              )}
+              <span>Textual &amp; Translation Notes</span>
+            </button>
+
+            {textualNotesOpen && (
+              <div className="vsf-disclosure-body">
+                {hasAssumption && assumptionNote && (
+                  <p className="vsf-linear-note-line">
                     <strong>Editorial Assumption:</strong> {assumptionNote}
-                  </span>
-                </div>
-              ) : (
-                <p className="vsf-stage-note">
-                  {isHebrewOrAramaic
-                    ? 'Masoretic vowel signs and Dead Sea Scroll comparisons clarify pronunciation and phrasing.'
-                    : 'Scholars compare early papyri and uncial codices to establish word breaks, accents, and wording.'}
-                </p>
-              )}
-            </div>
+                  </p>
+                )}
+                {curatedProvenance?.esvFootnotes && curatedProvenance.esvFootnotes.length > 0 && (
+                  <ul className="vsf-footnotes-list">
+                    {curatedProvenance.esvFootnotes.map((fn, i) => (
+                      <li key={i}>{fn}</li>
+                    ))}
+                  </ul>
+                )}
+                {curatedProvenance?.esvResult?.renderingNote && (
+                  <p className="vsf-linear-note-line">
+                    {curatedProvenance.esvResult.renderingNote}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-
-          {/* Stage 3: Key Word Bridge */}
-          <div className="vsf-stage-card">
-            <div className="vsf-stage-top">
-              <span className="vsf-stage-num">
-                <span className="vsf-stage-dot">3</span>
-                <span>Key Word Bridge</span>
-              </span>
-              <span className="vsf-stage-badge">
-                {activePixelWitness
-                  ? `${allKeyWordItems.length} Scroll Words`
-                  : activeHighlight
-                    ? 'Scroll-Linked Words'
-                    : `${allKeyWordItems.length} Key Words`}
-              </span>
-            </div>
-
-            <div className="vsf-stage-body">
-              {allKeyWordItems.length > 0 ? (
-                <>
-                  <div className="vsf-keyword-list" role="group" aria-label="Key original words">
-                    {visibleKeyWordItems.map(({ item }) => {
-                      const isActive = activeWord?.id === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`vsf-keyword-chip ${isActive ? 'is-active' : ''}`}
-                          onClick={() => handleSelectWordChip(item)}
-                          aria-pressed={isActive}
-                        >
-                          {item.regionNumber !== undefined && (
-                            <span className="vsf-chip-num">{item.regionNumber}</span>
-                          )}
-                          <span
-                            className={`vsf-chip-orig ${
-                              isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                            }`}
-                          >
-                            {item.orig}
-                          </span>
-                          <span className="vsf-chip-gloss">{item.gloss}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {allKeyWordItems.length > 12 && (
-                    <button
-                      type="button"
-                      className="vsf-loupe-nav-btn"
-                      style={{ alignSelf: 'flex-start' }}
-                      onClick={() => setShowAllWords((prev) => !prev)}
-                    >
-                      {showAllWords
-                        ? 'Show fewer words'
-                        : `Show all ${allKeyWordItems.length} words`}
-                    </button>
-                  )}
-
-                  {(lexiconEntry || (lexiconLoading && canonicalActiveStrongs) || activeWord) && (
-                    <div className="vsf-lexicon-card" data-testid="vsf-lexicon-card">
-                      <div className="vsf-lexicon-eyebrow">
-                        <span className="vsf-lexicon-label">
-                          <BookOpen size={12} />
-                          <span>{lexiconEntry?.language || scriptLanguage} Word Definition</span>
-                        </span>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                          <button
-                            type="button"
-                            className="vsf-source-shortcut-badge"
-                            data-testid="vsf-shortcut-lexicon"
-                            onClick={() =>
-                              setActiveBookshelfSourceId(
-                                lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon',
-                              )
-                            }
-                            title={`Inspect ${lexiconIsHebrew ? 'Hebrew' : 'Greek'} Lexicon`}
-                          >
-                            {lexiconIsHebrew ? 'Hebrew Lexicon' : 'Greek Lexicon'}
-                          </button>
-                          {(lexiconEntry?.strongs || canonicalActiveStrongs) && (
-                            <span className="vsf-lexicon-strongs">
-                              {lexiconEntry?.strongs || canonicalActiveStrongs}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {lexiconEntry ? (
-                        <>
-                          <div className="vsf-lexicon-head">
-                            <div className="vsf-lexicon-lemma-row">
-                              <span
-                                className={`vsf-lexicon-lemma ${
-                                  lexiconIsHebrew ? 'is-hebrew' : 'is-greek'
-                                }`}
-                              >
-                                {lexiconEntry.lemma}
-                              </span>
-                              {lexiconEntry.translit && (
-                                <span className="vsf-lexicon-translit">
-                                  {lexiconEntry.translit}
-                                  {lexiconEntry.pronunciation ? ` /${lexiconEntry.pronunciation}/` : ''}
-                                </span>
-                              )}
-                            </div>
-                            {lexiconEntry.partOfSpeech && (
-                              <span className="vsf-lexicon-pos">{lexiconEntry.partOfSpeech}</span>
-                            )}
-                          </div>
-
-                          <p className="vsf-lexicon-short">{lexiconEntry.shortDef}</p>
-
-                          {visibleFullDef && (
-                            <>
-                              <p className="vsf-lexicon-full">{visibleFullDef}</p>
-                              {shouldTruncateFullDef && (
-                                <button
-                                  type="button"
-                                  className="vsf-lexicon-toggle"
-                                  onClick={() => setExpandedLexiconDef((prev) => !prev)}
-                                >
-                                  {expandedLexiconDef ? 'Show shorter summary' : 'Read full definition'}
-                                </button>
-                              )}
-                            </>
-                          )}
-
-                          {lexiconEntry.derivation && (
-                            <div className="vsf-lexicon-root">
-                              <strong>Root / Derivation:</strong> {lexiconEntry.derivation}
-                            </div>
-                          )}
-                        </>
-                      ) : lexiconLoading ? (
-                        <p className="vsf-lexicon-full">
-                          Loading definition for {canonicalActiveStrongs}…
-                        </p>
-                      ) : activeWord ? (
-                        <>
-                          <div className="vsf-lexicon-head">
-                            <div className="vsf-lexicon-lemma-row">
-                              <span
-                                className={`vsf-lexicon-lemma ${
-                                  isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                                }`}
-                              >
-                                {activeWord.orig}
-                              </span>
-                              <span className="vsf-lexicon-translit">
-                                {activeWord.translit}
-                                {activeWord.lineLabel ? ` · ${activeWord.lineLabel}` : ''}
-                              </span>
-                            </div>
-                          </div>
-                          <p className="vsf-lexicon-short">Gloss: “{activeWord.gloss}”</p>
-                        </>
-                      ) : null}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="vsf-empty-notice">
-                  Key lexical word data is unavailable for this verse.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Stage 4: Clickable Readable English Translation */}
-          <div className="vsf-stage-card">
-            <div className="vsf-stage-top">
-              <span className="vsf-stage-num">
-                <span className="vsf-stage-dot">4</span>
-                <span>English Text</span>
-              </span>
-
-              {canShowEsvToggle ? (
-                <div className="vsf-translation-toggle" role="tablist" aria-label="Translation Reading">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={stage4Mode === 'selected'}
-                    className={`vsf-translation-tab ${stage4Mode === 'selected' ? 'is-active' : ''}`}
-                    onClick={() => setStage4Mode('selected')}
-                  >
-                    {translationLabel}
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={stage4Mode === 'esv'}
-                    className={`vsf-translation-tab ${stage4Mode === 'esv' ? 'is-active' : ''}`}
-                    onClick={() => setStage4Mode('esv')}
-                  >
-                    ESV Note
-                  </button>
-                </div>
-              ) : (
-                <span className="vsf-stage-badge">{activeEnglishLabel}</span>
-              )}
-            </div>
-
-            <div className="vsf-stage-body">
-              {displayedEnglishText ? (
-                <blockquote className="vsf-english-interactive" aria-label="Clickable English verse text">
-                  {englishTokens.map((tok, i) => {
-                    if (!tok.isWord) {
-                      return <React.Fragment key={`sep-${i}`}>{tok.text}</React.Fragment>;
-                    }
-                    const isDirectClicked =
-                      wordSelection.source === 'english' &&
-                      wordSelection.tokenIdx === tok.tokenIdx;
-                    const isRelated = relatedEnglishTokenIndices.has(tok.tokenIdx);
-                    const cls = isDirectClicked
-                      ? 'is-active'
-                      : wordSelection.source === 'english'
-                        ? isRelated
-                          ? 'is-related'
-                          : ''
-                        : isRelated
-                          ? 'is-active'
-                          : '';
-                    return (
-                      <button
-                        key={`eng-${tok.tokenIdx}-${tok.clean}`}
-                        type="button"
-                        className={`vsf-english-word-btn ${cls}`}
-                        onClick={() => handleClickEnglishWord(tok)}
-                        title={`Highlight “${tok.text}” on the ancient scroll`}
-                      >
-                        {tok.text}
-                      </button>
-                    );
-                  })}
-                </blockquote>
-              ) : (
-                <div className="vsf-empty-notice">
-                  English verse text unavailable for {book.name} {chapter}:{verse}.
-                </div>
-              )}
-
-              {stage4Mode === 'esv' && curatedProvenance ? (
-                <>
-                  {curatedProvenance.esvFootnotes.length > 0 && (
-                    <ul className="vsf-footnotes-list">
-                      {curatedProvenance.esvFootnotes.map((fn, i) => (
-                        <li key={i}>{fn}</li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="vsf-stage-note">{curatedProvenance.esvResult.renderingNote}</p>
-                </>
-              ) : (
-                <p className="vsf-stage-note">
-                  {wordSelection.source === 'english'
-                    ? `Selected “${wordSelection.englishWord}” → highlighting ${
-                        activePixelWord
-                          ? `${activePixelWord.orig} (${activePixelWord.fullAncient || activePixelWord.ancient})`
-                          : activeWord
-                            ? `${activeWord.orig} (${activeWord.ancient})`
-                            : 'closest verse passage'
-                      } on the scroll below.`
-                    : activeWord
-                      ? `Click any word above to pinpoint its exact scroll pixels (currently highlighting “${activeWord.gloss}”).`
-                      : `Click any English word above to highlight its exact ancient scroll letters.`}
-                </p>
-              )}
-
-              {isEsvFallback && (
-                <div
-                  className="esv-connect-banner esv-connect-banner-compact"
-                  role="note"
-                  data-testid="esv-connect-banner"
-                >
-                  <div className="esv-connect-banner-text">
-                    <KeyRound size={13} className="esv-banner-icon" aria-hidden="true" />
-                    <span>
-                      {esvError
-                        ? `ESV primary · ${esvError} (showing BSB)`
-                        : 'ESV primary · Connect your free Crossway API key for live ESV text (showing BSB)'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="esv-connect-btn"
-                    onClick={openEsvModal}
-                    data-testid="esv-connect-btn"
-                  >
-                    <span>{esvError ? 'Manage ESV Key' : 'Connect ESV Key'}</span>
-                  </button>
-                </div>
-              )}
-
-              {isEsvLive && (
-                <div
-                  className="esv-attribution-bar esv-attribution-bar-compact"
-                  role="note"
-                  data-testid="esv-attribution-notice"
-                >
-                  <div className="esv-attribution-text">
-                    <span className="esv-live-badge">ESV LIVE</span>
-                    <span>
-                      {ESV_COPYRIGHT_NOTICE}{' '}
-                      <a
-                        href={ESV_ORG_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="esv-org-link"
-                      >
-                        <span>esv.org</span>
-                        <ExternalLink size={11} aria-hidden="true" />
-                      </a>
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        )}
       </section>
 
-      {/* Earliest Surviving Attestation Priority Banner (Exact-Match-Only Compliant) */}
+      {/* Earliest Surviving Attestation (Authentic Qumran Photo or 1-Line IAA Callout) */}
       {renderEarliestSurvivingBanner()}
 
-      {/* Section 2: Exact-Match Scroll Viewer & Stroke Loupe (No Generic Specimen Photos) */}
+      {/* Section 2: Exact-Match Scroll Viewer & Stroke Loupe */}
       {(() => {
         if (activePixelWitness) {
           return renderExactPixelScrollSection(activePixelWitness);
@@ -4288,75 +3768,29 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       {/* Contributing Sources Bookshelf */}
       {renderBookshelfSection()}
 
-      {/* Section 3 (Bottom): Verbatim Historical English Bible Translation Propagation */}
+      {/* Section 4 (Bottom): Clean Linear Historical English Translations */}
       <section
-        className="vsf-section"
+        className="vsf-linear-section"
         aria-label="English Bible Translation Propagation"
         data-testid="vsf-historical-propagation"
       >
         <div className="vsf-section-header">
           <div className="vsf-section-title-group">
-            <span className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <History size={12} />
-              <span>English Bible Translation Propagation · 1526 → Today</span>
+            <span className="vsf-linear-kicker">
+              Historical English Translations · 1526 → Today
             </span>
             <h3 className="vsf-section-title">
-              How {book.name} {chapter}:{verse} Propagated Across Earlier English Translations
+              How {book.name} {chapter}:{verse} Reads Across Earlier English Bibles
             </h3>
-            <p className="vsf-section-subtitle">
-              Verbatim text of {book.name} {chapter}:{verse} across 500 years of English Bible
-              editions, highlighting the active word across spelling &amp; manuscript shifts.
-            </p>
           </div>
-          <span className="vsf-stage-badge">
-            {historicalExamples.length > 0
-              ? `${historicalExamples.length + (displayedEnglishText ? 1 : 0)} Editions`
-              : '1526 → Today'}
-          </span>
-        </div>
-
-        <div className="vsf-hist-chain" aria-label="Chronological English Translation Chain">
-          {historicalExamples.map((ex, idx) => (
-            <React.Fragment key={ex.id}>
-              {idx > 0 && <span className="vsf-hist-arrow" aria-hidden="true">→</span>}
-              <span className="vsf-hist-pill">
-                <span className="vsf-hist-pill-year">{ex.year}</span>
-                <span>{ex.shortName}</span>
-              </span>
-            </React.Fragment>
-          ))}
-          {curatedProvenance?.esvText && (
-            <>
-              {historicalExamples.length > 0 && (
-                <span className="vsf-hist-arrow" aria-hidden="true">→</span>
-              )}
-              <span className="vsf-hist-pill">
-                <span className="vsf-hist-pill-year">2001</span>
-                <span>ESV</span>
-              </span>
-            </>
-          )}
-          {displayedEnglishText && (
-            <>
-              {(historicalExamples.length > 0 || curatedProvenance?.esvText) && (
-                <span className="vsf-hist-arrow" aria-hidden="true">→</span>
-              )}
-              <span className="vsf-hist-pill is-modern">
-                <span className="vsf-hist-pill-year">
-                  {activeEnglishLabel.toUpperCase().includes('WEB') ? '2000' : '2023'}
-                </span>
-                <span>{activeEnglishLabel}</span>
-              </span>
-            </>
-          )}
         </div>
 
         {historicalLoading && historicalExamples.length === 0 ? (
-          <div className="vsf-empty-notice">
+          <p className="vsf-linear-note-line">
             Loading earlier English translations for {book.name} {chapter}:{verse}…
-          </div>
+          </p>
         ) : (
-          <div className="vsf-hist-grid">
+          <div className="vsf-hist-linear-list">
             {historicalExamples.map((ex) => {
               const curatedEffort = curatedProvenance?.translationEfforts.find(
                 (eff) =>
@@ -4366,15 +3800,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               return (
                 <article
                   key={ex.id}
-                  className="vsf-hist-card"
+                  className="vsf-hist-linear-row"
                   data-testid={`vsf-hist-card-${ex.id}`}
                 >
-                  <div className="vsf-hist-card-head">
-                    <div className="vsf-hist-title-group">
-                      <span className="vsf-hist-year">{ex.year}</span>
-                      <span className="vsf-hist-name">{ex.name}</span>
-                    </div>
-                    <span className="vsf-hist-license">{ex.license}</span>
+                  <div className="vsf-hist-linear-head">
+                    <span className="vsf-hist-linear-year">{ex.year}</span>
+                    <span className="vsf-hist-name">{ex.name}</span>
                   </div>
                   <blockquote className="vsf-hist-quote">
                     &ldquo;{renderHighlightedHistoricalVerse(ex.text, historicalHighlightTerms)}&rdquo;
@@ -4387,13 +3818,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             })}
 
             {curatedProvenance?.esvText && (
-              <article className="vsf-hist-card" data-testid="vsf-hist-card-esv">
-                <div className="vsf-hist-card-head">
-                  <div className="vsf-hist-title-group">
-                    <span className="vsf-hist-year">2001</span>
-                    <span className="vsf-hist-name">English Standard Version (ESV)</span>
-                  </div>
-                  <span className="vsf-hist-license">Curated Note</span>
+              <article className="vsf-hist-linear-row" data-testid="vsf-hist-card-esv">
+                <div className="vsf-hist-linear-head">
+                  <span className="vsf-hist-linear-year">2001</span>
+                  <span className="vsf-hist-name">English Standard Version (ESV)</span>
                 </div>
                 <blockquote className="vsf-hist-quote">
                   &ldquo;
@@ -4408,15 +3836,15 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             )}
 
             {displayedEnglishText && (
-              <article className="vsf-hist-card is-modern" data-testid="vsf-hist-card-modern">
-                <div className="vsf-hist-card-head">
-                  <div className="vsf-hist-title-group">
-                    <span className="vsf-hist-year">
-                      {activeEnglishLabel.toUpperCase().includes('WEB') ? '2000' : '2023'}
-                    </span>
-                    <span className="vsf-hist-name">{activeEnglishLabel} (Active)</span>
-                  </div>
-                  <span className="vsf-hist-license">Modern Critical</span>
+              <article
+                className="vsf-hist-linear-row is-modern"
+                data-testid="vsf-hist-card-modern"
+              >
+                <div className="vsf-hist-linear-head">
+                  <span className="vsf-hist-linear-year">
+                    {activeEnglishLabel.toUpperCase().includes('WEB') ? '2000' : '2023'}
+                  </span>
+                  <span className="vsf-hist-name">{activeEnglishLabel} (Active)</span>
                 </div>
                 <blockquote className="vsf-hist-quote">
                   &ldquo;

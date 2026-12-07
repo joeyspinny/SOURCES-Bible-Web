@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Compass,
   Info,
-  KeyRound,
   ScrollText,
   Search,
   Sparkles,
@@ -13,12 +12,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useBibleData } from './hooks/useBibleData';
-import {
-  DEFAULT_ESV_LICENSING_NOTE,
-  DEFAULT_TRANSLATIONS,
-  useBibleManifest,
-  useEsvApiKey,
-} from './hooks/useBibleText';
+import { DEFAULT_TRANSLATIONS, useBibleManifest } from './hooks/useBibleText';
 import { ContinuousBibleStage } from './components/ContinuousBibleStage';
 import { BookFlowDiagram } from './components/BookFlowDiagram';
 import { VerseProvenanceView } from './components/VerseProvenanceView';
@@ -26,10 +20,10 @@ import { ManuscriptModal } from './components/ManuscriptModal';
 import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { CanonZoomExplorer } from './components/CanonZoomExplorer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
-import { EsvKeyModal } from './components/EsvKeyModal';
+import { FeedbackComposer } from './components/FeedbackComposer';
 import { TRADITION_META, getTraditionColor, getTraditionLabel } from './constants/traditions';
 import { assetUrl } from './utils/assetUrl';
-import { ESV_OPEN_MODAL_EVENT } from './utils/esvApi';
+import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from './types/bible';
 
 type ViewMode = 'narrative' | '3d' | 'zoom' | 'table' | 'manuscripts';
@@ -63,7 +57,6 @@ export function App(): React.ReactElement {
   const { dataset, isUsingCompiledDataset, booksById, manuscriptsById, versesByBookId } =
     useBibleData();
   const { manifest } = useBibleManifest();
-  const { hasEsvKey } = useEsvApiKey();
 
   const manuscriptsMap = useMemo(
     () => new Map<string, Manuscript>(Object.entries(manuscriptsById)),
@@ -71,9 +64,8 @@ export function App(): React.ReactElement {
   );
 
   const [viewMode, setViewMode] = useState<ViewMode>('3d');
-  const [translationId, setTranslationId] = useState<string>('esv');
+  const [translationId, setTranslationId] = useState<string>('bsb');
   const [showTranslationInfo, setShowTranslationInfo] = useState<boolean>(false);
-  const [showEsvKeyModal, setShowEsvKeyModal] = useState<boolean>(false);
   const [testamentFilter, setTestamentFilter] = useState<'ALL' | 'OT' | 'NT'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [traditionFilter, setTraditionFilter] = useState<ManuscriptTradition | 'ALL'>('ALL');
@@ -102,15 +94,70 @@ export function App(): React.ReactElement {
 
   const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
 
-  useEffect(() => {
-    const onOpenEsvModal = () => setShowEsvKeyModal(true);
-    window.addEventListener(ESV_OPEN_MODAL_EVENT, onOpenEsvModal);
-    return () => window.removeEventListener(ESV_OPEN_MODAL_EVENT, onOpenEsvModal);
-  }, []);
-
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
   const activeManuscript = activeManuscriptId ? manuscriptsById[activeManuscriptId] ?? null : null;
+
+  const activeTelemetryScreen = useMemo(() => {
+    if (activeManuscriptId) return 'codex';
+    if (zoomedBookId && selectedVerseId) return 'provenance';
+    if (zoomedBookId) return 'scroll';
+    if (viewMode === 'narrative') return 'journey';
+    if (viewMode === 'zoom') return 'exploded';
+    if (viewMode === 'manuscripts') return 'codices_list';
+    if (viewMode === 'table') return 'search';
+    return 'landing';
+  }, [activeManuscriptId, selectedVerseId, viewMode, zoomedBookId]);
+
+  const parsedSelectedVerseNum = useMemo(() => {
+    if (!selectedVerseId) return null;
+    const match = selectedVerseId.match(/:(\d+)$/) ?? selectedVerseId.match(/(\d+)$/);
+    if (!match) return null;
+    const num = Number.parseInt(match[1], 10);
+    return Number.isFinite(num) ? num : null;
+  }, [selectedVerseId]);
+
+  useEffect(() => {
+    telemetry.init();
+    return () => telemetry.destroy();
+  }, []);
+
+  useEffect(() => {
+    telemetry.setContext({
+      screen: activeTelemetryScreen,
+      bookId: zoomedBookId ?? selectedBookId,
+      chapter: zoomedBookId ? selectedChapter : null,
+      verse: zoomedBookId ? parsedSelectedVerseNum : null,
+      sourceId: activeManuscriptId,
+    });
+  }, [
+    activeManuscriptId,
+    activeTelemetryScreen,
+    parsedSelectedVerseNum,
+    selectedBookId,
+    selectedChapter,
+    zoomedBookId,
+  ]);
+
+  useEffect(() => {
+    if (!activeManuscriptId) return;
+    telemetry.trackCodexOpen(activeManuscriptId);
+  }, [activeManuscriptId]);
+
+  useEffect(() => {
+    const activeBook = zoomedBookId ?? selectedBookId;
+    if (!activeBook || !parsedSelectedVerseNum) return;
+    telemetry.trackVerseOpen(activeBook, selectedChapter, parsedSelectedVerseNum);
+  }, [parsedSelectedVerseNum, selectedBookId, selectedChapter, zoomedBookId]);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) return;
+    const timer = window.setTimeout(() => {
+      telemetry.trackSearch(q);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     if (!showTranslationInfo) return;
@@ -151,6 +198,7 @@ export function App(): React.ReactElement {
   const handleEnterBook = (bookId: string) => {
     const book = booksById[bookId];
     if (!book) return;
+    telemetry.trackScrollOpen(bookId);
     setSelectedTradition(null);
     setActiveManuscriptId(null);
     setSelectedBookId(bookId);
@@ -169,6 +217,7 @@ export function App(): React.ReactElement {
   const handleOpenBookFlow = (bookId: string) => {
     const book = booksById[bookId];
     if (!book) return;
+    telemetry.trackScrollOpen(bookId);
     pendingScrollToFlowRef.current = true;
     setSelectedTradition(null);
     setActiveManuscriptId(null);
@@ -187,6 +236,7 @@ export function App(): React.ReactElement {
   const handleOpenBookInZoom = (bookId: string) => {
     const book = booksById[bookId];
     if (!book) return;
+    telemetry.trackScrollOpen(bookId);
     setSelectedTradition(null);
     setActiveManuscriptId(null);
     setZoomedBookId(null);
@@ -307,9 +357,33 @@ export function App(): React.ReactElement {
             type="button"
             className="brand-button"
             onClick={() => handleSwitchView('3d')}
-            title="Return to 3D Canon Atlas"
+            title="SOURCES Bible — Return to 3D Canon Atlas"
           >
-            <h1 className="brand-title">Where did it come from Bible</h1>
+            <h1
+              className="brand-title sources-wordmark"
+              data-testid="sources-niqqud-title"
+              aria-label="SOURCES Bible"
+              title="SOURCES Bible"
+            >
+              <span className="sources-sr-only">SOURCES Bible</span>
+              <span className="sources-wordmark-visual" aria-hidden="true">
+                <span className="sources-consonants">
+                  <span className="sources-cons">S</span>
+                  <span className="sources-gap sources-gap--ou">
+                    <span className="sources-vowel sources-vowel--o">o</span>
+                    <span className="sources-vowel sources-vowel--u">u</span>
+                  </span>
+                  <span className="sources-cons">R</span>
+                  <span className="sources-gap sources-gap--rc" />
+                  <span className="sources-cons">C</span>
+                  <span className="sources-gap sources-gap--e">
+                    <span className="sources-vowel sources-vowel--e">e</span>
+                  </span>
+                  <span className="sources-cons">S</span>
+                </span>
+                <span className="sources-bible">Bible</span>
+              </span>
+            </h1>
             <span className="brand-subtitle">Sources of the ESV Bible</span>
           </button>
         </div>
@@ -397,77 +471,38 @@ export function App(): React.ReactElement {
 
           <div className="translation-selector-wrap" ref={translationInfoRef}>
             <div className="translation-pill-group" role="group" aria-label="Bible Translation">
-              {availableTranslations.map((t) => {
-                const isEsv = t.id === 'esv';
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`translation-pill-btn ${translationId === t.id ? 'is-active' : ''}`}
-                    onClick={() => setTranslationId(t.id)}
-                    title={
-                      isEsv
-                        ? hasEsvKey
-                          ? `${t.name} — Connected to live Crossway ESV API`
-                          : `${t.name} — Connect free Crossway API key for live ESV text (showing BSB fallback)`
-                        : `${t.name} — ${t.license}`
-                    }
-                    aria-pressed={translationId === t.id}
-                    data-testid={`translation-pill-${t.id}`}
-                  >
-                    <span>{t.shortName}</span>
-                    {isEsv && hasEsvKey && (
-                      <span
-                        className="esv-live-dot"
-                        aria-label="ESV API key connected"
-                        title="Live Crossway ESV API connected"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+              {availableTranslations.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`translation-pill-btn ${translationId === t.id ? 'is-active' : ''}`}
+                  onClick={() => setTranslationId(t.id)}
+                  title={`${t.name} — ${t.license}`}
+                  aria-pressed={translationId === t.id}
+                  data-testid={`translation-pill-${t.id}`}
+                >
+                  <span>{t.shortName}</span>
+                </button>
+              ))}
             </div>
-            <button
-              type="button"
-              className={`translation-info-btn ${hasEsvKey ? 'is-esv-connected' : ''}`}
-              onClick={() => setShowEsvKeyModal(true)}
-              aria-label={hasEsvKey ? 'Manage Crossway ESV API key' : 'Connect Crossway ESV API key'}
-              title={
-                hasEsvKey
-                  ? 'ESV API key connected — click to manage or disconnect'
-                  : 'Connect your free Crossway ESV API key for live ESV text'
-              }
-              data-testid="header-esv-key-btn"
-            >
-              <KeyRound size={13} />
-            </button>
             <button
               type="button"
               className={`translation-info-btn ${showTranslationInfo ? 'is-open' : ''}`}
               onClick={() => setShowTranslationInfo((prev) => !prev)}
-              aria-label="Bible translation and ESV licensing info"
+              aria-label="Bible translation info"
               aria-expanded={showTranslationInfo}
-              title={manifest?.esvLicensingNote ?? DEFAULT_ESV_LICENSING_NOTE}
+              title="Public-domain English Bible translations (BSB & WEB)"
             >
               <Info size={13} />
             </button>
 
             {showTranslationInfo && (
               <div className="translation-info-popover" role="note">
-                <div className="translation-info-title">ESV Primary &amp; Licensing Note</div>
-                <div>{manifest?.esvLicensingNote ?? DEFAULT_ESV_LICENSING_NOTE}</div>
-                <button
-                  type="button"
-                  className="btn-archival btn-archival-primary"
-                  style={{ width: '100%', justifyContent: 'center', padding: '6px 10px', fontSize: '0.78rem' }}
-                  onClick={() => {
-                    setShowTranslationInfo(false);
-                    setShowEsvKeyModal(true);
-                  }}
-                >
-                  <KeyRound size={13} />
-                  <span>{hasEsvKey ? 'Manage ESV API Key' : 'Connect ESV Key'}</span>
-                </button>
+                <div className="translation-info-title">Public-Domain English Texts</div>
+                <div>
+                  Full chapter reading uses open public-domain translations (BSB &amp; WEB) paired
+                  with ancient manuscript photographs and scholarly source analysis.
+                </div>
                 <div className="translation-info-list">
                   {availableTranslations.map((t) => (
                     <div key={t.id} className="translation-info-item">
@@ -858,7 +893,6 @@ export function App(): React.ReactElement {
             initialBookId={zoomInitialBookId}
             translationId={translationId}
             onChangeTranslation={setTranslationId}
-            onOpenEsvModal={() => setShowEsvKeyModal(true)}
             onSelectManuscript={(id) => setActiveManuscriptId(id)}
             onSelectTradition={(tradition) => setSelectedTradition(tradition)}
             onOpenBookFlow={handleOpenBookFlow}
@@ -898,7 +932,6 @@ export function App(): React.ReactElement {
               testamentFilter={testamentFilter}
               translationId={translationId}
               onChangeTranslation={setTranslationId}
-              onOpenEsvModal={() => setShowEsvKeyModal(true)}
               onSelectBook={(id) => setSelectedBookId(id)}
               onSelectTradition={(tradition) => setSelectedTradition(tradition)}
               onSelectManuscript={(id) => setActiveManuscriptId(id)}
@@ -1142,12 +1175,6 @@ export function App(): React.ReactElement {
         onSelectBook={(bookId) => handleEnterBook(bookId)}
       />
 
-      <EsvKeyModal
-        isOpen={showEsvKeyModal}
-        onClose={() => setShowEsvKeyModal(false)}
-        onConnected={() => setTranslationId('esv')}
-      />
-
       {showMethodologyModal && (
         <div
           className="modal-backdrop"
@@ -1234,6 +1261,21 @@ export function App(): React.ReactElement {
           </div>
         </div>
       )}
+
+      <FeedbackComposer
+        app="web"
+        triggerPosition={viewMode === '3d' && !zoomedBook ? 'web-3d' : 'web-default'}
+        context={{
+          stage: zoomedBook ? 'book_detail' : viewMode,
+          screen: activeTelemetryScreen,
+          bookId: zoomedBookId ?? selectedBookId,
+          bookName: (zoomedBook ?? selectedBook)?.name ?? null,
+          chapter: zoomedBookId ? selectedChapter : null,
+          verse: zoomedBookId ? parsedSelectedVerseNum : null,
+          sourceId: activeManuscriptId,
+          sourceName: activeManuscript?.name ?? null,
+        }}
+      />
     </div>
   );
 }
