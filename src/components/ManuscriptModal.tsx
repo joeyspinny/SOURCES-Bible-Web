@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, ExternalLink, MapPin, Maximize2, Minimize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
 import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
@@ -51,7 +52,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
   const traditionColor = getTraditionColor(manuscript.tradition);
   const hasDisplayableImage = Boolean(manuscript.imagePath) && !imgFailed;
 
-  return (
+  const modalContent = (
     <div
       className="modal-backdrop"
       onClick={onClose}
@@ -353,4 +354,6 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

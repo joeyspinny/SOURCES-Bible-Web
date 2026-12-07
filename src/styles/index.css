@@ -935,18 +935,20 @@ a:hover {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 12000;
   background: var(--bg-overlay);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
+  overflow-y: auto;
 }
 
 .modal-panel {
   width: min(920px, 100%);
   max-height: calc(100vh - 48px);
+  margin: auto;
   overflow-y: auto;
   background: var(--bg-paper);
   border: 1px solid var(--rule-strong);
@@ -1735,18 +1737,20 @@ a:hover {
 .vsf-qumran-lightbox-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 12010;
   background: rgba(20, 17, 14, 0.84);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 24px;
+  overflow-y: auto;
 }
 
 .vsf-qumran-lightbox-panel {
   width: min(1040px, 100%);
-  max-height: calc(100vh - 40px);
+  max-height: calc(100vh - 48px);
+  margin: auto;
   display: flex;
   flex-direction: column;
   background: var(--bg-paper);

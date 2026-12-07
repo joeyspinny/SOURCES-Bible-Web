@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
 import { Archive, BookOpen, ScrollText, Sparkles, X } from 'lucide-react';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from '../types/bible';
@@ -115,7 +116,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
   const meta = TRADITION_META[tradition];
   const traditionColor = getTraditionColor(tradition);
 
-  return (
+  const drawerContent = (
     <div
       ref={backdropRef}
       className="tgd-backdrop"
@@ -321,4 +322,6 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
       </aside>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : drawerContent;
 };

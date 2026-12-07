@@ -1727,20 +1727,22 @@
 .vsf-source-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 12000;
   background: rgba(20, 17, 13, 0.72);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 24px;
+  overflow-y: auto;
 }
 
 .vsf-source-modal-card {
   position: relative;
   width: 100%;
   max-width: 720px;
-  max-height: 88vh;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
   display: flex;
   flex-direction: column;
   background: var(--bg-paper);

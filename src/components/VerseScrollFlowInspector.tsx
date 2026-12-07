@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
 import {
   AlertTriangle,
@@ -1763,35 +1764,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return null;
   }, [activeBookshelfSourceId, manuscriptsById, book.name, chapter, verse]);
 
-  const attestedWitnessIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const w of primaryPixelWitnesses) ids.add(w.manuscriptId);
-    for (const w of lxxPixelWitnesses) ids.add(w.manuscriptId);
-    for (const h of sameLanguageExactHighlights) ids.add(h.manuscriptId);
-    if (secondaryGreekLxxWitness?.exactHighlight) {
-      ids.add(secondaryGreekLxxWitness.exactHighlight.manuscriptId);
-    }
-    if (resolvedPrimaryFolio) ids.add(resolvedPrimaryFolio.manuscriptId);
-    for (const ms of earliestAttestingManuscripts) ids.add(ms.id);
-    if (curatedProvenance?.originalScrolls) {
-      for (const s of curatedProvenance.originalScrolls) {
-        if (s.manuscriptId) ids.add(s.manuscriptId);
-      }
-    }
-    return Array.from(ids);
-  }, [
-    primaryPixelWitnesses,
-    lxxPixelWitnesses,
-    sameLanguageExactHighlights,
-    secondaryGreekLxxWitness,
-    resolvedPrimaryFolio,
-    earliestAttestingManuscripts,
-    curatedProvenance,
-  ]);
-
   const textualCriticismInsight = useMemo(
-    () => getTextualCriticismInsight(book.id, chapter, verse, attestedWitnessIds),
-    [book.id, chapter, verse, attestedWitnessIds],
+    () => getTextualCriticismInsight(book.id, chapter, verse),
+    [book.id, chapter, verse],
   );
 
   const criticalTextDisplay =
@@ -3334,7 +3309,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     const categoryLabel = INTERMEDIARY_SOURCE_CATEGORY_LABELS[activeBookshelfSource.category];
     const verseBackLabel = `Back to ${book.name} ${chapter}:${verse}`;
 
-    return (
+    const modalNode = (
       <div
         className="vsf-source-modal-backdrop"
         data-testid="vsf-source-modal"
@@ -3490,6 +3465,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         </div>
       </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
   };
 
   const hasTextualNotes = Boolean(
@@ -3798,41 +3775,43 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       })()}
 
       {/* Textual Criticism & What It Means */}
-      <section
-        className={`vsf-linear-section vsf-tc-section${
-          textualCriticismInsight.variantType === 'notable-variant' ? ' is-notable-variant' : ''
-        }`}
-        aria-label="Textual Criticism and What It Means"
-        data-testid="vsf-textual-criticism"
-      >
-        <div
-          className={`vsf-linear-kicker vsf-tc-kicker${
+      {textualCriticismInsight && (
+        <section
+          className={`vsf-linear-section vsf-tc-section${
             textualCriticismInsight.variantType === 'notable-variant' ? ' is-notable-variant' : ''
           }`}
+          aria-label="Textual Criticism and What It Means"
+          data-testid="vsf-textual-criticism"
         >
-          Textual Criticism
-        </div>
+          <div
+            className={`vsf-linear-kicker vsf-tc-kicker${
+              textualCriticismInsight.variantType === 'notable-variant' ? ' is-notable-variant' : ''
+            }`}
+          >
+            Textual Criticism
+          </div>
 
-        <h3 className="vsf-section-title vsf-tc-headline">
-          {textualCriticismInsight.headline}
-        </h3>
+          <h3 className="vsf-section-title vsf-tc-headline">
+            {textualCriticismInsight.headline}
+          </h3>
 
-        {textualCriticismInsight.whatToObserveInImages && (
-          <p className="vsf-tc-observe" data-testid="vsf-tc-observe">
-            <Eye size={15} className="vsf-tc-observe-icon" aria-hidden="true" />
-            <span>
-              <strong>Look in the manuscripts above:</strong>{' '}
-              {textualCriticismInsight.whatToObserveInImages}
-            </span>
+          {textualCriticismInsight.whatToObserveInImages && (
+            <p className="vsf-tc-observe" data-testid="vsf-tc-observe">
+              <Eye size={15} className="vsf-tc-observe-icon" aria-hidden="true" />
+              <span>
+                <strong>Look in the manuscripts above:</strong>{' '}
+                {textualCriticismInsight.whatToObserveInImages}
+              </span>
+            </p>
+          )}
+
+          <p className="vsf-tc-prose">{textualCriticismInsight.textualInsight}</p>
+
+          <p className="vsf-tc-meaning">
+            <strong>What it means:</strong> {textualCriticismInsight.whatItMeans}
           </p>
-        )}
-
-        <p className="vsf-tc-prose">{textualCriticismInsight.textualInsight}</p>
-
-        <p className="vsf-tc-meaning">
-          <strong>What it means:</strong> {textualCriticismInsight.whatItMeans}
-        </p>
-      </section>
+        </section>
+      )}
 
       {/* Contributing Sources Bookshelf */}
       {renderBookshelfSection()}
@@ -3946,7 +3925,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         const covLabel = cov?.verseRanges?.length
           ? cov.verseRanges.join('; ')
           : `${book.name} ${chapter}:${verse}`;
-        return (
+        const lightboxNode = (
           <div
             className="vsf-qumran-lightbox-backdrop"
             data-testid="vsf-qumran-lightbox"
@@ -4029,6 +4008,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             </div>
           </div>
         );
+        return typeof document !== 'undefined'
+          ? createPortal(lightboxNode, document.body)
+          : lightboxNode;
       })()}
     </div>
   );
