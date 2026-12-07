@@ -1,0 +1,1629 @@
+/* ==========================================================================
+   WebOrientationOverlay — Museum-Archival Intro Essay & 5-Slide Visual Guide
+   ========================================================================== */
+
+.wo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(24, 20, 16, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: woBackdropIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes woBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.wo-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  height: min(740px, calc(100vh - 40px));
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--rule-strong);
+  background:
+    radial-gradient(circle at 50% 0%, #fcfaf6 0%, var(--bg-parchment) 75%);
+  color: var(--ink-primary);
+  box-shadow:
+    0 28px 80px rgba(18, 15, 12, 0.34),
+    0 4px 18px rgba(18, 15, 12, 0.12);
+  animation: woDialogIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes woDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   Top Header: Hairline Progress Segments + Phase Switcher + Skip
+   ========================================================================== */
+
+.wo-header {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 24px 12px;
+  border-bottom: 1px solid var(--rule-hairline);
+  background: rgba(252, 250, 246, 0.9);
+}
+
+.wo-progress-bar {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  align-items: center;
+}
+
+.wo-progress-segment {
+  height: 16px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.wo-progress-fill {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(107, 96, 84, 0.22);
+  transition: background-color 180ms ease, height 160ms ease;
+}
+
+.wo-progress-segment:hover .wo-progress-fill {
+  background: rgba(168, 90, 50, 0.45);
+}
+
+.wo-progress-segment.is-visited .wo-progress-fill {
+  background: rgba(168, 90, 50, 0.55);
+}
+
+.wo-progress-segment.is-active .wo-progress-fill {
+  height: 3.5px;
+  background: var(--accent-dss);
+}
+
+.wo-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wo-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wo-phase-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-linen);
+  gap: 2px;
+}
+
+.wo-phase-tab {
+  border: 0;
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.wo-phase-tab:hover {
+  color: var(--ink-primary);
+}
+
+.wo-phase-tab.is-active {
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 3px rgba(30, 27, 24, 0.1);
+}
+
+.wo-counter {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.wo-skip-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.wo-skip-btn:hover {
+  border-color: var(--accent-dss);
+  color: var(--ink-primary);
+  background: var(--bg-linen);
+}
+
+/* ==========================================================================
+   Main Reading / Walkthrough Surface
+   ========================================================================== */
+
+.wo-surface {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 36px;
+  cursor: pointer;
+}
+
+/* --- Phase 1: Narrative Essay --- */
+
+.wo-essay-page {
+  width: 100%;
+  max-width: 58ch;
+  margin: auto 0;
+  animation: woPageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes woPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wo-essay-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-pre-dss);
+}
+
+.wo-essay-era {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.wo-essay-title {
+  margin: 0 0 22px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+
+.wo-essay-prose {
+  font-family: var(--font-serif);
+  font-size: clamp(1.18rem, 1.55vw, 1.3rem);
+  line-height: 1.72;
+  color: #2c2620;
+}
+
+.wo-essay-prose p {
+  margin: 0 0 1.1em;
+}
+
+.wo-essay-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.wo-essay-prose--dropcap p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 3.65rem;
+  font-weight: 600;
+  line-height: 0.82;
+  padding-right: 10px;
+  padding-top: 4px;
+  color: var(--accent-pre-dss);
+}
+
+.wo-essay-hint {
+  margin-top: 24px;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+/* --- Phase 2: 5-Slide Animated Walkthrough --- */
+
+.wo-howto-wrap {
+  width: 100%;
+  max-width: 620px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.wo-howto-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.wo-howto-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 90, 50, 0.28);
+  background: rgba(168, 90, 50, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent-pre-dss);
+}
+
+.wo-howto-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 2.8vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.14;
+  color: var(--ink-primary);
+}
+
+.wo-stage-shell {
+  width: 100%;
+  max-width: 560px;
+}
+
+.wo-stage {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: 14px;
+  border: 1px solid rgba(30, 27, 24, 0.16);
+  background: radial-gradient(circle at 50% 35%, #201c18 0%, #12100d 72%, #0c0a08 100%);
+  box-shadow:
+    0 18px 44px rgba(24, 20, 16, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  color: #f4ece0;
+  cursor: default;
+}
+
+.wo-stage-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(246, 200, 95, 0.09) 0%, transparent 65%);
+}
+
+.wo-replay-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 236, 224, 0.22);
+  background: rgba(18, 16, 14, 0.78);
+  backdrop-filter: blur(8px);
+  color: rgba(244, 236, 224, 0.88);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.wo-replay-btn:hover {
+  border-color: rgba(246, 200, 95, 0.65);
+  color: #ffffff;
+  background: rgba(30, 26, 22, 0.92);
+}
+
+.wo-howto-caption {
+  margin: 0;
+  max-width: 54ch;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Animated Pointer Indicator (Finite 2.4s Single-Shot)
+   ========================================================================== */
+
+.wo-pointer {
+  position: absolute;
+  z-index: 12;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid rgba(246, 200, 95, 0.95);
+  background: radial-gradient(circle, rgba(246, 200, 95, 0.85) 0%, rgba(246, 200, 95, 0.22) 65%, transparent 100%);
+  box-shadow: 0 0 18px rgba(246, 200, 95, 0.6);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.wo-pointer::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(246, 200, 95, 0.55);
+  opacity: 0;
+}
+
+/* ==========================================================================
+   Slide 1: Choose a Book & Chapter (Explore View -> Isaiah 53)
+   ========================================================================== */
+
+.wo-s1 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wo-s1-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: rgba(244, 236, 224, 0.65);
+}
+
+.wo-s1-brand {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #f6e7c6;
+  letter-spacing: 0.03em;
+}
+
+.wo-s1-filter {
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(244, 236, 224, 0.12);
+}
+
+.wo-s1-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  color: rgba(244, 236, 224, 0.62);
+}
+
+.wo-s1-pill.is-active {
+  background: rgba(246, 200, 95, 0.2);
+  color: #f6e7c6;
+}
+
+.wo-s1-canon {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.wo-s1-book {
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(244, 236, 224, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 220ms ease, border-color 220ms ease;
+}
+
+.wo-s1-book-abbr {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #f4ece0;
+}
+
+.wo-s1-book-name {
+  font-size: 0.62rem;
+  color: rgba(244, 236, 224, 0.56);
+}
+
+.wo-s1-book--isa {
+  animation: woS1SelectBook 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s1-chapter-drawer {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(246, 200, 95, 0.36);
+  background: rgba(246, 200, 95, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: woS1DrawerIn 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s1-ch-title {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: #faf4e8;
+}
+
+.wo-s1-ch-meta {
+  font-size: 0.7rem;
+  color: rgba(244, 236, 224, 0.68);
+}
+
+.wo-s1-ch-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(246, 200, 95, 0.22);
+  border: 1px solid rgba(246, 200, 95, 0.5);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #f6e7c6;
+}
+
+.wo-s1-pointer {
+  animation: woS1Pointer 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s1-pointer::after {
+  animation: woClickRipple 2.4s ease forwards;
+  animation-delay: 0s;
+}
+
+@keyframes woS1Pointer {
+  0% {
+    left: 20%;
+    top: 76%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  44% {
+    left: 41.5%;
+    top: 39%;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  52% {
+    transform: translate(-50%, -50%) scale(0.82);
+  }
+  60% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  85% {
+    left: 72%;
+    top: 74%;
+    opacity: 1;
+  }
+  100% {
+    left: 72%;
+    top: 74%;
+    opacity: 0.7;
+  }
+}
+
+@keyframes woS1SelectBook {
+  0%,
+  46% {
+    border-color: rgba(244, 236, 224, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    transform: scale(1);
+  }
+  54% {
+    border-color: rgba(246, 200, 95, 0.9);
+    background: rgba(246, 200, 95, 0.2);
+    transform: scale(0.95);
+  }
+  65%,
+  100% {
+    border-color: rgba(246, 200, 95, 0.75);
+    background: rgba(246, 200, 95, 0.15);
+    transform: scale(1.03);
+    box-shadow: 0 0 18px rgba(246, 200, 95, 0.22);
+  }
+}
+
+@keyframes woS1DrawerIn {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  74%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes woClickRipple {
+  0%,
+  48% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  54% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+/* ==========================================================================
+   Slide 2: Pick Any Verse (Isaiah 53:11 -> Witness Chips)
+   ========================================================================== */
+
+.wo-s2 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 20px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wo-s2-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(244, 236, 224, 0.12);
+  padding-bottom: 8px;
+}
+
+.wo-s2-book {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #f6e7c6;
+}
+
+.wo-s2-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: rgba(244, 236, 224, 0.56);
+}
+
+.wo-s2-verses {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wo-s2-verse {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  line-height: 1.38;
+  color: rgba(244, 236, 224, 0.72);
+}
+
+.wo-s2-vnum {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: rgba(246, 200, 95, 0.72);
+  flex-shrink: 0;
+}
+
+.wo-s2-verse--hero {
+  animation: woS2VerseHighlight 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s2-witnesses {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: woS2WitnessReveal 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s2-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 200, 95, 0.42);
+  background: rgba(246, 200, 95, 0.14);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #f6e7c6;
+}
+
+.wo-s2-chip--blue {
+  border-color: rgba(94, 194, 230, 0.42);
+  background: rgba(47, 79, 111, 0.36);
+  color: #d7ecfb;
+}
+
+.wo-s2-pointer {
+  animation: woS2Pointer 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s2-pointer::after {
+  animation: woClickRipple 2.4s ease forwards;
+}
+
+@keyframes woS2Pointer {
+  0% {
+    left: 78%;
+    top: 24%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  46% {
+    left: 44%;
+    top: 48%;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  53% {
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  62%,
+  100% {
+    left: 44%;
+    top: 48%;
+    opacity: 0.72;
+  }
+}
+
+@keyframes woS2VerseHighlight {
+  0%,
+  46% {
+    border-color: transparent;
+    background: transparent;
+    color: rgba(244, 236, 224, 0.76);
+  }
+  54%,
+  100% {
+    border-color: rgba(246, 200, 95, 0.56);
+    background: rgba(246, 200, 95, 0.12);
+    color: #faf4e8;
+  }
+}
+
+@keyframes woS2WitnessReveal {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  74%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Slide 3: Inspect Real Manuscript Ink (1QIsaᵃ & Leningrad + Stroke Loupe)
+   ========================================================================== */
+
+.wo-s3 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wo-s3-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 74px;
+}
+
+.wo-s3-ref {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #f6e7c6;
+}
+
+.wo-s3-hebrew {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgba(246, 200, 95, 0.9);
+}
+
+.wo-s3-plates {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  min-height: 0;
+}
+
+.wo-s3-plate {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 236, 224, 0.18);
+  background: #0d0b09;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.wo-s3-plate--dss {
+  animation: woS3PlateFocus 2.4s ease forwards;
+}
+
+.wo-s3-img {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+  filter: contrast(1.06) brightness(0.92);
+}
+
+.wo-s3-plate-meta {
+  padding: 6px 10px;
+  background: rgba(14, 12, 10, 0.92);
+  border-top: 1px solid rgba(244, 236, 224, 0.12);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+}
+
+.wo-s3-plate-name {
+  font-weight: 600;
+  color: #faf4e8;
+}
+
+.wo-s3-plate-date {
+  font-family: var(--font-mono);
+  color: rgba(246, 200, 95, 0.85);
+}
+
+.wo-s3-loupe {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  border: 2px solid #f6c85f;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.65),
+    0 0 0 3px rgba(246, 200, 95, 0.18);
+  background: rgba(20, 16, 12, 0.35);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+  animation: woS3LoupeMove 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s3-loupe-word {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #f6e7c6;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.wo-s3-pointer {
+  animation: woS3Pointer 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes woS3PlateFocus {
+  0%,
+  28% {
+    border-color: rgba(244, 236, 224, 0.18);
+  }
+  42%,
+  100% {
+    border-color: rgba(246, 200, 95, 0.72);
+    box-shadow: 0 0 20px rgba(246, 200, 95, 0.18);
+  }
+}
+
+@keyframes woS3LoupeMove {
+  0% {
+    left: 14%;
+    top: 56%;
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  65%,
+  100% {
+    left: 22%;
+    top: 36%;
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes woS3Pointer {
+  0% {
+    left: 18%;
+    top: 66%;
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  65%,
+  100% {
+    left: 31%;
+    top: 48%;
+    opacity: 0.75;
+  }
+}
+
+/* ==========================================================================
+   Slide 4: Compare Translations & Textual Criticism
+   ========================================================================== */
+
+.wo-s4 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wo-s4-note {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(246, 200, 95, 0.34);
+  background: rgba(246, 200, 95, 0.09);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #f4ece0;
+  animation: woS4NoteGlow 2.4s ease forwards;
+}
+
+.wo-s4-note strong {
+  color: #f6c85f;
+}
+
+.wo-s4-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow: hidden;
+}
+
+.wo-s4-row {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(244, 236, 224, 0.11);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.wo-s4-row--modern {
+  animation: woS4ModernHighlight 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s4-year {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: rgba(246, 200, 95, 0.85);
+}
+
+.wo-s4-text {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  color: rgba(244, 236, 224, 0.88);
+}
+
+.wo-s4-text em {
+  color: #f6c85f;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.wo-s4-pointer {
+  animation: woS4Pointer 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes woS4NoteGlow {
+  0% {
+    opacity: 0.4;
+  }
+  35%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes woS4ModernHighlight {
+  0%,
+  46% {
+    border-color: rgba(244, 236, 224, 0.11);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  58%,
+  100% {
+    border-color: rgba(246, 200, 95, 0.62);
+    background: rgba(246, 200, 95, 0.12);
+  }
+}
+
+@keyframes woS4Pointer {
+  0% {
+    left: 28%;
+    top: 38%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    left: 48%;
+    top: 79%;
+    opacity: 0.72;
+  }
+}
+
+/* ==========================================================================
+   Slide 5: Share Feedback From Any Screen (Exact Web Feedback Button + Studio)
+   ========================================================================== */
+
+.wo-s5 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wo-s5-app-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(244, 236, 224, 0.15);
+  background: #f7f4ee;
+  color: #1e1b18;
+  overflow: hidden;
+  padding: 14px 16px;
+}
+
+.wo-s5-mini-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ddd5c7;
+  padding-bottom: 7px;
+  font-size: 0.68rem;
+  color: #6b6054;
+}
+
+.wo-s5-mini-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: #1e1b18;
+}
+
+.wo-s5-mini-body {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 68%;
+}
+
+.wo-s5-mini-line {
+  height: 8px;
+  border-radius: 4px;
+  background: #e5ddd0;
+}
+
+.wo-s5-mini-line--short {
+  width: 62%;
+}
+
+.wo-s5-mini-pill {
+  display: inline-block;
+  width: 96px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(168, 90, 50, 0.14);
+  border: 1px solid rgba(168, 90, 50, 0.35);
+}
+
+/* Exact match to .fb-trigger-btn at bottom-right corner */
+.wo-s5-fb-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(30, 27, 24, 0.22);
+  background: rgba(252, 250, 246, 0.94);
+  color: #3d352d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(30, 27, 24, 0.16);
+  animation: woS5BtnPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s5-fb-studio {
+  position: absolute;
+  inset: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(246, 200, 95, 0.38);
+  background: linear-gradient(180deg, rgba(16, 20, 32, 0.97) 0%, rgba(9, 12, 20, 0.99) 100%);
+  color: #f4ece0;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 12px;
+  opacity: 0;
+  transform: scale(0.94);
+  animation: woS5StudioIn 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s5-shot {
+  position: relative;
+  border-radius: 7px;
+  background: #f7f4ee;
+  border: 1px solid rgba(244, 236, 224, 0.2);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wo-s5-shot-bar {
+  height: 7px;
+  border-radius: 4px;
+  background: #d8cfc0;
+}
+
+.wo-s5-shot-circle {
+  position: absolute;
+  left: 16%;
+  top: 28%;
+  width: 96px;
+  height: 44px;
+  pointer-events: none;
+}
+
+.wo-s5-shot-circle path {
+  fill: none;
+  stroke: #ef4444;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: woS5CircleDraw 2.4s ease forwards;
+}
+
+.wo-s5-composer-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wo-s5-studio-title {
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #faf4e8;
+}
+
+.wo-s5-voice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.16);
+  font-size: 0.68rem;
+  color: #fecaca;
+}
+
+.wo-s5-voice-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ef4444;
+}
+
+.wo-s5-note-box {
+  flex: 1;
+  border-radius: 7px;
+  border: 1px solid rgba(244, 236, 224, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 7px 9px;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: rgba(244, 236, 224, 0.85);
+}
+
+.wo-s5-pointer {
+  animation: woS5Pointer 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.wo-s5-pointer::after {
+  animation: woClickRipple 2.4s ease forwards;
+}
+
+@keyframes woS5Pointer {
+  0% {
+    left: 60%;
+    top: 46%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  38% {
+    left: 88.5%;
+    top: 82%;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  44% {
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  58% {
+    left: 34%;
+    top: 48%;
+    opacity: 1;
+  }
+  88%,
+  100% {
+    left: 46%;
+    top: 52%;
+    opacity: 0.72;
+  }
+}
+
+@keyframes woS5BtnPulse {
+  0%,
+  34% {
+    border-color: rgba(30, 27, 24, 0.22);
+    transform: scale(1);
+  }
+  42% {
+    border-color: #a85a32;
+    color: #8b4a2b;
+    transform: scale(0.9);
+  }
+  52%,
+  100% {
+    border-color: #a85a32;
+    transform: scale(1);
+  }
+}
+
+@keyframes woS5StudioIn {
+  0%,
+  46% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  60%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes woS5CircleDraw {
+  0%,
+  60% {
+    stroke-dashoffset: 240;
+  }
+  88%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ==========================================================================
+   Bottom Footer
+   ========================================================================== */
+
+.wo-footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--rule-hairline);
+  background: rgba(252, 250, 246, 0.9);
+}
+
+.wo-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wo-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, opacity 160ms ease;
+}
+
+.wo-nav-btn:hover:not(:disabled) {
+  border-color: var(--accent-dss);
+  background: var(--bg-linen);
+}
+
+.wo-nav-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.wo-nav-btn--primary {
+  border-color: var(--ink-primary);
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.wo-nav-btn--primary:hover:not(:disabled) {
+  border-color: var(--accent-pre-dss);
+  background: var(--accent-pre-dss);
+  color: var(--ink-inverse);
+}
+
+/* ==========================================================================
+   Responsive & Reduced Motion
+   ========================================================================== */
+
+@media (max-width: 720px) {
+  .wo-backdrop {
+    padding: 0;
+  }
+
+  .wo-dialog {
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .wo-header,
+  .wo-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .wo-surface {
+    padding: 20px 18px;
+  }
+
+  .wo-counter {
+    display: none;
+  }
+
+  .wo-stage {
+    height: 270px;
+  }
+
+  .wo-s1-canon {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wo-s5-fb-studio {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wo-backdrop,
+  .wo-dialog,
+  .wo-essay-page,
+  .wo-s1-book--isa,
+  .wo-s1-chapter-drawer,
+  .wo-s2-verse--hero,
+  .wo-s2-witnesses,
+  .wo-s3-plate--dss,
+  .wo-s3-loupe,
+  .wo-s4-note,
+  .wo-s4-row--modern,
+  .wo-s5-fb-btn,
+  .wo-s5-fb-studio,
+  .wo-s5-shot-circle path,
+  .wo-pointer {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* ==========================================================================
+   NarrativeHistoryView ("Story") — Long-Form Continuous Literary Essay
+   ========================================================================== */
+
+.nh-essay-shell {
+  width: 100%;
+  max-width: 66ch;
+  margin: 0 auto;
+  padding: 52px 24px 88px;
+  color: var(--ink-primary);
+}
+
+.nh-essay-header {
+  text-align: center;
+  margin-bottom: 48px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.nh-essay-eyebrow {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-pre-dss);
+  margin-bottom: 12px;
+}
+
+.nh-essay-h1 {
+  margin: 0 0 14px;
+  font-family: var(--font-serif);
+  font-size: clamp(2.35rem, 4.2vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.nh-essay-subtitle {
+  margin: 0 auto;
+  max-width: 48ch;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.24rem;
+  line-height: 1.52;
+  color: var(--ink-secondary);
+}
+
+.nh-essay-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.nh-essay-chapter {
+  padding: 6px 0;
+}
+
+.nh-essay-chapter-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--accent-pre-dss);
+}
+
+.nh-essay-chapter-era {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.nh-essay-chapter-title {
+  margin: 0 0 18px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 2.5vw, 2.05rem);
+  font-weight: 600;
+  line-height: 1.16;
+  color: var(--ink-primary);
+}
+
+.nh-essay-chapter-prose {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  line-height: 1.76;
+  color: #2c2620;
+}
+
+.nh-essay-chapter-prose p {
+  margin: 0 0 1.15em;
+}
+
+.nh-essay-chapter-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.nh-essay-chapter--first .nh-essay-chapter-prose p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 3.85rem;
+  font-weight: 600;
+  line-height: 0.82;
+  padding-right: 11px;
+  padding-top: 5px;
+  color: var(--accent-pre-dss);
+}
+
+.nh-essay-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 34px 0;
+  color: var(--ink-muted);
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  letter-spacing: 0.35em;
+  user-select: none;
+}
+
+.nh-essay-divider::before,
+.nh-essay-divider::after {
+  content: '';
+  flex: 1;
+  max-width: 90px;
+  height: 1px;
+  background: var(--rule-hairline);
+}
+
+.nh-essay-footer {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--rule-hairline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.nh-essay-footer-note {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--ink-secondary);
+}
+
+.nh-essay-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.nh-essay-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.nh-essay-link-btn:hover {
+  color: var(--ink-primary);
+}

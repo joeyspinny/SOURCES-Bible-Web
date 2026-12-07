@@ -444,11 +444,11 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
 
   return (
     <div className="cbs-root">
-      {/* Persistent Live 3D Canon Backdrop */}
+      {/* Persistent Live Canon Backdrop */}
       <div
-        className={`cbs-3d-layer ${isDivingIntoBook ? 'is-diving' : ''} ${
-          depth >= 3 ? 'is-backdrop' : ''
-        }`}
+        className={`cbs-3d-layer ${depth === 1 ? 'is-depth-1' : ''} ${
+          isDivingIntoBook ? 'is-diving' : ''
+        } ${depth >= 3 ? 'is-backdrop' : ''}`}
         aria-hidden={depth >= 3}
       >
         <Bible3DScene
@@ -468,86 +468,88 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
         />
       </div>
 
-      {/* Persistent Floating Zoom Depth Rail (Top-Center) */}
-      <nav className="cbs-depth-rail" aria-label="Continuous Zoom Depth">
-        <button
-          type="button"
-          className={`cbs-depth-step ${depth === 1 ? 'is-active' : ''}`}
-          onClick={() => handleSelectDepth(1)}
-        >
-          <span className="cbs-depth-num">1</span>
-          <span>Whole 3D Bible</span>
-        </button>
-
-        <span className="cbs-depth-sep" aria-hidden="true">
-          ·
-        </span>
-
-        <button
-          type="button"
-          className={`cbs-depth-step ${depth === 2 ? 'is-active' : ''}`}
-          disabled={!selectedBook}
-          onClick={() => handleSelectDepth(2)}
-          title={
-            selectedBook
-              ? `Frame ${selectedBook.name} in 3D`
-              : 'Select a book in the 3D gallery first'
-          }
-        >
-          <span className="cbs-depth-num">2</span>
-          <span>{selectedBook ? selectedBook.name : 'Book Close-up'}</span>
-        </button>
-
-        <span className="cbs-depth-sep" aria-hidden="true">
-          ·
-        </span>
-
-        <button
-          type="button"
-          className={`cbs-depth-step ${depth === 3 ? 'is-active' : ''}`}
-          disabled={!selectedBook}
-          onClick={() => handleSelectDepth(3)}
-          title={
-            selectedBook
-              ? `Read ${selectedBook.name} text & ancient scrolls`
-              : 'Select a book in the 3D gallery first'
-          }
-        >
-          <span className="cbs-depth-num">3</span>
-          <span>Read Text &amp; Scrolls</span>
-        </button>
-
-        <span className="cbs-depth-sep" aria-hidden="true">
-          ·
-        </span>
-
-        <button
-          type="button"
-          className={`cbs-depth-step ${depth === 4 ? 'is-active' : ''}`}
-          disabled={!selectedBook}
-          onClick={() => handleSelectDepth(4)}
-          title={
-            selectedBook
-              ? `Inspect ${selectedBook.name} ${selectedChapter}:${selectedVerse} original letters`
-              : 'Select a book in the 3D gallery first'
-          }
-        >
-          <span className="cbs-depth-num">4</span>
-          <span>Verse &amp; Scroll Letters</span>
-        </button>
-
-        {depth >= 3 && (
+      {/* Persistent Floating Zoom Depth Rail (Top-Center, shown once a book is opened) */}
+      {depth >= 2 && (
+        <nav className="cbs-depth-rail" aria-label="Continuous Zoom Depth">
           <button
             type="button"
-            className="cbs-zoom-out-btn"
-            onClick={handleZoomOut}
-            title="Zoom out one level (Esc)"
+            className="cbs-depth-step"
+            onClick={() => handleSelectDepth(1)}
           >
-            <ZoomOut size={13} />
-            <span>← Zoom Out</span>
+            <span className="cbs-depth-num">1</span>
+            <span>All 66 Books</span>
           </button>
-        )}
-      </nav>
+
+          <span className="cbs-depth-sep" aria-hidden="true">
+            ·
+          </span>
+
+          <button
+            type="button"
+            className={`cbs-depth-step ${depth === 2 ? 'is-active' : ''}`}
+            disabled={!selectedBook}
+            onClick={() => handleSelectDepth(2)}
+            title={
+              selectedBook
+                ? `Frame ${selectedBook.name}`
+                : 'Select a book in the gallery first'
+            }
+          >
+            <span className="cbs-depth-num">2</span>
+            <span>{selectedBook ? selectedBook.name : 'Book Close-up'}</span>
+          </button>
+
+          <span className="cbs-depth-sep" aria-hidden="true">
+            ·
+          </span>
+
+          <button
+            type="button"
+            className={`cbs-depth-step ${depth === 3 ? 'is-active' : ''}`}
+            disabled={!selectedBook}
+            onClick={() => handleSelectDepth(3)}
+            title={
+              selectedBook
+                ? `Read ${selectedBook.name} text & ancient scrolls`
+                : 'Select a book in the gallery first'
+            }
+          >
+            <span className="cbs-depth-num">3</span>
+            <span>Read Text &amp; Scrolls</span>
+          </button>
+
+          <span className="cbs-depth-sep" aria-hidden="true">
+            ·
+          </span>
+
+          <button
+            type="button"
+            className={`cbs-depth-step ${depth === 4 ? 'is-active' : ''}`}
+            disabled={!selectedBook}
+            onClick={() => handleSelectDepth(4)}
+            title={
+              selectedBook
+                ? `Inspect ${selectedBook.name} ${selectedChapter}:${selectedVerse} original letters`
+                : 'Select a book in the gallery first'
+            }
+          >
+            <span className="cbs-depth-num">4</span>
+            <span>Verse &amp; Scroll Letters</span>
+          </button>
+
+          {depth >= 3 && (
+            <button
+              type="button"
+              className="cbs-zoom-out-btn"
+              onClick={handleZoomOut}
+              title="Zoom out one level (Esc)"
+            >
+              <ZoomOut size={13} />
+              <span>← Zoom Out</span>
+            </button>
+          )}
+        </nav>
+      )}
 
       {/* DEPTH 2 — Light Floating Archival Book Card */}
       {depth === 2 && selectedBook && !isDivingIntoBook && (
@@ -757,7 +759,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                       onClick={() => handleSelectDepth(2)}
                     >
                       <ArrowLeft size={14} />
-                      <span>Pull Back to 3D Bible</span>
+                      <span>Back to Canon</span>
                     </button>
                   </div>
                 </header>
@@ -1120,7 +1122,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                       className="btn-archival"
                       onClick={() => handleSelectDepth(2)}
                     >
-                      <span>Back to 3D Bible</span>
+                      <span>Back to Canon</span>
                     </button>
                     <div className="cbs-verse-ref-title">
                       <span className="eyebrow">
