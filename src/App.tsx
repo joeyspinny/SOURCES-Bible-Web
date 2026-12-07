@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Compass,
+  GitBranch,
   HelpCircle,
   Info,
   ScrollText,
@@ -22,7 +24,14 @@ import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
 import { WebOrientationOverlay } from './components/WebOrientationOverlay';
 import { FeedbackComposer } from './components/FeedbackComposer';
-import { TRADITION_META, getTraditionColor, getTraditionLabel } from './constants/traditions';
+import {
+  TRADITION_META,
+  getCollectionById,
+  getCollectionForManuscript,
+  getCollectionsForTradition,
+  getTraditionColor,
+  getTraditionLabel,
+} from './constants/traditions';
 import { assetUrl } from './utils/assetUrl';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from './types/bible';
@@ -92,6 +101,8 @@ export function App(): React.ReactElement {
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [zoomedBookId, setZoomedBookId] = useState<string | null>(null);
   const [selectedTradition, setSelectedTradition] = useState<ManuscriptTradition | null>(null);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
+  const [highlightFlowDiagram, setHighlightFlowDiagram] = useState<boolean>(false);
 
   const [selectedChapter, setSelectedChapter] = useState<number>(1);
   const [selectedVerseId, setSelectedVerseId] = useState<string | null>(null);
@@ -182,6 +193,12 @@ export function App(): React.ReactElement {
   }, [showMethodologyModal]);
 
   useEffect(() => {
+    if (!highlightFlowDiagram) return;
+    const timer = window.setTimeout(() => setHighlightFlowDiagram(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [highlightFlowDiagram]);
+
+  useEffect(() => {
     const target = pendingScrollTargetRef.current;
     if (!zoomedBookId || !target) return;
     pendingScrollTargetRef.current = null;
@@ -189,11 +206,26 @@ export function App(): React.ReactElement {
       if (target === 'verse') {
         verseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
-        flowSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setHighlightFlowDiagram(true);
       }
     });
     return () => window.cancelAnimationFrame(rafId);
   }, [zoomedBookId]);
+
+  const handleSelectTradition = (tradition: ManuscriptTradition | null) => {
+    setSelectedTradition((prev) => {
+      if (prev !== tradition) {
+        setSelectedCollectionId(null);
+      }
+      return tradition;
+    });
+  };
+
+  const handleChangeTraditionFilter = (tradition: ManuscriptTradition | 'ALL') => {
+    setTraditionFilter(tradition);
+    setSelectedCollectionId(null);
+  };
 
   const markOrientationSeen = () => {
     try {
@@ -220,6 +252,7 @@ export function App(): React.ReactElement {
     setTopSection('explore');
     setExploreMode('visual');
     setSelectedTradition(null);
+    setSelectedCollectionId(null);
     setActiveManuscriptId(null);
     setSelectedBookId('isaiah');
     setZoomedBookId('isaiah');
@@ -239,6 +272,7 @@ export function App(): React.ReactElement {
     telemetry.trackScrollOpen(bookId);
     setTopSection('explore');
     setSelectedTradition(null);
+    setSelectedCollectionId(null);
     setActiveManuscriptId(null);
     setSelectedBookId(bookId);
     setZoomedBookId(bookId);
@@ -260,6 +294,7 @@ export function App(): React.ReactElement {
     pendingScrollTargetRef.current = 'flow';
     setTopSection('explore');
     setSelectedTradition(null);
+    setSelectedCollectionId(null);
     setActiveManuscriptId(null);
     setSelectedBookId(bookId);
     setZoomedBookId(bookId);
@@ -271,6 +306,8 @@ export function App(): React.ReactElement {
       setSelectedChapter(1);
       setSelectedVerseId(null);
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setHighlightFlowDiagram(true);
   };
 
   const handleSwitchSection = (section: TopSection) => {
@@ -283,6 +320,7 @@ export function App(): React.ReactElement {
     setZoomedBookId(null);
     setSelectedBookId(null);
     setSelectedTradition(null);
+    setSelectedCollectionId(null);
     setTopSection('explore');
     setExploreMode('visual');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -305,9 +343,23 @@ export function App(): React.ReactElement {
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
 
+  const activeTraditionCollections = useMemo(
+    () => (traditionFilter !== 'ALL' ? getCollectionsForTradition(traditionFilter) : []),
+    [traditionFilter]
+  );
+
+  const activeFilterCollection = useMemo(() => {
+    if (traditionFilter === 'ALL' || !selectedCollectionId) return null;
+    const col = getCollectionById(selectedCollectionId);
+    return col && col.tradition === traditionFilter ? col : null;
+  }, [selectedCollectionId, traditionFilter]);
+
   const filteredBooks = useMemo(() => {
     const q = normalizeSearchText(searchQuery.trim());
     const qCompact = q.replace(/[-\s]+/g, '');
+    const collectionMsSet = activeFilterCollection
+      ? new Set(activeFilterCollection.manuscriptIds)
+      : null;
     return dataset.books.filter((book) => {
       if (testamentFilter !== 'ALL' && book.testament !== testamentFilter) return false;
       if (traditionFilter !== 'ALL') {
@@ -320,6 +372,9 @@ export function App(): React.ReactElement {
           ) ||
           book.manuscriptIds.some((id) => manuscriptsById[id]?.tradition === traditionFilter);
         if (!matchesTradition) return false;
+        if (collectionMsSet && !book.manuscriptIds.some((id) => collectionMsSet.has(id))) {
+          return false;
+        }
       }
       if (!q) return true;
       const matchesBook =
@@ -340,7 +395,7 @@ export function App(): React.ReactElement {
         );
       });
     });
-  }, [dataset.books, manuscriptsById, searchQuery, testamentFilter, traditionFilter]);
+  }, [activeFilterCollection, dataset.books, manuscriptsById, searchQuery, testamentFilter, traditionFilter]);
 
   const sortedTableBooks = useMemo(() => {
     const list = [...filteredBooks];
@@ -360,8 +415,12 @@ export function App(): React.ReactElement {
   const filteredManuscripts = useMemo(() => {
     const q = normalizeSearchText(searchQuery.trim());
     const qCompact = q.replace(/[-\s]+/g, '');
+    const collectionMsSet = activeFilterCollection
+      ? new Set(activeFilterCollection.manuscriptIds)
+      : null;
     return dataset.manuscripts.filter((ms) => {
       if (traditionFilter !== 'ALL' && ms.tradition !== traditionFilter) return false;
+      if (collectionMsSet && !collectionMsSet.has(ms.id)) return false;
       if (testamentFilter !== 'ALL') {
         const coversTestament = ms.coverage.some(
           (cov) => booksById[cov.bookId]?.testament === testamentFilter
@@ -379,7 +438,7 @@ export function App(): React.ReactElement {
         normalizeSearchText(ms.discoveryLocation).includes(q)
       );
     });
-  }, [booksById, dataset.manuscripts, searchQuery, testamentFilter, traditionFilter]);
+  }, [activeFilterCollection, booksById, dataset.manuscripts, searchQuery, testamentFilter, traditionFilter]);
 
   const toggleSort = (field: SortField) => {
     if (sortField === field) {
@@ -627,6 +686,69 @@ export function App(): React.ReactElement {
               </div>
             </div>
 
+            {/* 2-Part Jump Strip — Instant Discoverability */}
+            <nav className="book-jump-strip" aria-label="Book Sections">
+              <button
+                type="button"
+                className="book-jump-card is-flow"
+                onClick={() => {
+                  setHighlightFlowDiagram(true);
+                  flowSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                data-testid="book-jump-flow"
+              >
+                <span className="book-jump-num">
+                  <GitBranch size={15} />
+                </span>
+                <span className="book-jump-copy">
+                  <span className="book-jump-title">1. Transmission &amp; Translation Flow</span>
+                  <span className="book-jump-sub">
+                    {zoomedBook.flowDiagram.nodes.length} witnesses &amp; critical stages · Interactive lineage map
+                  </span>
+                </span>
+                <ArrowDown size={15} className="book-jump-arrow" />
+              </button>
+
+              <button
+                type="button"
+                className="book-jump-card is-verses"
+                onClick={() => {
+                  verseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                data-testid="book-jump-verses"
+              >
+                <span className="book-jump-num">
+                  <BookOpen size={15} />
+                </span>
+                <span className="book-jump-copy">
+                  <span className="book-jump-title">2. Read Chapters &amp; Verse Ink</span>
+                  <span className="book-jump-sub">
+                    {zoomedBook.chapterCount} chapters · Original Hebrew/Greek &amp; manuscript photos
+                  </span>
+                </span>
+                <ArrowDown size={15} className="book-jump-arrow" />
+              </button>
+            </nav>
+
+            {/* 4-Stage Flow Diagram — Right at top of book view */}
+            <div
+              className={`archival-panel book-flow-panel ${highlightFlowDiagram ? 'is-flow-highlighted' : ''}`}
+              id="book-flow-diagram"
+              ref={flowSectionRef}
+            >
+              <div style={{ marginBottom: 14 }}>
+                <h3 className="panel-heading">Transmission &amp; Translation Flow</h3>
+                <p className="panel-subtitle">
+                  From extant ancient scrolls and codices through critical editions and textual notes to modern English.
+                </p>
+              </div>
+              <BookFlowDiagram
+                book={zoomedBook}
+                manuscriptsById={manuscriptsById}
+                onSelectManuscript={(id) => setActiveManuscriptId(id)}
+              />
+            </div>
+
             {/* Breakdown & Languages Row */}
             <div
               style={{
@@ -662,7 +784,7 @@ export function App(): React.ReactElement {
                           <button
                             type="button"
                             className="breakdown-label-btn"
-                            onClick={() => setSelectedTradition(item.tradition as ManuscriptTradition)}
+                            onClick={() => handleSelectTradition(item.tradition as ManuscriptTradition)}
                             title={`Learn about ${item.label}`}
                           >
                             <span
@@ -718,7 +840,7 @@ export function App(): React.ReactElement {
                           <button
                             type="button"
                             className="breakdown-label-btn"
-                            onClick={() => setSelectedTradition(cov.tradition)}
+                            onClick={() => handleSelectTradition(cov.tradition)}
                             title={`Learn about ${cov.label}`}
                           >
                             <span
@@ -775,21 +897,6 @@ export function App(): React.ReactElement {
               </div>
             )}
 
-            {/* 4-Stage Flow Diagram */}
-            <div className="archival-panel" id="book-flow-diagram" ref={flowSectionRef}>
-              <div style={{ marginBottom: 16 }}>
-                <h3 className="panel-heading">Transmission &amp; Translation Flow</h3>
-                <p className="panel-subtitle">
-                  From extant ancient scrolls and codices through critical editions and textual notes to modern English.
-                </p>
-              </div>
-              <BookFlowDiagram
-                book={zoomedBook}
-                manuscriptsById={manuscriptsById}
-                onSelectManuscript={(id) => setActiveManuscriptId(id)}
-              />
-            </div>
-
             {/* Example Manuscript Plates */}
             <div className="archival-panel">
               <div style={{ marginBottom: 16 }}>
@@ -802,49 +909,57 @@ export function App(): React.ReactElement {
                 {zoomedBook.manuscriptIds
                   .map((id) => manuscriptsById[id])
                   .filter(Boolean)
-                  .map((ms) => (
-                    <button
-                      key={ms.id}
-                      type="button"
-                      className="manuscript-card"
-                      onClick={() => setActiveManuscriptId(ms.id)}
-                    >
-                      {ms.imagePath ? (
-                        <img src={assetUrl(ms.imagePath)} alt={ms.name} className="manuscript-thumb" />
-                      ) : (
-                        <div className="manuscript-thumb-placeholder">
-                          <span className="siglum" style={{ marginBottom: 6 }}>
-                            {ms.siglum}
-                          </span>
-                          <span style={{ fontSize: '0.78rem' }}>{ms.dateDisplay}</span>
+                  .map((ms) => {
+                    const collection = getCollectionForManuscript(ms.id);
+                    return (
+                      <button
+                        key={ms.id}
+                        type="button"
+                        className="manuscript-card"
+                        onClick={() => setActiveManuscriptId(ms.id)}
+                      >
+                        {ms.imagePath ? (
+                          <img src={assetUrl(ms.imagePath)} alt={ms.name} className="manuscript-thumb" />
+                        ) : (
+                          <div className="manuscript-thumb-placeholder">
+                            <span className="siglum" style={{ marginBottom: 6 }}>
+                              {ms.siglum}
+                            </span>
+                            <span style={{ fontSize: '0.78rem' }}>{ms.dateDisplay}</span>
+                          </div>
+                        )}
+                        <div className="manuscript-card-body">
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                            <span
+                              className="eyebrow"
+                              style={{ fontSize: '0.67rem', color: getTraditionColor(ms.tradition) }}
+                            >
+                              {TRADITION_META[ms.tradition]?.shortLabel ?? ms.tradition}
+                            </span>
+                            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>
+                              {ms.dateDisplay}
+                            </span>
+                          </div>
+                          <div className="font-serif" style={{ fontSize: '1.1rem', fontWeight: 600 }}>
+                            {ms.name}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
+                            {ms.language}
+                          </div>
+                          {collection && (
+                            <div style={{ marginTop: 2 }}>
+                              <span className="flow-witness-collection-pill">{collection.shortLabel}</span>
+                            </div>
+                          )}
                         </div>
-                      )}
-                      <div className="manuscript-card-body">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                          <span
-                            className="eyebrow"
-                            style={{ fontSize: '0.67rem', color: getTraditionColor(ms.tradition) }}
-                          >
-                            {TRADITION_META[ms.tradition]?.shortLabel ?? ms.tradition}
-                          </span>
-                          <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>
-                            {ms.dateDisplay}
-                          </span>
-                        </div>
-                        <div className="font-serif" style={{ fontSize: '1.1rem', fontWeight: 600 }}>
-                          {ms.name}
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                          {ms.language}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 
             {/* Zoomed-in Verse Provenance Explorer */}
-            <div className="archival-panel" id="verse-provenance-explorer" ref={verseSectionRef}>
+            <div className="archival-panel book-verse-panel" id="verse-provenance-explorer" ref={verseSectionRef}>
               <div style={{ marginBottom: 16 }}>
                 <h3 className="panel-heading">Chapter &amp; Verse Provenance Explorer</h3>
                 <p className="panel-subtitle">
@@ -860,7 +975,7 @@ export function App(): React.ReactElement {
                 selectedVerseId={selectedVerseId}
                 onSelectVerse={(id) => setSelectedVerseId(id)}
                 onOpenManuscript={(id) => setActiveManuscriptId(id)}
-                onSelectTradition={(tradition) => setSelectedTradition(tradition)}
+                onSelectTradition={(tradition) => handleSelectTradition(tradition)}
                 translationId={translationId}
               />
             </div>
@@ -925,7 +1040,7 @@ export function App(): React.ReactElement {
                   className="select-archival"
                   value={traditionFilter}
                   onChange={(e) =>
-                    setTraditionFilter(e.target.value as ManuscriptTradition | 'ALL')
+                    handleChangeTraditionFilter(e.target.value as ManuscriptTradition | 'ALL')
                   }
                   aria-label="Filter by Manuscript Tradition"
                 >
@@ -935,13 +1050,52 @@ export function App(): React.ReactElement {
                   <option value="masoretic">Masoretic Text</option>
                   <option value="septuagint">Septuagint (LXX)</option>
                   <option value="samaritan_pentateuch">Samaritan Pentateuch</option>
-                  <option value="ancient_versions">Ancient Versions</option>
-                  <option value="nt_papyri">NT Early Papyri</option>
+                  <option value="syriac_peshitta">Syriac Peshitta</option>
+                  <option value="latin_vulgate">Latin Vulgate</option>
+                  <option value="nt_papyri">Early NT Papyri</option>
                   <option value="alexandrian_uncials">Great Uncials / Alexandrian</option>
                   <option value="byzantine_western">Byzantine &amp; Western</option>
                 </select>
               </div>
             </div>
+
+            {activeTraditionCollections.length > 0 && traditionFilter !== 'ALL' && (
+              <div className="collection-chip-bar" role="group" aria-label="Filter by Manuscript Collection">
+                <div className="collection-chips-row">
+                  <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
+                    Collections:
+                  </span>
+                  <button
+                    type="button"
+                    className={`collection-chip-btn ${selectedCollectionId === null ? 'is-active' : ''}`}
+                    onClick={() => setSelectedCollectionId(null)}
+                  >
+                    All {getTraditionLabel(traditionFilter)}
+                  </button>
+                  {activeTraditionCollections.map((col) => (
+                    <button
+                      key={col.id}
+                      type="button"
+                      className={`collection-chip-btn ${
+                        selectedCollectionId === col.id ? 'is-active' : ''
+                      }`}
+                      onClick={() =>
+                        setSelectedCollectionId((prev) => (prev === col.id ? null : col.id))
+                      }
+                      title={`${col.era} — ${col.summary}`}
+                    >
+                      <span>{col.shortLabel}</span>
+                    </button>
+                  ))}
+                </div>
+                {activeFilterCollection && (
+                  <p className="collection-chip-summary">
+                    <strong>{activeFilterCollection.label}</strong> ({activeFilterCollection.era}):{' '}
+                    {activeFilterCollection.summary}
+                  </p>
+                )}
+              </div>
+            )}
 
             {filteredManuscripts.length === 0 ? (
               <div className="archival-panel empty-state">
@@ -949,44 +1103,52 @@ export function App(): React.ReactElement {
               </div>
             ) : (
               <div className="manuscript-strip">
-                {filteredManuscripts.map((ms) => (
-                  <button
-                    key={ms.id}
-                    type="button"
-                    className="manuscript-card"
-                    onClick={() => setActiveManuscriptId(ms.id)}
-                  >
-                    {ms.imagePath ? (
-                      <img src={assetUrl(ms.imagePath)} alt={ms.name} className="manuscript-thumb" />
-                    ) : (
-                      <div className="manuscript-thumb-placeholder">
-                        <span className="siglum" style={{ marginBottom: 6 }}>
-                          {ms.siglum}
-                        </span>
-                        <span style={{ fontSize: '0.78rem' }}>{ms.dateDisplay}</span>
+                {filteredManuscripts.map((ms) => {
+                  const collection = getCollectionForManuscript(ms.id);
+                  return (
+                    <button
+                      key={ms.id}
+                      type="button"
+                      className="manuscript-card"
+                      onClick={() => setActiveManuscriptId(ms.id)}
+                    >
+                      {ms.imagePath ? (
+                        <img src={assetUrl(ms.imagePath)} alt={ms.name} className="manuscript-thumb" />
+                      ) : (
+                        <div className="manuscript-thumb-placeholder">
+                          <span className="siglum" style={{ marginBottom: 6 }}>
+                            {ms.siglum}
+                          </span>
+                          <span style={{ fontSize: '0.78rem' }}>{ms.dateDisplay}</span>
+                        </div>
+                      )}
+                      <div className="manuscript-card-body">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                          <span
+                            className="eyebrow"
+                            style={{ fontSize: '0.67rem', color: getTraditionColor(ms.tradition) }}
+                          >
+                            {getTraditionLabel(ms.tradition)}
+                          </span>
+                          <span className="siglum" style={{ fontSize: '0.72rem' }}>
+                            {ms.siglum}
+                          </span>
+                        </div>
+                        <div className="font-serif" style={{ fontSize: '1.14rem', fontWeight: 600 }}>
+                          {ms.name}
+                        </div>
+                        <div style={{ fontSize: '0.79rem', color: 'var(--ink-secondary)' }}>
+                          {ms.dateDisplay} · ~{ms.ageYears2026.toLocaleString()} yrs · {ms.language}
+                        </div>
+                        {collection && (
+                          <div style={{ marginTop: 2 }}>
+                            <span className="flow-witness-collection-pill">{collection.shortLabel}</span>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    <div className="manuscript-card-body">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                        <span
-                          className="eyebrow"
-                          style={{ fontSize: '0.67rem', color: getTraditionColor(ms.tradition) }}
-                        >
-                          {getTraditionLabel(ms.tradition)}
-                        </span>
-                        <span className="siglum" style={{ fontSize: '0.72rem' }}>
-                          {ms.siglum}
-                        </span>
-                      </div>
-                      <div className="font-serif" style={{ fontSize: '1.14rem', fontWeight: 600 }}>
-                        {ms.name}
-                      </div>
-                      <div style={{ fontSize: '0.79rem', color: 'var(--ink-secondary)' }}>
-                        {ms.dateDisplay} · ~{ms.ageYears2026.toLocaleString()} yrs · {ms.language}
-                      </div>
-                    </div>
-                  </button>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -1050,12 +1212,14 @@ export function App(): React.ReactElement {
                   verseProvenances={dataset.verseProvenances}
                   selectedBookId={selectedBookId}
                   selectedTradition={selectedTradition}
+                  selectedCollectionId={selectedCollectionId}
                   searchQuery={searchQuery}
                   testamentFilter={testamentFilter}
                   translationId={translationId}
                   onChangeTranslation={setTranslationId}
                   onSelectBook={(id) => setSelectedBookId(id)}
-                  onSelectTradition={(tradition) => setSelectedTradition(tradition)}
+                  onSelectTradition={handleSelectTradition}
+                  onSelectCollection={setSelectedCollectionId}
                   onSelectManuscript={(id) => setActiveManuscriptId(id)}
                   onOpenBookFlow={handleOpenBookFlow}
                 />
@@ -1091,7 +1255,7 @@ export function App(): React.ReactElement {
                       className="select-archival"
                       value={traditionFilter}
                       onChange={(e) =>
-                        setTraditionFilter(e.target.value as ManuscriptTradition | 'ALL')
+                        handleChangeTraditionFilter(e.target.value as ManuscriptTradition | 'ALL')
                       }
                       aria-label="Filter books by Manuscript Tradition"
                     >
@@ -1101,13 +1265,52 @@ export function App(): React.ReactElement {
                       <option value="masoretic">Masoretic Text</option>
                       <option value="septuagint">Septuagint (LXX)</option>
                       <option value="samaritan_pentateuch">Samaritan Pentateuch</option>
-                      <option value="ancient_versions">Ancient Versions</option>
-                      <option value="nt_papyri">NT Early Papyri</option>
+                      <option value="syriac_peshitta">Syriac Peshitta</option>
+                      <option value="latin_vulgate">Latin Vulgate</option>
+                      <option value="nt_papyri">Early NT Papyri</option>
                       <option value="alexandrian_uncials">Great Uncials / Alexandrian</option>
                       <option value="byzantine_western">Byzantine &amp; Western</option>
                     </select>
                   </div>
                 </div>
+
+                {activeTraditionCollections.length > 0 && traditionFilter !== 'ALL' && (
+                  <div className="collection-chip-bar" role="group" aria-label="Filter books by Manuscript Collection">
+                    <div className="collection-chips-row">
+                      <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
+                        Collections:
+                      </span>
+                      <button
+                        type="button"
+                        className={`collection-chip-btn ${selectedCollectionId === null ? 'is-active' : ''}`}
+                        onClick={() => setSelectedCollectionId(null)}
+                      >
+                        All {getTraditionLabel(traditionFilter)}
+                      </button>
+                      {activeTraditionCollections.map((col) => (
+                        <button
+                          key={col.id}
+                          type="button"
+                          className={`collection-chip-btn ${
+                            selectedCollectionId === col.id ? 'is-active' : ''
+                          }`}
+                          onClick={() =>
+                            setSelectedCollectionId((prev) => (prev === col.id ? null : col.id))
+                          }
+                          title={`${col.era} — ${col.summary}`}
+                        >
+                          <span>{col.shortLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {activeFilterCollection && (
+                      <p className="collection-chip-summary">
+                        <strong>{activeFilterCollection.label}</strong> ({activeFilterCollection.era}):{' '}
+                        {activeFilterCollection.summary}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="table-scroll">
                   <table className="analysis-table">
@@ -1213,7 +1416,9 @@ export function App(): React.ReactElement {
         tradition={selectedTradition}
         manuscripts={dataset.manuscripts}
         books={dataset.books}
-        onClose={() => setSelectedTradition(null)}
+        selectedCollectionId={selectedCollectionId}
+        onSelectCollection={setSelectedCollectionId}
+        onClose={() => handleSelectTradition(null)}
         onSelectManuscript={(id) => setActiveManuscriptId(id)}
         onSelectBook={(bookId) => handleEnterBook(bookId)}
       />

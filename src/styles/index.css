@@ -27,6 +27,8 @@
   --accent-mt: #2f4f6f;
   --accent-lxx: #4d6b53;
   --accent-sp: #7a6a43;
+  --accent-syriac: #9a5a7b;
+  --accent-vulgate: #5a6594;
   --accent-versions: #6e655d;
   --accent-papyri: #9c7327;
   --accent-uncials: #6e3b4b;
@@ -646,10 +648,10 @@ a:hover {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 28px 32px 64px;
+  padding: 22px 32px 64px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
 }
 
 .book-detail-topbar {
@@ -663,8 +665,8 @@ a:hover {
 .book-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 28px;
-  padding-bottom: 24px;
+  gap: 24px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--rule-hairline);
 }
 
@@ -2288,6 +2290,236 @@ a:hover {
   color: var(--ink-primary);
 }
 
+/* ==========================================================================
+   Wave 24: Discoverable Book Flow Jump Strip, .cbs-book-card CTAs,
+   Collection Drill-Down Chips & Flow Witness Pills
+   ========================================================================== */
 
+.cbs-book-flow-summary {
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  line-height: 1.35;
+}
 
+.cbs-book-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
 
+.cbs-book-secondary-row .cbs-book-cta-secondary {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
+.book-jump-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.book-jump-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  text-align: left;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.book-jump-card:hover {
+  border-color: var(--rule-strong);
+  background: #fdfbf7;
+  box-shadow: var(--shadow-subtle);
+  transform: translateY(-1px);
+}
+
+.book-jump-card.is-flow {
+  border-left: 3px solid var(--accent-mt);
+}
+
+.book-jump-card.is-verses {
+  border-left: 3px solid var(--accent-papyri);
+}
+
+.book-jump-num {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-linen);
+  border: 1px solid var(--rule-hairline);
+  color: var(--ink-primary);
+}
+
+.book-jump-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.book-jump-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.book-jump-sub {
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+}
+
+.book-jump-arrow {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+
+.book-flow-panel,
+.book-verse-panel {
+  scroll-margin-top: 84px;
+}
+
+.book-flow-panel {
+  transition: border-color 260ms ease, box-shadow 260ms ease;
+}
+
+.book-flow-panel.is-flow-highlighted {
+  border-color: var(--accent-papyri);
+  box-shadow: 0 0 0 3px rgba(156, 115, 39, 0.16), var(--shadow-archival);
+}
+
+/* Sources & Table Collection Chips */
+.collection-chip-bar {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.collection-chips-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.collection-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-parchment);
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.collection-chip-btn:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink-primary);
+  background: var(--bg-linen);
+}
+
+.collection-chip-btn.is-active {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.collection-chip-summary {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+/* BookFlowDiagram Tradition & Collection Pills */
+.flow-branch-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.flow-branch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-parchment);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.flow-branch-pill.is-collection {
+  background: #fdf9f0;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.flow-caption-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-paper);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.flow-caption-pill.is-collection {
+  border-color: rgba(156, 115, 39, 0.4);
+  background: rgba(156, 115, 39, 0.1);
+  color: #6b4c12;
+}
+
+.flow-witness-collection-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(156, 115, 39, 0.34);
+  background: rgba(156, 115, 39, 0.09);
+  color: #6b4c12;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+@media (max-width: 760px) {
+  .book-jump-strip {
+    grid-template-columns: 1fr;
+  }
+}

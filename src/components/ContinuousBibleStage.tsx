@@ -46,12 +46,14 @@ export interface ContinuousBibleStageProps {
   verseProvenances: VerseProvenance[];
   selectedBookId: string | null;
   selectedTradition: ManuscriptTradition | null;
+  selectedCollectionId?: string | null;
   searchQuery: string;
   testamentFilter: 'ALL' | 'OT' | 'NT';
   translationId: string;
   onChangeTranslation: (id: string) => void;
   onSelectBook: (bookId: string | null) => void;
   onSelectTradition: (tradition: ManuscriptTradition | null) => void;
+  onSelectCollection?: (collectionId: string | null) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onOpenBookFlow: (bookId: string) => void;
 }
@@ -90,12 +92,14 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   verseProvenances,
   selectedBookId,
   selectedTradition,
+  selectedCollectionId,
   searchQuery,
   testamentFilter,
   translationId,
   onChangeTranslation,
   onSelectBook,
   onSelectTradition,
+  onSelectCollection,
   onSelectManuscript,
   onOpenBookFlow,
 }) => {
@@ -442,6 +446,24 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   const activeChapterMeta = chapterOldestMap.get(selectedChapter);
   const selectedBookDominant = selectedBook ? getDominantTradition(selectedBook) : undefined;
 
+  const selectedBookFamilyCount = useMemo(() => {
+    if (!selectedBook) return 0;
+    const families = new Set<string>();
+    for (const s of selectedBook.sourcePercentages) {
+      if (s.tradition !== 'editorial_assumption' && s.percentage > 0) {
+        families.add(s.tradition);
+      }
+    }
+    for (const w of selectedBook.witnessCoveragePercentages) {
+      if (w.percentage > 0) families.add(w.tradition);
+    }
+    for (const id of selectedBook.manuscriptIds) {
+      const trad = manuscriptsById.get(id)?.tradition;
+      if (trad) families.add(trad);
+    }
+    return families.size;
+  }, [manuscriptsById, selectedBook]);
+
   return (
     <div className="cbs-root">
       {/* Persistent Live Canon Backdrop */}
@@ -459,10 +481,12 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
           testamentFilter={testamentFilter}
           searchQuery={searchQuery}
           selectedTradition={selectedTradition}
+          selectedCollectionId={selectedCollectionId}
           onSelectBook={onSelectBook}
           onHoverBook={setHoveredBookId}
           onEnterBook={(bookId) => handleZoomIntoBook(bookId, 3)}
           onSelectTradition={onSelectTradition}
+          onSelectCollection={onSelectCollection}
           onZoomIntoBook={(bookId) => handleZoomIntoBook(bookId, 3)}
           isDivingIntoBook={isDivingIntoBook}
         />
@@ -677,23 +701,40 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
           </div>
 
           <div className="cbs-book-card-footer">
+            <div className="cbs-book-flow-summary">
+              {selectedBookFamilyCount} manuscript{' '}
+              {selectedBookFamilyCount === 1 ? 'tradition' : 'traditions'} · Transmission diagram +
+              verse photos
+            </div>
             <button
               type="button"
               className="btn-archival btn-archival-primary cbs-book-cta"
-              onClick={() => handleZoomIntoBook(selectedBook.id, 3)}
-            >
-              <BookOpen size={15} />
-              <span>Zoom Inside to Read Text ↓</span>
-            </button>
-            <button
-              type="button"
-              className="btn-archival cbs-book-cta-secondary"
               onClick={() => onOpenBookFlow(selectedBook.id)}
+              data-testid="cbs-open-flow-verses-btn"
             >
-              <GitBranch size={14} />
-              <span>Full Flow Diagram</span>
-              <ArrowRight size={14} />
+              <GitBranch size={15} />
+              <span>Transmission Flow &amp; Verses →</span>
             </button>
+            <div className="cbs-book-secondary-row">
+              <button
+                type="button"
+                className="btn-archival cbs-book-cta-secondary"
+                onClick={() => onOpenBookFlow(selectedBook.id)}
+                data-testid="cbs-view-flow-btn"
+              >
+                <GitBranch size={13} />
+                <span>View Flow Diagram</span>
+              </button>
+              <button
+                type="button"
+                className="btn-archival cbs-book-cta-secondary"
+                onClick={() => handleZoomIntoBook(selectedBook.id, 3)}
+                data-testid="cbs-zoom-reader-btn"
+              >
+                <BookOpen size={13} />
+                <span>3D Reader</span>
+              </button>
+            </div>
           </div>
         </aside>
       )}
@@ -752,6 +793,16 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                         ))}
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      className="btn-archival"
+                      onClick={() => onOpenBookFlow(selectedBook.id)}
+                      title="Open Transmission & Translation Flow Diagram"
+                    >
+                      <GitBranch size={14} />
+                      <span>Flow Diagram</span>
+                    </button>
 
                     <button
                       type="button"

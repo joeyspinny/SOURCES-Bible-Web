@@ -6,10 +6,13 @@ import type { BookAnalysis, Manuscript, ManuscriptTradition } from '../types/bib
 import {
   TRADITION_GUIDES,
   TRADITION_META,
+  getCollectionById,
+  getCollectionsForTradition,
   getTraditionColor,
   getTraditionLabel,
 } from '../constants/traditions';
 import '../styles/bible3d.css';
+import '../styles/traditionGuide.css';
 
 export interface Bible3DSceneProps {
   books: BookAnalysis[];
@@ -23,19 +26,22 @@ export interface Bible3DSceneProps {
   onEnterBook: (bookId: string) => void;
   selectedTradition?: ManuscriptTradition | null;
   onSelectTradition?: (tradition: ManuscriptTradition | null) => void;
+  selectedCollectionId?: string | null;
+  onSelectCollection?: (collectionId: string | null) => void;
   onZoomIntoBook?: (bookId: string) => void;
   isDivingIntoBook?: boolean;
 }
 
 type LayoutMode = 'canonical' | 'chronological';
 type ColorMode = 'primary_tradition' | 'median_age';
+type MonolithArchetype = 'scroll' | 'twin_scroll' | 'silver_amulet' | 'codex' | 'papyrus_codex';
 
 interface MonolithDef {
   tradition: ManuscriptTradition;
   label: string;
   shortLabel: string;
   era: string;
-  archetype: 'scroll' | 'twin_scroll' | 'silver_amulet' | 'codex';
+  archetype: MonolithArchetype;
   position: THREE.Vector3;
   baseRotY: number;
 }
@@ -101,7 +107,7 @@ const MONOLITH_DEFS: Array<{
   label: string;
   shortLabel: string;
   era: string;
-  archetype: 'scroll' | 'twin_scroll' | 'silver_amulet' | 'codex';
+  archetype: MonolithArchetype;
 }> = [
   {
     tradition: 'pre_dss_hebrew',
@@ -139,18 +145,25 @@ const MONOLITH_DEFS: Array<{
     archetype: 'codex',
   },
   {
-    tradition: 'ancient_versions',
-    label: 'Ancient Versions',
-    shortLabel: 'Versions',
-    era: 'Syriac · Latin · Aramaic',
+    tradition: 'syriac_peshitta',
+    label: 'Syriac Peshitta',
+    shortLabel: 'Syriac',
+    era: '464 CE–7th c.',
+    archetype: 'codex',
+  },
+  {
+    tradition: 'latin_vulgate',
+    label: 'Latin Vulgate',
+    shortLabel: 'Vulgate',
+    era: '4th–8th c. CE',
     archetype: 'codex',
   },
   {
     tradition: 'nt_papyri',
-    label: 'NT Papyri',
+    label: 'Early NT Papyri',
     shortLabel: 'Papyri',
     era: '2nd–4th c. CE',
-    archetype: 'scroll',
+    archetype: 'papyrus_codex',
   },
   {
     tradition: 'alexandrian_uncials',
@@ -169,10 +182,10 @@ const MONOLITH_DEFS: Array<{
 ];
 
 const MONOLITHS: MonolithDef[] = MONOLITH_DEFS.map((def, idx) => {
-  const angle = -1.04 + (idx / (MONOLITH_DEFS.length - 1)) * 2.08;
+  const angle = -0.88 + (idx / (MONOLITH_DEFS.length - 1)) * 1.76;
   const x = MONOLITH_RADIUS * Math.sin(angle);
   const z = ARC_CENTER_Z - MONOLITH_RADIUS * Math.cos(angle);
-  const y = 6.05 + (idx % 2 === 0 ? 0.15 : -0.1);
+  const y = 6.05 + (idx % 2 === 0 ? 0.38 : -0.24);
   const baseRotY = Math.atan2(-x, ARC_CENTER_Z - z);
   return {
     ...def,
@@ -217,8 +230,15 @@ function getDominantTradition(book: BookAnalysis): ManuscriptTradition | undefin
 function getBookTraditionConnection(
   book: BookAnalysis,
   tradition: ManuscriptTradition,
-  manuscriptsById: Record<string, Manuscript>
+  manuscriptsById: Record<string, Manuscript>,
+  allowedMsIds?: Set<string> | null
 ): { connected: boolean; weight: number; isSecondary: boolean } {
+  if (allowedMsIds) {
+    const intersectsCollection = book.manuscriptIds.some((id) => allowedMsIds.has(id));
+    if (!intersectsCollection) {
+      return { connected: false, weight: 0, isSecondary: false };
+    }
+  }
   const sourceItem = book.sourcePercentages.find(
     (s) => s.tradition === tradition && s.percentage > 0
   );
@@ -232,8 +252,8 @@ function getBookTraditionConnection(
     return { connected: true, weight: witnessItem.percentage * 0.4, isSecondary: true };
   }
   if (
-    tradition === 'pre_dss_hebrew' &&
-    book.manuscriptIds.some((id) => manuscriptsById[id]?.tradition === 'pre_dss_hebrew')
+    (tradition === 'pre_dss_hebrew' || Boolean(allowedMsIds)) &&
+    book.manuscriptIds.some((id) => manuscriptsById[id]?.tradition === tradition)
   ) {
     return { connected: true, weight: 28, isSecondary: true };
   }
@@ -334,6 +354,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   onEnterBook,
   selectedTradition = null,
   onSelectTradition,
+  selectedCollectionId,
+  onSelectCollection,
   onZoomIntoBook,
   isDivingIntoBook = false,
 }) => {
@@ -347,6 +369,25 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   const [traditionTooltip, setTraditionTooltip] = useState<TraditionTooltipState | null>(null);
   const [hoveredTradition, setHoveredTradition] = useState<ManuscriptTradition | null>(null);
   const [zoomThroughProgress, setZoomThroughProgress] = useState(0);
+  const [internalCollectionId, setInternalCollectionId] = useState<string | null>(null);
+
+  const isCollectionControlled = selectedCollectionId !== undefined;
+  const effectiveSelectedCollectionId = isCollectionControlled
+    ? selectedCollectionId ?? null
+    : internalCollectionId;
+
+  useEffect(() => {
+    if (!isCollectionControlled) {
+      setInternalCollectionId(null);
+    }
+  }, [selectedTradition, isCollectionControlled]);
+
+  const handleSelectCollection = (nextCollectionId: string | null) => {
+    if (!isCollectionControlled) {
+      setInternalCollectionId(nextCollectionId);
+    }
+    onSelectCollection?.(nextCollectionId);
+  };
 
   const monolithLabelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const sectionLabelRefs = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
@@ -400,26 +441,47 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     return ranks;
   }, [books]);
 
-  const traditionBookCounts = useMemo(() => {
-    const counts = new Map<ManuscriptTradition, number>();
-    for (const m of MONOLITHS) {
-      let count = 0;
-      for (const b of books) {
-        if (getBookTraditionConnection(b, m.tradition, manuscriptsById).connected) {
-          count += 1;
-        }
-      }
-      counts.set(m.tradition, count);
-    }
-    return counts;
-  }, [books, manuscriptsById]);
-
   const activeFocusTradition: ManuscriptTradition | null =
     hoveredTradition ?? (!hoveredBookId ? selectedTradition ?? null : null);
   const activeFocusBookId: string | null = activeFocusTradition
     ? null
     : (hoveredBookId ?? selectedBookId);
   const activeFocusBook = activeFocusBookId ? booksById[activeFocusBookId] ?? null : null;
+
+  const activeCollection = useMemo(() => {
+    if (!effectiveSelectedCollectionId) return null;
+    const col = getCollectionById(effectiveSelectedCollectionId);
+    if (!col || col.tradition !== activeFocusTradition) return null;
+    return col;
+  }, [effectiveSelectedCollectionId, activeFocusTradition]);
+
+  const activeCollectionMsIds = useMemo(() => {
+    if (!activeCollection) return null;
+    return new Set(activeCollection.manuscriptIds);
+  }, [activeCollection]);
+
+  const drilldownCollections = useMemo(
+    () => (activeFocusTradition ? getCollectionsForTradition(activeFocusTradition) : []),
+    [activeFocusTradition]
+  );
+
+  const traditionBookCounts = useMemo(() => {
+    const counts = new Map<ManuscriptTradition, number>();
+    for (const m of MONOLITHS) {
+      const allowedIds =
+        activeCollection && activeCollection.tradition === m.tradition
+          ? activeCollectionMsIds
+          : null;
+      let count = 0;
+      for (const b of books) {
+        if (getBookTraditionConnection(b, m.tradition, manuscriptsById, allowedIds).connected) {
+          count += 1;
+        }
+      }
+      counts.set(m.tradition, count);
+    }
+    return counts;
+  }, [books, manuscriptsById, activeCollection, activeCollectionMsIds]);
 
   const activeTraditionWeights = useMemo(() => {
     const weights = new Map<ManuscriptTradition, number>();
@@ -464,6 +526,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     hoveredTradition,
     activeFocusTradition,
     activeFocusBookId,
+    activeCollectionMsIds,
     testamentFilter,
     searchQuery,
     isDivingIntoBook,
@@ -483,6 +546,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     hoveredTradition,
     activeFocusTradition,
     activeFocusBookId,
+    activeCollectionMsIds,
     testamentFilter,
     searchQuery,
     isDivingIntoBook,
@@ -681,6 +745,13 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     const codexClaspGeo = new THREE.BoxGeometry(0.055, 0.085, 0.34);
     const codexMedallionGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.032, 18);
 
+    // Early Papyrus Codex leaf-stack geometries (Chester Beatty & Bodmer quire)
+    const papyrusWrapBackGeo = new THREE.BoxGeometry(0.70, 1.14, 0.036);
+    const papyrusWrapSpineGeo = new THREE.BoxGeometry(0.09, 1.14, 0.32);
+    const papyrusLeafGeo = new THREE.BoxGeometry(0.68, 1.07, 0.032);
+    const papyrusCordGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.34, 8);
+    const papyrusInkLineGeo = new THREE.BoxGeometry(0.42, 0.032, 0.012);
+
     const baseStoneColor = new THREE.Color('#EAE3D5');
     const monolithRaycastTargets: THREE.Object3D[] = [];
 
@@ -823,6 +894,108 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         codexPivot.add(medallion);
 
         visualGroup.add(codexPivot);
+      } else if (def.archetype === 'papyrus_codex') {
+        // Bound early papyrus codex leaf-stack (single/multi-quire booklet like Chester Beatty & Bodmer)
+        primaryMat = new THREE.MeshStandardMaterial({
+          color: '#E0C896',
+          emissive: tradColor,
+          emissiveIntensity: 0.05,
+          roughness: 0.84,
+          metalness: 0.02,
+          transparent: true,
+          opacity: 0.97,
+        });
+        secondaryMat = new THREE.MeshStandardMaterial({
+          color: '#A57B46',
+          roughness: 0.76,
+          metalness: 0.04,
+          transparent: true,
+          opacity: 0.96,
+        });
+        const leafEdgeMat = new THREE.MeshStandardMaterial({
+          color: '#CEB077',
+          roughness: 0.86,
+          metalness: 0.02,
+          transparent: true,
+          opacity: 0.97,
+        });
+        const cordMat = new THREE.MeshStandardMaterial({
+          color: '#EFE7D6',
+          roughness: 0.85,
+          metalness: 0.0,
+          transparent: true,
+          opacity: 0.96,
+        });
+        const inkMat = new THREE.MeshStandardMaterial({
+          color: '#4F3C29',
+          roughness: 0.9,
+          metalness: 0.0,
+          transparent: true,
+          opacity: 0.82,
+        });
+        fadeMats.push(primaryMat, secondaryMat, leafEdgeMat, cordMat, inkMat);
+
+        const papyrusPivot = new THREE.Group();
+        papyrusPivot.position.y = -0.05;
+        papyrusPivot.rotation.y = -0.38;
+        papyrusPivot.rotation.x = -0.1;
+
+        // Flexible limp-leather / cartonnage wrap cover & stitched spine
+        const wrapBack = new THREE.Mesh(papyrusWrapBackGeo, secondaryMat);
+        wrapBack.position.set(0.01, 0, -0.14);
+        wrapBack.castShadow = true;
+        papyrusPivot.add(wrapBack);
+
+        const wrapSpine = new THREE.Mesh(papyrusWrapSpineGeo, secondaryMat);
+        wrapSpine.position.set(-0.31, 0, -0.01);
+        wrapSpine.castShadow = true;
+        papyrusPivot.add(wrapSpine);
+
+        // Stepped stack of 5 layered reed-papyrus leaves
+        const leafOffsets = [
+          { z: -0.095, x: 0.03, y: -0.01, rotY: 0.0 },
+          { z: -0.05, x: 0.045, y: 0.01, rotY: 0.02 },
+          { z: -0.005, x: 0.035, y: -0.005, rotY: 0.04 },
+          { z: 0.04, x: 0.05, y: 0.008, rotY: 0.07 },
+          { z: 0.095, x: 0.06, y: 0.0, rotY: 0.16 },
+        ];
+
+        leafOffsets.forEach((leafCfg, leafIdx) => {
+          const leafMesh = new THREE.Mesh(
+            papyrusLeafGeo,
+            leafIdx % 2 === 0 ? primaryMat : leafEdgeMat
+          );
+          leafMesh.position.set(leafCfg.x, leafCfg.y, leafCfg.z);
+          leafMesh.rotation.y = leafCfg.rotY;
+          leafMesh.castShadow = true;
+          papyrusPivot.add(leafMesh);
+        });
+
+        // Subtle Greek ink columns on the slightly open top papyrus leaf
+        const topLeafInkGroup = new THREE.Group();
+        topLeafInkGroup.position.set(0.06, 0, 0.095);
+        topLeafInkGroup.rotation.y = 0.16;
+        for (const iy of [0.28, 0.14, 0.0, -0.14, -0.28]) {
+          const inkLine = new THREE.Mesh(papyrusInkLineGeo, inkMat);
+          inkLine.position.set(0.02, iy, 0.02);
+          topLeafInkGroup.add(inkLine);
+        }
+        papyrusPivot.add(topLeafInkGroup);
+
+        // 3 stitched linen tacketing cords binding the quire along the spine
+        for (const cy of [-0.34, 0, 0.34]) {
+          const cord = new THREE.Mesh(papyrusCordGeo, cordMat);
+          cord.rotation.x = Math.PI / 2;
+          cord.position.set(-0.31, cy, -0.01);
+          papyrusPivot.add(cord);
+        }
+
+        // Accent archival tie band near spine
+        const quireBand = new THREE.Mesh(codexRibGeo, accentMat);
+        quireBand.position.set(-0.31, -0.17, -0.01);
+        papyrusPivot.add(quireBand);
+
+        visualGroup.add(papyrusPivot);
       } else if (def.archetype === 'twin_scroll') {
         primaryMat = new THREE.MeshStandardMaterial({
           color: '#E5DAC0',
@@ -920,12 +1093,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         visualGroup.add(amuletPivot);
       } else {
         // Rolled parchment or papyrus scroll with unfurled flap & wooden rollers
-        const parchmentHex =
-          def.tradition === 'nt_papyri'
-            ? '#DFC896'
-            : def.tradition === 'septuagint'
-              ? '#E6DCC3'
-              : '#DFCAA4';
+        const parchmentHex = def.tradition === 'septuagint' ? '#E6DCC3' : '#DFCAA4';
         primaryMat = new THREE.MeshStandardMaterial({
           color: parchmentHex,
           emissive: tradColor,
@@ -1068,7 +1236,12 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
         for (const entry of bookEntries) {
           if (entry.isFilteredOut) continue;
-          const conn = getBookTraditionConnection(entry.book, tradition, st.manuscriptsById);
+          const conn = getBookTraditionConnection(
+            entry.book,
+            tradition,
+            st.manuscriptsById,
+            st.activeCollectionMsIds
+          );
           if (!conn.connected) continue;
 
           if (!flowBuiltSampleEntry) {
@@ -1305,7 +1478,12 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         if (!isMatch) {
           entry.targetOpacity = 0.13;
         } else if (activeTradition) {
-          const conn = getBookTraditionConnection(book, activeTradition, st.manuscriptsById);
+          const conn = getBookTraditionConnection(
+            book,
+            activeTradition,
+            st.manuscriptsById,
+            st.activeCollectionMsIds
+          );
           if (conn.connected) {
             entry.targetOpacity = conn.isSecondary ? 0.88 : 1.0;
           } else {
@@ -1839,7 +2017,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           const conn = getBookTraditionConnection(
             entry.book,
             activeTradition,
-            st.manuscriptsById
+            st.manuscriptsById,
+            st.activeCollectionMsIds
           );
           isTradConnected = conn.connected;
           isTradPrimary = conn.connected && !conn.isSecondary;
@@ -2078,6 +2257,11 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       codexRibGeo.dispose();
       codexClaspGeo.dispose();
       codexMedallionGeo.dispose();
+      papyrusWrapBackGeo.dispose();
+      papyrusWrapSpineGeo.dispose();
+      papyrusLeafGeo.dispose();
+      papyrusCordGeo.dispose();
+      papyrusInkLineGeo.dispose();
       renderer.dispose();
       sceneActionsRef.current = null;
     };
@@ -2100,13 +2284,14 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     hoveredBookId,
     selectedTradition,
     hoveredTradition,
+    effectiveSelectedCollectionId,
     manuscripts,
   ]);
 
   // Rebuild 3D Bézier flow arcs when active focus book or tradition changes
   useEffect(() => {
     sceneActionsRef.current?.rebuildFlowArcs(activeFocusBookId, activeFocusTradition);
-  }, [activeFocusBookId, activeFocusTradition]);
+  }, [activeFocusBookId, activeFocusTradition, effectiveSelectedCollectionId]);
 
   const prevDivingRef = useRef<boolean>(false);
 
@@ -2205,6 +2390,44 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               })}
             </div>
           </div>
+
+          {activeFocusTradition && drilldownCollections.length > 0 && (
+            <div className="b3d-collection-bar is-inline" role="group" aria-label={`${getTraditionLabel(activeFocusTradition)} collections`}>
+              <button
+                type="button"
+                className={`b3d-collection-pill ${!activeCollection ? 'is-active' : ''}`}
+                style={!activeCollection ? { borderColor: getTraditionColor(activeFocusTradition) } : undefined}
+                onClick={() => handleSelectCollection(null)}
+              >
+                <span
+                  className="b3d-collection-dot"
+                  style={{ backgroundColor: getTraditionColor(activeFocusTradition) }}
+                  aria-hidden="true"
+                />
+                <span>All {getTraditionLabel(activeFocusTradition)}</span>
+              </button>
+              {drilldownCollections.map((col) => {
+                const isColActive = activeCollection?.id === col.id;
+                return (
+                  <button
+                    key={col.id}
+                    type="button"
+                    className={`b3d-collection-pill ${isColActive ? 'is-active' : ''}`}
+                    style={isColActive ? { borderColor: getTraditionColor(activeFocusTradition) } : undefined}
+                    onClick={() => {
+                      if (selectedTradition !== activeFocusTradition) {
+                        onSelectTradition?.(activeFocusTradition);
+                      }
+                      handleSelectCollection(col.id);
+                    }}
+                    title={`${col.label} (${col.era})`}
+                  >
+                    <span>{col.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {selectedBook && onZoomIntoBook && (
             <div className="b3d-fallback-selected-bar">
@@ -2398,6 +2621,60 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           </div>
         )}
       </div>
+
+      {/* Floating 2-Tier Collection Drill-Down Pill Bar right below the top arc */}
+      {activeFocusTradition && drilldownCollections.length > 0 && (
+        <div
+          className="b3d-collection-bar"
+          role="group"
+          aria-label={`${getTraditionLabel(activeFocusTradition)} sub-collections`}
+        >
+          <button
+            type="button"
+            className={`b3d-collection-pill ${!activeCollection ? 'is-active' : ''}`}
+            style={
+              !activeCollection
+                ? { borderColor: getTraditionColor(activeFocusTradition) }
+                : undefined
+            }
+            aria-pressed={!activeCollection}
+            onClick={() => handleSelectCollection(null)}
+          >
+            <span
+              className="b3d-collection-dot"
+              style={{ backgroundColor: getTraditionColor(activeFocusTradition) }}
+              aria-hidden="true"
+            />
+            <span>All {getTraditionLabel(activeFocusTradition)}</span>
+          </button>
+
+          {drilldownCollections.map((col) => {
+            const isColActive = activeCollection?.id === col.id;
+            return (
+              <button
+                key={col.id}
+                type="button"
+                className={`b3d-collection-pill ${isColActive ? 'is-active' : ''}`}
+                style={
+                  isColActive
+                    ? { borderColor: getTraditionColor(activeFocusTradition) }
+                    : undefined
+                }
+                aria-pressed={isColActive}
+                onClick={() => {
+                  if (selectedTradition !== activeFocusTradition) {
+                    onSelectTradition?.(activeFocusTradition);
+                  }
+                  handleSelectCollection(col.id);
+                }}
+                title={`${col.label} (${col.era})`}
+              >
+                <span>{col.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Hover Tooltip — Book */}
       {tooltipBook && tooltipPos && (

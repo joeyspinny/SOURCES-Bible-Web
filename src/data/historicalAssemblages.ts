@@ -326,7 +326,7 @@ export const HISTORICAL_ERAS: HistoricalEra[] = [
       'As the Roman Empire split and communities spoke different languages, whole Bibles were copied in Syriac (the Peshitta) across Mesopotamia, in Jerome’s Latin Vulgate across Western Europe, and in Byzantine Greek across Constantinople. Meanwhile, in Tiberias and Jerusalem, Jewish scholars called Masoretes perfected a genius system of tiny vowel dots, cantillation marks, and margin word-counts to lock down every consonant and pronunciation of the Hebrew Bible—producing the Aleppo Codex (~930 CE) and the Leningrad Codex (1008 CE).',
     assemblageInsight:
       'Complete bound Bibles now anchored every major tradition: 39-book Masoretic Hebrew codices for synagogues and 66-book Syriac, Latin, and Greek Bibles across churches.',
-    traditions: ['masoretic', 'ancient_versions'],
+    traditions: ['masoretic', 'syriac_peshitta', 'latin_vulgate'],
     whatReaderHeld: {
       format: 'Illuminated whole-Bible parchment codices with marginal notes and vowel signs',
       material: 'Prepared vellum/parchment with oak-gall ink and careful ruling lines',

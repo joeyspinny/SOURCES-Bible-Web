@@ -227,12 +227,12 @@ export const SEED_BIBLE_DATASET: BibleDataset = {
       chapterCount: 21,
       verseCount: 879,
       sourcePercentages: [
-        { key: 'papyri', label: 'NT Papyri + Alexandrian', tradition: 'nt_papyri', percentage: 78 },
+        { key: 'papyri', label: 'Early Papyri + Alexandrian', tradition: 'nt_papyri', percentage: 78 },
         { key: 'uncials', label: 'Great Uncials', tradition: 'alexandrian_uncials', percentage: 18 },
         { key: 'assumptions', label: 'Bracketed / Disputed Pericopes', tradition: 'editorial_assumption', percentage: 4 },
       ],
       witnessCoveragePercentages: [
-        { key: 'papyri', label: 'NT Papyri', tradition: 'nt_papyri', percentage: 95 },
+        { key: 'papyri', label: 'Early NT Papyri', tradition: 'nt_papyri', percentage: 95 },
       ],
       languages: [{ language: 'Koine Greek', percentage: 100 }],
       oldestSourceAgeYears: 1901,

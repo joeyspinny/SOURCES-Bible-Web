@@ -1,7 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
-import type { BookAnalysis, FlowLink, FlowNode, Manuscript } from '../types/bible';
-import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
+import type {
+  BookAnalysis,
+  FlowLink,
+  FlowNode,
+  Manuscript,
+  ManuscriptTradition,
+} from '../types/bible';
+import {
+  getCollectionForManuscript,
+  getTraditionColor,
+  getTraditionLabel,
+} from '../constants/traditions';
 import { assetUrl } from '../utils/assetUrl';
 
 export interface BookFlowDiagramProps {
@@ -12,6 +22,7 @@ export interface BookFlowDiagramProps {
 
 interface PositionedNode {
   node: FlowNode;
+  effectiveTradition?: ManuscriptTradition | 'editorial_assumption' | 'translation';
   x: number;
   y: number;
   width: number;
@@ -108,7 +119,8 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
     const computeNodeHeight = (node: FlowNode, stageCount: number): number => {
       const baseScale = stageCount <= 2 ? 1.55 : stageCount <= 4 ? 1.05 : 0.72;
       const weighted = 34 + Math.min(72, Math.max(0, node.weight) * 0.75) * baseScale;
-      return Math.round(Math.max(42, Math.min(118, weighted)));
+      const minH = node.manuscriptId ? 52 : 42;
+      return Math.round(Math.max(minH, Math.min(118, weighted)));
     };
 
     const columnHeights: Record<1 | 2 | 3 | 4, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -138,11 +150,14 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
 
       for (const node of list) {
         const height = nodeHeights.get(node.id) ?? 48;
+        const ms = node.manuscriptId ? manuscriptsById[node.manuscriptId] : undefined;
+        const effectiveTradition = ms?.tradition ?? node.tradition;
         const color = node.isAssumption
           ? '#B34B3A'
-          : getTraditionColor(node.tradition);
+          : getTraditionColor(effectiveTradition);
         const placed: PositionedNode = {
           node,
+          effectiveTradition,
           x: STAGE_X[stage],
           y: currentY,
           width: NODE_WIDTH,
@@ -227,7 +242,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
       positionedById,
       adjacency,
     };
-  }, [book.flowDiagram.links, book.flowDiagram.nodes]);
+  }, [book.flowDiagram.links, book.flowDiagram.nodes, manuscriptsById]);
 
   const highlightedNodeIds = useMemo(() => {
     if (hoveredNodeId) {
@@ -248,7 +263,11 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
     return null;
   }, [hoveredLinkKey, hoveredNodeId, layout.adjacency, layout.positionedLinks]);
 
-  const activeNodeInfo = hoveredNodeId ? layout.positionedById[hoveredNodeId]?.node ?? null : null;
+  const activePositionedNode = hoveredNodeId ? layout.positionedById[hoveredNodeId] ?? null : null;
+  const activeNodeInfo = activePositionedNode?.node ?? null;
+  const activeNodeCollection = activeNodeInfo?.manuscriptId
+    ? getCollectionForManuscript(activeNodeInfo.manuscriptId)
+    : null;
   const activeLinkInfo = useMemo(() => {
     if (!hoveredLinkKey) return null;
     return (
@@ -258,6 +277,51 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
     );
   }, [hoveredLinkKey, layout.positionedLinks]);
 
+  const activeBranches = useMemo(() => {
+    const traditions: ManuscriptTradition[] = [];
+    const seenTrad = new Set<ManuscriptTradition>();
+    const collections: Array<{ id: string; label: string; color: string }> = [];
+    const seenCol = new Set<string>();
+
+    const recordManuscript = (ms: Manuscript | undefined) => {
+      if (!ms) return;
+      if (!seenTrad.has(ms.tradition)) {
+        seenTrad.add(ms.tradition);
+        traditions.push(ms.tradition);
+      }
+      const col = getCollectionForManuscript(ms.id);
+      if (col && !seenCol.has(col.id)) {
+        seenCol.add(col.id);
+        collections.push({
+          id: col.id,
+          label: col.shortLabel,
+          color: getTraditionColor(ms.tradition),
+        });
+      }
+    };
+
+    for (const pn of layout.positionedNodes) {
+      if (pn.node.stage !== 1) continue;
+      if (pn.node.manuscriptId && manuscriptsById[pn.node.manuscriptId]) {
+        recordManuscript(manuscriptsById[pn.node.manuscriptId]);
+      } else if (
+        pn.effectiveTradition &&
+        pn.effectiveTradition !== 'editorial_assumption' &&
+        pn.effectiveTradition !== 'translation' &&
+        !seenTrad.has(pn.effectiveTradition)
+      ) {
+        seenTrad.add(pn.effectiveTradition);
+        traditions.push(pn.effectiveTradition);
+      }
+    }
+
+    for (const id of book.manuscriptIds) {
+      recordManuscript(manuscriptsById[id]);
+    }
+
+    return { traditions, collections };
+  }, [book.manuscriptIds, layout.positionedNodes, manuscriptsById]);
+
   const witnessThumbnails = useMemo(() => {
     const witnesses = book.manuscriptIds
       .map((id) => manuscriptsById[id])
@@ -265,14 +329,37 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
     // Prioritize manuscripts with actual local plates first, preserving chronological/list order within each group
     const withImages = witnesses.filter((m) => Boolean(m.imagePath));
     const withoutImages = witnesses.filter((m) => !m.imagePath);
-    return [...withImages, ...withoutImages].slice(0, 8);
+    return [...withImages, ...withoutImages].slice(0, 10);
   }, [book.manuscriptIds, manuscriptsById]);
 
   const truncate = (text: string, max: number) =>
     text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {(activeBranches.traditions.length > 0 || activeBranches.collections.length > 0) && (
+        <div className="flow-branch-strip" aria-label="Witness Traditions and Landmark Collections">
+          {activeBranches.traditions.map((trad) => (
+            <span key={trad} className="flow-branch-pill">
+              <span
+                className="legend-swatch"
+                style={{ backgroundColor: getTraditionColor(trad) }}
+              />
+              <span>{getTraditionLabel(trad)}</span>
+            </span>
+          ))}
+          {activeBranches.collections.map((col) => (
+            <span
+              key={col.id}
+              className="flow-branch-pill is-collection"
+              style={{ borderColor: col.color }}
+            >
+              <span>{col.label}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
       <div
         style={{
           background: 'var(--bg-parchment)',
@@ -377,9 +464,20 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
             {layout.positionedNodes.map((pn) => {
               const { node } = pn;
               const ms = node.manuscriptId ? manuscriptsById[node.manuscriptId] : undefined;
+              const nodeCollection = ms ? getCollectionForManuscript(ms.id) : null;
               const isHighlighted =
                 highlightedNodeIds === null || highlightedNodeIds.has(node.id);
               const isActive = hoveredNodeId === node.id;
+
+              const nodeCue = ms
+                ? nodeCollection
+                  ? `${nodeCollection.shortLabel.split(' (')[0]} · ${ms.siglum} →`
+                  : pn.effectiveTradition === 'syriac_peshitta'
+                  ? `Syriac Peshitta · ${ms.siglum} →`
+                  : pn.effectiveTradition === 'latin_vulgate'
+                  ? `Latin Vulgate · ${ms.siglum} →`
+                  : `Inspect ${ms.siglum} →`
+                : null;
 
               return (
                 <g
@@ -435,16 +533,21 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                       {truncate(node.sublabel, 27)}
                     </text>
                   )}
-                  {ms && pn.height >= 48 && (
+                  {nodeCue && pn.height >= 48 && (
                     <text
                       x={pn.x + 11}
                       y={pn.y + pn.height - 8}
-                      fill="#2F4F6F"
+                      fill={
+                        pn.effectiveTradition === 'syriac_peshitta' ||
+                        pn.effectiveTradition === 'latin_vulgate'
+                          ? pn.color
+                          : '#2F4F6F'
+                      }
                       fontSize="9.5"
-                      fontWeight="500"
+                      fontWeight="600"
                       fontFamily="Inter, sans-serif"
                     >
-                      Inspect {ms.siglum} →
+                      {truncate(nodeCue, 28)}
                     </text>
                   )}
                 </g>
@@ -478,10 +581,22 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                 style={{
                   backgroundColor: activeNodeInfo.isAssumption
                     ? '#B34B3A'
-                    : getTraditionColor(activeNodeInfo.tradition),
+                    : getTraditionColor(activePositionedNode?.effectiveTradition),
                 }}
               />
               <strong>{activeNodeInfo.label}</strong>
+              {activePositionedNode?.effectiveTradition &&
+                activePositionedNode.effectiveTradition !== 'editorial_assumption' &&
+                activePositionedNode.effectiveTradition !== 'translation' && (
+                  <span className="flow-caption-pill">
+                    {getTraditionLabel(activePositionedNode.effectiveTradition)}
+                  </span>
+                )}
+              {activeNodeCollection && (
+                <span className="flow-caption-pill is-collection">
+                  {activeNodeCollection.label}
+                </span>
+              )}
               {activeNodeInfo.sublabel && (
                 <span className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
                   {activeNodeInfo.sublabel}
@@ -568,51 +683,59 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
               gap: 12,
             }}
           >
-            {witnessThumbnails.map((ms) => (
-              <button
-                key={ms.id}
-                type="button"
-                className="manuscript-card"
-                onClick={() => onSelectManuscript(ms.id)}
-              >
-                {ms.imagePath ? (
-                  <img
-                    src={assetUrl(ms.imagePath)}
-                    alt={`${ms.name} (${ms.siglum})`}
-                    className="manuscript-thumb"
-                    style={{ aspectRatio: '16 / 10' }}
-                    loading="lazy"
-                  />
-                ) : (
-                  <div
-                    className="manuscript-thumb-placeholder"
-                    style={{ aspectRatio: '16 / 10', padding: 10 }}
-                  >
-                    <span className="siglum" style={{ fontSize: '0.74rem' }}>
-                      {ms.siglum}
-                    </span>
-                    <span style={{ fontSize: '0.72rem', marginTop: 4 }}>{ms.dateDisplay}</span>
-                  </div>
-                )}
-                <div className="manuscript-card-body" style={{ padding: '9px 11px 11px', gap: 4 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    <span
-                      className="eyebrow"
-                      style={{ fontSize: '0.64rem', color: getTraditionColor(ms.tradition) }}
+            {witnessThumbnails.map((ms) => {
+              const collection = getCollectionForManuscript(ms.id);
+              return (
+                <button
+                  key={ms.id}
+                  type="button"
+                  className="manuscript-card"
+                  onClick={() => onSelectManuscript(ms.id)}
+                >
+                  {ms.imagePath ? (
+                    <img
+                      src={assetUrl(ms.imagePath)}
+                      alt={`${ms.name} (${ms.siglum})`}
+                      className="manuscript-thumb"
+                      style={{ aspectRatio: '16 / 10' }}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div
+                      className="manuscript-thumb-placeholder"
+                      style={{ aspectRatio: '16 / 10', padding: 10 }}
                     >
-                      {getTraditionLabel(ms.tradition)}
-                    </span>
-                    <ExternalLink size={11} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
+                      <span className="siglum" style={{ fontSize: '0.74rem' }}>
+                        {ms.siglum}
+                      </span>
+                      <span style={{ fontSize: '0.72rem', marginTop: 4 }}>{ms.dateDisplay}</span>
+                    </div>
+                  )}
+                  <div className="manuscript-card-body" style={{ padding: '9px 11px 11px', gap: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <span
+                        className="eyebrow"
+                        style={{ fontSize: '0.64rem', color: getTraditionColor(ms.tradition) }}
+                      >
+                        {getTraditionLabel(ms.tradition)}
+                      </span>
+                      <ExternalLink size={11} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
+                    </div>
+                    <div className="font-serif" style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.2 }}>
+                      {ms.name}
+                    </div>
+                    <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--ink-secondary)' }}>
+                      {ms.siglum} · {ms.dateDisplay}
+                    </div>
+                    {collection && (
+                      <div style={{ marginTop: 2 }}>
+                        <span className="flow-witness-collection-pill">{collection.shortLabel}</span>
+                      </div>
+                    )}
                   </div>
-                  <div className="font-serif" style={{ fontSize: '1.02rem', fontWeight: 600, lineHeight: 1.2 }}>
-                    {ms.name}
-                  </div>
-                  <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--ink-secondary)' }}>
-                    {ms.siglum} · {ms.dateDisplay}
-                  </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
