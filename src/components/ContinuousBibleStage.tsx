@@ -23,6 +23,7 @@ export interface ContinuousBibleStageProps {
   onOpenBook: (bookId: string) => void;
   exploreMode?: 'visual' | 'table';
   onChangeExploreMode?: (mode: 'visual' | 'table') => void;
+  paused?: boolean;
 }
 
 export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
@@ -39,6 +40,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   onOpenBook,
   exploreMode = 'visual',
   onChangeExploreMode,
+  paused = false,
 }) => {
   const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
 
@@ -72,6 +74,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
           isDivingIntoBook={false}
           exploreMode={exploreMode}
           onChangeExploreMode={onChangeExploreMode}
+          paused={paused}
         />
       </div>
 

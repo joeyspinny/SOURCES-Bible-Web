@@ -34,6 +34,7 @@ export interface Bible3DSceneProps {
   isDivingIntoBook?: boolean;
   exploreMode?: 'visual' | 'table';
   onChangeExploreMode?: (mode: 'visual' | 'table') => void;
+  paused?: boolean;
 }
 
 type LayoutMode = 'canonical' | 'chronological';
@@ -74,6 +75,7 @@ interface BookVisualEntry {
   currentRotY: number;
   targetRotY: number;
   currentLift: number;
+  currentScale: number;
   currentColor: THREE.Color;
   targetColor: THREE.Color;
   currentOpacity: number;
@@ -351,6 +353,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   isDivingIntoBook = false,
   exploreMode = 'visual',
   onChangeExploreMode,
+  paused = false,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -586,6 +589,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     testamentFilter,
     searchQuery,
     isDivingIntoBook,
+    paused,
   });
 
   stateRef.current = {
@@ -606,6 +610,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     testamentFilter,
     searchQuery,
     isDivingIntoBook,
+    paused,
   };
 
   // Controls / imperative triggers exposed from the Three.js effect
@@ -1373,7 +1378,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
       const bookTop = new THREE.Vector3(
         entry.currentPos.x,
-        entry.height + entry.currentLift + 0.12,
+        entry.currentPos.y + entry.height * entry.currentScale + entry.currentLift + 0.08,
         entry.currentPos.z
       );
 
@@ -1501,16 +1506,22 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
       for (const entry of bookEntries) {
         const { book } = entry;
-        // Placement
-        const placement =
-          st.layoutMode === 'canonical'
-            ? computeCanonicalPlacement(book)
-            : computeChronologicalPlacement(
-                st.chronologicalRanks[book.id] ?? 0,
-                st.books.length
-              );
-        entry.targetPos.copy(placement.pos);
-        entry.targetRotY = placement.rotY;
+        // Placement — pull selected book out into the open gallery space between arc and bottom dock
+        const isPulledOutTarget = Boolean(!activeTradition && st.selectedBookId && book.id === st.selectedBookId);
+        if (isPulledOutTarget) {
+          entry.targetPos.set(0, 0.25, 3.35);
+          entry.targetRotY = -Math.PI / 2;
+        } else {
+          const placement =
+            st.layoutMode === 'canonical'
+              ? computeCanonicalPlacement(book)
+              : computeChronologicalPlacement(
+                  st.chronologicalRanks[book.id] ?? 0,
+                  st.books.length
+                );
+          entry.targetPos.copy(placement.pos);
+          entry.targetRotY = placement.rotY;
+        }
 
         // Color-code bindings by traditional biblical grouping (Torah, History, Wisdom, Prophets, Gospels, Epistles, Apocalyptic)
         const bindingPalette = getBookBindingPalette(book);
@@ -1819,6 +1830,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           currentRotY: initPlacement.rotY,
           targetRotY: initPlacement.rotY,
           currentLift: 0,
+          currentScale: 1,
           currentColor: initColor.clone(),
           targetColor: initColor.clone(),
           currentOpacity: 1,
@@ -2149,12 +2161,16 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
+      const st = stateRef.current;
+      if (st.paused) {
+        lastTime = now;
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const elapsed = now * 0.001;
       const lerpAlpha = 1 - Math.exp(-7.5 * dt);
 
-      const st = stateRef.current;
       const activeTradition = st.activeFocusTradition;
       const activeBookId = activeTradition ? null : st.activeFocusBookId;
       const activeBook = activeBookId ? st.booksById[activeBookId] : undefined;
@@ -2208,11 +2224,14 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
       // Update book transforms, colors, and opacity
       for (const entry of bookEntries) {
-        entry.currentPos.lerp(entry.targetPos, lerpAlpha);
-        entry.currentRotY = THREE.MathUtils.lerp(entry.currentRotY, entry.targetRotY, lerpAlpha);
-
         const isSelected = entry.book.id === st.selectedBookId;
         const isHovered = entry.book.id === st.hoveredBookId;
+        const isPulledOut = Boolean(isSelected && !activeTradition);
+
+        const moveAlpha = isPulledOut ? 1 - Math.exp(-6.2 * dt) : lerpAlpha;
+        entry.currentPos.lerp(entry.targetPos, moveAlpha);
+        entry.currentRotY = THREE.MathUtils.lerp(entry.currentRotY, entry.targetRotY, moveAlpha);
+
         let isTradConnected = false;
         let isTradPrimary = false;
         if (activeTradition && !entry.isFilteredOut) {
@@ -2226,8 +2245,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           isTradPrimary = conn.connected && !conn.isSecondary;
         }
 
-        const targetLift = isSelected
-          ? 0.36
+        const targetLift = isPulledOut
+          ? 0.24 + Math.sin(elapsed * 1.55) * 0.06
           : isHovered
             ? 0.2
             : isTradPrimary
@@ -2235,14 +2254,25 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               : isTradConnected
                 ? 0.06
                 : 0;
-        entry.currentLift = THREE.MathUtils.lerp(entry.currentLift, targetLift, lerpAlpha);
+        entry.currentLift = THREE.MathUtils.lerp(entry.currentLift, targetLift, moveAlpha);
+
+        const targetScale = isPulledOut
+          ? THREE.MathUtils.clamp(3.35 / entry.height, 1.38, 2.55)
+          : 1.0;
+        entry.currentScale = THREE.MathUtils.lerp(entry.currentScale, targetScale, moveAlpha);
+        entry.group.scale.setScalar(entry.currentScale);
 
         entry.group.position.set(
           entry.currentPos.x,
           entry.currentPos.y + entry.currentLift,
           entry.currentPos.z
         );
-        entry.group.rotation.y = entry.currentRotY;
+
+        // Gently rock the pulled-out showcase book back & forth so its 24k gold cover & ribbed spine catch the light
+        const rockY = isPulledOut ? Math.sin(elapsed * 1.15) * 0.30 : 0;
+        const targetTiltX = isPulledOut ? -0.14 + Math.cos(elapsed * 0.85) * 0.03 : 0;
+        entry.group.rotation.x = THREE.MathUtils.lerp(entry.group.rotation.x, targetTiltX, moveAlpha);
+        entry.group.rotation.y = entry.currentRotY + rockY;
 
         entry.currentColor.lerp(entry.targetColor, lerpAlpha);
         entry.spineMat.color.copy(entry.currentColor);
@@ -2265,9 +2295,11 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         entry.inlayMat.opacity = op;
         entry.inlayMat.depthWrite = isOpaque;
 
-        // Reveal embossed 24k gold-foil conceptual artwork on spine & covers only when zooming in close
+        // Reveal embossed 24k gold-foil conceptual artwork on spine & covers when zoomed in close OR pulled out for preview
         const camDist = camera.position.distanceTo(entry.group.position);
-        const zoomReveal = THREE.MathUtils.clamp((19.5 - camDist) / 6.5, 0, 1);
+        const zoomReveal = isPulledOut
+          ? 1.0
+          : THREE.MathUtils.clamp((19.5 - camDist) / 6.5, 0, 1);
         if (zoomReveal > 0.03 && !entry.goldLoaded) {
           const { spineTex, coverTex } = getOrCreateBookGoldTextures(entry.book);
           entry.spineGoldMat.map = spineTex;
@@ -2290,8 +2322,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           lerpAlpha
         );
 
-        const targetPlinth = isSelected
-          ? 0.62
+        const targetPlinth = isPulledOut
+          ? 0
           : isHovered
             ? 0.35
             : isTradConnected

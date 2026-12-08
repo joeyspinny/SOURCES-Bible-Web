@@ -131,7 +131,13 @@ export function buildGoldFoilSvgString(
     .replace(/#5ED8FF/gi, '#F4D88B')
     .replace(/#FFD87A/gi, '#FFE8A3');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" role="img" aria-label="${art.title}">
+  const safeLabel = art.title
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200" role="img" aria-label="${safeLabel}">
   ${goldDefs}
   ${goldInner}
 </svg>`;

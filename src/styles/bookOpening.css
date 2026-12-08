@@ -1,7 +1,6 @@
 /* ==========================================================================
-   BookOpeningTransition — 3D Collector's Volume Rotate & Open Animation
-   Rotates from ribbed leather spine -> gleaming 24k gold cover -> swings open
-   to reveal the Book Overview rendered on the open archival right-hand page.
+   BookOpeningTransition — Smooth 60fps 3D Open & Close Collector's Book
+   Zero backdrop-filter / drop-shadow filter drag for silky performance on older GPUs.
    ========================================================================== */
 
 .bo-backdrop {
@@ -13,16 +12,17 @@
   justify-content: center;
   background: radial-gradient(
     circle at 50% 48%,
-    rgba(247, 244, 238, 0.88) 0%,
-    rgba(242, 237, 228, 0.94) 100%
+    rgba(247, 244, 238, 0.94) 0%,
+    rgba(239, 233, 222, 0.97) 100%
   );
-  backdrop-filter: blur(6px);
   pointer-events: none;
   opacity: 1;
-  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
 }
 
-.bo-backdrop.phase-expand {
+.bo-backdrop.dir-open.phase-expand,
+.bo-backdrop.dir-close.phase-closing-fade {
   opacity: 0;
 }
 
@@ -36,27 +36,54 @@
 
 .bo-book {
   position: relative;
-  width: min(330px, 72vw);
-  height: min(468px, 68vh);
+  width: min(334px, 72vw);
+  height: min(474px, 68vh);
   transform-style: preserve-3d;
   transform-origin: center center;
   will-change: transform;
-  transform: translate3d(0, 22px, -120px) rotateY(-58deg) rotateX(9deg) scale(0.84);
-  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 22px, -130px) rotateY(-58deg) rotateX(8deg) scale(0.84);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.bo-backdrop.phase-cover .bo-book {
-  transform: translate3d(0, 0, 24px) rotateY(-10deg) rotateX(2deg) scale(1);
+/* OPEN phases: spine -> cover -> cover-hold (appreciate gold art) -> open -> expand */
+.bo-backdrop.dir-open.phase-cover .bo-book {
+  transform: translate3d(0, 0, 24px) rotateY(-11deg) rotateX(2deg) scale(1);
 }
 
-.bo-backdrop.phase-open .bo-book {
-  transform: translate3d(118px, 0, 62px) rotateY(3deg) rotateX(1deg) scale(1.06);
-  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+.bo-backdrop.dir-open.phase-cover-hold .bo-book {
+  transform: translate3d(0, -4px, 34px) rotateY(-4deg) rotateX(1deg) scale(1.03);
+  transition: transform 620ms cubic-bezier(0.32, 0.08, 0.24, 1);
 }
 
-.bo-backdrop.phase-expand .bo-book {
-  transform: translate3d(140px, -6px, 220px) rotateY(0deg) rotateX(0deg) scale(1.48);
-  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+.bo-backdrop.dir-open.phase-open .bo-book {
+  transform: translate3d(118px, 0, 62px) rotateY(3deg) rotateX(1deg) scale(1.07);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bo-backdrop.dir-open.phase-expand .bo-book {
+  transform: translate3d(138px, -4px, 190px) rotateY(0deg) rotateX(0deg) scale(1.42);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* CLOSE phases: expand (open page) -> open -> cover (closed gold cover) -> closing-fade (back to spine) */
+.bo-backdrop.dir-close.phase-expand .bo-book {
+  transform: translate3d(132px, -4px, 160px) rotateY(0deg) rotateX(0deg) scale(1.34);
+  transition: none;
+}
+
+.bo-backdrop.dir-close.phase-open .bo-book {
+  transform: translate3d(112px, 0, 56px) rotateY(3deg) rotateX(1deg) scale(1.05);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bo-backdrop.dir-close.phase-cover .bo-book {
+  transform: translate3d(0, 0, 24px) rotateY(-12deg) rotateX(2deg) scale(1);
+  transition: transform 660ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bo-backdrop.dir-close.phase-closing-fade .bo-book {
+  transform: translate3d(0, 26px, -140px) rotateY(-62deg) rotateX(9deg) scale(0.8);
+  transition: transform 520ms cubic-bezier(0.25, 0.85, 0.35, 1);
 }
 
 /* Back Leather Board + Right-Hand Archival Overview Page */
@@ -67,8 +94,8 @@
   border-radius: 3px 10px 10px 3px;
   background: linear-gradient(145deg, var(--bo-leather-hi), var(--bo-leather) 45%, var(--bo-leather-dark));
   box-shadow:
-    0 24px 60px rgba(24, 18, 12, 0.28),
-    0 6px 18px rgba(24, 18, 12, 0.14);
+    0 20px 46px rgba(24, 18, 12, 0.24),
+    0 5px 14px rgba(24, 18, 12, 0.12);
 }
 
 .bo-page-stack {
@@ -144,8 +171,7 @@
   width: 120px;
   height: 100px;
   margin: 12px auto 8px;
-  opacity: 0.62;
-  filter: drop-shadow(0 1px 2px rgba(140, 100, 27, 0.25));
+  opacity: 0.58;
 }
 
 .bo-page-watermark svg {
@@ -230,12 +256,23 @@
   background: linear-gradient(90deg, rgba(244, 236, 220, 0.94), rgba(253, 250, 243, 0.88));
   border: 1px solid rgba(186, 152, 92, 0.22);
   backface-visibility: visible;
-  transition: transform 560ms cubic-bezier(0.25, 0.95, 0.35, 1) 70ms;
+  will-change: transform;
+  transition: transform 640ms cubic-bezier(0.24, 0.92, 0.34, 1) 70ms;
 }
 
 .bo-backdrop.phase-open .bo-flyleaf,
 .bo-backdrop.phase-expand .bo-flyleaf {
   transform: translateZ(17px) rotateY(-158deg);
+}
+
+.bo-backdrop.dir-close.phase-expand .bo-flyleaf {
+  transition: none;
+}
+
+.bo-backdrop.dir-close.phase-cover .bo-flyleaf,
+.bo-backdrop.dir-close.phase-closing-fade .bo-flyleaf {
+  transform: translateZ(17px) rotateY(0deg);
+  transition: transform 580ms cubic-bezier(0.26, 0.9, 0.34, 1);
 }
 
 /* Hinged Front Leather Cover */
@@ -245,12 +282,23 @@
   transform-style: preserve-3d;
   transform-origin: left center;
   transform: translateZ(19px) rotateY(0deg);
-  transition: transform 520ms cubic-bezier(0.24, 0.94, 0.34, 1);
+  will-change: transform;
+  transition: transform 640ms cubic-bezier(0.24, 0.92, 0.34, 1);
 }
 
 .bo-backdrop.phase-open .bo-front-cover,
 .bo-backdrop.phase-expand .bo-front-cover {
   transform: translateZ(19px) rotateY(-164deg);
+}
+
+.bo-backdrop.dir-close.phase-expand .bo-front-cover {
+  transition: none;
+}
+
+.bo-backdrop.dir-close.phase-cover .bo-front-cover,
+.bo-backdrop.dir-close.phase-closing-fade .bo-front-cover {
+  transform: translateZ(19px) rotateY(0deg);
+  transition: transform 620ms cubic-bezier(0.26, 0.9, 0.34, 1) 40ms;
 }
 
 .bo-front-face {
@@ -303,7 +351,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--bo-gold-bright);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
   line-height: 1.12;
 }
 
@@ -322,7 +370,7 @@
   box-shadow:
     0 0 0 4px transparent,
     0 0 0 5px rgba(232, 196, 108, 0.42),
-    inset 0 0 18px rgba(0, 0, 0, 0.25);
+    inset 0 0 18px rgba(0, 0, 0, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -333,7 +381,6 @@
 .bo-cover-svg-wrap {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
 }
 
 .bo-cover-svg-wrap svg {
@@ -357,21 +404,19 @@
   background: linear-gradient(
     115deg,
     transparent 36%,
-    rgba(255, 244, 200, 0.22) 48%,
-    rgba(255, 244, 200, 0.05) 54%,
+    rgba(255, 244, 200, 0.20) 48%,
+    rgba(255, 244, 200, 0.04) 54%,
     transparent 64%
   );
-  animation: boSheenSweep 520ms ease-out forwards;
+  transform: translateX(-55%);
+  transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
-@keyframes boSheenSweep {
-  from {
-    transform: translateX(-55%);
-  }
-  to {
-    transform: translateX(60%);
-  }
+.bo-backdrop.phase-cover-hold .bo-gold-sheen,
+.bo-backdrop.phase-open .bo-gold-sheen,
+.bo-backdrop.dir-close.phase-cover .bo-gold-sheen {
+  transform: translateX(60%);
 }
 
 /* Inside Front Cover (Archival Endpaper) */
@@ -416,48 +461,140 @@
 }
 
 /* ==========================================================================
-   Open-Book Illuminated Folio Styling for the Live Book Overview Page
+   Physical Open-Book Hardcover Folio Shell (Wraps BOTH Overview & Read!)
+   Protruding leather cover boards on top/right/bottom + interior binding on left
    ========================================================================== */
-.book-overview-folio {
+.book-folio-hardcover {
   position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  padding: 13px 16px 15px 10px;
+  border-radius: 10px 14px 14px 10px;
+  background:
+    linear-gradient(
+      148deg,
+      var(--folio-leather-hi, #3f6289) 0%,
+      var(--folio-leather, #2b4666) 38%,
+      var(--folio-leather-dark, #1c3048) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 186, 0.24),
+    inset 0 0 0 2px rgba(216, 177, 94, 0.34),
+    inset 0 0 0 5px rgba(0, 0, 0, 0.18),
+    0 18px 46px rgba(24, 18, 12, 0.18),
+    0 4px 12px rgba(24, 18, 12, 0.10);
+}
+
+/* Interior of the Binding on the Left Side of the Open Page */
+.book-folio-binding-interior {
+  position: relative;
+  border-radius: 5px 0 0 5px;
+  background:
+    /* Facing left endpaper margin + deep stitched binding crease valley */
+    linear-gradient(
+      90deg,
+      #ece3d2 0%,
+      #f5eee0 26%,
+      #dfd4bf 54%,
+      #b7aa94 74%,
+      #8f816c 88%,
+      #cfc3ae 100%
+    );
+  border-top: 1px solid rgba(164, 134, 84, 0.42);
+  border-bottom: 1px solid rgba(164, 134, 84, 0.42);
+  border-left: 1px solid rgba(140, 112, 68, 0.36);
+  box-shadow:
+    inset -6px 0 10px rgba(24, 16, 8, 0.26),
+    inset 4px 0 8px rgba(24, 16, 8, 0.12);
+  overflow: hidden;
+}
+
+/* Vertical sewn-signature spine seam running down the interior valley */
+.book-folio-binding-interior::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  right: 7px;
+  width: 2px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(42, 30, 18, 0.42) 0px,
+    rgba(42, 30, 18, 0.42) 9px,
+    rgba(255, 245, 224, 0.55) 9px,
+    rgba(255, 245, 224, 0.55) 14px
+  );
+  opacity: 0.72;
+}
+
+/* Woven Silk Headband & Tailband peeking at top & bottom of the spine interior */
+.book-folio-headband,
+.book-folio-tailband {
+  position: absolute;
+  left: 8px;
+  right: 2px;
+  height: 9px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--folio-headband, #8b4631) 0px,
+    var(--folio-headband, #8b4631) 4px,
+    var(--folio-gold, #d8b15e) 4px,
+    var(--folio-gold, #d8b15e) 6px
+  );
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.book-folio-headband {
+  top: 0;
+}
+
+.book-folio-tailband {
+  bottom: 0;
+}
+
+/* The Open Right-Hand Parchment Page sitting inside the protruding hardcover */
+.book-folio-page {
+  position: relative;
+  min-width: 0;
   background: linear-gradient(
     90deg,
-    #f1e9d8 0%,
-    #fcf9f2 2.4%,
-    #fcf9f2 97.5%,
-    #f5eee0 100%
+    #e9e0ce 0%,
+    #f9f5eb 1.8%,
+    #fcf9f2 4.5%,
+    #fcf9f2 97.2%,
+    #f2ead9 100%
   );
-  border: 1px solid rgba(184, 154, 102, 0.34);
-  border-left: 8px solid var(--folio-leather, #2b4666);
-  border-radius: 4px 12px 12px 4px;
+  border: 1px solid rgba(176, 146, 94, 0.38);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
   padding: 26px 32px 34px 36px;
+  /* Multi-leaf stacked paper fore-edge, head-edge, and tail-edge nestled inside the hardcover */
   box-shadow:
-    inset 18px 0 24px -18px rgba(30, 22, 14, 0.24),
-    0 14px 38px rgba(30, 24, 18, 0.08),
-    3px 0 0 #efe7d6,
-    6px 0 0 #e6dcc8;
+    inset 22px 0 26px -18px rgba(32, 22, 12, 0.30),
+    3px 0 0 #f2ead9,
+    4px 0 0 rgba(160, 134, 92, 0.38),
+    6px 0 0 #ebe1ce,
+    7px 0 0 rgba(154, 128, 86, 0.38),
+    9px 1px 0 #e2d6bf,
+    0 3px 0 #ede4d3,
+    0 5px 0 #e3d8c2,
+    0 -2px 0 #efe7d6;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  animation: folioUnfoldIn 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes folioUnfoldIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.992);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 .book-folio-emblem {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--folio-leather-hi, #3f6289), var(--folio-leather, #2b4666) 65%, var(--folio-leather-dark, #1c3048));
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--folio-leather-hi, #3f6289),
+    var(--folio-leather, #2b4666) 65%,
+    var(--folio-leather-dark, #1c3048)
+  );
   border: 1.5px solid var(--folio-gold, #d8b15e);
   box-shadow:
     0 0 0 3px rgba(216, 177, 94, 0.22),
@@ -481,10 +618,339 @@
   margin-bottom: 10px;
 }
 
+/* Prominent "Read <Book>" CTA at Top & Bottom of Overview */
+.book-read-cta-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 20px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--folio-gold, #d8b15e);
+  background: linear-gradient(
+    145deg,
+    var(--folio-leather-hi, #3f6289) 0%,
+    var(--folio-leather, #2b4666) 55%,
+    var(--folio-leather-dark, #1c3048) 100%
+  );
+  color: #fff8e6;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow:
+    0 6px 18px rgba(24, 18, 12, 0.18),
+    inset 0 1px 0 rgba(255, 240, 194, 0.28);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+
+.book-read-cta-hero:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 24px rgba(24, 18, 12, 0.24),
+    inset 0 1px 0 rgba(255, 244, 206, 0.38);
+  filter: brightness(1.06);
+}
+
+.book-overview-bottom-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #f8f3e6 0%, #f3ecdc 100%);
+  border: 1px solid rgba(186, 152, 92, 0.42);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-subtle);
+}
+
+/* ==========================================================================
+   BookPageTurnOverlay — Physical 3D Parchment Page Turn (Overview <-> Read)
+   Hinged directly at the left interior binding of `.book-folio-page`.
+   ========================================================================== */
+.bpt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bpt-stage {
+  position: fixed;
+  top: 88px;
+  left: 50%;
+  width: min(1080px, calc(100vw - 64px));
+  height: calc(100vh - 108px);
+  perspective: 4200px;
+  perspective-origin: 34% 48%;
+}
+
+/* Soft sweeping shadow cast by the turning leaf onto the live underlying page */
+.bpt-under-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 8px 8px 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(28, 19, 10, 0.34) 0%,
+    rgba(28, 19, 10, 0.16) 24%,
+    rgba(28, 19, 10, 0.04) 52%,
+    transparent 82%
+  );
+  will-change: opacity, transform;
+}
+
+.bpt-overlay.dir-forward .bpt-under-shadow {
+  animation: bpt-shadow-forward 760ms cubic-bezier(0.38, 0.06, 0.22, 1) forwards;
+}
+
+.bpt-overlay.dir-backward .bpt-under-shadow {
+  animation: bpt-shadow-backward 760ms cubic-bezier(0.38, 0.06, 0.22, 1) forwards;
+}
+
+.bpt-sheet {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 0% 50%;
+  will-change: transform, opacity;
+}
+
+.bpt-overlay.dir-forward .bpt-sheet {
+  animation: bpt-turn-forward 760ms cubic-bezier(0.36, 0.06, 0.2, 1) forwards;
+}
+
+.bpt-overlay.dir-backward .bpt-sheet {
+  animation: bpt-turn-backward 760ms cubic-bezier(0.36, 0.06, 0.2, 1) forwards;
+}
+
+.bpt-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 0 8px 8px 0;
+  padding: 32px 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+  border-top: 1px solid rgba(154, 124, 74, 0.55);
+  border-right: 2px solid rgba(164, 132, 80, 0.65);
+  border-bottom: 1px solid rgba(154, 124, 74, 0.55);
+  border-left: 1px solid rgba(120, 92, 52, 0.45);
+}
+
+.bpt-front {
+  background: linear-gradient(
+    90deg,
+    #d6c7ac 0%,
+    #efe6d4 4%,
+    #faf5e8 36%,
+    #f6eedb 78%,
+    #e5d7be 96%,
+    #cbb896 100%
+  );
+  box-shadow:
+    inset 18px 0 28px -12px rgba(40, 26, 12, 0.34),
+    12px 0 34px rgba(24, 16, 8, 0.24);
+}
+
+.bpt-back {
+  transform: rotateY(180deg);
+  border-radius: 8px 0 0 8px;
+  border-left: 2px solid rgba(164, 132, 80, 0.65);
+  border-right: 1px solid rgba(120, 92, 52, 0.45);
+  background: linear-gradient(
+    270deg,
+    #d6c7ac 0%,
+    #efe6d4 5%,
+    #f8f1e2 42%,
+    #f2e8d4 82%,
+    #dfd0b5 100%
+  );
+  box-shadow:
+    inset -18px 0 28px -12px rgba(40, 26, 12, 0.32),
+    -12px 0 34px rgba(24, 16, 8, 0.22);
+}
+
+/* Subtle paper curvature light band along the lifting page */
+.bpt-fold-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    102deg,
+    transparent 18%,
+    rgba(255, 252, 240, 0.58) 44%,
+    rgba(196, 168, 120, 0.16) 62%,
+    transparent 82%
+  );
+}
+
+/* Tactile gilt-warm right fore-edge thickness line on the turning sheet */
+.bpt-fore-edge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(
+    90deg,
+    rgba(182, 148, 92, 0.14),
+    rgba(214, 178, 112, 0.65) 55%,
+    rgba(128, 98, 52, 0.55) 100%
+  );
+}
+
+.bpt-sheet-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid rgba(176, 140, 78, 0.42);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(82, 62, 36, 0.78);
+}
+
+.bpt-sheet-ornament {
+  position: relative;
+  z-index: 1;
+  height: 2px;
+  width: 84px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(186, 144, 72, 0.72), rgba(186, 144, 72, 0.12));
+}
+
+.bpt-sheet-columns {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 36px;
+}
+
+.bpt-sheet-lines {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.bpt-sheet-lines span {
+  height: 9px;
+  border-radius: 4px;
+  background: rgba(68, 52, 32, 0.12);
+}
+
+@keyframes bpt-turn-forward {
+  0% {
+    transform: rotateY(-5deg);
+    opacity: 0.98;
+  }
+  18% {
+    transform: rotateY(-28deg);
+    opacity: 1;
+  }
+  52% {
+    transform: rotateY(-96deg);
+    opacity: 1;
+  }
+  84% {
+    transform: rotateY(-164deg);
+    opacity: 0.92;
+  }
+  100% {
+    transform: rotateY(-178deg);
+    opacity: 0;
+  }
+}
+
+@keyframes bpt-turn-backward {
+  0% {
+    transform: rotateY(-176deg);
+    opacity: 0;
+  }
+  14% {
+    transform: rotateY(-154deg);
+    opacity: 0.96;
+  }
+  50% {
+    transform: rotateY(-84deg);
+    opacity: 1;
+  }
+  82% {
+    transform: rotateY(-6deg);
+    opacity: 0.98;
+  }
+  100% {
+    transform: rotateY(-2deg);
+    opacity: 0;
+  }
+}
+
+@keyframes bpt-shadow-forward {
+  0% {
+    opacity: 0.75;
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  55% {
+    opacity: 0.95;
+    transform: scaleX(0.45);
+    transform-origin: left center;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.08);
+    transform-origin: left center;
+  }
+}
+
+@keyframes bpt-shadow-backward {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.1);
+    transform-origin: left center;
+  }
+  50% {
+    opacity: 0.9;
+    transform: scaleX(0.55);
+    transform-origin: left center;
+  }
+  85% {
+    opacity: 0.55;
+    transform: scaleX(0.95);
+    transform-origin: left center;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
 @media (max-width: 720px) {
-  .book-overview-folio {
+  .book-folio-hardcover {
+    grid-template-columns: 20px minmax(0, 1fr);
+    padding: 8px 10px 10px 6px;
+  }
+
+  .book-folio-page {
     padding: 18px 16px 24px 18px;
-    border-left-width: 5px;
   }
 
   .book-folio-emblem {

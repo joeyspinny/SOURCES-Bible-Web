@@ -18,6 +18,7 @@ import { ContinuousBibleStage } from './components/ContinuousBibleStage';
 import { BookFlowDiagram } from './components/BookFlowDiagram';
 import { BookReadView } from './components/BookReadView';
 import { BookOpeningTransition } from './components/BookOpeningTransition';
+import { BookPageTurnOverlay } from './components/BookPageTurnOverlay';
 import { ManuscriptModal } from './components/ManuscriptModal';
 import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
@@ -95,7 +96,14 @@ export function App(): React.ReactElement {
 
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [zoomedBookId, setZoomedBookId] = useState<string | null>(null);
-  const [openingBookId, setOpeningBookId] = useState<string | null>(null);
+  const [bookTransition, setBookTransition] = useState<{
+    bookId: string;
+    direction: 'open' | 'close';
+  } | null>(null);
+  const [pageTurn, setPageTurn] = useState<{
+    direction: 'forward' | 'backward';
+    targetMode: BookMode;
+  } | null>(null);
   const [bookMode, setBookMode] = useState<BookMode>('overview');
   const [selectedChapter, setSelectedChapter] = useState<number>(1);
   const [readVerse, setReadVerse] = useState<number | null>(null);
@@ -111,7 +119,9 @@ export function App(): React.ReactElement {
 
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
-  const openingBook: BookAnalysis | null = openingBookId ? booksById[openingBookId] ?? null : null;
+  const transitionBook: BookAnalysis | null = bookTransition
+    ? booksById[bookTransition.bookId] ?? null
+    : null;
   const activeManuscript = activeManuscriptId ? manuscriptsById[activeManuscriptId] ?? null : null;
 
   const zoomedBookFolioStyle = useMemo(() => {
@@ -122,6 +132,7 @@ export function App(): React.ReactElement {
       '--folio-leather-dark': pal.leatherDark,
       '--folio-leather-hi': pal.leatherHighlight,
       '--folio-gold': pal.gold,
+      '--folio-headband': pal.headband,
     } as React.CSSProperties;
   }, [zoomedBook]);
 
@@ -267,8 +278,9 @@ export function App(): React.ReactElement {
     (bookId: string, skipAnimation = false) => {
       const book = booksById[bookId];
       if (!book) return;
+      setPageTurn(null);
       if (skipAnimation) {
-        setOpeningBookId(null);
+        setBookTransition(null);
         commitBookOverview(bookId);
         return;
       }
@@ -276,35 +288,17 @@ export function App(): React.ReactElement {
       setSelectedCollectionId(null);
       setActiveManuscriptId(null);
       setSelectedBookId(bookId);
-      setOpeningBookId(bookId);
+      setBookTransition({ bookId, direction: 'open' });
     },
     [booksById, commitBookOverview]
   );
 
-  const handleRevealOpeningBook = useCallback(() => {
-    if (!openingBookId) return;
-    commitBookOverview(openingBookId);
-  }, [openingBookId, commitBookOverview]);
-
-  const handleCompleteOpeningBook = useCallback(() => {
-    setOpeningBookId(null);
-  }, []);
-
-  const handleSwitchSection = (section: TopSection) => {
-    setOpeningBookId(null);
+  // Immediately clear back to Canon (used at midpoint of Close Book animation & non-book Home clicks)
+  const commitReturnToCanon = useCallback(() => {
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
-    setTopSection(section);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Home icon in top-left chrome ALWAYS returns straight back to the Canon view
-  const handleReturnHome = () => {
-    setOpeningBookId(null);
-    setZoomedBookId(null);
-    setBookMode('overview');
-    setReadVerse(null);
+    setPageTurn(null);
     setSelectedBookId(null);
     setSelectedTradition(null);
     setSelectedCollectionId(null);
@@ -314,12 +308,72 @@ export function App(): React.ReactElement {
     setTopSection('explore');
     setExploreMode('visual');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Home icon / Back to Canon: plays Close Book animation when currently inside a book, else returns straight to Canon
+  const handleReturnHome = useCallback(() => {
+    if (zoomedBookId && !bookTransition) {
+      setPageTurn(null);
+      setActiveManuscriptId(null);
+      setShowMethodologyModal(false);
+      setIsOrientationOpen(false);
+      setBookTransition({ bookId: zoomedBookId, direction: 'close' });
+      return;
+    }
+    setBookTransition(null);
+    commitReturnToCanon();
+  }, [zoomedBookId, bookTransition, commitReturnToCanon]);
+
+  const handleBookTransitionMidpoint = useCallback(() => {
+    if (!bookTransition) return;
+    if (bookTransition.direction === 'open') {
+      commitBookOverview(bookTransition.bookId);
+    } else {
+      commitReturnToCanon();
+    }
+  }, [bookTransition, commitBookOverview, commitReturnToCanon]);
+
+  const handleBookTransitionComplete = useCallback(() => {
+    setBookTransition(null);
+  }, []);
+
+  // Turn the page smoothly between Overview and Read
+  const handleFlipBookMode = useCallback(
+    (targetMode: BookMode) => {
+      if (bookMode === targetMode && readVerse === null) return;
+      if (pageTurn) return;
+      const direction = targetMode === 'read' ? 'forward' : 'backward';
+      setPageTurn({ direction, targetMode });
+    },
+    [bookMode, readVerse, pageTurn]
+  );
+
+  const handlePageTurnMidpoint = useCallback(() => {
+    if (!pageTurn) return;
+    setBookMode(pageTurn.targetMode);
+    setReadVerse(null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pageTurn]);
+
+  const handlePageTurnComplete = useCallback(() => {
+    setPageTurn(null);
+  }, []);
+
+  const handleSwitchSection = (section: TopSection) => {
+    setBookTransition(null);
+    setPageTurn(null);
+    setZoomedBookId(null);
+    setBookMode('overview');
+    setReadVerse(null);
+    setTopSection(section);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     if (value.trim() && (topSection === 'story' || zoomedBookId)) {
-      setOpeningBookId(null);
+      setBookTransition(null);
+      setPageTurn(null);
       setZoomedBookId(null);
       setBookMode('overview');
       setReadVerse(null);
@@ -587,57 +641,62 @@ export function App(): React.ReactElement {
                 : `${zoomedBook.name} Reader`
             }
           >
-            {bookMode === 'read' ? (
-              <BookReadView
-                book={zoomedBook}
-                manuscripts={dataset.manuscripts}
-                manuscriptsById={manuscriptsById}
-                curatedVerses={versesByBookId[zoomedBook.id] ?? []}
-                chapter={selectedChapter}
-                activeVerse={readVerse}
-                translationId={translationId}
-                onChangeTranslation={setTranslationId}
-                onSelectChapter={(ch) => {
-                  setSelectedChapter(ch);
-                  setReadVerse(null);
-                }}
-                onSelectVerse={(v) => setReadVerse(v)}
-                onSwitchToOverview={() => {
-                  setBookMode('overview');
-                  setReadVerse(null);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                onBackToCanon={handleReturnHome}
-                onSelectManuscript={(id) => setActiveManuscriptId(id)}
-                onSelectTradition={(tradition) => handleSelectTradition(tradition)}
-              />
-            ) : (
-              <div className="book-overview-folio" style={zoomedBookFolioStyle} data-testid="book-overview-folio">
-                <div className="book-detail-topbar">
-                  <button
-                    type="button"
-                    className="btn-archival"
-                    onClick={handleReturnHome}
-                    data-testid="overview-back-canon-btn"
-                  >
-                    <ArrowLeft size={15} />
-                    <span>Back to Canon</span>
-                  </button>
+            <div
+              className="book-folio-hardcover"
+              style={zoomedBookFolioStyle}
+              data-testid="book-overview-folio"
+            >
+              {/* Interior of the book binding on the left side of the open page */}
+              <div className="book-folio-binding-interior" aria-hidden="true">
+                <span className="book-folio-headband" />
+                <span className="book-folio-tailband" />
+              </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn-archival btn-archival-primary"
-                      onClick={() => {
-                        setBookMode('read');
-                        setReadVerse(null);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      data-testid="overview-read-book-btn"
-                    >
-                      <BookOpen size={15} />
-                      <span>Read {zoomedBook.name} →</span>
-                    </button>
+              {/* Open parchment page nestled inside the protruding hardcover leather boards */}
+              <div className="book-folio-page">
+                {bookMode === 'read' ? (
+                  <BookReadView
+                    book={zoomedBook}
+                    manuscripts={dataset.manuscripts}
+                    manuscriptsById={manuscriptsById}
+                    curatedVerses={versesByBookId[zoomedBook.id] ?? []}
+                    chapter={selectedChapter}
+                    activeVerse={readVerse}
+                    translationId={translationId}
+                    onChangeTranslation={setTranslationId}
+                    onSelectChapter={(ch) => {
+                      setSelectedChapter(ch);
+                      setReadVerse(null);
+                    }}
+                    onSelectVerse={(v) => setReadVerse(v)}
+                    onSwitchToOverview={() => handleFlipBookMode('overview')}
+                    onBackToCanon={handleReturnHome}
+                    onSelectManuscript={(id) => setActiveManuscriptId(id)}
+                    onSelectTradition={(tradition) => handleSelectTradition(tradition)}
+                  />
+                ) : (
+                  <>
+                    <div className="book-detail-topbar">
+                      <button
+                        type="button"
+                        className="btn-archival"
+                        onClick={handleReturnHome}
+                        data-testid="overview-back-canon-btn"
+                      >
+                        <ArrowLeft size={15} />
+                        <span>Back to Canon</span>
+                      </button>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="book-read-cta-hero"
+                          onClick={() => handleFlipBookMode('read')}
+                          data-testid="overview-read-book-btn"
+                        >
+                          <BookOpen size={16} />
+                          <span>Read {zoomedBook.name} →</span>
+                        </button>
                     {prevBook && (
                       <button
                         type="button"
@@ -856,8 +915,32 @@ export function App(): React.ReactElement {
                     )}
                   </div>
                 </div>
+
+                {/* Bottom of Overview CTA — Turn Page to Read */}
+                <div className="book-overview-bottom-cta">
+                  <div>
+                    <div className="eyebrow" style={{ marginBottom: 4 }}>
+                      Ready to Read the Text?
+                    </div>
+                    <div className="font-serif" style={{ fontSize: '1.35rem', fontWeight: 600 }}>
+                      Turn the page to read {zoomedBook.name} ({zoomedBook.chapterCount}{' '}
+                      {zoomedBook.chapterCount === 1 ? 'chapter' : 'chapters'})
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="book-read-cta-hero"
+                    onClick={() => handleFlipBookMode('read')}
+                    data-testid="overview-bottom-read-book-btn"
+                  >
+                    <BookOpen size={16} />
+                    <span>Read {zoomedBook.name} →</span>
+                  </button>
+                </div>
+              </>
+                )}
               </div>
-            )}
+            </div>
           </section>
         ) : topSection === 'story' ? (
           <NarrativeHistoryView
@@ -1049,6 +1132,7 @@ export function App(): React.ReactElement {
                   onOpenBook={handleEnterBook}
                   exploreMode={exploreMode}
                   onChangeExploreMode={setExploreMode}
+                  paused={Boolean(bookTransition)}
                 />
               </section>
             ) : (
@@ -1364,12 +1448,23 @@ export function App(): React.ReactElement {
         </div>
       )}
 
-      {openingBook && (
+      {pageTurn && zoomedBook && (
+        <BookPageTurnOverlay
+          key={`${zoomedBook.id}-${pageTurn.direction}`}
+          direction={pageTurn.direction}
+          bookName={zoomedBook.name}
+          onMidpoint={handlePageTurnMidpoint}
+          onComplete={handlePageTurnComplete}
+        />
+      )}
+
+      {transitionBook && bookTransition && (
         <BookOpeningTransition
-          key={openingBook.id}
-          book={openingBook}
-          onRevealOverview={handleRevealOpeningBook}
-          onComplete={handleCompleteOpeningBook}
+          key={`${transitionBook.id}-${bookTransition.direction}`}
+          book={transitionBook}
+          direction={bookTransition.direction}
+          onMidpoint={handleBookTransitionMidpoint}
+          onComplete={handleBookTransitionComplete}
         />
       )}
 

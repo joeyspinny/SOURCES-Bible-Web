@@ -6,24 +6,30 @@ import '../styles/bookOpening.css';
 
 export interface BookOpeningTransitionProps {
   book: BookAnalysis;
-  onRevealOverview: () => void;
+  direction: 'open' | 'close';
+  onMidpoint: () => void;
   onComplete: () => void;
 }
 
-type OpenPhase = 'spine' | 'cover' | 'open' | 'expand';
+type TransitionPhase = 'spine' | 'cover' | 'cover-hold' | 'open' | 'expand' | 'closing-fade';
 
 export const BookOpeningTransition: React.FC<BookOpeningTransitionProps> = ({
   book,
-  onRevealOverview,
+  direction,
+  onMidpoint,
   onComplete,
 }) => {
   const palette = getBookBindingPalette(book);
   const hologram = getBookHologram(book.id);
-  const [phase, setPhase] = useState<OpenPhase>('spine');
+
+  // Opening starts tilted toward spine; closing starts open over the folio page
+  const [phase, setPhase] = useState<TransitionPhase>(() =>
+    direction === 'open' ? 'spine' : 'expand'
+  );
 
   const goldSvgMarkup = useMemo(
-    () => (hologram ? buildGoldFoilSvgString(hologram, 'open-cover') : null),
-    [hologram]
+    () => (hologram ? buildGoldFoilSvgString(hologram, `book-${direction}`) : null),
+    [hologram, direction]
   );
 
   useEffect(() => {
@@ -32,43 +38,93 @@ export const BookOpeningTransition: React.FC<BookOpeningTransitionProps> = ({
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReduced) {
-      onRevealOverview();
+      onMidpoint();
       const t = window.setTimeout(onComplete, 60);
       return () => window.clearTimeout(t);
     }
 
-    // Phase 1: Immediately transition from spine tilt -> gleaming 24k gold front cover
+    const timers: number[] = [];
     let raf1 = 0;
     let raf2 = 0;
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        setPhase('cover');
+
+    if (direction === 'open') {
+      // 1. Immediately rotate smoothly from ribbed spine -> gleaming 24k gold cover (0 -> 620ms)
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setPhase('cover');
+        });
       });
-    });
 
-    // Phase 2: Swing front leather cover & vellum flyleaf open to reveal two-page spread
-    const openTimer = window.setTimeout(() => {
-      setPhase('open');
-    }, 440);
+      // 2. Hold calmly on the gleaming cover (620ms -> 1240ms) with subtle sheen so user really sees the artwork
+      timers.push(
+        window.setTimeout(() => {
+          setPhase('cover-hold');
+        }, 620)
+      );
 
-    // Phase 3: Mount live Open-Folio Overview underneath and smoothly expand right-hand page into it
-    const expandTimer = window.setTimeout(() => {
-      onRevealOverview();
-      setPhase('expand');
-    }, 960);
+      // 3. Swing front leather cover & vellum flyleaf smoothly open (1240ms -> 1920ms)
+      timers.push(
+        window.setTimeout(() => {
+          setPhase('open');
+        }, 1240)
+      );
 
-    const doneTimer = window.setTimeout(() => {
-      onComplete();
-    }, 1340);
+      // 4. Mount live Open-Folio Overview underneath & dissolve smoothly into the open page (1920ms -> 2320ms)
+      timers.push(
+        window.setTimeout(() => {
+          onMidpoint();
+          setPhase('expand');
+        }, 1920)
+      );
+
+      timers.push(
+        window.setTimeout(() => {
+          onComplete();
+        }, 2340)
+      );
+    } else {
+      // CLOSE ANIMATION: Return from open Overview/Read page -> swing cover shut -> show gold cover -> rotate to spine -> Canon
+      // Immediately clear underlying book folio once overlay covers the screen
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setPhase('open');
+        });
+      });
+
+      // Swap underlying page back to live 3D Canon while overlay scrim covers it
+      timers.push(
+        window.setTimeout(() => {
+          onMidpoint();
+        }, 160)
+      );
+
+      // Swing the front leather cover smoothly shut to display the gold cover (260ms -> 940ms)
+      timers.push(
+        window.setTimeout(() => {
+          setPhase('cover');
+        }, 260)
+      );
+
+      // Rotate closed volume back toward spine & fade smoothly back onto the shelf (1060ms -> 1580ms)
+      timers.push(
+        window.setTimeout(() => {
+          setPhase('closing-fade');
+        }, 1060)
+      );
+
+      timers.push(
+        window.setTimeout(() => {
+          onComplete();
+        }, 1600)
+      );
+    }
 
     return () => {
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
-      window.clearTimeout(openTimer);
-      window.clearTimeout(expandTimer);
-      window.clearTimeout(doneTimer);
+      for (const id of timers) window.clearTimeout(id);
     };
-  }, [book.id, onRevealOverview, onComplete]);
+  }, [book.id, direction, onMidpoint, onComplete]);
 
   const cssVars = {
     '--bo-leather': palette.leather,
@@ -81,10 +137,11 @@ export const BookOpeningTransition: React.FC<BookOpeningTransitionProps> = ({
 
   return (
     <div
-      className={`bo-backdrop phase-${phase}`}
+      className={`bo-backdrop dir-${direction} phase-${phase}`}
       style={cssVars}
       aria-hidden="true"
       data-testid="book-opening-transition"
+      data-direction={direction}
       data-phase={phase}
     >
       <div className="bo-stage">
