@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Compass,
   MessageSquarePlus,
   Mic,
   RotateCcw,
@@ -19,6 +20,7 @@ export interface WebOrientationOverlayProps {
   initialPhase: 'intro' | 'how-to';
   onClose: () => void;
   onFinishToHero?: () => void;
+  onOpenVariantTrails?: () => void;
 }
 
 interface HowToSlideMeta {
@@ -80,6 +82,7 @@ export function WebOrientationOverlay({
   initialPhase,
   onClose,
   onFinishToHero,
+  onOpenVariantTrails,
 }: WebOrientationOverlayProps): React.ReactElement | null {
   const [phase, setPhase] = useState<'intro' | 'how-to'>(initialPhase);
   const [introIndex, setIntroIndex] = useState<number>(0);
@@ -331,11 +334,68 @@ export function WebOrientationOverlay({
                 ))}
               </div>
 
-              <div className="wo-essay-hint">
-                {isLastIntro
-                  ? 'Continue to see a quick 5-step guide to exploring the app.'
-                  : 'Click right or press → for the next chapter.'}
-              </div>
+              {isLastIntro ? (
+                <div className="wo-essay-paths" data-testid="intro-essay-end-paths">
+                  <div className="wo-essay-paths-label">Choose where to begin</div>
+                  <div className="wo-essay-paths-grid">
+                    {onOpenVariantTrails && (
+                      <button
+                        type="button"
+                        className="wo-essay-path-card wo-essay-path-card--trails"
+                        onClick={() => onOpenVariantTrails()}
+                        data-testid="intro-open-variant-trails-btn"
+                      >
+                        <div className="wo-essay-path-kicker">
+                          <Compass size={13} aria-hidden="true" />
+                          <span>Guided Gallery · 3 Trails</span>
+                        </div>
+                        <div className="wo-essay-path-title">
+                          Manuscript Detective Variant Trails
+                        </div>
+                        <div className="wo-essay-path-desc">
+                          Inspect 8 famous scroll &amp; uncial variants side by side at an unhurried museum pace.
+                        </div>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className="wo-essay-path-card"
+                      onClick={() => handleSelectPhase('how-to')}
+                      data-testid="intro-open-visual-guide-btn"
+                    >
+                      <div className="wo-essay-path-kicker">
+                        <ArrowRight size={13} aria-hidden="true" />
+                        <span>5-Step Walkthrough</span>
+                      </div>
+                      <div className="wo-essay-path-title">Visual Guide to the App</div>
+                      <div className="wo-essay-path-desc">
+                        See how to open books, inspect original ink, and compare translations.
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="wo-essay-path-card"
+                      onClick={handleExploreHero}
+                      data-testid="intro-open-isaiah-btn"
+                    >
+                      <div className="wo-essay-path-kicker">
+                        <Search size={13} aria-hidden="true" />
+                        <span>Direct Passage</span>
+                      </div>
+                      <div className="wo-essay-path-title">Open Isaiah 53:11</div>
+                      <div className="wo-essay-path-desc">
+                        Jump straight to the Great Isaiah Scroll (1QIsaᵃ) beside the Leningrad Codex.
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="wo-essay-hint">
+                  Click right or press → for the next chapter.
+                </div>
+              )}
             </article>
           )}
 

@@ -1627,3 +1627,80 @@
 .nh-essay-link-btn:hover {
   color: var(--ink-primary);
 }
+
+/* End of Intro Essay Selectable Next Paths */
+.wo-essay-paths {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.wo-essay-paths-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+
+.wo-essay-paths-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.wo-essay-path-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-paper);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.wo-essay-path-card:hover {
+  border-color: var(--rule-strong);
+  box-shadow: 0 3px 12px rgba(30, 27, 24, 0.06);
+  transform: translateY(-1px);
+}
+
+.wo-essay-path-card--trails {
+  border-color: rgba(168, 90, 50, 0.42);
+  background: rgba(168, 90, 50, 0.055);
+}
+
+.wo-essay-path-card--trails:hover {
+  border-color: var(--accent-dss);
+  background: rgba(168, 90, 50, 0.1);
+}
+
+.wo-essay-path-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8b4a2b;
+}
+
+.wo-essay-path-title {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-primary);
+}
+
+.wo-essay-path-desc {
+  font-size: 0.77rem;
+  line-height: 1.42;
+  color: var(--ink-secondary);
+}
+

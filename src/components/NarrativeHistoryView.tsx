@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, HelpCircle } from 'lucide-react';
+import { ArrowRight, Compass, HelpCircle } from 'lucide-react';
 import {
   NARRATIVE_ESSAY_CHAPTERS,
   NARRATIVE_ESSAY_HEADER,
@@ -10,12 +10,14 @@ export interface NarrativeHistoryViewProps {
   onStartExploring: () => void;
   onOpenHowTo?: () => void;
   onSelectBook?: (bookId: string) => void;
+  onOpenVariantTrails?: () => void;
 }
 
 export function NarrativeHistoryView({
   onStartExploring,
   onOpenHowTo,
   onSelectBook,
+  onOpenVariantTrails,
 }: NarrativeHistoryViewProps): React.ReactElement {
   return (
     <article className="nh-essay-shell" aria-labelledby="nh-essay-title">
@@ -75,6 +77,18 @@ export function NarrativeHistoryView({
             <span>Explore the Bible</span>
             <ArrowRight size={14} />
           </button>
+
+          {onOpenVariantTrails && (
+            <button
+              type="button"
+              className="wo-nav-btn"
+              data-testid="story-variant-trails-btn"
+              onClick={onOpenVariantTrails}
+            >
+              <Compass size={14} />
+              <span>Manuscript Detective Trails</span>
+            </button>
+          )}
 
           {onOpenHowTo && (
             <button

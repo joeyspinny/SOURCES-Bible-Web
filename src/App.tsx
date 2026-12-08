@@ -25,6 +25,8 @@ import { WebOrientationOverlay } from './components/WebOrientationOverlay';
 import { FeedbackComposer } from './components/FeedbackComposer';
 import { ConcordanceDrawer } from './components/ConcordanceDrawer';
 import { EsvKeyModal } from './components/EsvKeyModal';
+import { ManuscriptDetectiveView } from './components/ManuscriptDetectiveView';
+import { getTrailStopsForBook, type TrailId } from './data/manuscriptTrails';
 import { ESV_OPEN_MODAL_EVENT } from './utils/esvApi';
 import {
   useConcordanceSearch,
@@ -43,7 +45,7 @@ import { assetUrl } from './utils/assetUrl';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
 
-type TopSection = 'explore' | 'sources' | 'story';
+type TopSection = 'explore' | 'sources' | 'trails' | 'story';
 type ExploreMode = 'visual' | 'table';
 type BookMode = 'overview' | 'read';
 type OrientationPhase = 'intro' | 'how-to';
@@ -113,6 +115,11 @@ export function App(): React.ReactElement {
   const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(null);
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
   const [showByokModal, setShowByokModal] = useState(false);
+  const [activeTrailState, setActiveTrailState] = useState<{
+    trailId: TrailId;
+    stopIndex: number;
+    returnBookId: string | null;
+  }>({ trailId: 'dss', stopIndex: 0, returnBookId: null });
 
   useEffect(() => {
     const onOpenByok = () => setShowByokModal(true);
@@ -368,6 +375,24 @@ export function App(): React.ReactElement {
     telemetry.trackScrollOpen('isaiah');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleOpenVariantTrails = useCallback(
+    (trailId: TrailId = 'dss', stopIndex = 0, returnBookId: string | null = null) => {
+      markOrientationSeen();
+      setIsOrientationOpen(false);
+      setOpeningBookId(null);
+      setZoomedBookId(null);
+      setBookMode('overview');
+      setReadVerse(null);
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setActiveTrailState({ trailId, stopIndex, returnBookId });
+      setTopSection('trails');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [],
+  );
 
   // Commit book Overview state immediately (used by Prev/Next within Overview & animation reveal midpoint)
   const commitBookOverview = useCallback(
@@ -647,6 +672,15 @@ export function App(): React.ReactElement {
           </button>
           <button
             type="button"
+            className={`view-tab ${topSection === 'trails' && !zoomedBook ? 'is-active' : ''}`}
+            onClick={() => handleOpenVariantTrails('dss', 0, null)}
+            data-testid="nav-trails"
+          >
+            <Sparkles size={14} />
+            <span>Trails</span>
+          </button>
+          <button
+            type="button"
             className={`view-tab ${topSection === 'story' && !zoomedBook ? 'is-active' : ''}`}
             onClick={() => handleSwitchSection('story')}
             data-testid="nav-story"
@@ -878,6 +912,56 @@ export function App(): React.ReactElement {
                   </div>
                 </div>
 
+                {(() => {
+                  const bookTrailMatches = getTrailStopsForBook(zoomedBook.id);
+                  if (bookTrailMatches.length === 0) return null;
+                  return (
+                    <div
+                      className="archival-panel book-trail-panel"
+                      data-testid="book-overview-variant-trail"
+                    >
+                      <div>
+                        <div className="eyebrow">Manuscript Detective · Guided Variant Trail</div>
+                        <h3 className="panel-heading" style={{ marginTop: 4 }}>
+                          Inspect Surviving Manuscript Variants in {zoomedBook.name}
+                        </h3>
+                        <p className="panel-subtitle">
+                          Walk through a calm, side-by-side ink comparison featuring passages from{' '}
+                          {zoomedBook.name}.
+                        </p>
+                      </div>
+                      <div className="book-trail-list">
+                        {bookTrailMatches.map(({ trail, stop, stopIndex }) => (
+                          <button
+                            key={stop.id}
+                            type="button"
+                            className="book-trail-card"
+                            onClick={() =>
+                              handleOpenVariantTrails(trail.id, stopIndex, zoomedBook.id)
+                            }
+                            data-testid={`book-overview-trail-${stop.id}`}
+                          >
+                            <div className="book-trail-card-top">
+                              <span style={{ color: trail.accent }}>
+                                {trail.eyebrow} · Stop {stopIndex + 1}
+                              </span>
+                              <span style={{ color: 'var(--ink-muted)' }}>{stop.reference}</span>
+                            </div>
+                            <div className="book-trail-card-title">{stop.title}</div>
+                            <div className="book-trail-card-witnesses">
+                              {stop.witnessA.label} vs. {stop.witnessB.label}
+                            </div>
+                            <span className="book-trail-card-cta">
+                              <span>Open Variant Trail at {stop.reference}</span>
+                              <ArrowRight size={13} aria-hidden="true" />
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* 4-Stage Flow Diagram */}
                 <div className="archival-panel book-flow-panel" id="book-flow-diagram">
                   <div style={{ marginBottom: 14 }}>
@@ -1004,11 +1088,33 @@ export function App(): React.ReactElement {
               </div>
             )}
           </section>
+        ) : topSection === 'trails' ? (
+          <ManuscriptDetectiveView
+            initialTrailId={activeTrailState.trailId}
+            initialStopIndex={activeTrailState.stopIndex}
+            backLabel={
+              activeTrailState.returnBookId && booksById[activeTrailState.returnBookId]
+                ? `Back to ${booksById[activeTrailState.returnBookId].name}`
+                : 'Back to Atlas'
+            }
+            onBack={() => {
+              if (
+                activeTrailState.returnBookId &&
+                booksById[activeTrailState.returnBookId]
+              ) {
+                commitBookOverview(activeTrailState.returnBookId);
+              } else {
+                handleSwitchSection('explore');
+              }
+            }}
+            onInspectPassage={handleJumpToConcordanceVerse}
+          />
         ) : topSection === 'story' ? (
           <NarrativeHistoryView
             onStartExploring={() => handleSwitchSection('explore')}
             onOpenHowTo={() => handleOpenOrientation('how-to')}
             onSelectBook={(bookId) => handleEnterBook(bookId)}
+            onOpenVariantTrails={() => handleOpenVariantTrails('dss', 0, null)}
           />
         ) : topSection === 'sources' ? (
           <section className="table-page" aria-label="Ancient Manuscript Catalog">
@@ -1544,6 +1650,7 @@ export function App(): React.ReactElement {
         initialPhase={orientationPhase}
         onClose={handleCloseOrientation}
         onFinishToHero={handleFinishToHero}
+        onOpenVariantTrails={() => handleOpenVariantTrails('dss', 0, null)}
       />
 
       <EsvKeyModal
