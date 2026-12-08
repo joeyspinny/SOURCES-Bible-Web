@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
 import {
@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Flag,
   History,
   Languages,
   Layers,
@@ -76,6 +77,12 @@ import {
   sortExactHighlightsOldestFirst,
   sortPixelWitnessesOldestFirst,
 } from '../utils/sourcePriority';
+import {
+  PixelBoxFlagCanvasOverlay,
+  PixelBoxFlagControlBar,
+  computeAffectedBandNeighbors,
+} from './PixelBoxFlagOverlay';
+import { clampBoxPct, type BoxPct } from '../utils/boxFlagsApi';
 import '../styles/verseScrollFlow.css';
 
 export interface VerseScrollFlowInspectorProps {
@@ -1026,6 +1033,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const {
     witnesses: rawPixelWitnesses,
     omittedInWitnesses,
+    chapterData: chapterPixelMap,
     loading: pixelsLoading,
   } = useVersePixels(book.id, chapter, verse);
   const { examples: historicalExamples, loading: historicalLoading } = useHistoricalVerseExamples(
@@ -1303,6 +1311,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const [expandedLexiconDef, setExpandedLexiconDef] = useState(false);
   const [activeBookshelfSourceId, setActiveBookshelfSourceId] = useState<string | null>(null);
   const [enlargedQumranManuscript, setEnlargedQumranManuscript] = useState<Manuscript | null>(null);
+  const [flagModeOpen, setFlagModeOpen] = useState(false);
+  const [proposedBoxPct, setProposedBoxPct] = useState<BoxPct | null>(null);
+  const zoomStageRef = useRef<HTMLDivElement>(null);
+  const fullCanvasRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setWitnessMode('primary');
@@ -1316,6 +1328,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setExpandedLexiconDef(false);
     setActiveBookshelfSourceId(null);
     setEnlargedQumranManuscript(null);
+    setFlagModeOpen(false);
+    setProposedBoxPct(null);
   }, [book.id, chapter, verse]);
 
   useEffect(() => {
@@ -1613,10 +1627,55 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return [];
   }, [activePixelWitness, wordSelection, activePixelQuery]);
 
+  const activePixelWordIndex =
+    activePixelWitness && activePixelWordIndices.length > 0 ? activePixelWordIndices[0] : -1;
+
   const activePixelWord: PixelWordEntry | null =
-    activePixelWitness && activePixelWordIndices.length > 0
-      ? activePixelWitness.words[activePixelWordIndices[0]] ?? null
+    activePixelWitness && activePixelWordIndex >= 0
+      ? activePixelWitness.words[activePixelWordIndex] ?? null
       : null;
+
+  const flagOldBoxPct: BoxPct | null = useMemo(() => {
+    if (!activePixelWord || !activePixelWitness?.imagePath) return null;
+    const firstPct = getWordEntryBoxes(activePixelWord)[0]?.pct;
+    if (!firstPct || firstPct.w <= 0 || firstPct.h <= 0) return null;
+    return clampBoxPct(firstPct);
+  }, [activePixelWord, activePixelWitness]);
+
+  useEffect(() => {
+    setFlagModeOpen(false);
+    setProposedBoxPct(null);
+  }, [activePixelWitness?.manuscriptId, activePixelWitness?.folio, activePixelWordIndex]);
+
+  const activeProposedBoxPct = flagModeOpen ? (proposedBoxPct ?? flagOldBoxPct) : null;
+
+  const flagAffectedPreview = useMemo(() => {
+    if (
+      !flagModeOpen ||
+      !activePixelWitness ||
+      activePixelWordIndex < 0 ||
+      !flagOldBoxPct ||
+      !activeProposedBoxPct
+    ) {
+      return null;
+    }
+    return computeAffectedBandNeighbors(
+      chapterPixelMap,
+      activePixelWitness,
+      verse,
+      activePixelWordIndex,
+      flagOldBoxPct,
+      activeProposedBoxPct,
+    );
+  }, [
+    flagModeOpen,
+    chapterPixelMap,
+    activePixelWitness,
+    verse,
+    activePixelWordIndex,
+    flagOldBoxPct,
+    activeProposedBoxPct,
+  ]);
 
   const fallbackOriginalWord = useMemo(() => {
     const words = originalVerse?.words;
@@ -2597,6 +2656,27 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   Lines {splitLines.join(' → ')} linked
                 </span>
               )}
+
+              {flagOldBoxPct && activePixelWordIndex >= 0 && (
+                <button
+                  type="button"
+                  className={`pbf-trigger-btn ${flagModeOpen ? 'is-active' : ''}`}
+                  data-testid="vsf-flag-box-btn"
+                  aria-pressed={flagModeOpen}
+                  title="Flag a misaligned word box and drag/resize to where it belongs"
+                  onClick={() => {
+                    if (flagModeOpen) {
+                      setFlagModeOpen(false);
+                    } else {
+                      setProposedBoxPct(clampBoxPct(flagOldBoxPct));
+                      setFlagModeOpen(true);
+                    }
+                  }}
+                >
+                  <Flag size={12} aria-hidden="true" />
+                  <span>{flagModeOpen ? 'Close Box Editor' : 'Flag / Adjust Box'}</span>
+                </button>
+              )}
             </div>
 
             {viewMode === 'zoomed' ? (
@@ -2606,6 +2686,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   style={{ aspectRatio: `${crop.cropAspect}` }}
                 >
                   <div
+                    ref={zoomStageRef}
                     className="vsf-zoom-crop-stage"
                     style={{
                       width: `${(100 / crop.cropW) * 100}%`,
@@ -2653,32 +2734,46 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       </svg>
                     )}
 
-                    {witness.words.map((wd, wIdx) => {
-                      const isActive = activeSet.has(wIdx);
-                      const isFirstActive =
-                        isActive && activePixelWordIndices[0] === wIdx;
-                      const segments = getWordEntryBoxes(wd);
-                      return segments.map((seg, sIdx) => (
-                        <button
-                          key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
-                          type="button"
-                          className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
-                          style={{
-                            left: `${seg.pct.x}%`,
-                            top: `${seg.pct.y}%`,
-                            width: `${seg.pct.w}%`,
-                            height: `${seg.pct.h}%`,
-                          }}
-                          onClick={() => handleSelectPixelWord(witness, wIdx)}
-                          aria-label={`${wd.orig} (${wd.ancient}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
-                          title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
-                        >
-                          {isFirstActive && sIdx === 0 && displayTagLabel && (
-                            <span className="vsf-pixel-word-tag">{displayTagLabel}</span>
-                          )}
-                        </button>
-                      ));
-                    })}
+                    {!flagModeOpen &&
+                      witness.words.map((wd, wIdx) => {
+                        const isActive = activeSet.has(wIdx);
+                        const isFirstActive =
+                          isActive && activePixelWordIndices[0] === wIdx;
+                        const segments = getWordEntryBoxes(wd);
+                        return segments.map((seg, sIdx) => (
+                          <button
+                            key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
+                            type="button"
+                            className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
+                            style={{
+                              left: `${seg.pct.x}%`,
+                              top: `${seg.pct.y}%`,
+                              width: `${seg.pct.w}%`,
+                              height: `${seg.pct.h}%`,
+                            }}
+                            onClick={() => handleSelectPixelWord(witness, wIdx)}
+                            aria-label={`${wd.orig} (${wd.ancient}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
+                            title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
+                          >
+                            {isFirstActive && sIdx === 0 && displayTagLabel && (
+                              <span className="vsf-pixel-word-tag">{displayTagLabel}</span>
+                            )}
+                          </button>
+                        ));
+                      })}
+
+                    {flagModeOpen &&
+                      flagOldBoxPct &&
+                      activeProposedBoxPct &&
+                      flagAffectedPreview && (
+                        <PixelBoxFlagCanvasOverlay
+                          stageRef={zoomStageRef}
+                          oldBoxPct={flagOldBoxPct}
+                          proposedBoxPct={activeProposedBoxPct}
+                          preview={flagAffectedPreview}
+                          onChangeProposedBox={setProposedBoxPct}
+                        />
+                      )}
                   </div>
 
                   <div className="vsf-zoom-crop-hud">
@@ -2695,7 +2790,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </div>
             ) : (
               <div className="vsf-scroll-frame">
-                <div className="vsf-scroll-canvas">
+                <div ref={fullCanvasRef} className="vsf-scroll-canvas">
                   <img
                     src={assetUrl(witness.imagePath)}
                     alt={`${witness.manuscriptName} ${witness.folio} full page`}
@@ -2719,29 +2814,69 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       </div>
                     )}
 
-                    {witness.words.map((wd, wIdx) => {
-                      const isActive = activeSet.has(wIdx);
-                      const segments = getWordEntryBoxes(wd);
-                      return segments.map((seg, sIdx) => (
-                        <button
-                          key={`fullbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
-                          type="button"
-                          className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
-                          style={{
-                            left: `${seg.pct.x}%`,
-                            top: `${seg.pct.y}%`,
-                            width: `${seg.pct.w}%`,
-                            height: `${seg.pct.h}%`,
-                          }}
-                          onClick={() => handleSelectPixelWord(witness, wIdx)}
-                          title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”`}
-                        />
-                      ));
-                    })}
+                    {!flagModeOpen &&
+                      witness.words.map((wd, wIdx) => {
+                        const isActive = activeSet.has(wIdx);
+                        const segments = getWordEntryBoxes(wd);
+                        return segments.map((seg, sIdx) => (
+                          <button
+                            key={`fullbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
+                            type="button"
+                            className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
+                            style={{
+                              left: `${seg.pct.x}%`,
+                              top: `${seg.pct.y}%`,
+                              width: `${seg.pct.w}%`,
+                              height: `${seg.pct.h}%`,
+                            }}
+                            onClick={() => handleSelectPixelWord(witness, wIdx)}
+                            title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”`}
+                          />
+                        ));
+                      })}
                   </div>
+
+                  {flagModeOpen &&
+                    flagOldBoxPct &&
+                    activeProposedBoxPct &&
+                    flagAffectedPreview && (
+                      <PixelBoxFlagCanvasOverlay
+                        stageRef={fullCanvasRef}
+                        oldBoxPct={flagOldBoxPct}
+                        proposedBoxPct={activeProposedBoxPct}
+                        preview={flagAffectedPreview}
+                        onChangeProposedBox={setProposedBoxPct}
+                      />
+                    )}
                 </div>
               </div>
             )}
+
+            {flagModeOpen &&
+              flagOldBoxPct &&
+              activeProposedBoxPct &&
+              flagAffectedPreview &&
+              primaryWd &&
+              activePixelWordIndex >= 0 && (
+                <PixelBoxFlagControlBar
+                  manuscriptId={witness.manuscriptId}
+                  bookId={book.id}
+                  bookName={book.name}
+                  chapter={chapter}
+                  verse={verse}
+                  wordIndex={primaryWd.idx ?? activePixelWordIndex}
+                  wordText={primaryWd.orig || primaryWd.ancient || displayAncient}
+                  folioImage={witness.imagePath}
+                  oldBoxPct={flagOldBoxPct}
+                  proposedBoxPct={activeProposedBoxPct}
+                  affectedCount={flagAffectedPreview.affectedCount}
+                  onReset={() => setProposedBoxPct(clampBoxPct(flagOldBoxPct))}
+                  onCancel={() => {
+                    setFlagModeOpen(false);
+                    setProposedBoxPct(null);
+                  }}
+                />
+              )}
 
             <div className="vsf-linear-caption-row">
               <span className="vsf-credit-line">

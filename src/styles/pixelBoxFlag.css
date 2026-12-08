@@ -1,0 +1,290 @@
+/* ==========================================================================
+   PixelBoxFlagOverlay — Interactive Drag & 4-Corner Resize Box Flag Editor
+   Matches Museum-Archival Palette (#F7F4EE, #1E1B18, #f6c85f / #ffd56b)
+   ========================================================================== */
+
+.pbf-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(156, 115, 39, 0.45);
+  background: rgba(246, 200, 95, 0.14);
+  color: #5c3f0c;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.pbf-trigger-btn:hover {
+  background: rgba(246, 200, 95, 0.28);
+  border-color: #9c7327;
+  color: #2c1e06;
+}
+
+.pbf-trigger-btn.is-active {
+  background: #2c241b;
+  border-color: #ffd56b;
+  color: #fff6d6;
+  box-shadow: 0 0 0 1px rgba(255, 213, 107, 0.5);
+}
+
+/* Canvas Overlay inside full-folio / zoomed-crop coordinate stage */
+.pbf-canvas-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.pbf-band-preview {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(56, 189, 248, 0.08);
+  border-top: 1px dashed rgba(125, 211, 252, 0.55);
+  border-bottom: 1px dashed rgba(125, 211, 252, 0.55);
+  z-index: 1;
+}
+
+.pbf-neighbor-box {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed rgba(125, 211, 252, 0.72);
+  background: rgba(56, 189, 248, 0.11);
+  border-radius: 2px;
+  z-index: 2;
+}
+
+.pbf-original-box {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px dashed rgba(247, 244, 238, 0.85);
+  background: rgba(247, 244, 238, 0.08);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(20, 17, 13, 0.55);
+  z-index: 3;
+}
+
+.pbf-box-tag {
+  position: absolute;
+  left: 0;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pbf-original-tag {
+  top: calc(100% + 3px);
+  background: rgba(24, 20, 16, 0.86);
+  border: 1px solid rgba(247, 244, 238, 0.55);
+  color: #f7f4ee;
+}
+
+.pbf-proposed-box {
+  position: absolute;
+  border: 2px solid #ffd56b;
+  background: rgba(246, 200, 95, 0.24);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1.5px rgba(24, 18, 10, 0.7),
+    0 0 18px rgba(255, 213, 107, 0.55);
+  cursor: move;
+  touch-action: none;
+  z-index: 5;
+}
+
+.pbf-proposed-box.is-dragging {
+  background: rgba(246, 200, 95, 0.32);
+  box-shadow:
+    0 0 0 2px rgba(24, 18, 10, 0.8),
+    0 0 24px rgba(255, 213, 107, 0.72);
+}
+
+.pbf-proposed-tag {
+  bottom: calc(100% + 4px);
+  background: #ffd56b;
+  border: 1px solid #2c1e06;
+  color: #1e1b18;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* 4-corner resize handles */
+.pbf-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #ffd56b;
+  border: 2px solid #1e1b18;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+  z-index: 6;
+  padding: 0;
+}
+
+.pbf-handle::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.pbf-handle.is-nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+
+.pbf-handle.is-ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+
+.pbf-handle.is-sw {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+
+.pbf-handle.is-se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+
+/* Control bar right under the folio frame */
+.pbf-editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 15px;
+  background: #fdf9f0;
+  border: 1.5px solid rgba(156, 115, 39, 0.52);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
+}
+
+.pbf-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pbf-editor-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.pbf-coord-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  color: var(--ink-secondary);
+}
+
+.pbf-affected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(34, 96, 134, 0.08);
+  border: 1px solid rgba(34, 96, 134, 0.26);
+  color: #1c4b68;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.pbf-note-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pbf-note-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+}
+
+.pbf-note-input:focus {
+  outline: none;
+  border-color: #9c7327;
+  box-shadow: 0 0 0 2px rgba(156, 115, 39, 0.2);
+}
+
+.pbf-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pbf-actions-left,
+.pbf-actions-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pbf-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.pbf-status-banner.is-remote {
+  background: rgba(46, 115, 76, 0.1);
+  border: 1px solid rgba(46, 115, 76, 0.34);
+  color: #1f5335;
+}
+
+.pbf-status-banner.is-offline {
+  background: rgba(156, 115, 39, 0.12);
+  border: 1px solid rgba(156, 115, 39, 0.38);
+  color: #5c3f0c;
+}
+
+.pbf-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 200px;
+}
