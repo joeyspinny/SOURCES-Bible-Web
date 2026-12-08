@@ -35,6 +35,10 @@ import {
 } from './constants/traditions';
 import { getBookBindingPalette } from './constants/bookBindings';
 import { buildGoldFoilSvgString, getBookHologram } from './data/holograms';
+import {
+  formatFriendlyAssumptionLevel,
+  getBookReadableOverview,
+} from './data/bookOverviews';
 import { assetUrl } from './utils/assetUrl';
 import { parseDeepLink, syncDeepLinkUrl } from './utils/deepLink';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
@@ -840,84 +844,160 @@ export function App(): React.ReactElement {
                   </div>
                 </div>
 
-                <div className="book-hero">
-                  <div>
-                    <div className="book-folio-title-row">
-                      {zoomedBookGoldEmblemSvg && (
-                        <div
-                          className="book-folio-emblem"
-                          aria-hidden="true"
-                          dangerouslySetInnerHTML={{ __html: zoomedBookGoldEmblemSvg }}
-                        />
-                      )}
-                      <div>
-                        <div className="eyebrow">
-                          Overview · Book {zoomedBook.order} of 66 ·{' '}
-                          {zoomedBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
-                          {zoomedBook.category}
+                {(() => {
+                  const readableOverview = getBookReadableOverview(zoomedBook.id);
+                  const friendlyVariance = formatFriendlyAssumptionLevel(
+                    zoomedBook.textualAssumptionsSummary.assumptionLevel
+                  );
+                  const oldestMs = manuscriptsById[zoomedBook.oldestSourceManuscriptId] ?? null;
+
+                  return (
+                    <>
+                      <div className="book-hero book-hero-accessible">
+                        <div>
+                          <div className="book-folio-title-row">
+                            {zoomedBookGoldEmblemSvg && (
+                              <div
+                                className="book-folio-emblem"
+                                aria-hidden="true"
+                                dangerouslySetInnerHTML={{ __html: zoomedBookGoldEmblemSvg }}
+                              />
+                            )}
+                            <div>
+                              <div className="eyebrow">
+                                Overview · Book {zoomedBook.order} of 66 ·{' '}
+                                {zoomedBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
+                                {zoomedBook.category}
+                              </div>
+                              <h2 className="book-title-display" style={{ marginBottom: 0 }}>
+                                {zoomedBook.name}
+                              </h2>
+                            </div>
+                          </div>
+
+                          {readableOverview && (
+                            <div className="book-literary-badge" data-testid="overview-literary-type">
+                              {readableOverview.literaryType}
+                            </div>
+                          )}
+
+                          <p className="book-accessible-intro" data-testid="overview-about-text">
+                            {readableOverview?.aboutTheBook ??
+                              zoomedBook.textualAssumptionsSummary.summary}
+                          </p>
+
+                          <div className="book-quick-meta-row">
+                            <span>
+                              <strong>{zoomedBook.chapterCount}</strong>{' '}
+                              {zoomedBook.chapterCount === 1 ? 'chapter' : 'chapters'}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              <strong>{zoomedBook.verseCount.toLocaleString()}</strong> verses
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              <strong>{zoomedBook.manuscriptIds.length}</strong> surviving ancient{' '}
+                              {zoomedBook.manuscriptIds.length === 1 ? 'copy' : 'copies'}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span title={friendlyVariance.hint}>
+                              Copy agreement: <strong>{friendlyVariance.label}</strong>
+                            </span>
+                          </div>
                         </div>
-                        <h2 className="book-title-display" style={{ marginBottom: 0 }}>
-                          {zoomedBook.name}
-                        </h2>
-                      </div>
-                    </div>
-                    <p style={{ margin: '0 0 14px', color: 'var(--ink-secondary)', maxWidth: 640 }}>
-                      {zoomedBook.textualAssumptionsSummary.summary}
-                    </p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: '0.86rem' }}>
-                      <span>
-                        <strong>{zoomedBook.chapterCount}</strong> chapters
-                      </span>
-                      <span>
-                        <strong>{zoomedBook.verseCount.toLocaleString()}</strong> verses
-                      </span>
-                      <span>
-                        <strong>{zoomedBook.manuscriptIds.length}</strong> cataloged witnesses
-                      </span>
-                      <span>
-                        Textual assumptions:{' '}
-                        <strong>{zoomedBook.textualAssumptionsSummary.assumptionLevel}</strong>
-                      </span>
-                    </div>
-                  </div>
 
-                  <div className="stat-strip">
-                    <div className="stat-card">
-                      <div className="eyebrow">Oldest Extant Witness</div>
-                      <div className="stat-value">
-                        {Math.round(zoomedBook.oldestSourceAgeYears).toLocaleString()} yrs
-                      </div>
-                      <div className="stat-sub">
-                        {zoomedBook.oldestSourceDateDisplay} ·{' '}
-                        {manuscriptsById[zoomedBook.oldestSourceManuscriptId]?.siglum ??
-                          zoomedBook.oldestSourceManuscriptId}
-                      </div>
-                    </div>
+                        <div className="stat-strip book-timeline-strip">
+                          <div className="stat-card" data-testid="overview-estimated-written">
+                            <div className="eyebrow">Estimated Written</div>
+                            <div className="stat-value stat-value-date">
+                              {readableOverview?.estimatedWritten ??
+                                (zoomedBook.testament === 'OT'
+                                  ? 'Ancient Israelite era (BCE)'
+                                  : '1st century CE')}
+                            </div>
+                            <div className="stat-sub">
+                              Scholarly date range for original composition
+                            </div>
+                          </div>
 
-                    <div className="stat-card">
-                      <div className="eyebrow">Mean Oldest Age</div>
-                      <div className="stat-value">
-                        {Math.round(zoomedBook.averageOldestSourceAgeYears).toLocaleString()} yrs
-                      </div>
-                      <div className="stat-sub">Across {zoomedBook.chapterCount} chapters</div>
-                    </div>
+                          <div className="stat-card" data-testid="overview-oldest-record">
+                            <div className="eyebrow">Oldest Surviving Record</div>
+                            <div className="stat-value">
+                              {zoomedBook.oldestSourceDateDisplay}
+                            </div>
+                            <div className="stat-sub">
+                              ~{Math.round(zoomedBook.oldestSourceAgeYears).toLocaleString()} yrs old
+                              {' · '}
+                              {oldestMs ? (
+                                <button
+                                  type="button"
+                                  className="inline-methodology-link"
+                                  style={{ fontSize: 'inherit' }}
+                                  onClick={() => setActiveManuscriptId(oldestMs.id)}
+                                >
+                                  {oldestMs.name}
+                                </button>
+                              ) : (
+                                zoomedBook.oldestSourceManuscriptId
+                              )}
+                            </div>
+                          </div>
 
-                    <div className="stat-card">
-                      <div className="eyebrow">Median Oldest Age</div>
-                      <div className="stat-value">
-                        {Math.round(zoomedBook.medianOldestSourceAgeYears).toLocaleString()} yrs
+                          <div className="stat-card">
+                            <div className="eyebrow">Typical Surviving Copy</div>
+                            <div className="stat-value">
+                              ~{Math.round(zoomedBook.medianOldestSourceAgeYears).toLocaleString()} yrs
+                            </div>
+                            <div className="stat-sub">
+                              Median oldest copy across {zoomedBook.chapterCount}{' '}
+                              {zoomedBook.chapterCount === 1 ? 'chapter' : 'chapters'}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div className="stat-sub">Chapter-level median (2026 CE)</div>
-                    </div>
-                  </div>
-                </div>
+
+                      {/* Lay-to-Scholar Bridge: Variance in Sources & What We Can Learn */}
+                      {readableOverview && (
+                        <div
+                          className="archival-panel book-sources-story-panel"
+                          data-testid="overview-sources-story"
+                        >
+                          <div className="book-sources-story-grid">
+                            <div className="book-story-col">
+                              <div className="eyebrow" style={{ marginBottom: 6 }}>
+                                How the Ancient Copies Compare
+                              </div>
+                              <p className="book-story-prose">{readableOverview.sourceVariance}</p>
+                            </div>
+                            <div className="book-story-col book-story-col-learn">
+                              <div className="eyebrow" style={{ marginBottom: 6 }}>
+                                What We Learn by Looking at Them
+                              </div>
+                              <p className="book-story-prose">{readableOverview.whatWeLearn}</p>
+                            </div>
+                          </div>
+
+                          <details className="book-scholar-notes" data-testid="overview-scholar-notes">
+                            <summary className="book-scholar-notes-summary">
+                              For scholars: technical manuscript notes &amp; token counts
+                            </summary>
+                            <p className="book-scholar-notes-body">
+                              {zoomedBook.textualAssumptionsSummary.summary}
+                            </p>
+                          </details>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {/* 4-Stage Flow Diagram */}
                 <div className="archival-panel book-flow-panel" id="book-flow-diagram">
                   <div style={{ marginBottom: 14 }}>
-                    <h3 className="panel-heading">Transmission &amp; Translation Flow</h3>
+                    <h3 className="panel-heading">How This Book Reached Us</h3>
                     <p className="panel-subtitle">
-                      From extant ancient scrolls and codices through critical editions and textual notes to modern English.
+                      Follow the path from the earliest surviving ancient scrolls and parchment books to modern English translations.
                     </p>
                   </div>
                   <BookFlowDiagram
@@ -927,7 +1007,7 @@ export function App(): React.ReactElement {
                   />
                 </div>
 
-                {/* Common Sources — Textual Source Basis & Witness Coverage */}
+                {/* Common Sources — Which Ancient Copies Translations Rely On & Languages */}
                 <div
                   style={{
                     display: 'grid',
@@ -936,9 +1016,9 @@ export function App(): React.ReactElement {
                   }}
                 >
                   <div className="archival-panel">
-                    <h3 className="panel-heading">Textual Source Basis</h3>
+                    <h3 className="panel-heading">Which Ancient Copies Translations Rely On</h3>
                     <p className="panel-subtitle">
-                      Estimated share of ancient textual witnesses underlying modern critical editions.
+                      Estimated share of ancient manuscript families behind modern English translations of {zoomedBook.name}.
                     </p>
                     <div className="breakdown-bar" style={{ marginTop: 14 }}>
                       {zoomedBook.sourcePercentages.map((item) => (
@@ -988,9 +1068,9 @@ export function App(): React.ReactElement {
                   </div>
 
                   <div className="archival-panel">
-                    <h3 className="panel-heading">Source Languages &amp; Witness Coverage</h3>
+                    <h3 className="panel-heading">Original Languages &amp; Surviving Copies</h3>
                     <p className="panel-subtitle">
-                      Original compositional languages and extant manuscript preservation.
+                      Languages {zoomedBook.name} was originally written in and which ancient copy families preserve its chapters.
                     </p>
                     <div className="breakdown-list" style={{ marginTop: 14 }}>
                       {zoomedBook.languages.map((lang) => (
@@ -1010,7 +1090,7 @@ export function App(): React.ReactElement {
                         }}
                       >
                         <div className="eyebrow" style={{ marginBottom: 8 }}>
-                          Extant Chapter Corroboration
+                          Surviving Copies Across Chapters
                         </div>
                         <div className="breakdown-list" style={{ marginTop: 0 }}>
                           {zoomedBook.witnessCoveragePercentages.map((cov) => (
