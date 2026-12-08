@@ -75,7 +75,9 @@ interface BookVisualEntry {
   currentRotY: number;
   targetRotY: number;
   currentLift: number;
-  currentScale: number;
+  currentScaleX: number;
+  currentScaleY: number;
+  currentScaleZ: number;
   currentColor: THREE.Color;
   targetColor: THREE.Color;
   currentOpacity: number;
@@ -1378,7 +1380,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
       const bookTop = new THREE.Vector3(
         entry.currentPos.x,
-        entry.currentPos.y + entry.height * entry.currentScale + entry.currentLift + 0.08,
+        entry.currentPos.y + entry.height * entry.currentScaleY + entry.currentLift + 0.06,
         entry.currentPos.z
       );
 
@@ -1509,7 +1511,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         // Placement — pull selected book out into the open gallery space between arc and bottom dock
         const isPulledOutTarget = Boolean(!activeTradition && st.selectedBookId && book.id === st.selectedBookId);
         if (isPulledOutTarget) {
-          entry.targetPos.set(0, 0.25, 3.35);
+          entry.targetPos.set(0, -0.32, 4.95);
           entry.targetRotY = -Math.PI / 2;
         } else {
           const placement =
@@ -1656,9 +1658,9 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         const coverGoldMat = new THREE.MeshStandardMaterial({
           color: '#FFF6D8',
           emissive: new THREE.Color(pal.goldBright),
-          emissiveIntensity: 0.52,
-          roughness: 0.30,
-          metalness: 0.22,
+          emissiveIntensity: 0.66,
+          roughness: 0.28,
+          metalness: 0.24,
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -1830,7 +1832,9 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           currentRotY: initPlacement.rotY,
           targetRotY: initPlacement.rotY,
           currentLift: 0,
-          currentScale: 1,
+          currentScaleX: 1,
+          currentScaleY: 1,
+          currentScaleZ: 1,
           currentColor: initColor.clone(),
           targetColor: initColor.clone(),
           currentOpacity: 1,
@@ -2256,11 +2260,20 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 : 0;
         entry.currentLift = THREE.MathUtils.lerp(entry.currentLift, targetLift, moveAlpha);
 
-        const targetScale = isPulledOut
-          ? THREE.MathUtils.clamp(3.35 / entry.height, 1.38, 2.55)
+        const targetScaleY = isPulledOut
+          ? THREE.MathUtils.clamp(4.45 / entry.height, 1.72, 3.35)
           : 1.0;
-        entry.currentScale = THREE.MathUtils.lerp(entry.currentScale, targetScale, moveAlpha);
-        entry.group.scale.setScalar(entry.currentScale);
+        const targetScaleZ = isPulledOut
+          ? THREE.MathUtils.clamp(3.38 / entry.depth, 2.55, 4.35)
+          : 1.0;
+        const targetScaleX = isPulledOut
+          ? THREE.MathUtils.clamp(targetScaleY * 1.08, 1.72, 3.15)
+          : 1.0;
+
+        entry.currentScaleX = THREE.MathUtils.lerp(entry.currentScaleX, targetScaleX, moveAlpha);
+        entry.currentScaleY = THREE.MathUtils.lerp(entry.currentScaleY, targetScaleY, moveAlpha);
+        entry.currentScaleZ = THREE.MathUtils.lerp(entry.currentScaleZ, targetScaleZ, moveAlpha);
+        entry.group.scale.set(entry.currentScaleX, entry.currentScaleY, entry.currentScaleZ);
 
         entry.group.position.set(
           entry.currentPos.x,

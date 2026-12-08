@@ -646,13 +646,39 @@ export function App(): React.ReactElement {
               style={zoomedBookFolioStyle}
               data-testid="book-overview-folio"
             >
-              {/* Interior of the book binding on the left side of the open page */}
-              <div className="book-folio-binding-interior" aria-hidden="true">
-                <span className="book-folio-headband" />
-                <span className="book-folio-tailband" />
+              {/* Cropped left-hand facing page continuing off to the left + open center spine binding */}
+              <div className="book-folio-left-spread" aria-hidden="true">
+                <div className="book-folio-left-page-ghost">
+                  <div className="book-folio-left-running-head">
+                    {zoomedBook.testament === 'OT' ? 'VETUS TESTAMENTUM' : 'NOVUM TESTAMENTUM'}
+                  </div>
+                  <div className="book-folio-left-lines">
+                    <span style={{ width: '92%' }} />
+                    <span style={{ width: '86%' }} />
+                    <span style={{ width: '95%' }} />
+                    <span style={{ width: '78%' }} />
+                    <span style={{ width: '90%' }} />
+                    <span style={{ width: '84%' }} />
+                    <span style={{ width: '94%' }} />
+                    <span style={{ width: '70%' }} />
+                    <span style={{ width: '88%', marginTop: 18 }} />
+                    <span style={{ width: '93%' }} />
+                    <span style={{ width: '81%' }} />
+                    <span style={{ width: '89%' }} />
+                    <span style={{ width: '74%' }} />
+                    <span style={{ width: '91%', marginTop: 18 }} />
+                    <span style={{ width: '85%' }} />
+                    <span style={{ width: '94%' }} />
+                    <span style={{ width: '79%' }} />
+                  </div>
+                </div>
+                <div className="book-folio-center-gutter">
+                  <span className="book-folio-headband" />
+                  <span className="book-folio-tailband" />
+                </div>
               </div>
 
-              {/* Open parchment page nestled inside the protruding hardcover leather boards */}
+              {/* Open right-hand parchment page nestled inside the protruding top/right/bottom hardcover */}
               <div className="book-folio-page">
                 {bookMode === 'read' ? (
                   <BookReadView

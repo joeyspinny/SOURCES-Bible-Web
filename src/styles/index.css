@@ -667,12 +667,12 @@ a:hover {
   gap: 8px;
 }
 
-/* Book Detail Page (Zoomed-In Book View) */
+/* Book Detail Page (Cropped Open Two-Page Book Spread) */
 .book-detail-page {
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 22px 32px 64px;
+  max-width: min(1380px, 100%);
+  margin: 0 auto 0 0;
+  padding: 22px 32px 64px 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -1048,7 +1048,10 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
-  .book-detail-page,
+  .book-detail-page {
+    padding: 18px 14px 48px 0;
+  }
+
   .table-page {
     padding: 20px 16px 48px;
   }

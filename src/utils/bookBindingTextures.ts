@@ -157,6 +157,7 @@ function drawCoverBase(
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
+  const s = w / 384;
   ctx.clearRect(0, 0, w, h);
 
   const pal = getBookBindingPalette(book);
@@ -167,69 +168,69 @@ function drawCoverBase(
 
   // Double gold filigree border frame
   ctx.strokeStyle = grad;
-  ctx.lineWidth = 2.6;
-  ctx.strokeRect(22, 24, w - 44, h - 48);
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(32, 34, w - 64, h - 68);
+  ctx.lineWidth = 3.0 * s;
+  ctx.strokeRect(18 * s, 20 * s, w - 36 * s, h - 40 * s);
+  ctx.lineWidth = 1.4 * s;
+  ctx.strokeRect(28 * s, 30 * s, w - 56 * s, h - 60 * s);
 
   // Corner fleurons
-  drawGoldFiligreeCorner(ctx, 34, 36, 1, 1, pal.goldBright);
-  drawGoldFiligreeCorner(ctx, w - 34, 36, -1, 1, pal.goldBright);
-  drawGoldFiligreeCorner(ctx, 34, h - 36, 1, -1, pal.goldBright);
-  drawGoldFiligreeCorner(ctx, w - 34, h - 36, -1, -1, pal.goldBright);
+  drawGoldFiligreeCorner(ctx, 30 * s, 32 * s, 1, 1, pal.goldBright);
+  drawGoldFiligreeCorner(ctx, w - 30 * s, 32 * s, -1, 1, pal.goldBright);
+  drawGoldFiligreeCorner(ctx, 30 * s, h - 32 * s, 1, -1, pal.goldBright);
+  drawGoldFiligreeCorner(ctx, w - 30 * s, h - 32 * s, -1, -1, pal.goldBright);
 
   // Top Roman volume number & hairline
   ctx.fillStyle = pal.goldBright;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '600 17px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText(`LIBER ${toRomanNumeral(book.order)}`, w / 2, 66);
+  ctx.font = `600 ${Math.round(18 * s)}px "Cormorant Garamond", Georgia, serif`;
+  ctx.fillText(`LIBER ${toRomanNumeral(book.order)}`, w / 2, 58 * s);
 
   // Book title stamped in gold serif
   const titleUpper = book.name.toUpperCase();
-  const titleSize = titleUpper.length > 13 ? 25 : titleUpper.length > 9 ? 30 : 34;
-  ctx.font = `700 ${titleSize}px "Cormorant Garamond", Georgia, serif`;
-  ctx.fillText(titleUpper, w / 2, 114, w - 96);
+  const baseTitleSize = titleUpper.length > 13 ? 27 : titleUpper.length > 9 ? 33 : 38;
+  ctx.font = `700 ${Math.round(baseTitleSize * s)}px "Cormorant Garamond", Georgia, serif`;
+  ctx.fillText(titleUpper, w / 2, 102 * s, w - 76 * s);
 
   // Fine rule under title
   ctx.strokeStyle = grad;
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 1.5 * s;
   ctx.beginPath();
-  ctx.moveTo(w * 0.26, 142);
-  ctx.lineTo(w * 0.74, 142);
+  ctx.moveTo(w * 0.22, 129 * s);
+  ctx.lineTo(w * 0.78, 129 * s);
   ctx.stroke();
 
-  // Central ornamental gold medallion framing the book's conceptual SVG artwork
+  // Generous central ornamental gold medallion framing the book's conceptual SVG artwork
   const cx = w / 2;
-  const cy = h * 0.565;
-  const rx = w * 0.34;
-  const ry = h * 0.245;
+  const cy = h * 0.56;
+  const rx = w * 0.375;
+  const ry = h * 0.275;
 
   ctx.strokeStyle = grad;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.6 * s;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, rx + 8, ry + 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy, rx + 7 * s, ry + 7 * s, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.lineWidth = 1;
-  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.2 * s;
+  ctx.setLineDash([5 * s, 5 * s]);
   ctx.beginPath();
-  ctx.ellipse(cx, cy, rx + 14, ry + 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy, rx + 14 * s, ry + 14 * s, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
 
   if (artImg) {
-    const artW = rx * 1.92;
+    const artW = rx * 2.02;
     const artH = artW * (200 / 240);
     ctx.drawImage(artImg, cx - artW / 2, cy - artH / 2, artW, artH);
   }
 
-  // Subtle motif subtitle below medallion
+  // Motif subtitle below medallion
   const holo = getBookHologram(book.id);
   if (holo) {
-    ctx.fillStyle = pal.gold;
-    ctx.font = 'italic 500 15px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText(holo.title, w / 2, h - 64, w - 104);
+    ctx.fillStyle = pal.goldBright;
+    ctx.font = `italic 600 ${Math.round(17 * s)}px "Cormorant Garamond", Georgia, serif`;
+    ctx.fillText(holo.title, w / 2, h - 54 * s, w - 84 * s);
   }
 }
 
@@ -249,8 +250,8 @@ export function getOrCreateBookGoldTextures(book: BookAnalysis): BookGoldTexture
   spineCanvas.height = 512;
 
   const coverCanvas = document.createElement('canvas');
-  coverCanvas.width = 384;
-  coverCanvas.height = 512;
+  coverCanvas.width = 576;
+  coverCanvas.height = 768;
 
   drawSpineBase(spineCanvas, book, null);
   drawCoverBase(coverCanvas, book, null);
