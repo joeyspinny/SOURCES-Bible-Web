@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/assets/*",
+    "/images/*",
+    "/bible-text/*",
+    "/lexicon/*",
+    "/pixel-map/*",
+    "/search-index/*",
+    "/og-meta.json",
+    "/version.json",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/favicon*",
+    "/*.ico",
+    "/*.png",
+    "/*.svg",
+    "/*.jpg",
+    "/*.jpeg",
+    "/*.webp",
+    "/*.json",
+    "/*.js",
+    "/*.css"
+  ]
+}

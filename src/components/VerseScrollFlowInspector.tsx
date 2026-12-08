@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Calendar,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +18,7 @@ import {
   History,
   Languages,
   Layers,
+  Link2,
   MapPin,
   Maximize2,
   Sparkles,
@@ -83,6 +85,10 @@ import {
   computeAffectedBandNeighbors,
 } from './PixelBoxFlagOverlay';
 import { clampBoxPct, type BoxPct } from '../utils/boxFlagsApi';
+import {
+  buildShareableDeepLinkUrl,
+  copyTextToClipboard,
+} from '../utils/deepLinks';
 import '../styles/verseScrollFlow.css';
 
 export interface VerseScrollFlowInspectorProps {
@@ -95,6 +101,8 @@ export interface VerseScrollFlowInspectorProps {
   curatedProvenance: VerseProvenance | null;
   manuscripts: Manuscript[];
   manuscriptsById: Map<string, Manuscript>;
+  initialManuscriptId?: string | null;
+  onActiveManuscriptChange?: (manuscriptId: string | null) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
   onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
@@ -1024,6 +1032,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   curatedProvenance,
   manuscripts,
   manuscriptsById,
+  initialManuscriptId = null,
+  onActiveManuscriptChange,
   onSelectManuscript,
   onSelectTradition,
   onXRayStrongs,
@@ -1313,8 +1323,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const [enlargedQumranManuscript, setEnlargedQumranManuscript] = useState<Manuscript | null>(null);
   const [flagModeOpen, setFlagModeOpen] = useState(false);
   const [proposedBoxPct, setProposedBoxPct] = useState<BoxPct | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const zoomStageRef = useRef<HTMLDivElement>(null);
   const fullCanvasRef = useRef<HTMLDivElement>(null);
+  const appliedInitialMsKeyRef = useRef<string>('');
 
   useEffect(() => {
     setWitnessMode('primary');
@@ -1330,7 +1342,66 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setEnlargedQumranManuscript(null);
     setFlagModeOpen(false);
     setProposedBoxPct(null);
+    setLinkCopied(false);
+    appliedInitialMsKeyRef.current = '';
   }, [book.id, chapter, verse]);
+
+  useEffect(() => {
+    if (!initialManuscriptId) return;
+    const key = `${book.id}:${chapter}:${verse}:${initialManuscriptId}`;
+    if (appliedInitialMsKeyRef.current === key) return;
+
+    const target = initialManuscriptId.trim().toLowerCase();
+    if (primaryPixelWitnesses.length > 0) {
+      const idx = primaryPixelWitnesses.findIndex(
+        (pw) => pw.manuscriptId.toLowerCase() === target,
+      );
+      if (idx >= 0) {
+        setWitnessMode('primary');
+        setSelectedWitnessIdx(idx);
+        appliedInitialMsKeyRef.current = key;
+        return;
+      }
+    }
+
+    if (sameLanguageExactHighlights.length > 0) {
+      const idx = sameLanguageExactHighlights.findIndex(
+        (hl) => hl.manuscriptId.toLowerCase() === target,
+      );
+      if (idx >= 0) {
+        setWitnessMode('primary');
+        setSelectedWitnessIdx(idx);
+        appliedInitialMsKeyRef.current = key;
+        return;
+      }
+    }
+
+    if (
+      secondaryGreekLxxWitness &&
+      secondaryGreekLxxWitness.manuscript.id.toLowerCase() === target
+    ) {
+      setWitnessMode('secondary-lxx');
+      appliedInitialMsKeyRef.current = key;
+      return;
+    }
+
+    if (
+      resolvedPrimaryFolio &&
+      resolvedPrimaryFolio.manuscriptId.toLowerCase() === target
+    ) {
+      setWitnessMode('resolved-folio');
+      appliedInitialMsKeyRef.current = key;
+    }
+  }, [
+    initialManuscriptId,
+    book.id,
+    chapter,
+    verse,
+    primaryPixelWitnesses,
+    sameLanguageExactHighlights,
+    secondaryGreekLxxWitness,
+    resolvedPrimaryFolio,
+  ]);
 
   useEffect(() => {
     setSelectedColumnIdx(0);
@@ -1390,6 +1461,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     sameLanguageExactHighlights,
     selectedWitnessIdx,
   ]);
+
+  const activeDisplayedManuscriptId: string | null = useMemo(() => {
+    if (activePixelWitness) return activePixelWitness.manuscriptId;
+    if (activeHighlight) return activeHighlight.manuscriptId;
+    if (resolvedPrimaryFolio) return resolvedPrimaryFolio.manuscriptId;
+    return initialManuscriptId || null;
+  }, [activePixelWitness, activeHighlight, resolvedPrimaryFolio, initialManuscriptId]);
+
+  useEffect(() => {
+    if (onActiveManuscriptChange && activeDisplayedManuscriptId) {
+      onActiveManuscriptChange(activeDisplayedManuscriptId);
+    }
+  }, [activeDisplayedManuscriptId, onActiveManuscriptChange]);
 
   const scriptLanguage =
     originalVerse?.language || (book.testament === 'OT' ? 'Hebrew' : 'Greek');
@@ -3670,12 +3754,45 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           curatedProvenance.esvResult?.renderingNote)),
   );
 
+  const handleCopyVerseDeepLink = async () => {
+    const shareUrl = buildShareableDeepLinkUrl({
+      kind: 'book_read',
+      bookId: book.id,
+      chapter,
+      verse,
+      manuscriptId: activeDisplayedManuscriptId,
+    });
+    await copyTextToClipboard(shareUrl);
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 2000);
+  };
+
   return (
     <div className="vsf-root vsf-linear-root">
       {/* Section 1: Calm Linear Verse, Word Study & Original Script */}
       <section className="vsf-linear-section" aria-label="Verse and Word Provenance">
-        <div className="vsf-linear-kicker">
-          {book.name} {chapter}:{verse} · {activeEnglishLabel}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div className="vsf-linear-kicker">
+            {book.name} {chapter}:{verse} · {activeEnglishLabel}
+          </div>
+          <button
+            type="button"
+            className={`btn-archival cbs-copy-link-btn ${linkCopied ? 'is-copied' : ''}`}
+            onClick={handleCopyVerseDeepLink}
+            data-testid="vsf-copy-link-btn"
+            title={`Copy shareable link to ${book.name} ${chapter}:${verse}`}
+          >
+            {linkCopied ? <Check size={13} aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+            <span>{linkCopied ? 'Link Copied!' : 'Copy Link'}</span>
+          </button>
         </div>
 
         {displayedEnglishText ? (

@@ -1,13 +1,15 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   GitBranch,
   KeyRound,
+  Link2,
   ScrollText,
   Sparkles,
 } from 'lucide-react';
@@ -31,6 +33,10 @@ import {
   EXACT_FOLIO_HIGHLIGHTS,
   getExactFolioHighlightsForVerse,
 } from '../data/scrollHighlights';
+import {
+  buildShareableDeepLinkUrl,
+  copyTextToClipboard,
+} from '../utils/deepLinks';
 import { VerseScrollFlowInspector } from './VerseScrollFlowInspector';
 import { VerseTranslationFlowPipeline } from './VerseTranslationFlowPipeline';
 import '../styles/continuousStage.css';
@@ -42,10 +48,12 @@ export interface BookReadViewProps {
   curatedVerses: VerseProvenance[];
   chapter: number;
   activeVerse: number | null;
+  initialManuscriptId?: string | null;
   translationId: string;
   onChangeTranslation: (id: string) => void;
   onSelectChapter: (chapter: number) => void;
   onSelectVerse: (verse: number | null) => void;
+  onActiveManuscriptChange?: (manuscriptId: string | null) => void;
   onSwitchToOverview: () => void;
   onBackToCanon: () => void;
   onSelectManuscript: (manuscriptId: string) => void;
@@ -101,10 +109,12 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   curatedVerses,
   chapter,
   activeVerse,
+  initialManuscriptId = null,
   translationId,
   onChangeTranslation,
   onSelectChapter,
   onSelectVerse,
+  onActiveManuscriptChange,
   onSwitchToOverview,
   onBackToCanon,
   onSelectManuscript,
@@ -114,6 +124,11 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 }) => {
   const availableTranslations = useAvailableTranslations();
   const hasAnyByokKey = Boolean(getStoredEsvApiKey() || getStoredApiBibleKey());
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    setLinkCopied(false);
+  }, [book.id, chapter, activeVerse]);
 
   const {
     chapters: bookChapters,
@@ -355,6 +370,19 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
     </footer>
   );
 
+  const handleCopyDeepLink = async () => {
+    const shareUrl = buildShareableDeepLinkUrl({
+      kind: 'book_read',
+      bookId: book.id,
+      chapter,
+      verse: activeVerse,
+      manuscriptId: activeVerse !== null ? initialManuscriptId : null,
+    });
+    await copyTextToClipboard(shareUrl);
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 2000);
+  };
+
   if (activeVerse !== null) {
     return (
       <div className="cbs-reader-shell" data-testid="book-verse-view">
@@ -391,6 +419,17 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 
           <div className="cbs-verse-topbar-right">
             {renderTranslationControls('verse')}
+
+            <button
+              type="button"
+              className={`btn-archival cbs-copy-link-btn ${linkCopied ? 'is-copied' : ''}`}
+              onClick={handleCopyDeepLink}
+              data-testid="verse-copy-link-btn"
+              title={`Copy shareable link to ${book.name} ${chapter}:${activeVerse}`}
+            >
+              {linkCopied ? <Check size={13} aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+              <span>{linkCopied ? 'Link Copied!' : 'Copy Link'}</span>
+            </button>
 
             <div className="cbs-ch-nav">
               <button
@@ -434,6 +473,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             curatedProvenance={matchingCuratedProvenance}
             manuscripts={manuscripts}
             manuscriptsById={manuscriptsMap}
+            initialManuscriptId={initialManuscriptId}
+            onActiveManuscriptChange={onActiveManuscriptChange}
             onSelectManuscript={onSelectManuscript}
             onSelectTradition={onSelectTradition}
             onXRayStrongs={onXRayStrongs}
@@ -481,6 +522,17 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 
         <div className="cbs-reader-actions">
           {renderTranslationControls('read')}
+
+          <button
+            type="button"
+            className={`btn-archival cbs-copy-link-btn ${linkCopied ? 'is-copied' : ''}`}
+            onClick={handleCopyDeepLink}
+            data-testid="read-copy-link-btn"
+            title={`Copy shareable link to ${book.name} Chapter ${chapter}`}
+          >
+            {linkCopied ? <Check size={13} aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+            <span>{linkCopied ? 'Link Copied!' : 'Copy Link'}</span>
+          </button>
 
           <button
             type="button"

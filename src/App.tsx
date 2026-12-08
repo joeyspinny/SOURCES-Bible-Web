@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -42,6 +42,12 @@ import {
 import { getBookBindingPalette } from './constants/bookBindings';
 import { buildGoldFoilSvgString, getBookHologram } from './data/holograms';
 import { assetUrl } from './utils/assetUrl';
+import {
+  buildAppDeepLinkPath,
+  normalizeHashDeepLinkInPlace,
+  parseAppDeepLink,
+  type DeepLinkTarget,
+} from './utils/deepLinks';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
 
@@ -60,7 +66,9 @@ type SortField =
 
 const ORIENTATION_SEEN_KEY = 'sources-web-orientation-seen-v1';
 
-function getInitialOrientationState(): { isOpen: boolean; phase: OrientationPhase } {
+function getInitialOrientationState(
+  hasDeepLink: boolean,
+): { isOpen: boolean; phase: OrientationPhase } {
   if (typeof window === 'undefined') {
     return { isOpen: false, phase: 'intro' };
   }
@@ -71,7 +79,7 @@ function getInitialOrientationState(): { isOpen: boolean; phase: OrientationPhas
   if (params.get('orient') === '1') {
     return { isOpen: true, phase: 'intro' };
   }
-  if (params.get('skipIntro') === '1') {
+  if (hasDeepLink || params.get('skipIntro') === '1') {
     return { isOpen: false, phase: 'intro' };
   }
   try {
@@ -88,38 +96,232 @@ export function App(): React.ReactElement {
   const { dataset, isUsingCompiledDataset, booksById, manuscriptsById, versesByBookId } =
     useBibleData();
 
-  const initialOrientation = useMemo(() => getInitialOrientationState(), []);
+  const initialDeepLink = useMemo(() => {
+    if (typeof window === 'undefined') return { kind: 'home' } as const;
+    normalizeHashDeepLinkInPlace();
+    return parseAppDeepLink(
+      window.location.pathname,
+      window.location.search,
+      booksById,
+      manuscriptsById,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const initialOrientation = useMemo(
+    () => getInitialOrientationState(initialDeepLink.kind !== 'home'),
+    [initialDeepLink.kind],
+  );
   const [isOrientationOpen, setIsOrientationOpen] = useState<boolean>(initialOrientation.isOpen);
   const [orientationPhase, setOrientationPhase] = useState<OrientationPhase>(
     initialOrientation.phase
   );
   const [orientationSessionKey, setOrientationSessionKey] = useState<number>(0);
 
-  const [topSection, setTopSection] = useState<TopSection>('explore');
+  const [topSection, setTopSection] = useState<TopSection>(() =>
+    initialDeepLink.kind === 'trail'
+      ? 'trails'
+      : initialDeepLink.kind === 'manuscript'
+        ? 'sources'
+        : 'explore',
+  );
   const [exploreMode, setExploreMode] = useState<ExploreMode>('visual');
   const [translationId, setTranslationId] = useState<string>('bsb');
   const [testamentFilter, setTestamentFilter] = useState<'ALL' | 'OT' | 'NT'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [traditionFilter, setTraditionFilter] = useState<ManuscriptTradition | 'ALL'>('ALL');
 
-  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
-  const [zoomedBookId, setZoomedBookId] = useState<string | null>(null);
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(() =>
+    initialDeepLink.kind === 'book_overview' || initialDeepLink.kind === 'book_read'
+      ? initialDeepLink.bookId
+      : null,
+  );
+  const [zoomedBookId, setZoomedBookId] = useState<string | null>(() =>
+    initialDeepLink.kind === 'book_overview' || initialDeepLink.kind === 'book_read'
+      ? initialDeepLink.bookId
+      : null,
+  );
   const [openingBookId, setOpeningBookId] = useState<string | null>(null);
-  const [bookMode, setBookMode] = useState<BookMode>('overview');
-  const [selectedChapter, setSelectedChapter] = useState<number>(1);
-  const [readVerse, setReadVerse] = useState<number | null>(null);
+  const [bookMode, setBookMode] = useState<BookMode>(() =>
+    initialDeepLink.kind === 'book_read' ? 'read' : 'overview',
+  );
+  const [selectedChapter, setSelectedChapter] = useState<number>(() =>
+    initialDeepLink.kind === 'book_read' ? initialDeepLink.chapter : 1,
+  );
+  const [readVerse, setReadVerse] = useState<number | null>(() =>
+    initialDeepLink.kind === 'book_read' ? initialDeepLink.verse : null,
+  );
+  const [activeVerseManuscriptId, setActiveVerseManuscriptId] = useState<string | null>(() =>
+    initialDeepLink.kind === 'book_read' ? initialDeepLink.manuscriptId : null,
+  );
 
   const [selectedTradition, setSelectedTradition] = useState<ManuscriptTradition | null>(null);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
 
-  const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(null);
+  const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(() =>
+    initialDeepLink.kind === 'manuscript' ? initialDeepLink.manuscriptId : null,
+  );
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
   const [showByokModal, setShowByokModal] = useState(false);
   const [activeTrailState, setActiveTrailState] = useState<{
     trailId: TrailId;
     stopIndex: number;
     returnBookId: string | null;
-  }>({ trailId: 'dss', stopIndex: 0, returnBookId: null });
+  }>(() =>
+    initialDeepLink.kind === 'trail'
+      ? { trailId: initialDeepLink.trailId, stopIndex: initialDeepLink.stopIndex, returnBookId: null }
+      : { trailId: 'dss', stopIndex: 0, returnBookId: null },
+  );
+
+  const isApplyingPopstateRef = useRef(false);
+  const hasMountedUrlSyncRef = useRef(false);
+  const lastPathNoQueryRef = useRef<string>('');
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseAppDeepLink(
+        window.location.pathname,
+        window.location.search,
+        booksById,
+        manuscriptsById,
+      );
+      isApplyingPopstateRef.current = true;
+      setOpeningBookId(null);
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setShowMethodologyModal(false);
+
+      if (parsed.kind === 'home') {
+        setTopSection('explore');
+        setZoomedBookId(null);
+        setSelectedBookId(null);
+        setBookMode('overview');
+        setReadVerse(null);
+        setActiveVerseManuscriptId(null);
+        setActiveManuscriptId(null);
+      } else if (parsed.kind === 'book_overview') {
+        setTopSection('explore');
+        setSelectedBookId(parsed.bookId);
+        setZoomedBookId(parsed.bookId);
+        setBookMode('overview');
+        setSelectedChapter(1);
+        setReadVerse(null);
+        setActiveVerseManuscriptId(null);
+        setActiveManuscriptId(null);
+      } else if (parsed.kind === 'book_read') {
+        setTopSection('explore');
+        setSelectedBookId(parsed.bookId);
+        setZoomedBookId(parsed.bookId);
+        setBookMode('read');
+        setSelectedChapter(parsed.chapter);
+        setReadVerse(parsed.verse);
+        setActiveVerseManuscriptId(parsed.manuscriptId);
+        setActiveManuscriptId(null);
+      } else if (parsed.kind === 'trail') {
+        setZoomedBookId(null);
+        setBookMode('overview');
+        setReadVerse(null);
+        setActiveVerseManuscriptId(null);
+        setActiveManuscriptId(null);
+        setActiveTrailState((prev) => ({
+          ...prev,
+          trailId: parsed.trailId,
+          stopIndex: parsed.stopIndex,
+        }));
+        setTopSection('trails');
+      } else if (parsed.kind === 'manuscript') {
+        setZoomedBookId(null);
+        setBookMode('overview');
+        setReadVerse(null);
+        setActiveVerseManuscriptId(null);
+        setTopSection('sources');
+        setActiveManuscriptId(parsed.manuscriptId);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [booksById, manuscriptsById]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let target: DeepLinkTarget;
+    if (zoomedBookId) {
+      if (bookMode === 'read') {
+        target = {
+          kind: 'book_read',
+          bookId: zoomedBookId,
+          chapter: selectedChapter,
+          verse: readVerse,
+          manuscriptId: readVerse !== null ? activeVerseManuscriptId : null,
+        };
+      } else {
+        target = { kind: 'book_overview', bookId: zoomedBookId };
+      }
+    } else if (topSection === 'trails') {
+      target = {
+        kind: 'trail',
+        trailId: activeTrailState.trailId,
+        stopIndex: activeTrailState.stopIndex,
+      };
+    } else if (topSection === 'sources' && activeManuscriptId) {
+      target = { kind: 'manuscript', manuscriptId: activeManuscriptId };
+    } else {
+      target = { kind: 'home' };
+    }
+
+    const nextUrl = buildAppDeepLinkPath(target, window.location.search);
+    const nextPathOnly = nextUrl.split('?')[0];
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+
+    if (!hasMountedUrlSyncRef.current) {
+      hasMountedUrlSyncRef.current = true;
+      lastPathNoQueryRef.current = nextPathOnly;
+      // Preserve initial special orientation/debug query params without overwriting URL on mount
+      const initParams = new URLSearchParams(window.location.search);
+      if (
+        initParams.has('howto') ||
+        initParams.has('orient') ||
+        initParams.has('skipIntro')
+      ) {
+        return;
+      }
+      if (nextUrl !== currentFull) {
+        window.history.replaceState(null, '', nextUrl);
+      }
+      return;
+    }
+
+    if (isApplyingPopstateRef.current) {
+      isApplyingPopstateRef.current = false;
+      lastPathNoQueryRef.current = nextPathOnly;
+      return;
+    }
+
+    if (nextUrl === currentFull) {
+      lastPathNoQueryRef.current = nextPathOnly;
+      return;
+    }
+
+    // If only ?ms= changed on the same verse path, use replaceState so Back exits cleanly
+    if (nextPathOnly === lastPathNoQueryRef.current) {
+      window.history.replaceState(null, '', nextUrl);
+    } else {
+      window.history.pushState(null, '', nextUrl);
+    }
+    lastPathNoQueryRef.current = nextPathOnly;
+  }, [
+    zoomedBookId,
+    bookMode,
+    selectedChapter,
+    readVerse,
+    activeVerseManuscriptId,
+    topSection,
+    activeTrailState.trailId,
+    activeTrailState.stopIndex,
+    activeManuscriptId,
+  ]);
 
   useEffect(() => {
     const onOpenByok = () => setShowByokModal(true);
@@ -208,6 +410,7 @@ export function App(): React.ReactElement {
       setBookMode('read');
       setSelectedChapter(chapter);
       setReadVerse(verse);
+      setActiveVerseManuscriptId(null);
       setConcordanceOpen(false);
       telemetry.trackScrollOpen(bookId);
       telemetry.trackVerseOpen(bookId, chapter, verse);
@@ -372,9 +575,18 @@ export function App(): React.ReactElement {
     setBookMode('read');
     setSelectedChapter(53);
     setReadVerse(11);
+    setActiveVerseManuscriptId(null);
     telemetry.trackScrollOpen('isaiah');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleTrailStateChange = useCallback((trailId: TrailId, stopIndex: number) => {
+    setActiveTrailState((prev) =>
+      prev.trailId === trailId && prev.stopIndex === stopIndex
+        ? prev
+        : { ...prev, trailId, stopIndex },
+    );
+  }, []);
 
   const handleOpenVariantTrails = useCallback(
     (trailId: TrailId = 'dss', stopIndex = 0, returnBookId: string | null = null) => {
@@ -384,6 +596,7 @@ export function App(): React.ReactElement {
       setZoomedBookId(null);
       setBookMode('overview');
       setReadVerse(null);
+      setActiveVerseManuscriptId(null);
       setSelectedTradition(null);
       setSelectedCollectionId(null);
       setActiveManuscriptId(null);
@@ -409,6 +622,7 @@ export function App(): React.ReactElement {
       setBookMode('overview');
       setSelectedChapter(1);
       setReadVerse(null);
+      setActiveVerseManuscriptId(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [booksById]
@@ -447,6 +661,8 @@ export function App(): React.ReactElement {
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
+    setActiveVerseManuscriptId(null);
+    setActiveManuscriptId(null);
     setTopSection(section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -457,6 +673,7 @@ export function App(): React.ReactElement {
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
+    setActiveVerseManuscriptId(null);
     setSelectedBookId(null);
     setSelectedTradition(null);
     setSelectedCollectionId(null);
@@ -772,16 +989,25 @@ export function App(): React.ReactElement {
                 curatedVerses={versesByBookId[zoomedBook.id] ?? []}
                 chapter={selectedChapter}
                 activeVerse={readVerse}
+                initialManuscriptId={activeVerseManuscriptId}
                 translationId={translationId}
                 onChangeTranslation={setTranslationId}
                 onSelectChapter={(ch) => {
                   setSelectedChapter(ch);
                   setReadVerse(null);
+                  setActiveVerseManuscriptId(null);
                 }}
-                onSelectVerse={(v) => setReadVerse(v)}
+                onSelectVerse={(v) => {
+                  setReadVerse(v);
+                  if (v === null || v !== readVerse) {
+                    setActiveVerseManuscriptId(null);
+                  }
+                }}
+                onActiveManuscriptChange={setActiveVerseManuscriptId}
                 onSwitchToOverview={() => {
                   setBookMode('overview');
                   setReadVerse(null);
+                  setActiveVerseManuscriptId(null);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onBackToCanon={handleReturnHome}
@@ -1097,6 +1323,7 @@ export function App(): React.ReactElement {
                 ? `Back to ${booksById[activeTrailState.returnBookId].name}`
                 : 'Back to Atlas'
             }
+            onTrailStateChange={handleTrailStateChange}
             onBack={() => {
               if (
                 activeTrailState.returnBookId &&

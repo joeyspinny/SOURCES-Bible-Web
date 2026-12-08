@@ -14,6 +14,10 @@ import {
   type TrailId,
   type TrailWitness,
 } from '../data/manuscriptTrails';
+import {
+  buildShareableDeepLinkUrl,
+  copyTextToClipboard,
+} from '../utils/deepLinks';
 import '../styles/manuscriptTrails.css';
 
 export interface ManuscriptDetectiveViewProps {
@@ -21,6 +25,7 @@ export interface ManuscriptDetectiveViewProps {
   initialStopIndex?: number;
   backLabel?: string;
   onBack?: () => void;
+  onTrailStateChange?: (trailId: TrailId, stopIndex: number) => void;
   onInspectPassage: (bookId: string, chapter: number, verse: number) => void;
 }
 
@@ -1362,6 +1367,7 @@ export const ManuscriptDetectiveView: React.FC<ManuscriptDetectiveViewProps> = (
   initialStopIndex = 0,
   backLabel = 'Back to Atlas',
   onBack,
+  onTrailStateChange,
   onInspectPassage,
 }) => {
   const [mode, setMode] = useState<ReadingMode>('docent');
@@ -1383,6 +1389,10 @@ export const ManuscriptDetectiveView: React.FC<ManuscriptDetectiveViewProps> = (
   const activeStop = !isReflection ? trail.stops[stopIndex] : null;
   const isDiscovered = activeStop ? Boolean(discovered[activeStop.id]) : false;
 
+  useEffect(() => {
+    onTrailStateChange?.(trailId, Math.min(stopIndex, Math.max(0, trail.stops.length - 1)));
+  }, [trailId, stopIndex, trail.stops.length, onTrailStateChange]);
+
   const handleSelectTrail = (nextId: TrailId) => {
     setTrailId(nextId);
     setStopIndex(0);
@@ -1396,15 +1406,15 @@ export const ManuscriptDetectiveView: React.FC<ManuscriptDetectiveViewProps> = (
   };
 
   const handleCopyDeepLink = async () => {
-    const url = `https://sources.bible/trails/${trail.id}`;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(url);
-      }
-    } catch {
-      // Ignore clipboard failures in restricted headless environments
-    }
+    const safeStop = Math.min(stopIndex, Math.max(0, trail.stops.length - 1));
+    const url = buildShareableDeepLinkUrl({
+      kind: 'trail',
+      trailId: trail.id,
+      stopIndex: safeStop,
+    });
+    await copyTextToClipboard(url);
     setCopiedTrailLink(true);
+    window.setTimeout(() => setCopiedTrailLink(false), 2000);
   };
 
   return (

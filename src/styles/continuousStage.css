@@ -1521,3 +1521,15 @@
   color: var(--ink-primary);
 }
 
+.cbs-copy-link-btn {
+  gap: 5px;
+  font-size: 0.76rem;
+}
+
+.cbs-copy-link-btn.is-copied {
+  background: rgba(46, 115, 76, 0.12);
+  border-color: rgba(46, 115, 76, 0.48);
+  color: #1f5335;
+}
+
+

@@ -3,6 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        if (location.hash && location.hash.indexOf('#/') === 0) {
+          var clean = location.hash.slice(1);
+          var base =
+            location.pathname.indexOf('/SOURCES-Bible-Web/') === 0
+              ? '/SOURCES-Bible-Web'
+              : '';
+          try {
+            history.replaceState(null, '', base + clean);
+          } catch (e) {}
+        }
+      })();
+    </script>
     <title>SOURCES Bible</title>
     <meta
       name="description"
