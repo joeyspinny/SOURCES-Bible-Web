@@ -144,10 +144,34 @@ a:hover {
 
 .brand-group {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
   flex-shrink: 0;
+}
+
+.header-home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.header-home-btn:hover {
+  background: var(--bg-linen);
+  border-color: var(--rule-strong);
+  color: var(--ink-primary);
 }
 
 .brand-button {

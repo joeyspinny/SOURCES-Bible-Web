@@ -1,12 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Compass,
-  GitBranch,
   HelpCircle,
+  Home,
   Info,
   ScrollText,
   Search,
@@ -15,10 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { useBibleData } from './hooks/useBibleData';
-import { DEFAULT_TRANSLATIONS, useBibleManifest } from './hooks/useBibleText';
 import { ContinuousBibleStage } from './components/ContinuousBibleStage';
 import { BookFlowDiagram } from './components/BookFlowDiagram';
-import { VerseProvenanceView } from './components/VerseProvenanceView';
+import { BookReadView } from './components/BookReadView';
 import { ManuscriptModal } from './components/ManuscriptModal';
 import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
@@ -33,10 +31,11 @@ import {
 } from './constants/traditions';
 import { assetUrl } from './utils/assetUrl';
 import { telemetry } from './utils/telemetry';
-import type { BookAnalysis, Manuscript, ManuscriptTradition } from './types/bible';
+import type { BookAnalysis, ManuscriptTradition } from './types/bible';
 
 type TopSection = 'explore' | 'sources' | 'story';
 type ExploreMode = 'visual' | 'table';
+type BookMode = 'overview' | 'read';
 type OrientationPhase = 'intro' | 'how-to';
 
 type SortField =
@@ -76,12 +75,6 @@ function getInitialOrientationState(): { isOpen: boolean; phase: OrientationPhas
 export function App(): React.ReactElement {
   const { dataset, isUsingCompiledDataset, booksById, manuscriptsById, versesByBookId } =
     useBibleData();
-  const { manifest } = useBibleManifest();
-
-  const manuscriptsMap = useMemo(
-    () => new Map<string, Manuscript>(Object.entries(manuscriptsById)),
-    [manuscriptsById]
-  );
 
   const initialOrientation = useMemo(() => getInitialOrientationState(), []);
   const [isOrientationOpen, setIsOrientationOpen] = useState<boolean>(initialOrientation.isOpen);
@@ -99,12 +92,12 @@ export function App(): React.ReactElement {
 
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [zoomedBookId, setZoomedBookId] = useState<string | null>(null);
+  const [bookMode, setBookMode] = useState<BookMode>('overview');
+  const [selectedChapter, setSelectedChapter] = useState<number>(1);
+  const [readVerse, setReadVerse] = useState<number | null>(null);
+
   const [selectedTradition, setSelectedTradition] = useState<ManuscriptTradition | null>(null);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
-  const [highlightFlowDiagram, setHighlightFlowDiagram] = useState<boolean>(false);
-
-  const [selectedChapter, setSelectedChapter] = useState<number>(1);
-  const [selectedVerseId, setSelectedVerseId] = useState<string | null>(null);
 
   const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(null);
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
@@ -112,33 +105,19 @@ export function App(): React.ReactElement {
   const [sortField, setSortField] = useState<SortField>('order');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
 
-  const flowSectionRef = useRef<HTMLDivElement | null>(null);
-  const verseSectionRef = useRef<HTMLDivElement | null>(null);
-  const pendingScrollTargetRef = useRef<'flow' | 'verse' | null>(null);
-
-  const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
-
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
   const activeManuscript = activeManuscriptId ? manuscriptsById[activeManuscriptId] ?? null : null;
 
   const activeTelemetryScreen = useMemo(() => {
     if (activeManuscriptId) return 'codex';
-    if (zoomedBookId && selectedVerseId) return 'provenance';
+    if (zoomedBookId && bookMode === 'read' && readVerse !== null) return 'provenance';
     if (zoomedBookId) return 'scroll';
     if (topSection === 'story') return 'journey';
     if (topSection === 'sources') return 'codices_list';
     if (topSection === 'explore' && exploreMode === 'table') return 'search';
     return 'landing';
-  }, [activeManuscriptId, exploreMode, selectedVerseId, topSection, zoomedBookId]);
-
-  const parsedSelectedVerseNum = useMemo(() => {
-    if (!selectedVerseId) return null;
-    const match = selectedVerseId.match(/:(\d+)$/) ?? selectedVerseId.match(/(\d+)$/);
-    if (!match) return null;
-    const num = Number.parseInt(match[1], 10);
-    return Number.isFinite(num) ? num : null;
-  }, [selectedVerseId]);
+  }, [activeManuscriptId, bookMode, exploreMode, readVerse, topSection, zoomedBookId]);
 
   useEffect(() => {
     telemetry.init();
@@ -149,14 +128,15 @@ export function App(): React.ReactElement {
     telemetry.setContext({
       screen: activeTelemetryScreen,
       bookId: zoomedBookId ?? selectedBookId,
-      chapter: zoomedBookId ? selectedChapter : null,
-      verse: zoomedBookId ? parsedSelectedVerseNum : null,
+      chapter: zoomedBookId && bookMode === 'read' ? selectedChapter : null,
+      verse: zoomedBookId && bookMode === 'read' ? readVerse : null,
       sourceId: activeManuscriptId,
     });
   }, [
     activeManuscriptId,
     activeTelemetryScreen,
-    parsedSelectedVerseNum,
+    bookMode,
+    readVerse,
     selectedBookId,
     selectedChapter,
     zoomedBookId,
@@ -168,10 +148,9 @@ export function App(): React.ReactElement {
   }, [activeManuscriptId]);
 
   useEffect(() => {
-    const activeBook = zoomedBookId ?? selectedBookId;
-    if (!activeBook || !parsedSelectedVerseNum) return;
-    telemetry.trackVerseOpen(activeBook, selectedChapter, parsedSelectedVerseNum);
-  }, [parsedSelectedVerseNum, selectedBookId, selectedChapter, zoomedBookId]);
+    if (!zoomedBookId || bookMode !== 'read' || readVerse === null) return;
+    telemetry.trackVerseOpen(zoomedBookId, selectedChapter, readVerse);
+  }, [bookMode, readVerse, selectedChapter, zoomedBookId]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -190,27 +169,6 @@ export function App(): React.ReactElement {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showMethodologyModal]);
-
-  useEffect(() => {
-    if (!highlightFlowDiagram) return;
-    const timer = window.setTimeout(() => setHighlightFlowDiagram(false), 1800);
-    return () => window.clearTimeout(timer);
-  }, [highlightFlowDiagram]);
-
-  useEffect(() => {
-    const target = pendingScrollTargetRef.current;
-    if (!zoomedBookId || !target) return;
-    pendingScrollTargetRef.current = null;
-    const rafId = window.requestAnimationFrame(() => {
-      if (target === 'verse') {
-        verseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        setHighlightFlowDiagram(true);
-      }
-    });
-    return () => window.cancelAnimationFrame(rafId);
-  }, [zoomedBookId]);
 
   const handleSelectTradition = (tradition: ManuscriptTradition | null) => {
     setSelectedTradition((prev) => {
@@ -255,16 +213,14 @@ export function App(): React.ReactElement {
     setActiveManuscriptId(null);
     setSelectedBookId('isaiah');
     setZoomedBookId('isaiah');
+    setBookMode('read');
     setSelectedChapter(53);
-    const isaiahVerses = versesByBookId['isaiah'] ?? [];
-    const heroVerse =
-      isaiahVerses.find((v) => v.chapter === 53 && v.verse === 11) ??
-      isaiahVerses.find((v) => v.id === 'isa-53-11' || v.id === 'isaiah-53-11');
-    setSelectedVerseId(heroVerse?.id ?? 'isa-53-11');
-    pendingScrollTargetRef.current = 'verse';
+    setReadVerse(11);
     telemetry.trackScrollOpen('isaiah');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Opening any book from Canon / Table / Story always lands on its OVERVIEW page
   const handleEnterBook = (bookId: string) => {
     const book = booksById[bookId];
     if (!book) return;
@@ -275,51 +231,31 @@ export function App(): React.ReactElement {
     setActiveManuscriptId(null);
     setSelectedBookId(bookId);
     setZoomedBookId(bookId);
-    const verses = versesByBookId[bookId] ?? [];
-    if (verses.length > 0) {
-      setSelectedChapter(verses[0].chapter);
-      setSelectedVerseId(verses[0].id);
-    } else {
-      setSelectedChapter(1);
-      setSelectedVerseId(null);
-    }
+    setBookMode('overview');
+    setSelectedChapter(1);
+    setReadVerse(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenBookFlow = (bookId: string) => {
-    const book = booksById[bookId];
-    if (!book) return;
-    telemetry.trackScrollOpen(bookId);
-    pendingScrollTargetRef.current = 'flow';
-    setTopSection('explore');
-    setSelectedTradition(null);
-    setSelectedCollectionId(null);
-    setActiveManuscriptId(null);
-    setSelectedBookId(bookId);
-    setZoomedBookId(bookId);
-    const verses = versesByBookId[bookId] ?? [];
-    if (verses.length > 0) {
-      setSelectedChapter(verses[0].chapter);
-      setSelectedVerseId(verses[0].id);
-    } else {
-      setSelectedChapter(1);
-      setSelectedVerseId(null);
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setHighlightFlowDiagram(true);
   };
 
   const handleSwitchSection = (section: TopSection) => {
     setZoomedBookId(null);
+    setBookMode('overview');
+    setReadVerse(null);
     setTopSection(section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Home icon in top-left chrome ALWAYS returns straight back to the Canon view
   const handleReturnHome = () => {
     setZoomedBookId(null);
+    setBookMode('overview');
+    setReadVerse(null);
     setSelectedBookId(null);
     setSelectedTradition(null);
     setSelectedCollectionId(null);
+    setActiveManuscriptId(null);
+    setShowMethodologyModal(false);
+    setIsOrientationOpen(false);
     setTopSection('explore');
     setExploreMode('visual');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -329,6 +265,8 @@ export function App(): React.ReactElement {
     setSearchQuery(value);
     if (value.trim() && (topSection === 'story' || zoomedBookId)) {
       setZoomedBookId(null);
+      setBookMode('overview');
+      setReadVerse(null);
       if (topSection === 'story') {
         setTopSection('explore');
       }
@@ -463,9 +401,19 @@ export function App(): React.ReactElement {
         <div className="brand-group">
           <button
             type="button"
+            className="header-home-btn"
+            onClick={handleReturnHome}
+            title="Home — Back to Canon"
+            aria-label="Home — Back to Canon"
+            data-testid="home-canon-btn"
+          >
+            <Home size={16} />
+          </button>
+          <button
+            type="button"
             className="brand-button"
             onClick={handleReturnHome}
-            title="SOURCES Bible — Return to Explore"
+            title="SOURCES Bible — Back to Canon"
           >
             <h1
               className="brand-title sources-wordmark"
@@ -575,319 +523,272 @@ export function App(): React.ReactElement {
 
       <main className="app-main">
         {zoomedBook ? (
-          <section className="book-detail-page" aria-label={`${zoomedBook.name} Source Analysis`}>
-            <div className="book-detail-topbar">
-              <button
-                type="button"
-                className="btn-archival"
-                onClick={() => setZoomedBookId(null)}
-              >
-                <ArrowLeft size={15} />
-                <span>Back to Explore</span>
-              </button>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {prevBook && (
-                  <button
-                    type="button"
-                    className="btn-archival"
-                    onClick={() => handleEnterBook(prevBook.id)}
-                  >
-                    <ArrowLeft size={14} />
-                    <span>{prevBook.name}</span>
-                  </button>
-                )}
-                {nextBook && (
-                  <button
-                    type="button"
-                    className="btn-archival"
-                    onClick={() => handleEnterBook(nextBook.id)}
-                  >
-                    <span>{nextBook.name}</span>
-                    <ArrowRight size={14} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="book-hero">
-              <div>
-                <div className="eyebrow">
-                  Book {zoomedBook.order} of 66 ·{' '}
-                  {zoomedBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
-                  {zoomedBook.category}
-                </div>
-                <h2 className="book-title-display">{zoomedBook.name}</h2>
-                <p style={{ margin: '0 0 14px', color: 'var(--ink-secondary)', maxWidth: 640 }}>
-                  {zoomedBook.textualAssumptionsSummary.summary}
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: '0.86rem' }}>
-                  <span>
-                    <strong>{zoomedBook.chapterCount}</strong> chapters
-                  </span>
-                  <span>
-                    <strong>{zoomedBook.verseCount.toLocaleString()}</strong> verses
-                  </span>
-                  <span>
-                    <strong>{zoomedBook.manuscriptIds.length}</strong> cataloged witnesses
-                  </span>
-                  <span>
-                    Textual assumptions:{' '}
-                    <strong>{zoomedBook.textualAssumptionsSummary.assumptionLevel}</strong>
-                  </span>
-                </div>
-              </div>
-
-              <div className="stat-strip">
-                <div className="stat-card">
-                  <div className="eyebrow">Oldest Extant Witness</div>
-                  <div className="stat-value">
-                    {Math.round(zoomedBook.oldestSourceAgeYears).toLocaleString()} yrs
-                  </div>
-                  <div className="stat-sub">
-                    {zoomedBook.oldestSourceDateDisplay} ·{' '}
-                    {manuscriptsById[zoomedBook.oldestSourceManuscriptId]?.siglum ??
-                      zoomedBook.oldestSourceManuscriptId}
-                  </div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="eyebrow">Mean Oldest Age</div>
-                  <div className="stat-value">
-                    {Math.round(zoomedBook.averageOldestSourceAgeYears).toLocaleString()} yrs
-                  </div>
-                  <div className="stat-sub">Across {zoomedBook.chapterCount} chapters</div>
-                </div>
-
-                <div className="stat-card">
-                  <div className="eyebrow">Median Oldest Age</div>
-                  <div className="stat-value">
-                    {Math.round(zoomedBook.medianOldestSourceAgeYears).toLocaleString()} yrs
-                  </div>
-                  <div className="stat-sub">Chapter-level median (2026 CE)</div>
-                </div>
-              </div>
-            </div>
-
-            {/* 2-Part Jump Strip — Instant Discoverability */}
-            <nav className="book-jump-strip" aria-label="Book Sections">
-              <button
-                type="button"
-                className="book-jump-card is-flow"
-                onClick={() => {
-                  setHighlightFlowDiagram(true);
-                  flowSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                data-testid="book-jump-flow"
-              >
-                <span className="book-jump-num">
-                  <GitBranch size={15} />
-                </span>
-                <span className="book-jump-copy">
-                  <span className="book-jump-title">1. Transmission &amp; Translation Flow</span>
-                  <span className="book-jump-sub">
-                    {zoomedBook.flowDiagram.nodes.length} witnesses &amp; critical stages · Interactive lineage map
-                  </span>
-                </span>
-                <ArrowDown size={15} className="book-jump-arrow" />
-              </button>
-
-              <button
-                type="button"
-                className="book-jump-card is-verses"
-                onClick={() => {
-                  verseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                data-testid="book-jump-verses"
-              >
-                <span className="book-jump-num">
-                  <BookOpen size={15} />
-                </span>
-                <span className="book-jump-copy">
-                  <span className="book-jump-title">2. Read Chapters &amp; Verse Ink</span>
-                  <span className="book-jump-sub">
-                    {zoomedBook.chapterCount} chapters · Original Hebrew/Greek &amp; manuscript photos
-                  </span>
-                </span>
-                <ArrowDown size={15} className="book-jump-arrow" />
-              </button>
-            </nav>
-
-            {/* 4-Stage Flow Diagram — Right at top of book view */}
-            <div
-              className={`archival-panel book-flow-panel ${highlightFlowDiagram ? 'is-flow-highlighted' : ''}`}
-              id="book-flow-diagram"
-              ref={flowSectionRef}
-            >
-              <div style={{ marginBottom: 14 }}>
-                <h3 className="panel-heading">Transmission &amp; Translation Flow</h3>
-                <p className="panel-subtitle">
-                  From extant ancient scrolls and codices through critical editions and textual notes to modern English.
-                </p>
-              </div>
-              <BookFlowDiagram
+          <section
+            className="book-detail-page"
+            aria-label={
+              bookMode === 'overview'
+                ? `${zoomedBook.name} Overview`
+                : `${zoomedBook.name} Reader`
+            }
+          >
+            {bookMode === 'read' ? (
+              <BookReadView
                 book={zoomedBook}
+                manuscripts={dataset.manuscripts}
                 manuscriptsById={manuscriptsById}
+                curatedVerses={versesByBookId[zoomedBook.id] ?? []}
+                chapter={selectedChapter}
+                activeVerse={readVerse}
+                translationId={translationId}
+                onChangeTranslation={setTranslationId}
+                onSelectChapter={(ch) => {
+                  setSelectedChapter(ch);
+                  setReadVerse(null);
+                }}
+                onSelectVerse={(v) => setReadVerse(v)}
+                onSwitchToOverview={() => {
+                  setBookMode('overview');
+                  setReadVerse(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onBackToCanon={handleReturnHome}
                 onSelectManuscript={(id) => setActiveManuscriptId(id)}
+                onSelectTradition={(tradition) => handleSelectTradition(tradition)}
               />
-            </div>
-
-            {/* Breakdown & Languages Row */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                gap: 20,
-              }}
-            >
-              <div className="archival-panel">
-                <h3 className="panel-heading">Textual Source Basis</h3>
-                <p className="panel-subtitle">
-                  Estimated share of ancient textual witnesses underlying modern critical editions.
-                </p>
-                <div className="breakdown-bar" style={{ marginTop: 14 }}>
-                  {zoomedBook.sourcePercentages.map((item) => (
-                    <div
-                      key={item.key}
-                      className="breakdown-segment"
-                      style={{
-                        width: `${item.percentage}%`,
-                        backgroundColor: getTraditionColor(item.tradition),
-                      }}
-                      title={`${item.label}: ${item.percentage}%`}
-                    />
-                  ))}
-                </div>
-                <div className="breakdown-list">
-                  {zoomedBook.sourcePercentages.map((item) => {
-                    const isTradition = item.tradition !== 'editorial_assumption';
-                    return (
-                      <div key={item.key} className="breakdown-row">
-                        {isTradition ? (
-                          <button
-                            type="button"
-                            className="breakdown-label-btn"
-                            onClick={() => handleSelectTradition(item.tradition as ManuscriptTradition)}
-                            title={`Learn about ${item.label}`}
-                          >
-                            <span
-                              className="legend-swatch"
-                              style={{ backgroundColor: getTraditionColor(item.tradition) }}
-                            />
-                            <span>{item.label}</span>
-                          </button>
-                        ) : (
-                          <span className="breakdown-label">
-                            <span
-                              className="legend-swatch"
-                              style={{ backgroundColor: getTraditionColor(item.tradition) }}
-                            />
-                            <span>{item.label}</span>
-                          </span>
-                        )}
-                        <span className="font-mono">{item.percentage}%</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="archival-panel">
-                <h3 className="panel-heading">Source Languages &amp; Witness Coverage</h3>
-                <p className="panel-subtitle">
-                  Original compositional languages and extant manuscript preservation.
-                </p>
-                <div className="breakdown-list" style={{ marginTop: 14 }}>
-                  {zoomedBook.languages.map((lang) => (
-                    <div key={lang.language} className="breakdown-row">
-                      <span>{lang.language}</span>
-                      <span className="font-mono">{lang.percentage}%</span>
-                    </div>
-                  ))}
-                </div>
-
-                {zoomedBook.witnessCoveragePercentages.length > 0 && (
-                  <div
-                    style={{
-                      marginTop: 16,
-                      paddingTop: 14,
-                      borderTop: '1px solid var(--rule-hairline)',
-                    }}
+            ) : (
+              <>
+                <div className="book-detail-topbar">
+                  <button
+                    type="button"
+                    className="btn-archival"
+                    onClick={handleReturnHome}
+                    data-testid="overview-back-canon-btn"
                   >
-                    <div className="eyebrow" style={{ marginBottom: 8 }}>
-                      Extant Chapter Corroboration
+                    <ArrowLeft size={15} />
+                    <span>Back to Canon</span>
+                  </button>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-archival btn-archival-primary"
+                      onClick={() => {
+                        setBookMode('read');
+                        setReadVerse(null);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      data-testid="overview-read-book-btn"
+                    >
+                      <BookOpen size={15} />
+                      <span>Read {zoomedBook.name} →</span>
+                    </button>
+                    {prevBook && (
+                      <button
+                        type="button"
+                        className="btn-archival"
+                        onClick={() => handleEnterBook(prevBook.id)}
+                      >
+                        <ArrowLeft size={14} />
+                        <span>{prevBook.name}</span>
+                      </button>
+                    )}
+                    {nextBook && (
+                      <button
+                        type="button"
+                        className="btn-archival"
+                        onClick={() => handleEnterBook(nextBook.id)}
+                      >
+                        <span>{nextBook.name}</span>
+                        <ArrowRight size={14} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="book-hero">
+                  <div>
+                    <div className="eyebrow">
+                      Overview · Book {zoomedBook.order} of 66 ·{' '}
+                      {zoomedBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
+                      {zoomedBook.category}
                     </div>
-                    <div className="breakdown-list" style={{ marginTop: 0 }}>
-                      {zoomedBook.witnessCoveragePercentages.map((cov) => (
-                        <div key={cov.key} className="breakdown-row">
-                          <button
-                            type="button"
-                            className="breakdown-label-btn"
-                            onClick={() => handleSelectTradition(cov.tradition)}
-                            title={`Learn about ${cov.label}`}
-                          >
-                            <span
-                              className="legend-swatch"
-                              style={{ backgroundColor: getTraditionColor(cov.tradition) }}
-                            />
-                            <span>{cov.label}</span>
-                          </button>
-                          <span className="font-mono">{cov.percentage}%</span>
+                    <h2 className="book-title-display">{zoomedBook.name}</h2>
+                    <p style={{ margin: '0 0 14px', color: 'var(--ink-secondary)', maxWidth: 640 }}>
+                      {zoomedBook.textualAssumptionsSummary.summary}
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: '0.86rem' }}>
+                      <span>
+                        <strong>{zoomedBook.chapterCount}</strong> chapters
+                      </span>
+                      <span>
+                        <strong>{zoomedBook.verseCount.toLocaleString()}</strong> verses
+                      </span>
+                      <span>
+                        <strong>{zoomedBook.manuscriptIds.length}</strong> cataloged witnesses
+                      </span>
+                      <span>
+                        Textual assumptions:{' '}
+                        <strong>{zoomedBook.textualAssumptionsSummary.assumptionLevel}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="stat-strip">
+                    <div className="stat-card">
+                      <div className="eyebrow">Oldest Extant Witness</div>
+                      <div className="stat-value">
+                        {Math.round(zoomedBook.oldestSourceAgeYears).toLocaleString()} yrs
+                      </div>
+                      <div className="stat-sub">
+                        {zoomedBook.oldestSourceDateDisplay} ·{' '}
+                        {manuscriptsById[zoomedBook.oldestSourceManuscriptId]?.siglum ??
+                          zoomedBook.oldestSourceManuscriptId}
+                      </div>
+                    </div>
+
+                    <div className="stat-card">
+                      <div className="eyebrow">Mean Oldest Age</div>
+                      <div className="stat-value">
+                        {Math.round(zoomedBook.averageOldestSourceAgeYears).toLocaleString()} yrs
+                      </div>
+                      <div className="stat-sub">Across {zoomedBook.chapterCount} chapters</div>
+                    </div>
+
+                    <div className="stat-card">
+                      <div className="eyebrow">Median Oldest Age</div>
+                      <div className="stat-value">
+                        {Math.round(zoomedBook.medianOldestSourceAgeYears).toLocaleString()} yrs
+                      </div>
+                      <div className="stat-sub">Chapter-level median (2026 CE)</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4-Stage Flow Diagram */}
+                <div className="archival-panel book-flow-panel" id="book-flow-diagram">
+                  <div style={{ marginBottom: 14 }}>
+                    <h3 className="panel-heading">Transmission &amp; Translation Flow</h3>
+                    <p className="panel-subtitle">
+                      From extant ancient scrolls and codices through critical editions and textual notes to modern English.
+                    </p>
+                  </div>
+                  <BookFlowDiagram
+                    book={zoomedBook}
+                    manuscriptsById={manuscriptsById}
+                    onSelectManuscript={(id) => setActiveManuscriptId(id)}
+                  />
+                </div>
+
+                {/* Common Sources — Textual Source Basis & Witness Coverage */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                    gap: 20,
+                  }}
+                >
+                  <div className="archival-panel">
+                    <h3 className="panel-heading">Textual Source Basis</h3>
+                    <p className="panel-subtitle">
+                      Estimated share of ancient textual witnesses underlying modern critical editions.
+                    </p>
+                    <div className="breakdown-bar" style={{ marginTop: 14 }}>
+                      {zoomedBook.sourcePercentages.map((item) => (
+                        <div
+                          key={item.key}
+                          className="breakdown-segment"
+                          style={{
+                            width: `${item.percentage}%`,
+                            backgroundColor: getTraditionColor(item.tradition),
+                          }}
+                          title={`${item.label}: ${item.percentage}%`}
+                        />
+                      ))}
+                    </div>
+                    <div className="breakdown-list">
+                      {zoomedBook.sourcePercentages.map((item) => {
+                        const isTradition = item.tradition !== 'editorial_assumption';
+                        return (
+                          <div key={item.key} className="breakdown-row">
+                            {isTradition ? (
+                              <button
+                                type="button"
+                                className="breakdown-label-btn"
+                                onClick={() => handleSelectTradition(item.tradition as ManuscriptTradition)}
+                                title={`Learn about ${item.label}`}
+                              >
+                                <span
+                                  className="legend-swatch"
+                                  style={{ backgroundColor: getTraditionColor(item.tradition) }}
+                                />
+                                <span>{item.label}</span>
+                              </button>
+                            ) : (
+                              <span className="breakdown-label">
+                                <span
+                                  className="legend-swatch"
+                                  style={{ backgroundColor: getTraditionColor(item.tradition) }}
+                                />
+                                <span>{item.label}</span>
+                              </span>
+                            )}
+                            <span className="font-mono">{item.percentage}%</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="archival-panel">
+                    <h3 className="panel-heading">Source Languages &amp; Witness Coverage</h3>
+                    <p className="panel-subtitle">
+                      Original compositional languages and extant manuscript preservation.
+                    </p>
+                    <div className="breakdown-list" style={{ marginTop: 14 }}>
+                      {zoomedBook.languages.map((lang) => (
+                        <div key={lang.language} className="breakdown-row">
+                          <span>{lang.language}</span>
+                          <span className="font-mono">{lang.percentage}%</span>
                         </div>
                       ))}
                     </div>
-                  </div>
-                )}
-              </div>
-            </div>
 
-            {/* Zoomed-in Verse Provenance Explorer */}
-            <div className="archival-panel book-verse-panel" id="verse-provenance-explorer" ref={verseSectionRef}>
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'flex-start',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  marginBottom: 16,
-                }}
-              >
-                <div>
-                  <h3 className="panel-heading">Chapter &amp; Verse Provenance Explorer</h3>
-                  <p className="panel-subtitle">
-                    Pick a chapter and verse to trace original readings, manuscript photographs, and translation choices.
-                  </p>
+                    {zoomedBook.witnessCoveragePercentages.length > 0 && (
+                      <div
+                        style={{
+                          marginTop: 16,
+                          paddingTop: 14,
+                          borderTop: '1px solid var(--rule-hairline)',
+                        }}
+                      >
+                        <div className="eyebrow" style={{ marginBottom: 8 }}>
+                          Extant Chapter Corroboration
+                        </div>
+                        <div className="breakdown-list" style={{ marginTop: 0 }}>
+                          {zoomedBook.witnessCoveragePercentages.map((cov) => (
+                            <div key={cov.key} className="breakdown-row">
+                              <button
+                                type="button"
+                                className="breakdown-label-btn"
+                                onClick={() => handleSelectTradition(cov.tradition)}
+                                title={`Learn about ${cov.label}`}
+                              >
+                                <span
+                                  className="legend-swatch"
+                                  style={{ backgroundColor: getTraditionColor(cov.tradition) }}
+                                />
+                                <span>{cov.label}</span>
+                              </button>
+                              <span className="font-mono">{cov.percentage}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="translation-pill-group" role="group" aria-label="Bible Translation">
-                  {availableTranslations.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`translation-pill-btn ${translationId === t.id ? 'is-active' : ''}`}
-                      onClick={() => setTranslationId(t.id)}
-                      title={`${t.name} — ${t.license}`}
-                      aria-pressed={translationId === t.id}
-                      data-testid={`translation-pill-${t.id}`}
-                    >
-                      <span>{t.shortName}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <VerseProvenanceView
-                book={zoomedBook}
-                verses={versesByBookId[zoomedBook.id] ?? []}
-                manuscriptsById={manuscriptsById}
-                selectedChapter={selectedChapter}
-                onSelectChapter={(ch) => setSelectedChapter(ch)}
-                selectedVerseId={selectedVerseId}
-                onSelectVerse={(id) => setSelectedVerseId(id)}
-                onOpenManuscript={(id) => setActiveManuscriptId(id)}
-                onSelectTradition={(tradition) => handleSelectTradition(tradition)}
-                translationId={translationId}
-              />
-            </div>
+              </>
+            )}
           </section>
         ) : topSection === 'story' ? (
           <NarrativeHistoryView
@@ -1068,20 +969,15 @@ export function App(): React.ReactElement {
                 <ContinuousBibleStage
                   books={dataset.books}
                   manuscripts={dataset.manuscripts}
-                  manuscriptsById={manuscriptsMap}
-                  verseProvenances={dataset.verseProvenances}
                   selectedBookId={selectedBookId}
                   selectedTradition={selectedTradition}
                   selectedCollectionId={selectedCollectionId}
                   searchQuery={searchQuery}
                   testamentFilter="ALL"
-                  translationId={translationId}
-                  onChangeTranslation={setTranslationId}
                   onSelectBook={(id) => setSelectedBookId(id)}
                   onSelectTradition={handleSelectTradition}
                   onSelectCollection={setSelectedCollectionId}
-                  onSelectManuscript={(id) => setActiveManuscriptId(id)}
-                  onOpenBookFlow={handleOpenBookFlow}
+                  onOpenBook={handleEnterBook}
                   exploreMode={exploreMode}
                   onChangeExploreMode={setExploreMode}
                 />
@@ -1411,12 +1307,12 @@ export function App(): React.ReactElement {
         app="web"
         triggerPosition="web-default"
         context={{
-          stage: zoomedBook ? 'book_detail' : `${topSection}:${exploreMode}`,
+          stage: zoomedBook ? `book_${bookMode}` : `${topSection}:${exploreMode}`,
           screen: activeTelemetryScreen,
           bookId: zoomedBookId ?? selectedBookId,
           bookName: (zoomedBook ?? selectedBook)?.name ?? null,
-          chapter: zoomedBookId ? selectedChapter : null,
-          verse: zoomedBookId ? parsedSelectedVerseNum : null,
+          chapter: zoomedBookId && bookMode === 'read' ? selectedChapter : null,
+          verse: zoomedBookId && bookMode === 'read' ? readVerse : null,
           sourceId: activeManuscriptId,
           sourceName: activeManuscript?.name ?? null,
         }}

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ArrowDown, Compass, RotateCcw, Table2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, ChevronDown, Compass, RotateCcw, Table2, X } from 'lucide-react';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from '../types/bible';
 import {
   TRADITION_GUIDES,
@@ -372,8 +372,35 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [traditionTooltip, setTraditionTooltip] = useState<TraditionTooltipState | null>(null);
   const [hoveredTradition, setHoveredTradition] = useState<ManuscriptTradition | null>(null);
+  const [expandedTradition, setExpandedTradition] = useState<ManuscriptTradition | null>(null);
   const [zoomThroughProgress, setZoomThroughProgress] = useState(0);
   const [internalCollectionId, setInternalCollectionId] = useState<string | null>(null);
+
+  const hoverClearTimerRef = useRef<number | null>(null);
+
+  const cancelClearHoveredTradition = () => {
+    if (hoverClearTimerRef.current !== null) {
+      window.clearTimeout(hoverClearTimerRef.current);
+      hoverClearTimerRef.current = null;
+    }
+  };
+
+  const setHoveredTraditionNow = (tradition: ManuscriptTradition | null) => {
+    cancelClearHoveredTradition();
+    setHoveredTradition(tradition);
+  };
+
+  const scheduleClearHoveredTradition = () => {
+    cancelClearHoveredTradition();
+    hoverClearTimerRef.current = window.setTimeout(() => {
+      hoverClearTimerRef.current = null;
+      setHoveredTradition(null);
+    }, 350);
+  };
+
+  useEffect(() => {
+    return () => cancelClearHoveredTradition();
+  }, []);
 
   const isCollectionControlled = selectedCollectionId !== undefined;
   const effectiveSelectedCollectionId = isCollectionControlled
@@ -393,6 +420,28 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     onSelectCollection?.(nextCollectionId);
   };
 
+  const handleTraditionMonumentClick = (tradition: ManuscriptTradition) => {
+    const cols = getCollectionsForTradition(tradition);
+    if (cols.length > 0) {
+      // Expand / collapse sub-categories directly in the 3D scene without popping open the right-hand pane
+      cancelClearHoveredTradition();
+      setTraditionTooltip(null);
+      if (expandedTradition === tradition) {
+        setExpandedTradition(null);
+        setHoveredTradition(null);
+        handleSelectCollection(null);
+      } else {
+        onSelectBook(null);
+        setExpandedTradition(tradition);
+        handleSelectCollection(null);
+      }
+      return;
+    }
+    setExpandedTradition(null);
+    handleSelectCollection(null);
+    onSelectTradition?.(tradition);
+  };
+
   const monolithLabelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const sectionLabelRefs = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
 
@@ -402,6 +451,13 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     onEnterBook,
     onSelectTradition,
     onZoomIntoBook,
+    onTraditionMonumentClick: handleTraditionMonumentClick,
+    setHoveredTraditionNow,
+    scheduleClearHoveredTradition,
+    clearExpandedTradition: () => {
+      setExpandedTradition(null);
+      handleSelectCollection(null);
+    },
   });
   callbacksRef.current = {
     onSelectBook,
@@ -409,6 +465,13 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     onEnterBook,
     onSelectTradition,
     onZoomIntoBook,
+    onTraditionMonumentClick: handleTraditionMonumentClick,
+    setHoveredTraditionNow,
+    scheduleClearHoveredTradition,
+    clearExpandedTradition: () => {
+      setExpandedTradition(null);
+      handleSelectCollection(null);
+    },
   };
 
   const booksById = useMemo(() => {
@@ -446,7 +509,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   }, [books]);
 
   const activeFocusTradition: ManuscriptTradition | null =
-    hoveredTradition ?? (!hoveredBookId ? selectedTradition ?? null : null);
+    hoveredTradition ?? (!hoveredBookId ? expandedTradition ?? selectedTradition ?? null : null);
   const activeFocusBookId: string | null = activeFocusTradition
     ? null
     : (hoveredBookId ?? selectedBookId);
@@ -1812,15 +1875,19 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         }
         if (lastHoveredTradition !== null) {
           lastHoveredTradition = null;
-          setHoveredTradition(null);
+          callbacksRef.current.setHoveredTraditionNow(null);
         }
       } else if (picked?.type === 'tradition') {
         setTooltip(null);
-        setTraditionTooltip({
-          tradition: picked.tradition,
-          x: e.clientX - rect.left,
-          y: e.clientY - rect.top,
-        });
+        if (getCollectionsForTradition(picked.tradition).length === 0) {
+          setTraditionTooltip({
+            tradition: picked.tradition,
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top,
+          });
+        } else {
+          setTraditionTooltip(null);
+        }
 
         if (lastHoveredBookId !== null) {
           lastHoveredBookId = null;
@@ -1828,7 +1895,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         }
         if (picked.tradition !== lastHoveredTradition) {
           lastHoveredTradition = picked.tradition;
-          setHoveredTradition(picked.tradition);
+          callbacksRef.current.setHoveredTraditionNow(picked.tradition);
         }
       } else {
         setTooltip(null);
@@ -1839,7 +1906,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         }
         if (lastHoveredTradition !== null) {
           lastHoveredTradition = null;
-          setHoveredTradition(null);
+          callbacksRef.current.scheduleClearHoveredTradition();
         }
       }
     };
@@ -1853,14 +1920,16 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
       const picked = pickSceneTarget(e.clientX, e.clientY);
       if (picked?.type === 'tradition') {
-        callbacksRef.current.onSelectTradition?.(picked.tradition);
+        callbacksRef.current.onTraditionMonumentClick(picked.tradition);
       } else if (picked?.type === 'book') {
+        // Keep the full canon view zoomed out so all source arcs remain visible
+        callbacksRef.current.clearExpandedTradition();
         lastFramedBookIdRef.current = picked.bookId;
         callbacksRef.current.onSelectBook(picked.bookId);
-        frameBook(picked.bookId);
       } else {
         lastFramedBookIdRef.current = null;
         callbacksRef.current.onSelectBook(null);
+        callbacksRef.current.clearExpandedTradition();
       }
     };
 
@@ -1887,7 +1956,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       }
       if (lastHoveredTradition !== null) {
         lastHoveredTradition = null;
-        setHoveredTradition(null);
+        callbacksRef.current.scheduleClearHoveredTradition();
       }
     };
 
@@ -2299,7 +2368,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
   const prevDivingRef = useRef<boolean>(false);
 
-  // Frame book when selectedBookId changes externally, or dive into book when isDivingIntoBook toggles
+  // Keep camera zoomed out on book selection so all source lines remain visible
   useEffect(() => {
     const wasDiving = prevDivingRef.current;
     prevDivingRef.current = isDivingIntoBook;
@@ -2312,7 +2381,6 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
     if (selectedBookId && (selectedBookId !== lastFramedBookIdRef.current || wasDiving)) {
       lastFramedBookIdRef.current = selectedBookId;
-      sceneActionsRef.current?.frameBook(selectedBookId);
     } else if (!selectedBookId) {
       lastFramedBookIdRef.current = null;
       setZoomThroughProgress(0);
@@ -2320,6 +2388,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   }, [selectedBookId, isDivingIntoBook]);
 
   const handleResetCamera = () => {
+    setExpandedTradition(null);
+    handleSelectCollection(null);
     sceneActionsRef.current?.resetCamera();
   };
 
@@ -2497,6 +2567,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           const connectedCount = traditionBookCounts.get(m.tradition) ?? 0;
           const guide = TRADITION_GUIDES[m.tradition];
           const tradColor = getTraditionColor(m.tradition);
+          const hasSubCollections = getCollectionsForTradition(m.tradition).length > 0;
+          const isExpandedHere = expandedTradition === m.tradition;
 
           return (
             <button
@@ -2511,13 +2583,15 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                   ? { zIndex: 6 }
                   : undefined
               }
-              aria-label={`Explore ${guide.plainTitle} (${m.label}) — click to learn how it survived`}
-              aria-pressed={selectedTradition === m.tradition}
-              onMouseEnter={() => setHoveredTradition(m.tradition)}
-              onMouseLeave={() =>
-                setHoveredTradition((prev) => (prev === m.tradition ? null : prev))
+              aria-label={
+                hasSubCollections
+                  ? `Expand ${guide.plainTitle} (${m.label}) sub-categories`
+                  : `Explore ${guide.plainTitle} (${m.label}) — click to learn how it survived`
               }
-              onClick={() => onSelectTradition?.(m.tradition)}
+              aria-pressed={selectedTradition === m.tradition || isExpandedHere}
+              onMouseEnter={() => setHoveredTraditionNow(m.tradition)}
+              onMouseLeave={() => scheduleClearHoveredTradition()}
+              onClick={() => handleTraditionMonumentClick(m.tradition)}
             >
               <span
                 className="b3d-monolith-pill-inner"
@@ -2529,6 +2603,17 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                   aria-hidden="true"
                 />
                 <span>{m.label}</span>
+                {hasSubCollections && (
+                  <ChevronDown
+                    size={12}
+                    style={{
+                      opacity: 0.7,
+                      transform: isExpandedHere ? 'rotate(180deg)' : 'none',
+                      transition: 'transform 160ms ease',
+                    }}
+                    aria-hidden="true"
+                  />
+                )}
                 {weight !== undefined && (
                   <span className="b3d-monolith-pct">{Math.round(weight)}%</span>
                 )}
@@ -2601,12 +2686,15 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         </div>
       </div>
 
-      {/* Floating 2-Tier Collection Drill-Down Pill Bar right below the top arc */}
+      {/* Floating 2-Tier Collection Drill-Down Pill Bar — stays open on hover & pins in-scene without opening right drawer */}
       {activeFocusTradition && drilldownCollections.length > 0 && (
         <div
           className="b3d-collection-bar"
           role="group"
           aria-label={`${getTraditionLabel(activeFocusTradition)} sub-collections`}
+          data-testid="b3d-collection-bar"
+          onMouseEnter={() => setHoveredTraditionNow(activeFocusTradition)}
+          onMouseLeave={() => scheduleClearHoveredTradition()}
         >
           <button
             type="button"
@@ -2617,7 +2705,11 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 : undefined
             }
             aria-pressed={!activeCollection}
-            onClick={() => handleSelectCollection(null)}
+            onClick={() => {
+              onSelectBook(null);
+              setExpandedTradition(activeFocusTradition);
+              handleSelectCollection(null);
+            }}
           >
             <span
               className="b3d-collection-dot"
@@ -2641,17 +2733,46 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 }
                 aria-pressed={isColActive}
                 onClick={() => {
-                  if (selectedTradition !== activeFocusTradition) {
-                    onSelectTradition?.(activeFocusTradition);
-                  }
-                  handleSelectCollection(col.id);
+                  onSelectBook(null);
+                  setExpandedTradition(activeFocusTradition);
+                  handleSelectCollection(isColActive ? null : col.id);
                 }}
                 title={`${col.label} (${col.era})`}
+                data-testid={`b3d-collection-chip-${col.id}`}
               >
                 <span>{col.shortLabel}</span>
               </button>
             );
           })}
+
+          {onSelectTradition && (
+            <button
+              type="button"
+              className="b3d-collection-guide-btn"
+              onClick={() => onSelectTradition(activeFocusTradition)}
+              title={`Open ${getTraditionLabel(activeFocusTradition)} guide`}
+              data-testid="b3d-collection-open-guide"
+            >
+              <span>Guide</span>
+              <ArrowRight size={11} />
+            </button>
+          )}
+
+          {expandedTradition === activeFocusTradition && (
+            <button
+              type="button"
+              className="b3d-collection-close-btn"
+              onClick={() => {
+                setExpandedTradition(null);
+                setHoveredTraditionNow(null);
+                handleSelectCollection(null);
+              }}
+              aria-label={`Collapse ${getTraditionLabel(activeFocusTradition)}`}
+              title="Collapse"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
       )}
 
@@ -2703,9 +2824,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             </div>
           </div>
           <div className="b3d-tooltip-hint">
-            {onZoomIntoBook
-              ? 'Click to frame · Scroll closer or double-click to read text'
-              : 'Click to frame & inspect · Double-click to open verse provenance'}
+            Click to preview · Double-click to open book overview
           </div>
         </div>
       )}
@@ -2754,8 +2873,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           </svg>
           <span>
             {isDivingIntoBook
-              ? `Opening ${selectedBook.name} text & scrolls...`
-              : 'Keep scrolling to open text & scrolls...'}
+              ? `Opening ${selectedBook.name} overview...`
+              : 'Keep scrolling to open book overview...'}
           </span>
         </div>
       )}
@@ -2764,7 +2883,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       {!selectedBook && (
         <div className="b3d-bottom-hint">
           <span>
-            Pick any book below to see its overview and read the scroll — or click an ancient source above to trace its reach.
+            Pick any book below to open its overview — or click an ancient source above to trace its reach.
           </span>
         </div>
       )}

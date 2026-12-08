@@ -470,13 +470,16 @@
   transform: translateX(-50%);
   z-index: 11;
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   padding: 5px 8px;
-  max-width: calc(100% - 48px);
-  background: rgba(252, 250, 246, 0.92);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(252, 250, 246, 0.94);
   backdrop-filter: blur(10px);
   border: 1px solid var(--rule-hairline);
   border-radius: 999px;
@@ -529,6 +532,51 @@
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+.b3d-collection-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-linen);
+  color: var(--ink-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.b3d-collection-guide-btn:hover {
+  background: var(--bg-paper);
+  border-color: var(--rule-strong);
+}
+
+.b3d-collection-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.b3d-collection-close-btn:hover {
+  background: var(--bg-linen);
+  color: var(--ink-primary);
 }
 
 @media (max-width: 720px) {
