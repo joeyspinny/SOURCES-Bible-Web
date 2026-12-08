@@ -2088,12 +2088,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (targetItem) handleSelectWordChip(targetItem);
   };
 
-  // Apply deep-linked witness (?ms=...) once pixel/highlight witnesses load
+  // Apply deep-linked witness (?ms=...) at most ONCE per verse load (after pixel witnesses finish loading)
   useEffect(() => {
-    if (!initialWitnessId) return;
+    if (!initialWitnessId || pixelsLoading) return;
+    const verseKey = `${book.id}:${chapter}:${verse}`;
+    if (appliedWitnessKeyRef.current === verseKey) return;
     const target = initialWitnessId.trim().toLowerCase();
-    const key = `${book.id}:${chapter}:${verse}:${target}`;
-    if (appliedWitnessKeyRef.current === key) return;
 
     const pxIdx = primaryPixelWitnesses.findIndex(
       (w) => w.manuscriptId.toLowerCase() === target,
@@ -2101,7 +2101,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (pxIdx >= 0) {
       setWitnessMode('primary');
       setSelectedWitnessIdx(pxIdx);
-      appliedWitnessKeyRef.current = key;
+      appliedWitnessKeyRef.current = verseKey;
       return;
     }
 
@@ -2111,7 +2111,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (hlIdx >= 0) {
       setWitnessMode('primary');
       setSelectedWitnessIdx(hlIdx);
-      appliedWitnessKeyRef.current = key;
+      appliedWitnessKeyRef.current = verseKey;
       return;
     }
 
@@ -2121,10 +2121,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         secondaryGreekLxxWitness.exactHighlight?.manuscriptId.toLowerCase() === target)
     ) {
       setWitnessMode('secondary-lxx');
-      appliedWitnessKeyRef.current = key;
+      appliedWitnessKeyRef.current = verseKey;
     }
   }, [
     initialWitnessId,
+    pixelsLoading,
     book.id,
     chapter,
     verse,
@@ -2133,11 +2134,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     secondaryGreekLxxWitness,
   ]);
 
-  // Apply deep-linked word (?w=<index|strongs|word>) once word items load
+  // Apply deep-linked word (?word=<index|strongs|word>) at most ONCE per verse load,
+  // waiting until pixel witnesses and any deep-linked witness have settled.
   useEffect(() => {
-    if (!initialWordParam || allKeyWordItems.length === 0) return;
-    const key = `${book.id}:${chapter}:${verse}:${initialWordParam}:${allKeyWordItems.length}`;
-    if (appliedDeepLinkKeyRef.current === key) return;
+    if (!initialWordParam || pixelsLoading || allKeyWordItems.length === 0) return;
+    const verseKey = `${book.id}:${chapter}:${verse}`;
+    if (appliedDeepLinkKeyRef.current === verseKey) return;
+
+    // If a deep-linked witness was requested and exists in loaded witnesses, wait for it to be active first
+    if (initialWitnessId) {
+      const targetMs = initialWitnessId.trim().toLowerCase();
+      const activeMsId = (
+        activePixelWitness?.manuscriptId ??
+        activeHighlight?.manuscriptId ??
+        ''
+      ).toLowerCase();
+      const targetExists =
+        primaryPixelWitnesses.some((w) => w.manuscriptId.toLowerCase() === targetMs) ||
+        sameLanguageExactHighlights.some((h) => h.manuscriptId.toLowerCase() === targetMs) ||
+        secondaryGreekLxxWitness?.pixelWitness?.manuscriptId.toLowerCase() === targetMs ||
+        secondaryGreekLxxWitness?.exactHighlight?.manuscriptId.toLowerCase() === targetMs;
+      if (targetExists && activeMsId !== targetMs) {
+        return;
+      }
+    }
 
     const raw = initialWordParam.trim();
     const numIdx = Number(raw);
@@ -2156,11 +2176,24 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       );
     }
 
+    appliedDeepLinkKeyRef.current = verseKey;
     if (matchedItem) {
       handleSelectWordChip(matchedItem);
-      appliedDeepLinkKeyRef.current = key;
     }
-  }, [initialWordParam, book.id, chapter, verse, allKeyWordItems]);
+  }, [
+    initialWordParam,
+    initialWitnessId,
+    pixelsLoading,
+    book.id,
+    chapter,
+    verse,
+    allKeyWordItems,
+    activePixelWitness,
+    activeHighlight,
+    primaryPixelWitnesses,
+    sameLanguageExactHighlights,
+    secondaryGreekLxxWitness,
+  ]);
 
   // Cancel active bbox edit whenever user switches word or witness
   useEffect(() => {

@@ -141,6 +141,14 @@ export function App(): React.ReactElement {
   const [readVerse, setReadVerse] = useState<number | null>(
     initialValidBookId && initialDeepLink.v !== undefined ? initialDeepLink.v : null
   );
+  // One-time initial deep-link seeds (never overwritten by outgoing inspect callbacks to prevent ping-pong loops)
+  const [initialDeepLinkWord, setInitialDeepLinkWord] = useState<string | null>(
+    initialDeepLink.w ?? null
+  );
+  const [initialDeepLinkWitness, setInitialDeepLinkWitness] = useState<string | null>(
+    initialDeepLink.ms ?? null
+  );
+  // Outgoing synced URL state updated by VerseScrollFlowInspector
   const [verseWordParam, setVerseWordParam] = useState<string | null>(initialDeepLink.w ?? null);
   const [verseWitnessId, setVerseWitnessId] = useState<string | null>(initialDeepLink.ms ?? null);
   const [shareCardPayload, setShareCardPayload] = useState<ShareCardPayload | null>(null);
@@ -156,8 +164,8 @@ export function App(): React.ReactElement {
 
   const handleVerseInspectChange = useCallback(
     (wordParam: string | null, witnessId: string | null) => {
-      setVerseWordParam(wordParam);
-      setVerseWitnessId(witnessId);
+      setVerseWordParam((prev) => (prev === wordParam ? prev : wordParam));
+      setVerseWitnessId((prev) => (prev === witnessId ? prev : witnessId));
     },
     []
   );
@@ -761,19 +769,23 @@ export function App(): React.ReactElement {
                     chapter={selectedChapter}
                     activeVerse={readVerse}
                     translationId={translationId}
-                    initialWordParam={verseWordParam}
-                    initialWitnessId={verseWitnessId}
+                    initialWordParam={initialDeepLinkWord}
+                    initialWitnessId={initialDeepLinkWitness}
                     onVerseInspectChange={handleVerseInspectChange}
                     onOpenShareCard={(payload) => setShareCardPayload(payload)}
                     onChangeTranslation={setTranslationId}
                     onSelectChapter={(ch) => {
                       setSelectedChapter(ch);
                       setReadVerse(null);
+                      setInitialDeepLinkWord(null);
+                      setInitialDeepLinkWitness(null);
                       setVerseWordParam(null);
                       setVerseWitnessId(null);
                     }}
                     onSelectVerse={(v) => {
                       setReadVerse(v);
+                      setInitialDeepLinkWord(null);
+                      setInitialDeepLinkWitness(null);
                       setVerseWordParam(null);
                       setVerseWitnessId(null);
                     }}
