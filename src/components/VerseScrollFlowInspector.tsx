@@ -3119,7 +3119,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           </p>
         )}
 
-        <div className="vsf-viewer-grid vsf-viewer-grid-compact">
+        <div className="vsf-viewer-grid vsf-viewer-grid-compact" data-testid="vsf-pixels-viewer">
           {/* Left: Zoomed Scroll Text (default) OR Full Folio Page */}
           <div className="vsf-scroll-stage">
             <div className="vsf-scroll-toolbar">
@@ -4235,14 +4235,21 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
         {/* Slim Clickable Root-Language Words right above the scroll pixels */}
         {allKeyWordItems.length > 0 && (
-          <div className="vsf-keyword-list is-compact" role="group" aria-label="Key original words">
-            {visibleKeyWordItems.map(({ item }) => {
+          <div
+            className="vsf-keyword-list is-compact"
+            role="group"
+            aria-label="Key original words"
+            data-testid="vsf-word-chips"
+          >
+            {visibleKeyWordItems.map(({ item, idx }) => {
               const isActive = activeWord?.id === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   className={`vsf-keyword-chip is-compact ${isActive ? 'is-active' : ''}`}
+                  data-word-gloss={item.gloss.toLowerCase().trim()}
+                  data-word-index={idx}
                   onClick={() => handleSelectWordChip(item)}
                   aria-pressed={isActive}
                 >

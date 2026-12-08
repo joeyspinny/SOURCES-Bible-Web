@@ -4,9 +4,9 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
-  HelpCircle,
   Home,
   Info,
+  Navigation,
   ScrollText,
   Search,
   Sparkles,
@@ -23,6 +23,7 @@ import { ManuscriptModal } from './components/ManuscriptModal';
 import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
 import { WebOrientationOverlay } from './components/WebOrientationOverlay';
+import { GuidedTour } from './components/GuidedTour';
 import { FeedbackComposer } from './components/FeedbackComposer';
 import { ShareCardModal } from './components/ShareCardModal';
 import { BboxFixToastTray } from './components/BboxFixToastTray';
@@ -48,7 +49,6 @@ import type { BookAnalysis, ManuscriptTradition } from './types/bible';
 type TopSection = 'explore' | 'sources' | 'story';
 type ExploreMode = 'visual' | 'table';
 type BookMode = 'overview' | 'read';
-type OrientationPhase = 'intro' | 'how-to';
 
 type SortField =
   | 'order'
@@ -60,28 +60,28 @@ type SortField =
 
 const ORIENTATION_SEEN_KEY = 'sources-web-orientation-seen-v1';
 
-function getInitialOrientationState(): { isOpen: boolean; phase: OrientationPhase } {
+function getInitialOrientationState(): { isOpen: boolean; startTour: boolean } {
   if (typeof window === 'undefined') {
-    return { isOpen: false, phase: 'intro' };
+    return { isOpen: false, startTour: false };
   }
   const params = new URLSearchParams(window.location.search);
-  if (params.get('howto') === '1') {
-    return { isOpen: true, phase: 'how-to' };
+  if (params.get('tour') === '1' || params.get('howto') === '1') {
+    return { isOpen: false, startTour: true };
   }
   if (params.get('orient') === '1') {
-    return { isOpen: true, phase: 'intro' };
+    return { isOpen: true, startTour: false };
   }
   if (params.get('skipIntro') === '1' || parseDeepLink(window.location.search).hasDeepLink) {
-    return { isOpen: false, phase: 'intro' };
+    return { isOpen: false, startTour: false };
   }
   try {
     if (window.localStorage.getItem(ORIENTATION_SEEN_KEY) !== '1') {
-      return { isOpen: true, phase: 'intro' };
+      return { isOpen: true, startTour: false };
     }
   } catch {
     // Ignore storage access errors
   }
-  return { isOpen: false, phase: 'intro' };
+  return { isOpen: false, startTour: false };
 }
 
 export function App(): React.ReactElement {
@@ -114,10 +114,9 @@ export function App(): React.ReactElement {
 
   const initialOrientation = useMemo(() => getInitialOrientationState(), []);
   const [isOrientationOpen, setIsOrientationOpen] = useState<boolean>(initialOrientation.isOpen);
-  const [orientationPhase, setOrientationPhase] = useState<OrientationPhase>(
-    initialOrientation.phase
-  );
   const [orientationSessionKey, setOrientationSessionKey] = useState<number>(0);
+  const [isTourActive, setIsTourActive] = useState<boolean>(initialOrientation.startTour);
+  const [tourStepIndex, setTourStepIndex] = useState<number>(0);
 
   const [topSection, setTopSection] = useState<TopSection>('explore');
   const [exploreMode, setExploreMode] = useState<ExploreMode>('visual');
@@ -297,41 +296,57 @@ export function App(): React.ReactElement {
     setSelectedCollectionId(null);
   };
 
-  const markOrientationSeen = () => {
+  const markOrientationSeen = useCallback(() => {
     try {
       window.localStorage.setItem(ORIENTATION_SEEN_KEY, '1');
     } catch {
       // Ignore storage access errors
     }
-  };
+  }, []);
 
-  const handleOpenOrientation = (phase: OrientationPhase) => {
-    setOrientationPhase(phase);
+  const handleOpenIntro = useCallback(() => {
+    setIsTourActive(false);
     setOrientationSessionKey((k) => k + 1);
     setIsOrientationOpen(true);
-  };
+  }, []);
 
-  const handleCloseOrientation = () => {
+  const handleCloseOrientation = useCallback(() => {
     markOrientationSeen();
     setIsOrientationOpen(false);
-  };
+  }, [markOrientationSeen]);
 
-  const handleFinishToHero = () => {
+  const handleStartGuidedTour = useCallback(() => {
     markOrientationSeen();
     setIsOrientationOpen(false);
-    setTopSection('explore');
-    setExploreMode('visual');
+    setBookTransition(null);
+    setPageTurn(null);
+    setZoomedBookId(null);
+    setBookMode('overview');
+    setReadVerse(null);
+    setSelectedBookId(null);
     setSelectedTradition(null);
     setSelectedCollectionId(null);
     setActiveManuscriptId(null);
-    setSelectedBookId('isaiah');
-    setZoomedBookId('isaiah');
-    setBookMode('read');
-    setSelectedChapter(53);
-    setReadVerse(11);
-    telemetry.trackScrollOpen('isaiah');
+    setShowMethodologyModal(false);
+    setSearchQuery('');
+    setTraditionFilter('ALL');
+    setTestamentFilter('ALL');
+    setTopSection('explore');
+    setExploreMode('visual');
+    setTourStepIndex(0);
+    setIsTourActive(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [markOrientationSeen]);
+
+  const handleTourOpenVerse = useCallback((ch: number, v: number) => {
+    setSelectedChapter(ch);
+    setReadVerse(v);
+    setInitialDeepLinkWord(null);
+    setInitialDeepLinkWitness(null);
+    setVerseWordParam(null);
+    setVerseWitnessId(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
   // Commit book Overview state immediately (used by Prev/Next within Overview & animation reveal midpoint)
   const commitBookOverview = useCallback(
@@ -690,7 +705,7 @@ export function App(): React.ReactElement {
             <button
               type="button"
               className="header-pill-btn"
-              onClick={() => handleOpenOrientation('intro')}
+              onClick={handleOpenIntro}
               data-testid="header-intro-btn"
               title="Read the narrative introduction"
             >
@@ -699,13 +714,13 @@ export function App(): React.ReactElement {
             </button>
             <button
               type="button"
-              className="header-pill-btn"
-              onClick={() => handleOpenOrientation('how-to')}
-              data-testid="header-howto-btn"
-              title="Open visual guide"
+              className={`header-pill-btn ${isTourActive ? 'is-active' : ''}`}
+              onClick={handleStartGuidedTour}
+              data-testid="header-tour-btn"
+              title="Take a step-by-step interactive tour in the live app"
             >
-              <HelpCircle size={13} />
-              <span>How to Use</span>
+              <Navigation size={13} />
+              <span>Guided Tour</span>
             </button>
           </div>
         </div>
@@ -1145,7 +1160,7 @@ export function App(): React.ReactElement {
         ) : topSection === 'story' ? (
           <NarrativeHistoryView
             onStartExploring={() => handleSwitchSection('explore')}
-            onOpenHowTo={() => handleOpenOrientation('how-to')}
+            onStartTour={handleStartGuidedTour}
             onSelectBook={(bookId) => handleEnterBook(bookId)}
           />
         ) : topSection === 'sources' ? (
@@ -1333,6 +1348,7 @@ export function App(): React.ReactElement {
                   exploreMode={exploreMode}
                   onChangeExploreMode={setExploreMode}
                   paused={Boolean(bookTransition)}
+                  tourHighlightBookId={isTourActive && tourStepIndex === 0 ? 'isaiah' : null}
                 />
               </section>
             ) : (
@@ -1672,9 +1688,30 @@ export function App(): React.ReactElement {
       <WebOrientationOverlay
         key={`orient-${orientationSessionKey}`}
         isOpen={isOrientationOpen}
-        initialPhase={orientationPhase}
         onClose={handleCloseOrientation}
-        onFinishToHero={handleFinishToHero}
+        onStartTour={handleStartGuidedTour}
+      />
+
+      <GuidedTour
+        isActive={isTourActive}
+        stepIndex={tourStepIndex}
+        selectedBookId={selectedBookId}
+        zoomedBookId={zoomedBookId}
+        zoomedBookName={(zoomedBook ?? selectedBook)?.name ?? null}
+        bookMode={bookMode}
+        selectedChapter={selectedChapter}
+        readVerse={readVerse}
+        isAnimating={Boolean(bookTransition || pageTurn)}
+        onStepChange={setTourStepIndex}
+        onClose={() => setIsTourActive(false)}
+        onSelectBook={(bookId) => setSelectedBookId(bookId)}
+        onOpenBook={(bookId) => handleEnterBook(bookId)}
+        onFlipToRead={() => handleFlipBookMode('read')}
+        onFlipToOverview={() => handleFlipBookMode('overview')}
+        onOpenVerse={handleTourOpenVerse}
+        onCloseVerse={() => setReadVerse(null)}
+        onReturnHome={handleReturnHome}
+        onEnsureCanonView={commitReturnToCanon}
       />
 
       <ShareCardModal

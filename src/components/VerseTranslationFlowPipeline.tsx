@@ -626,7 +626,11 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
         </div>
 
         {/* STAGE 3: Translation Efforts */}
-        <section className="vpv-stage-col" aria-label="Stage 3: Translation Efforts">
+        <section
+          className="vpv-stage-col"
+          aria-label="Stage 3: Translation Efforts"
+          data-testid="vpv-stage-history"
+        >
           <div className="vpv-stage-head">
             <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
               Stage 03 · English Lineage

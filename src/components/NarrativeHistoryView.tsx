@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, HelpCircle } from 'lucide-react';
+import { ArrowRight, Compass } from 'lucide-react';
 import {
   NARRATIVE_ESSAY_CHAPTERS,
   NARRATIVE_ESSAY_HEADER,
@@ -8,13 +8,13 @@ import '../styles/webOrientation.css';
 
 export interface NarrativeHistoryViewProps {
   onStartExploring: () => void;
-  onOpenHowTo?: () => void;
+  onStartTour?: () => void;
   onSelectBook?: (bookId: string) => void;
 }
 
 export function NarrativeHistoryView({
   onStartExploring,
-  onOpenHowTo,
+  onStartTour,
   onSelectBook,
 }: NarrativeHistoryViewProps): React.ReactElement {
   return (
@@ -76,15 +76,15 @@ export function NarrativeHistoryView({
             <ArrowRight size={14} />
           </button>
 
-          {onOpenHowTo && (
+          {onStartTour && (
             <button
               type="button"
               className="wo-nav-btn"
-              data-testid="story-howto-btn"
-              onClick={onOpenHowTo}
+              data-testid="story-tour-btn"
+              onClick={onStartTour}
             >
-              <HelpCircle size={14} />
-              <span>How to Use</span>
+              <Compass size={14} />
+              <span>Take the Guided Tour</span>
             </button>
           )}
 

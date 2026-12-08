@@ -361,6 +361,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
       )}
 
       <div
+        data-testid="book-flow-svg-card"
         style={{
           background: 'var(--bg-parchment)',
           border: '1px solid var(--rule-hairline)',

@@ -35,6 +35,7 @@ export interface Bible3DSceneProps {
   exploreMode?: 'visual' | 'table';
   onChangeExploreMode?: (mode: 'visual' | 'table') => void;
   paused?: boolean;
+  tourHighlightBookId?: string | null;
 }
 
 type LayoutMode = 'canonical' | 'chronological';
@@ -356,6 +357,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   exploreMode = 'visual',
   onChangeExploreMode,
   paused = false,
+  tourHighlightBookId = null,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -438,6 +440,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
   const monolithLabelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const sectionLabelRefs = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
+  const tourBeaconRef = useRef<HTMLButtonElement | null>(null);
 
   const callbacksRef = useRef({
     onSelectBook,
@@ -592,6 +595,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     searchQuery,
     isDivingIntoBook,
     paused,
+    tourHighlightBookId,
   });
 
   stateRef.current = {
@@ -613,6 +617,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     searchQuery,
     isDivingIntoBook,
     paused,
+    tourHighlightBookId,
   };
 
   // Controls / imperative triggers exposed from the Three.js effect
@@ -2493,6 +2498,32 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           secEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
         }
       }
+
+      // Project guided-tour book beacon onto the highlighted 3D volume (e.g. Isaiah)
+      const beaconEl = tourBeaconRef.current;
+      if (beaconEl) {
+        const targetId = st.tourHighlightBookId;
+        const entry = targetId ? bookEntriesById.get(targetId) : null;
+        if (!entry) {
+          beaconEl.style.display = 'none';
+        } else {
+          projVec
+            .set(
+              entry.group.position.x,
+              entry.group.position.y + 0.58,
+              entry.group.position.z
+            )
+            .project(camera);
+          if (projVec.z >= 1 || projVec.z <= -1) {
+            beaconEl.style.display = 'none';
+          } else {
+            const sx = (projVec.x * 0.5 + 0.5) * viewW;
+            const sy = (-projVec.y * 0.5 + 0.5) * viewH;
+            beaconEl.style.display = 'inline-flex';
+            beaconEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          }
+        }
+      }
     };
 
     rafId = requestAnimationFrame(animate);
@@ -2732,6 +2763,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 <button
                   key={book.id}
                   type="button"
+                  data-book-id={book.id}
                   className={`b3d-fallback-book ${isSelected ? 'is-selected' : ''}`}
                   style={{ borderTop: `3px solid ${getTraditionColor(dom)}` }}
                   onClick={() => onSelectBook(book.id)}
@@ -2851,6 +2883,26 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         >
           {layoutMode === 'canonical' ? 'New Testament · 27 Books' : 'Newest Median Source'}
         </div>
+
+        {tourHighlightBookId && booksById[tourHighlightBookId] && (
+          <button
+            ref={tourBeaconRef}
+            type="button"
+            className="b3d-tour-beacon"
+            data-testid="tour-3d-book-beacon"
+            style={{ display: 'none' }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectBook(tourHighlightBookId);
+            }}
+            aria-label={`Select ${booksById[tourHighlightBookId].name} on the shelf`}
+          >
+            <span className="b3d-tour-beacon-pulse" aria-hidden="true" />
+            <span className="b3d-tour-beacon-tag">
+              {booksById[tourHighlightBookId].name}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Minimal Archival Floating Toolbar: Visual | Table + Reset Camera */}

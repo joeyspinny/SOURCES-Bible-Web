@@ -402,6 +402,12 @@ a:hover {
   color: var(--ink-primary);
 }
 
+.header-pill-btn.is-active {
+  border-color: rgba(196, 154, 69, 0.72);
+  background: rgba(212, 166, 74, 0.16);
+  color: #6b4712;
+}
+
 .select-archival {
   padding: 6px 9px;
   font-size: 0.8rem;

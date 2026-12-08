@@ -537,6 +537,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   key={`${spot.chapter}:${spot.verse}:${spot.siglum}`}
                   type="button"
                   className="cbs-jump-pill"
+                  data-testid={`cbs-jump-pill-${spot.chapter}-${spot.verse}`}
                   onClick={() => handleOpenVerse(spot.verse, spot.chapter)}
                   title={`Open ${book.name} ${spot.chapter}:${spot.verse} on ${spot.folioLabel}`}
                 >
