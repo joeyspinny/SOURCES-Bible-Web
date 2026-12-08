@@ -73,6 +73,7 @@ export interface PixelWordQuery {
 export interface UseVersePixelsResult {
   witnesses: PixelWitnessEntry[];
   omittedInWitnesses: string[];
+  chapterData: ChapterPixelMap | null;
   loading: boolean;
   error: string | null;
 }
@@ -246,6 +247,7 @@ export function useVersePixels(
   return {
     witnesses,
     omittedInWitnesses,
+    chapterData,
     loading,
     error,
   };

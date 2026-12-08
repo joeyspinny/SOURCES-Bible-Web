@@ -1979,3 +1979,49 @@
 }
 
 
+
+.vsf-loupe-def-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vsf-loupe-xray-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #8c5a10;
+  font-weight: 600;
+}
+
+.vsf-bbox-neighbor-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: rgba(216, 154, 32, 0.08);
+  border: 1px solid rgba(182, 134, 44, 0.28);
+  font-size: 0.77rem;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.vsf-bbox-neighbor-check input[type='checkbox'] {
+  margin-top: 2px;
+  accent-color: #8c5a10;
+  cursor: pointer;
+}
+
+.vsf-bbox-neighbor-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.vsf-bbox-neighbor-hint {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}

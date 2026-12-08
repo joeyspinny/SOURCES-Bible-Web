@@ -6,8 +6,20 @@
     <title>SOURCES Bible</title>
     <meta
       name="description"
-      content="An archival interactive exploration of the ancient manuscripts, textual witnesses, and critical transmission behind the 66 books of the English Standard Version Bible."
+      content="An archival interactive exploration of the ancient Dead Sea Scrolls, Septuagint, early papyri, and critical transmission behind all 66 books of the Bible (BSB, WEB, YLT, ESV &amp; live translations)."
     />
+    <script>
+      (function () {
+        if (window.location.hash && window.location.hash.startsWith('#/')) {
+          var next = window.location.hash.slice(1);
+          if (next && window.history && window.history.replaceState) {
+            try {
+              window.history.replaceState(null, '', next);
+            } catch (e) {}
+          }
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

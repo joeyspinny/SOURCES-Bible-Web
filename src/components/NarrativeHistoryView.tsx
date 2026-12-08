@@ -4,18 +4,29 @@ import {
   NARRATIVE_ESSAY_CHAPTERS,
   NARRATIVE_ESSAY_HEADER,
 } from '../data/narrativeIntro';
+import { StoryManuscriptExamples } from './StoryManuscriptExamples';
 import '../styles/webOrientation.css';
 
 export interface NarrativeHistoryViewProps {
   onStartExploring: () => void;
   onStartTour?: () => void;
   onSelectBook?: (bookId: string) => void;
+  initialExampleId?: string | null;
+  onOpenLiveFolio?: (
+    bookId: string,
+    chapter: number,
+    verse: number,
+    manuscriptId: string,
+    wordParam?: string,
+  ) => void;
 }
 
 export function NarrativeHistoryView({
   onStartExploring,
   onStartTour,
   onSelectBook,
+  initialExampleId = null,
+  onOpenLiveFolio,
 }: NarrativeHistoryViewProps): React.ReactElement {
   return (
     <article className="nh-essay-shell" aria-labelledby="nh-essay-title">
@@ -59,6 +70,18 @@ export function NarrativeHistoryView({
           </React.Fragment>
         ))}
       </div>
+
+      {onOpenLiveFolio && (
+        <>
+          <div className="nh-essay-divider" aria-hidden="true">
+            ✦
+          </div>
+          <StoryManuscriptExamples
+            initialExampleId={initialExampleId}
+            onOpenLiveFolio={onOpenLiveFolio}
+          />
+        </>
+      )}
 
       <footer className="nh-essay-footer" aria-label="Next steps">
         <p className="nh-essay-footer-note">

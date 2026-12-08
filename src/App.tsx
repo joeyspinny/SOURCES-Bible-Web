@@ -27,6 +27,12 @@ import { GuidedTour } from './components/GuidedTour';
 import { FeedbackComposer } from './components/FeedbackComposer';
 import { ShareCardModal } from './components/ShareCardModal';
 import { BboxFixToastTray } from './components/BboxFixToastTray';
+import { ConcordanceDrawer } from './components/ConcordanceDrawer';
+import {
+  useConcordanceSearch,
+  type ConcordanceMode,
+} from './hooks/useConcordanceSearch';
+import { getStoryExampleForBook } from './data/storyManuscriptExamples';
 import {
   getCollectionById,
   getCollectionForManuscript,
@@ -71,7 +77,10 @@ function getInitialOrientationState(): { isOpen: boolean; startTour: boolean } {
   if (params.get('orient') === '1') {
     return { isOpen: true, startTour: false };
   }
-  if (params.get('skipIntro') === '1' || parseDeepLink(window.location.search).hasDeepLink) {
+  if (
+    params.get('skipIntro') === '1' ||
+    parseDeepLink(window.location.search, window.location.pathname).hasDeepLink
+  ) {
     return { isOpen: false, startTour: false };
   }
   try {
@@ -89,7 +98,10 @@ export function App(): React.ReactElement {
     useBibleData();
 
   const initialDeepLink = useMemo(
-    () => (typeof window !== 'undefined' ? parseDeepLink(window.location.search) : { hasDeepLink: false }),
+    () =>
+      typeof window !== 'undefined'
+        ? parseDeepLink(window.location.search, window.location.pathname)
+        : { hasDeepLink: false },
     []
   );
   const initialValidBookId = useMemo(() => {
@@ -118,7 +130,12 @@ export function App(): React.ReactElement {
   const [isTourActive, setIsTourActive] = useState<boolean>(initialOrientation.startTour);
   const [tourStepIndex, setTourStepIndex] = useState<number>(0);
 
-  const [topSection, setTopSection] = useState<TopSection>('explore');
+  const [topSection, setTopSection] = useState<TopSection>(
+    !initialValidBookId && initialDeepLink.section ? initialDeepLink.section : 'explore'
+  );
+  const [storyExampleId, setStoryExampleId] = useState<string | null>(
+    initialDeepLink.storyExampleId ?? null
+  );
   const [exploreMode, setExploreMode] = useState<ExploreMode>('visual');
   const [translationId, setTranslationId] = useState<string>(initialDeepLink.t ?? 'bsb');
   const [testamentFilter, setTestamentFilter] = useState<'ALL' | 'OT' | 'NT'>('ALL');
@@ -162,6 +179,21 @@ export function App(): React.ReactElement {
   const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(initialValidSourceId);
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
 
+  const [concordanceOpen, setConcordanceOpen] = useState(false);
+  const [concordanceQuery, setConcordanceQuery] = useState('');
+  const [debouncedConcordanceQuery, setDebouncedConcordanceQuery] = useState('');
+  const [concordanceMode, setConcordanceMode] = useState<ConcordanceMode>('all');
+  const [concordanceStrongsOverride, setConcordanceStrongsOverride] = useState<string | null>(null);
+  const [concordanceBookFilter, setConcordanceBookFilter] = useState<string | null>(null);
+  const [concordanceTestamentFilter, setConcordanceTestamentFilter] = useState<'all' | 'OT' | 'NT'>('all');
+  const [xrayBookSession, setXrayBookSession] = useState<{
+    bookId: string;
+    hits: Array<{ chapter: number; verse: number }>;
+    currentIndex: number;
+    wordToken: string | null;
+    label: string;
+  } | null>(null);
+
   const [sortField, setSortField] = useState<SortField>('order');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
 
@@ -178,6 +210,8 @@ export function App(): React.ReactElement {
     syncDeepLinkUrl({
       book: zoomedBookId,
       mode: zoomedBookId ? bookMode : undefined,
+      section: !zoomedBookId && topSection !== 'explore' ? topSection : undefined,
+      storyExampleId: !zoomedBookId && topSection === 'story' ? storyExampleId : null,
       ch: zoomedBookId && bookMode === 'read' ? selectedChapter : null,
       v: zoomedBookId && bookMode === 'read' ? readVerse : null,
       w: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWordParam : null,
@@ -188,6 +222,8 @@ export function App(): React.ReactElement {
   }, [
     zoomedBookId,
     bookMode,
+    topSection,
+    storyExampleId,
     selectedChapter,
     readVerse,
     verseWordParam,
@@ -202,6 +238,37 @@ export function App(): React.ReactElement {
     ? booksById[bookTransition.bookId] ?? null
     : null;
   const activeManuscript = activeManuscriptId ? manuscriptsById[activeManuscriptId] ?? null : null;
+
+  useEffect(() => {
+    const trimmed = concordanceQuery.trim();
+    if (!trimmed) {
+      setDebouncedConcordanceQuery('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedConcordanceQuery(trimmed);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [concordanceQuery]);
+
+  const concordanceActiveInput =
+    concordanceOpen || Boolean(debouncedConcordanceQuery) || Boolean(concordanceStrongsOverride)
+      ? debouncedConcordanceQuery
+      : '';
+
+  const concordanceState = useConcordanceSearch(concordanceActiveInput, {
+    mode: concordanceMode,
+    translationId,
+    bookFilter: concordanceBookFilter,
+    testamentFilter: concordanceTestamentFilter,
+    selectedStrongsOverride: concordanceStrongsOverride,
+    pageSize: 30,
+  });
+
+  const activeHeatmapCounts =
+    debouncedConcordanceQuery || concordanceStrongsOverride
+      ? concordanceState.countsByBook
+      : null;
 
   const zoomedBookFolioStyle = useMemo(() => {
     if (!zoomedBook) return undefined;
@@ -363,6 +430,7 @@ export function App(): React.ReactElement {
       setBookMode('overview');
       setSelectedChapter(1);
       setReadVerse(null);
+      setXrayBookSession(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [booksById]
@@ -393,6 +461,7 @@ export function App(): React.ReactElement {
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
+    setXrayBookSession(null);
     setPageTurn(null);
     setSelectedBookId(null);
     setSelectedTradition(null);
@@ -454,15 +523,207 @@ export function App(): React.ReactElement {
     setPageTurn(null);
   }, []);
 
-  const handleSwitchSection = (section: TopSection) => {
+  const handleSwitchSection = (section: TopSection, exampleId: string | null = null) => {
     setBookTransition(null);
     setPageTurn(null);
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
+    setXrayBookSession(null);
+    setStoryExampleId(section === 'story' ? exampleId : null);
     setTopSection(section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleOpenStoryLiveFolio = useCallback(
+    (
+      bookId: string,
+      chapter: number,
+      verse: number,
+      manuscriptId: string,
+      wordParam?: string
+    ) => {
+      if (!booksById[bookId]) return;
+      setBookTransition(null);
+      setPageTurn(null);
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setXrayBookSession(null);
+      setTopSection('explore');
+      setSelectedBookId(bookId);
+      setZoomedBookId(bookId);
+      setBookMode('read');
+      setSelectedChapter(chapter);
+      setReadVerse(verse);
+      setInitialDeepLinkWord(wordParam ?? null);
+      setInitialDeepLinkWitness(manuscriptId);
+      setVerseWordParam(wordParam ?? null);
+      setVerseWitnessId(manuscriptId);
+      telemetry.trackScrollOpen(bookId);
+      telemetry.trackVerseOpen(bookId, chapter, verse);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [booksById]
+  );
+
+  const handleClearXRay = useCallback(() => {
+    setConcordanceQuery('');
+    setDebouncedConcordanceQuery('');
+    setConcordanceStrongsOverride(null);
+    setConcordanceBookFilter(null);
+    setConcordanceTestamentFilter('all');
+    setXrayBookSession(null);
+  }, []);
+
+  const handleOpenXRayForStrongs = useCallback((strongsCode: string, wordLabel?: string) => {
+    setConcordanceMode('strongs');
+    setConcordanceQuery(strongsCode);
+    setDebouncedConcordanceQuery(strongsCode);
+    setConcordanceStrongsOverride(strongsCode);
+    setConcordanceBookFilter(null);
+    setConcordanceTestamentFilter('all');
+    setConcordanceOpen(true);
+    if (wordLabel) {
+      telemetry.trackSearch(`${strongsCode}:${wordLabel}`);
+    }
+  }, []);
+
+  const openXRayVerseInBook = useCallback(
+    (
+      bookId: string,
+      hits: Array<{ chapter: number; verse: number }>,
+      targetIdx: number,
+      wordToken: string | null,
+      label: string
+    ) => {
+      if (!booksById[bookId] || hits.length === 0) return;
+      const clampedIdx = ((targetIdx % hits.length) + hits.length) % hits.length;
+      const target = hits[clampedIdx];
+      setBookTransition(null);
+      setPageTurn(null);
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setConcordanceOpen(false);
+      setTopSection('explore');
+      setSelectedBookId(bookId);
+      setZoomedBookId(bookId);
+      setBookMode('read');
+      setSelectedChapter(target.chapter);
+      setReadVerse(target.verse);
+      setInitialDeepLinkWord(wordToken);
+      setInitialDeepLinkWitness(null);
+      setVerseWordParam(wordToken);
+      setVerseWitnessId(null);
+      setXrayBookSession({
+        bookId,
+        hits,
+        currentIndex: clampedIdx,
+        wordToken,
+        label,
+      });
+      telemetry.trackScrollOpen(bookId);
+      telemetry.trackVerseOpen(bookId, target.chapter, target.verse);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [booksById]
+  );
+
+  const handleOpenXRayBook = useCallback(
+    (bookId: string) => {
+      const hits = concordanceState.getHitsForBook(bookId);
+      if (hits.length === 0) {
+        handleEnterBook(bookId);
+        return;
+      }
+      const wordToken = concordanceState.activeWordToken;
+      const label =
+        concordanceState.activeLabel || debouncedConcordanceQuery || concordanceStrongsOverride || 'Match';
+      openXRayVerseInBook(bookId, hits, 0, wordToken, label);
+    },
+    [
+      concordanceState,
+      debouncedConcordanceQuery,
+      concordanceStrongsOverride,
+      handleEnterBook,
+      openXRayVerseInBook,
+    ]
+  );
+
+  const handleJumpToConcordanceVerse = useCallback(
+    (bookId: string, chapter: number, verse: number) => {
+      if (!booksById[bookId]) return;
+      const bookHits = concordanceState.getHitsForBook(bookId);
+      const foundIdx = bookHits.findIndex(
+        (h) => h.chapter === chapter && h.verse === verse
+      );
+      const hits = foundIdx >= 0 ? bookHits : [{ chapter, verse }, ...bookHits];
+      const targetIdx = foundIdx >= 0 ? foundIdx : 0;
+      const wordToken = concordanceState.activeWordToken;
+      const label =
+        concordanceState.activeLabel || debouncedConcordanceQuery || concordanceStrongsOverride || 'Match';
+      openXRayVerseInBook(bookId, hits, targetIdx, wordToken, label);
+    },
+    [
+      booksById,
+      concordanceState,
+      debouncedConcordanceQuery,
+      concordanceStrongsOverride,
+      openXRayVerseInBook,
+    ]
+  );
+
+  const handleStepXRayMatch = useCallback(
+    (delta: number) => {
+      if (!xrayBookSession || xrayBookSession.hits.length === 0) return;
+      openXRayVerseInBook(
+        xrayBookSession.bookId,
+        xrayBookSession.hits,
+        xrayBookSession.currentIndex + delta,
+        xrayBookSession.wordToken,
+        xrayBookSession.label
+      );
+    },
+    [xrayBookSession, openXRayVerseInBook]
+  );
+
+  const handleBackFromXRayToShelf = useCallback(() => {
+    setXrayBookSession(null);
+    setBookTransition(null);
+    commitReturnToCanon();
+  }, [commitReturnToCanon]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInputFocused =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setConcordanceOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === '/' && !isInputFocused && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setConcordanceOpen(true);
+        return;
+      }
+
+      if (e.key === 'Escape' && concordanceOpen) {
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        e.preventDefault();
+        setConcordanceOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [concordanceOpen]);
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -679,6 +940,22 @@ export function App(): React.ReactElement {
         </nav>
 
         <div className="header-controls">
+          <button
+            type="button"
+            className={`header-xray-btn ${concordanceOpen || activeHeatmapCounts ? 'is-active' : ''}`}
+            onClick={() => setConcordanceOpen((prev) => !prev)}
+            data-testid="header-concordance-btn"
+            title="Open Root-to-Scroll X-Ray Concordance (/ or ⌘K)"
+          >
+            <Search size={14} />
+            <span>Concordance</span>
+            {activeHeatmapCounts ? (
+              <span className="b3d-xray-dot" aria-hidden="true" />
+            ) : (
+              <kbd className="header-xray-kbd">/</kbd>
+            )}
+          </button>
+
           <div className="search-field">
             <Search size={14} className="search-icon" />
             <input
@@ -790,12 +1067,25 @@ export function App(): React.ReactElement {
                     translationId={translationId}
                     initialWordParam={initialDeepLinkWord}
                     initialWitnessId={initialDeepLinkWitness}
+                    xrayMatchContext={
+                      xrayBookSession && xrayBookSession.bookId === zoomedBook.id
+                        ? {
+                            label: xrayBookSession.label,
+                            currentIndex: xrayBookSession.currentIndex,
+                            totalCount: xrayBookSession.hits.length,
+                            onPrev: () => handleStepXRayMatch(-1),
+                            onNext: () => handleStepXRayMatch(1),
+                            onBackToShelf: handleBackFromXRayToShelf,
+                          }
+                        : null
+                    }
                     onVerseInspectChange={handleVerseInspectChange}
                     onOpenShareCard={(payload) => setShareCardPayload(payload)}
                     onChangeTranslation={setTranslationId}
                     onSelectChapter={(ch) => {
                       setSelectedChapter(ch);
                       setReadVerse(null);
+                      setXrayBookSession(null);
                       setInitialDeepLinkWord(null);
                       setInitialDeepLinkWitness(null);
                       setVerseWordParam(null);
@@ -803,6 +1093,7 @@ export function App(): React.ReactElement {
                     }}
                     onSelectVerse={(v) => {
                       setReadVerse(v);
+                      if (v === null) setXrayBookSession(null);
                       setInitialDeepLinkWord(null);
                       setInitialDeepLinkWitness(null);
                       setVerseWordParam(null);
@@ -812,6 +1103,7 @@ export function App(): React.ReactElement {
                     onBackToCanon={handleReturnHome}
                     onSelectManuscript={(id) => setActiveManuscriptId(id)}
                     onSelectTradition={(tradition) => handleSelectTradition(tradition)}
+                    onXRayStrongs={handleOpenXRayForStrongs}
                   />
                 ) : (
                   <>
@@ -1001,6 +1293,40 @@ export function App(): React.ReactElement {
                               {zoomedBook.textualAssumptionsSummary.summary}
                             </p>
                           </details>
+
+                          {(() => {
+                            const storyExample = getStoryExampleForBook(zoomedBook.id);
+                            if (!storyExample) return null;
+                            return (
+                              <div
+                                className="book-overview-story-link-row"
+                                style={{
+                                  marginTop: 12,
+                                  paddingTop: 10,
+                                  borderTop: '1px solid var(--rule-hairline)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: 10,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <span style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                                  Featured in the Story Essay: <strong>{storyExample.reference}</strong> —{' '}
+                                  {storyExample.title}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="inline-methodology-link"
+                                  data-testid={`overview-story-link-${zoomedBook.id}`}
+                                  onClick={() => handleSwitchSection('story', storyExample.id)}
+                                >
+                                  <ScrollText size={12} />
+                                  <span>Inspect Real Manuscript Plate in Story →</span>
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </div>
                       )}
                     </>
@@ -1162,6 +1488,8 @@ export function App(): React.ReactElement {
             onStartExploring={() => handleSwitchSection('explore')}
             onStartTour={handleStartGuidedTour}
             onSelectBook={(bookId) => handleEnterBook(bookId)}
+            initialExampleId={storyExampleId}
+            onOpenLiveFolio={handleOpenStoryLiveFolio}
           />
         ) : topSection === 'sources' ? (
           <section className="table-page" aria-label="Ancient Manuscript Catalog">
@@ -1349,6 +1677,11 @@ export function App(): React.ReactElement {
                   onChangeExploreMode={setExploreMode}
                   paused={Boolean(bookTransition)}
                   tourHighlightBookId={isTourActive && tourStepIndex === 0 ? 'isaiah' : null}
+                  heatmapCounts={activeHeatmapCounts}
+                  heatmapLabel={concordanceState.activeLabel || debouncedConcordanceQuery || null}
+                  heatmapMode={concordanceMode}
+                  onClearHeatmap={handleClearXRay}
+                  onOpenXRayBook={handleOpenXRayBook}
                 />
               </section>
             ) : (
@@ -1712,6 +2045,52 @@ export function App(): React.ReactElement {
         onCloseVerse={() => setReadVerse(null)}
         onReturnHome={handleReturnHome}
         onEnsureCanonView={commitReturnToCanon}
+      />
+
+      <ConcordanceDrawer
+        isOpen={concordanceOpen}
+        query={concordanceQuery}
+        mode={concordanceMode}
+        selectedStrongsOverride={concordanceStrongsOverride}
+        bookFilter={concordanceBookFilter}
+        testamentFilter={concordanceTestamentFilter}
+        searchState={concordanceState}
+        isReaderActive={Boolean(zoomedBookId)}
+        onChangeQuery={(q) => {
+          setConcordanceQuery(q);
+          if (concordanceStrongsOverride && q !== concordanceStrongsOverride) {
+            setConcordanceStrongsOverride(null);
+          }
+        }}
+        onChangeMode={(m) => {
+          setConcordanceMode(m);
+          setConcordanceStrongsOverride(null);
+        }}
+        onSelectStrongs={(code, displayQuery) => {
+          setConcordanceStrongsOverride(code);
+          if (displayQuery) {
+            setConcordanceQuery(displayQuery);
+            setDebouncedConcordanceQuery(displayQuery);
+          } else if (code) {
+            setConcordanceQuery(code);
+            setDebouncedConcordanceQuery(code);
+          }
+        }}
+        onChangeBookFilter={(bookId) => setConcordanceBookFilter(bookId)}
+        onChangeTestamentFilter={(t) => setConcordanceTestamentFilter(t)}
+        onClearXRay={handleClearXRay}
+        onJumpToVerse={handleJumpToConcordanceVerse}
+        onShowShelfHeatmap={() => {
+          setBookTransition(null);
+          setPageTurn(null);
+          setZoomedBookId(null);
+          setBookMode('overview');
+          setReadVerse(null);
+          setTopSection('explore');
+          setExploreMode('visual');
+          setConcordanceOpen(false);
+        }}
+        onClose={() => setConcordanceOpen(false)}
       />
 
       <ShareCardModal

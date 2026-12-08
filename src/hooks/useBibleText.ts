@@ -1,4 +1,20 @@
 import { useEffect, useState } from 'react';
+import {
+  BUILTIN_TRANSLATIONS,
+  getBookApiMeta,
+  getBuiltinTranslationMeta,
+  normalizeTranslationId,
+  type TranslationCatalogEntry,
+} from '../data/translationCatalog';
+import {
+  fetchHelloAoChapter,
+  fetchNetBibleChapter,
+  getCachedLiveChapter,
+} from '../utils/liveBibleApi';
+import {
+  fetchEsvChapter,
+  getActiveEsvChapter,
+} from '../utils/esvApi';
 
 export type BibleTranslationId = string;
 
@@ -9,28 +25,39 @@ export interface BibleTranslationInfo {
   license: string;
   description: string;
   fullText: boolean;
+  category?: TranslationCatalogEntry['category'];
+  attributionRequired?: boolean;
+  attributionText?: string;
+  licenseUrl?: string;
+  otOnly?: boolean;
+  psalmNumberingNote?: string;
+  nonCommercialOnly?: boolean;
 }
 
-export const DEFAULT_TRANSLATIONS: BibleTranslationInfo[] = [
-  {
-    id: 'bsb',
-    name: 'Berean Standard Bible (BSB)',
-    shortName: 'BSB',
-    license: 'Public Domain (CC0)',
-    description:
-      'Modern, transparent English translation based on the same critical Hebrew & Greek texts as the ESV.',
-    fullText: true,
-  },
-  {
-    id: 'web',
-    name: 'World English Bible (WEB)',
-    shortName: 'WEB',
-    license: 'Public Domain',
-    description:
-      'Modern public-domain update of the 1901 American Standard Version (the same historical lineage behind the RSV and ESV).',
-    fullText: true,
-  },
-];
+function toTranslationInfo(entry: TranslationCatalogEntry): BibleTranslationInfo {
+  return {
+    id: entry.id,
+    name: entry.name,
+    shortName: entry.shortName,
+    license: entry.license,
+    description: entry.description,
+    fullText: entry.fullText,
+    category: entry.category,
+    attributionRequired: entry.attributionRequired,
+    attributionText: entry.attributionText,
+    licenseUrl: entry.licenseUrl,
+    otOnly: entry.otOnly,
+    psalmNumberingNote: entry.psalmNumberingNote,
+    nonCommercialOnly: entry.nonCommercialOnly,
+  };
+}
+
+export const DEFAULT_TRANSLATIONS: BibleTranslationInfo[] =
+  BUILTIN_TRANSLATIONS.map(toTranslationInfo);
+
+export function getAllAvailableTranslations(): BibleTranslationInfo[] {
+  return DEFAULT_TRANSLATIONS;
+}
 
 export interface BibleManifestBookMeta {
   chapters: number;
@@ -40,7 +67,6 @@ export interface BibleManifestBookMeta {
 export interface BibleManifest {
   defaultTranslation: BibleTranslationId;
   translations: BibleTranslationInfo[];
-  esvLicensingNote?: string;
   books: Record<string, BibleManifestBookMeta>;
 }
 
@@ -59,12 +85,6 @@ export interface OriginalVerseData {
   words: OriginalWord[];
 }
 
-export interface BookTextData {
-  bookId: string;
-  translation: string;
-  chapters: Record<string, Record<string, string>>;
-}
-
 export interface OriginalBookData {
   bookId: string;
   chapters: Record<string, Record<string, OriginalVerseData>>;
@@ -75,28 +95,19 @@ function getBaseBibleTextUrl(): string {
   return `${base.endsWith('/') ? base : `${base}/`}bible-text`;
 }
 
-function normalizeManifest(raw: BibleManifest): BibleManifest {
-  const existing = Array.isArray(raw.translations) ? raw.translations : [];
-  const filtered = existing.filter((t) => t.id.toLowerCase() !== 'esv');
+function normalizeManifest(raw: Partial<BibleManifest>): BibleManifest {
   return {
-    ...raw,
     defaultTranslation: 'bsb',
-    translations: filtered.length > 0 ? filtered : DEFAULT_TRANSLATIONS,
+    translations: getAllAvailableTranslations(),
+    books: raw.books ?? {},
   };
 }
 
-// Module-level caches & in-flight deduplication maps
+// Module-level caches & in-flight deduplication maps (ephemeral session memory only)
 let manifestCache: BibleManifest | null = null;
 let manifestInFlight: Promise<BibleManifest> | null = null;
 
-const bookTextCache = new Map<string, Record<string, Record<string, string>>>();
-const bookTextInFlight = new Map<string, Promise<Record<string, Record<string, string>>>>();
-
 const originalBookCache = new Map<string, Record<string, Record<string, OriginalVerseData>>>();
-const originalBookInFlight = new Map<
-  string,
-  Promise<Record<string, Record<string, OriginalVerseData>>>
->();
 const originalChapterInFlight = new Map<
   string,
   Promise<Record<string, Record<string, OriginalVerseData>>>
@@ -150,40 +161,16 @@ async function fetchManifest(): Promise<BibleManifest> {
       manifestCache = normalized;
       return normalized;
     })
+    .catch(() => {
+      const fallback = normalizeManifest({});
+      manifestCache = fallback;
+      return fallback;
+    })
     .finally(() => {
       manifestInFlight = null;
     });
 
   return manifestInFlight;
-}
-
-async function fetchBookText(
-  bookId: string,
-  translationId: string,
-): Promise<Record<string, Record<string, string>>> {
-  const cacheKey = `${translationId}:${bookId}`;
-  const cached = bookTextCache.get(cacheKey);
-  if (cached) return cached;
-
-  const existing = bookTextInFlight.get(cacheKey);
-  if (existing) return existing;
-
-  const url = `${getBaseBibleTextUrl()}/${encodeURIComponent(translationId)}/${encodeURIComponent(bookId)}.json`;
-  const promise = fetchJsonWithRetry<BookTextData>(
-    url,
-    `${translationId.toUpperCase()} text for ${bookId}`,
-  )
-    .then((data) => {
-      const chapters = data.chapters ?? {};
-      bookTextCache.set(cacheKey, chapters);
-      return chapters;
-    })
-    .finally(() => {
-      bookTextInFlight.delete(cacheKey);
-    });
-
-  bookTextInFlight.set(cacheKey, promise);
-  return promise;
 }
 
 function normalizeOriginalChapterVerses(
@@ -201,49 +188,6 @@ function normalizeOriginalChapterVerses(
   }
   return chMap;
 }
-
-function normalizeOriginalChapters(
-  rawChapters: Record<string, Record<string, OriginalVerseData & { originalText?: string }>>,
-): Record<string, Record<string, OriginalVerseData>> {
-  const normalized: Record<string, Record<string, OriginalVerseData>> = {};
-  for (const [chKey, versesObj] of Object.entries(rawChapters || {})) {
-    normalized[chKey] = normalizeOriginalChapterVerses(versesObj);
-  }
-  return normalized;
-}
-
-async function fetchOriginalBookText(
-  bookId: string,
-): Promise<Record<string, Record<string, OriginalVerseData>>> {
-  const cached = originalBookCache.get(bookId);
-  if (cached && Object.keys(cached).length > 0 && !originalBookInFlight.has(bookId)) {
-    // Only short-circuit full-book fetch when full book was fetched or no shard-only partial flag
-    if (fullOriginalBooksLoaded.has(bookId)) {
-      return cached;
-    }
-  }
-
-  const existing = originalBookInFlight.get(bookId);
-  if (existing) return existing;
-
-  const url = `${getBaseBibleTextUrl()}/original/${encodeURIComponent(bookId)}.json`;
-  const promise = fetchJsonWithRetry<OriginalBookData>(url, `original script for ${bookId}`)
-    .then((data) => {
-      const chapters = normalizeOriginalChapters(data.chapters ?? {});
-      const merged = { ...(originalBookCache.get(bookId) ?? {}), ...chapters };
-      originalBookCache.set(bookId, merged);
-      fullOriginalBooksLoaded.add(bookId);
-      return merged;
-    })
-    .finally(() => {
-      originalBookInFlight.delete(bookId);
-    });
-
-  originalBookInFlight.set(bookId, promise);
-  return promise;
-}
-
-const fullOriginalBooksLoaded = new Set<string>();
 
 async function fetchOriginalChapterText(
   bookId: string,
@@ -271,7 +215,6 @@ async function fetchOriginalChapterText(
       originalBookCache.set(bookId, next);
       return next;
     })
-    .catch(() => fetchOriginalBookText(bookId))
     .finally(() => {
       originalChapterInFlight.delete(inflightKey);
     });
@@ -323,42 +266,114 @@ export function useBibleManifest(): {
   return { manifest, loading, error };
 }
 
+export interface UseBookTextResult {
+  chapters: Record<string, Record<string, string>> | null;
+  subtitle: string | null;
+  dynamicAttribution: string | null;
+  partialNotice: string | null;
+  otOnlyUnavailable: boolean;
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+}
+
 export function useBookText(
   bookId: string | null,
   translationId: string,
-  _chapter?: number | null,
-): {
-  chapters: Record<string, Record<string, string>> | null;
-  loading: boolean;
-  error: string | null;
-} {
-  const rawTrans = (translationId || 'bsb').toLowerCase();
-  const normalizedTranslation = rawTrans === 'esv' ? 'bsb' : rawTrans;
-  const cacheKey = bookId ? `${normalizedTranslation}:${bookId}` : null;
+  chapter?: number | null,
+): UseBookTextResult {
+  const normTrans = normalizeTranslationId(translationId);
+  const targetChapter =
+    typeof chapter === 'number' && Number.isFinite(chapter) && chapter > 0
+      ? Math.floor(chapter)
+      : 1;
 
-  const [chapters, setChapters] = useState<Record<string, Record<string, string>> | null>(() => {
-    if (!cacheKey) return null;
-    return bookTextCache.get(cacheKey) ?? null;
-  });
+  const [reloadCounter, setReloadCounter] = useState<number>(0);
 
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (!cacheKey) return false;
-    return !bookTextCache.has(cacheKey);
-  });
+  const bookMeta = getBookApiMeta(bookId);
+  const builtinMeta = getBuiltinTranslationMeta(normTrans);
 
+  const isOtOnlyOnNt = Boolean(
+    builtinMeta?.otOnly && bookMeta && bookMeta.testament === 'NT',
+  );
+
+  const readSyncCache = (): {
+    verses: Record<string, string>;
+    subtitle: string | null;
+    attribution: string | null;
+    partialNotice: string | null;
+  } | null => {
+    if (!bookId || isOtOnlyOnNt) return null;
+    if (normTrans === 'esv') {
+      const hit = getActiveEsvChapter(bookId, targetChapter);
+      return hit
+        ? {
+            verses: hit.verses,
+            subtitle: null,
+            attribution: hit.copyright,
+            partialNotice: hit.partialNotice ?? null,
+          }
+        : null;
+    }
+    if (builtinMeta?.provider === 'labs_bible') {
+      const hit = getCachedLiveChapter('net', bookId, targetChapter);
+      return hit
+        ? { verses: hit.verses, subtitle: hit.subtitle, attribution: null, partialNotice: null }
+        : null;
+    }
+    const upstream = builtinMeta?.upstreamId ?? 'BSB';
+    const hit = getCachedLiveChapter(`helloao:${upstream}`, bookId, targetChapter);
+    return hit
+      ? { verses: hit.verses, subtitle: hit.subtitle, attribution: null, partialNotice: null }
+      : null;
+  };
+
+  const initialHit = readSyncCache();
+
+  const [chapters, setChapters] = useState<Record<string, Record<string, string>> | null>(() =>
+    initialHit ? { [String(targetChapter)]: initialHit.verses } : null,
+  );
+  const [subtitle, setSubtitle] = useState<string | null>(() => initialHit?.subtitle ?? null);
+  const [dynamicAttribution, setDynamicAttribution] = useState<string | null>(
+    () => initialHit?.attribution ?? null,
+  );
+  const [partialNotice, setPartialNotice] = useState<string | null>(
+    () => initialHit?.partialNotice ?? null,
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => Boolean(bookId && !isOtOnlyOnNt && !initialHit),
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!bookId || !cacheKey) {
+    if (!bookId) {
       setChapters(null);
+      setSubtitle(null);
+      setDynamicAttribution(null);
+      setPartialNotice(null);
       setLoading(false);
       setError(null);
       return;
     }
 
-    const cached = bookTextCache.get(cacheKey);
-    if (cached) {
-      setChapters(cached);
+    if (isOtOnlyOnNt) {
+      setChapters(null);
+      setSubtitle(null);
+      setDynamicAttribution(null);
+      setPartialNotice(null);
+      setLoading(false);
+      setError(
+        'LXX2012 (Septuagint) covers the 39 Old Testament books. Switch to Berean Standard Bible (BSB) or another NT translation to read this New Testament book.',
+      );
+      return;
+    }
+
+    const syncHit = readSyncCache();
+    if (syncHit) {
+      setChapters({ [String(targetChapter)]: syncHit.verses });
+      setSubtitle(syncHit.subtitle);
+      setDynamicAttribution(syncHit.attribution);
+      setPartialNotice(syncHit.partialNotice);
       setLoading(false);
       setError(null);
       return;
@@ -366,33 +381,65 @@ export function useBookText(
 
     let cancelled = false;
     setChapters(null);
+    setSubtitle(null);
+    setDynamicAttribution(null);
+    setPartialNotice(null);
     setLoading(true);
     setError(null);
 
-    fetchBookText(bookId, normalizedTranslation)
-      .then((data) => {
+    const run = async () => {
+      if (normTrans === 'esv') {
+        const res = await fetchEsvChapter(bookId, targetChapter);
         if (!cancelled) {
-          setChapters(data);
+          setChapters({ [String(targetChapter)]: res.verses });
+          setDynamicAttribution(res.copyright);
+          setPartialNotice(res.partialNotice ?? null);
           setLoading(false);
         }
-      })
-      .catch((err: unknown) => {
+        return;
+      }
+
+      if (builtinMeta?.provider === 'labs_bible') {
+        const res = await fetchNetBibleChapter(bookId, targetChapter);
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load book text');
-          setChapters(null);
+          setChapters({ [String(targetChapter)]: res.verses });
+          setSubtitle(res.subtitle);
           setLoading(false);
         }
-      });
+        return;
+      }
+
+      const upstreamId = builtinMeta?.upstreamId ?? 'BSB';
+      const res = await fetchHelloAoChapter(upstreamId, bookId, targetChapter);
+      if (!cancelled) {
+        setChapters({ [String(targetChapter)]: res.verses });
+        setSubtitle(res.subtitle);
+        setLoading(false);
+      }
+    };
+
+    run().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : 'Unable to load chapter text');
+        setChapters(null);
+        setLoading(false);
+      }
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [bookId, normalizedTranslation, cacheKey]);
+  }, [bookId, normTrans, targetChapter, isOtOnlyOnNt, reloadCounter]);
 
   return {
     chapters,
+    subtitle,
+    dynamicAttribution,
+    partialNotice,
+    otOnlyUnavailable: isOtOnlyOnNt,
     loading,
     error,
+    reload: () => setReloadCounter((n) => n + 1),
   };
 }
 
@@ -407,14 +454,12 @@ export function useOriginalBookText(
   const targetChapter =
     typeof chapter === 'number' && Number.isFinite(chapter) && chapter > 0
       ? Math.floor(chapter)
-      : null;
+      : 1;
 
   const hasCachedTarget = (id: string | null): boolean => {
     if (!id) return false;
     const cached = originalBookCache.get(id);
-    if (!cached) return false;
-    if (targetChapter !== null) return Boolean(cached[String(targetChapter)]);
-    return fullOriginalBooksLoaded.has(id);
+    return Boolean(cached && cached[String(targetChapter)]);
   };
 
   const [chapters, setChapters] = useState<Record<
@@ -435,12 +480,7 @@ export function useOriginalBookText(
     }
 
     const cached = originalBookCache.get(bookId);
-    const isHit =
-      targetChapter !== null
-        ? Boolean(cached && cached[String(targetChapter)])
-        : Boolean(cached && fullOriginalBooksLoaded.has(bookId));
-
-    if (isHit && cached) {
+    if (cached && cached[String(targetChapter)]) {
       setChapters(cached);
       setLoading(false);
       setError(null);
@@ -452,12 +492,7 @@ export function useOriginalBookText(
     setLoading(true);
     setError(null);
 
-    const loader =
-      targetChapter !== null
-        ? fetchOriginalChapterText(bookId, targetChapter)
-        : fetchOriginalBookText(bookId);
-
-    loader
+    fetchOriginalChapterText(bookId, targetChapter)
       .then((data) => {
         if (!cancelled) {
           setChapters(data);

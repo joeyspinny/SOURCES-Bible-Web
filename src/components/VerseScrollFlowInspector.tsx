@@ -22,6 +22,7 @@ import {
   Maximize2,
   Move,
   RotateCcw,
+  Search,
   Send,
   Sparkles,
   X,
@@ -92,6 +93,7 @@ import {
   submitBboxFix,
   type BboxRectPct,
 } from '../utils/bboxFixClient';
+import { submitBoxFlag } from '../utils/boxFlagsApi';
 import '../styles/verseScrollFlow.css';
 
 export interface VerseInspectSnapshot {
@@ -116,6 +118,7 @@ export interface VerseScrollFlowInspectorProps {
   onInspectStateChange?: (snapshot: VerseInspectSnapshot) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
+  onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
 }
 
 interface KeyWordBridgeItem {
@@ -1064,12 +1067,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onInspectStateChange,
   onSelectManuscript,
   onSelectTradition,
+  onXRayStrongs,
 }) => {
   const isOT = book.testament === 'OT';
   const { index: folioIndex, loading: folioLoading } = useFolioIndex();
   const {
     witnesses: rawPixelWitnesses,
     omittedInWitnesses,
+    chapterData,
     loading: pixelsLoading,
   } = useVersePixels(book.id, chapter, verse);
   const { examples: historicalExamples, loading: historicalLoading } = useHistoricalVerseExamples(
@@ -1361,6 +1366,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       return '';
     }
   });
+  const [checkNeighbors, setCheckNeighbors] = useState<boolean>(true);
   const [fixSubmitting, setFixSubmitting] = useState(false);
   const [fixSubmitError, setFixSubmitError] = useState<string | null>(null);
   const [fixJustSubmittedNote, setFixJustSubmittedNote] = useState<string | null>(null);
@@ -2167,13 +2173,31 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       matchedItem = allKeyWordItems[numIdx];
     } else {
       const lower = raw.toLowerCase();
+      const normParamStrongs = normalizeStrongs(raw);
       matchedItem = allKeyWordItems.find(
         (item) =>
+          (normParamStrongs &&
+            item.strongs &&
+            normalizeStrongs(item.strongs) === normParamStrongs) ||
           item.strongs?.toLowerCase() === lower ||
           item.orig.toLowerCase() === lower ||
           item.ancient.toLowerCase() === lower ||
           item.translit.toLowerCase() === lower,
       );
+      if (!matchedItem) {
+        const escaped = lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const wordRe = new RegExp(`\\b${escaped}\\b`, 'i');
+        matchedItem =
+          allKeyWordItems.find(
+            (item) =>
+              wordRe.test(item.englishPhraseMatch || '') || wordRe.test(item.gloss || ''),
+          ) ||
+          allKeyWordItems.find(
+            (item) =>
+              (item.englishPhraseMatch || '').toLowerCase().includes(lower) ||
+              (item.gloss || '').toLowerCase().includes(lower),
+          );
+      }
     }
 
     appliedDeepLinkKeyRef.current = verseKey;
@@ -2423,6 +2447,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     wd: PixelWordEntry,
     oldBoxPct: BboxRectPct,
     newBoxPct: BboxRectPct,
+    neighborWordCount: number,
   ) => {
     setFixSubmitting(true);
     setFixSubmitError(null);
@@ -2490,6 +2515,25 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         shareUrl,
       });
 
+      if (checkNeighbors) {
+        void submitBoxFlag({
+          manuscriptId: witness.manuscriptId,
+          book: book.id,
+          chapter,
+          verse,
+          wordIndex: wordIdx,
+          wordText: wd.fullAncient || wd.ancient || wd.orig,
+          folioImage: witness.imagePath,
+          oldBoxPct,
+          proposedBoxPct: newBoxPct,
+          affectedCount: Math.max(1, neighborWordCount),
+          note: `Regional column check requested around ${witness.folio} col. ${witness.column} (~${Math.max(1, neighborWordCount)} neighboring words within ±12% band).`,
+          app: 'web',
+        }).catch(() => {
+          // Non-blocking regional batch flag
+        });
+      }
+
       // Immediately reflect the contributor's adjusted box locally while Gemini verifies in the background
       const overrideKey = getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, wordIdx);
       saveLocalBboxOverride(overrideKey, newBoxPct, newBoxPx);
@@ -2497,7 +2541,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       setIsEditingBox(false);
       setDraftBoxPct(null);
       setFixJustSubmittedNote(
-        'Sent to Gemini Vision to verify! We’ll notify you once confirmed (~3–5 min to go live for all readers).',
+        checkNeighbors
+          ? `Sent to Gemini Vision to verify + queued regional check for ~${Math.max(1, neighborWordCount)} neighboring words (~3–5 min live).`
+          : 'Sent to Gemini Vision to verify! We’ll notify you once confirmed (~3–5 min to go live for all readers).',
       );
     } catch (err) {
       setFixSubmitError(err instanceof Error ? err.message : 'Unable to submit box fix right now.');
@@ -2557,16 +2603,32 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <span className="vsf-loupe-gloss">
               “{glossDisplay || shortDef || '—'}”
             </span>
-            <button
-              type="button"
-              className="vsf-inline-text-btn"
-              data-testid="vsf-shortcut-lexicon"
-              onClick={() =>
-                setActiveBookshelfSourceId(lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon')
-              }
-            >
-              Lexicon →
-            </button>
+            <div className="vsf-loupe-def-actions">
+              {onXRayStrongs && strongsLabel && (
+                <button
+                  type="button"
+                  className="vsf-inline-text-btn vsf-loupe-xray-btn"
+                  data-testid="vsf-shortcut-xray"
+                  onClick={() =>
+                    onXRayStrongs(strongsLabel, opts.originalForm || glossDisplay)
+                  }
+                  title={`X-Ray ${strongsLabel} across all 66 books`}
+                >
+                  <Search size={11} />
+                  <span>X-Ray</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="vsf-inline-text-btn"
+                data-testid="vsf-shortcut-lexicon"
+                onClick={() =>
+                  setActiveBookshelfSourceId(lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon')
+                }
+              >
+                Lexicon →
+              </button>
+            </div>
           </div>
           {lexiconLoading && canonicalActiveStrongs && !lexiconEntry ? (
             <p className="vsf-linear-note-line">Loading definition for {canonicalActiveStrongs}…</p>
@@ -3407,55 +3469,96 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             )}
 
             {/* Inline Contributor Box-Fix Bar when dragging/stretching the highlight box */}
-            {isEditingBox && primaryWd && firstActiveIdx !== undefined && draftBoxPct && primaryOriginalBox && (
-              <div className="vsf-bbox-editor-bar" data-testid="vsf-bbox-editor-bar">
-                <div className="vsf-bbox-editor-instructions">
-                  <Sparkles size={13} />
-                  <span>
-                    Drag or stretch the gold box around <strong>{displayAncient}</strong> ({primaryWd.orig}).
-                    Gemini Vision will verify it and auto-submit for all readers (~3–5 min live).
-                  </span>
-                </div>
-                <div className="vsf-bbox-editor-controls">
-                  <input
-                    type="email"
-                    value={fixEmail}
-                    onChange={(e) => setFixEmail(e.target.value)}
-                    placeholder="Optional email to notify when Gemini confirms…"
-                    className="vsf-bbox-email-input"
-                    aria-label="Optional email for Gemini confirmation alert"
-                  />
-                  <button
-                    type="button"
-                    className="btn-archival vsf-bbox-btn-sm"
-                    onClick={() => setDraftBoxPct({ ...primaryOriginalBox })}
-                    disabled={fixSubmitting}
-                  >
-                    <RotateCcw size={12} />
-                    <span>Reset</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-archival is-primary vsf-bbox-btn-sm"
-                    data-testid="vsf-bbox-submit-btn"
-                    disabled={fixSubmitting || !hasDraftChanges}
-                    onClick={() =>
-                      handleSubmitBboxFix(
-                        witness,
-                        firstActiveIdx,
-                        primaryWd,
-                        primaryOriginalBox,
-                        draftBoxPct,
-                      )
+            {isEditingBox && primaryWd && firstActiveIdx !== undefined && draftBoxPct && primaryOriginalBox && (() => {
+              let neighborWordCount = 0;
+              const targetY = primaryOriginalBox.y;
+              if (chapterData?.verses) {
+                for (const [vKey, entries] of Object.entries(chapterData.verses)) {
+                  for (const entry of entries || []) {
+                    if (
+                      entry.manuscriptId !== witness.manuscriptId ||
+                      entry.folio !== witness.folio ||
+                      entry.column !== witness.column
+                    ) {
+                      continue;
                     }
-                  >
-                    {fixSubmitting ? <Loader2 size={12} className="bbox-spin" /> : <Send size={12} />}
-                    <span>{fixSubmitting ? 'Submitting…' : 'Verify with Gemini & Submit'}</span>
-                  </button>
+                    for (let wIdx = 0; wIdx < (entry.words?.length ?? 0); wIdx += 1) {
+                      if (vKey === String(verse) && wIdx === firstActiveIdx) continue;
+                      const wPct = entry.words[wIdx]?.pct;
+                      if (wPct && Math.abs(wPct.y - targetY) <= 12) {
+                        neighborWordCount += 1;
+                      }
+                    }
+                  }
+                }
+              }
+              if (neighborWordCount === 0) {
+                neighborWordCount = Math.max(1, witness.words.length - 1);
+              }
+              return (
+                <div className="vsf-bbox-editor-bar" data-testid="vsf-bbox-editor-bar">
+                  <div className="vsf-bbox-editor-instructions">
+                    <Sparkles size={13} />
+                    <span>
+                      Drag or stretch the gold box around <strong>{displayAncient}</strong> ({primaryWd.orig}).
+                      Gemini Vision will verify it and auto-submit for all readers (~3–5 min live).
+                    </span>
+                  </div>
+                  <label className="vsf-bbox-neighbor-check" data-testid="vsf-bbox-neighbor-check">
+                    <input
+                      type="checkbox"
+                      checked={checkNeighbors}
+                      onChange={(e) => setCheckNeighbors(e.target.checked)}
+                    />
+                    <span className="vsf-bbox-neighbor-copy">
+                      <strong>Check ~{neighborWordCount} neighboring words in this column area</strong>
+                      <span className="vsf-bbox-neighbor-hint">
+                        Also queues a batched Gemini regional check for nearby words that may have shifted.
+                      </span>
+                    </span>
+                  </label>
+                  <div className="vsf-bbox-editor-controls">
+                    <input
+                      type="email"
+                      value={fixEmail}
+                      onChange={(e) => setFixEmail(e.target.value)}
+                      placeholder="Optional email to notify when Gemini confirms…"
+                      className="vsf-bbox-email-input"
+                      aria-label="Optional email for Gemini confirmation alert"
+                    />
+                    <button
+                      type="button"
+                      className="btn-archival vsf-bbox-btn-sm"
+                      onClick={() => setDraftBoxPct({ ...primaryOriginalBox })}
+                      disabled={fixSubmitting}
+                    >
+                      <RotateCcw size={12} />
+                      <span>Reset</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-archival is-primary vsf-bbox-btn-sm"
+                      data-testid="vsf-bbox-submit-btn"
+                      disabled={fixSubmitting || !hasDraftChanges}
+                      onClick={() =>
+                        handleSubmitBboxFix(
+                          witness,
+                          firstActiveIdx,
+                          primaryWd,
+                          primaryOriginalBox,
+                          draftBoxPct,
+                          neighborWordCount,
+                        )
+                      }
+                    >
+                      {fixSubmitting ? <Loader2 size={12} className="bbox-spin" /> : <Send size={12} />}
+                      <span>{fixSubmitting ? 'Submitting…' : 'Verify with Gemini & Submit'}</span>
+                    </button>
+                  </div>
+                  {fixSubmitError && <p className="vsf-bbox-error">{fixSubmitError}</p>}
                 </div>
-                {fixSubmitError && <p className="vsf-bbox-error">{fixSubmitError}</p>}
-              </div>
-            )}
+              );
+            })()}
 
             {fixJustSubmittedNote && !isEditingBox && (
               <div className="vsf-bbox-submitted-pill" role="status">

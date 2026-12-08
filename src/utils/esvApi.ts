@@ -1,436 +1,139 @@
-export const ESV_KEY_STORAGE_KEY = 'sources_bible_esv_api_key';
-export const ESV_KEY_CHANGED_EVENT = 'esv-key-changed';
-export const ESV_OPEN_MODAL_EVENT = 'open-esv-key-modal';
+import { getBookApiMeta } from '../data/translationCatalog';
 
-export const ESV_API_BASE_URL = 'https://api.esv.org/v3/passage/text/';
-export const ESV_CREATE_APP_URL = 'https://api.esv.org/account/create-application/';
 export const ESV_ORG_URL = 'https://www.esv.org';
-export const ESV_MAX_CACHED_VERSES = 500;
-
 export const ESV_COPYRIGHT_NOTICE =
-  'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.';
+  'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. (www.esv.org)';
 
-const BOOK_ID_TO_ESV_NAME: Record<string, string> = {
-  genesis: 'Genesis',
-  exodus: 'Exodus',
-  leviticus: 'Leviticus',
-  numbers: 'Numbers',
-  deuteronomy: 'Deuteronomy',
-  joshua: 'Joshua',
-  judges: 'Judges',
-  ruth: 'Ruth',
-  '1-samuel': '1 Samuel',
-  '2-samuel': '2 Samuel',
-  '1-kings': '1 Kings',
-  '2-kings': '2 Kings',
-  '1-chronicles': '1 Chronicles',
-  '2-chronicles': '2 Chronicles',
-  ezra: 'Ezra',
-  nehemiah: 'Nehemiah',
-  esther: 'Esther',
-  job: 'Job',
-  psalms: 'Psalms',
-  proverbs: 'Proverbs',
-  ecclesiastes: 'Ecclesiastes',
-  'song-of-solomon': 'Song of Solomon',
-  isaiah: 'Isaiah',
-  jeremiah: 'Jeremiah',
-  lamentations: 'Lamentations',
-  ezekiel: 'Ezekiel',
-  daniel: 'Daniel',
-  hosea: 'Hosea',
-  joel: 'Joel',
-  amos: 'Amos',
-  obadiah: 'Obadiah',
-  jonah: 'Jonah',
-  micah: 'Micah',
-  nahum: 'Nahum',
-  habakkuk: 'Habakkuk',
-  zephaniah: 'Zephaniah',
-  haggai: 'Haggai',
-  zechariah: 'Zechariah',
-  malachi: 'Malachi',
-  matthew: 'Matthew',
-  mark: 'Mark',
-  luke: 'Luke',
-  john: 'John',
-  acts: 'Acts',
-  romans: 'Romans',
-  '1-corinthians': '1 Corinthians',
-  '2-corinthians': '2 Corinthians',
-  galatians: 'Galatians',
-  ephesians: 'Ephesians',
-  philippians: 'Philippians',
-  colossians: 'Colossians',
-  '1-thessalonians': '1 Thessalonians',
-  '2-thessalonians': '2 Thessalonians',
-  '1-timothy': '1 Timothy',
-  '2-timothy': '2 Timothy',
-  titus: 'Titus',
-  philemon: 'Philemon',
-  hebrews: 'Hebrews',
-  james: 'James',
-  '1-peter': '1 Peter',
-  '2-peter': '2 Peter',
-  '1-john': '1 John',
-  '2-john': '2 John',
-  '3-john': '3 John',
-  jude: 'Jude',
-  revelation: 'Revelation',
-};
+export interface EsvChapterResult {
+  verses: Record<string, string>;
+  canonical: string;
+  copyright: string;
+  partialNotice?: string | null;
+}
 
 export class EsvApiError extends Error {
   status?: number;
-  isAuthError: boolean;
 
   constructor(message: string, status?: number) {
     super(message);
     this.name = 'EsvApiError';
     this.status = status;
-    this.isAuthError = status === 401 || status === 403;
   }
 }
 
-interface EsvPassageResponse {
-  query?: string;
+interface EsvServerResponse {
+  ok?: boolean;
+  translation?: string;
   canonical?: string;
-  passages?: string[];
-  detail?: string;
+  verses?: Array<{ verse: number; text: string }>;
+  copyright?: string;
+  partialNotice?: string;
+  error?: string;
 }
 
-interface EsvCacheEntry {
-  bookKey: string;
-  chapter: string;
-  verses: Record<string, string>;
-  verseCount: number;
+// Ephemeral active-chapter memory only — ZERO localStorage / persistent scripture caching.
+let activeEsvKey: string | null = null;
+let activeEsvResult: EsvChapterResult | null = null;
+const esvInFlight = new Map<string, Promise<EsvChapterResult>>();
+
+export function getActiveEsvChapter(bookId: string, chapter: number): EsvChapterResult | null {
+  const key = `${bookId.trim().toLowerCase()}:${Math.floor(chapter)}`;
+  return activeEsvKey === key ? activeEsvResult : null;
 }
 
-// Crossway ESV API license permits caching at most 500 consecutive/total verses in memory.
-const esvChapterLru = new Map<string, EsvCacheEntry>();
-const esvInFlight = new Map<string, Promise<Record<string, string>>>();
-let cachedVerseTotal = 0;
-
-export function getEsvBookName(bookIdOrName: string): string {
-  const trimmed = bookIdOrName.trim();
-  const mapped = BOOK_ID_TO_ESV_NAME[trimmed.toLowerCase()];
-  if (mapped) return mapped;
-  return trimmed;
-}
-
-function makeCacheKey(bookName: string, chapter: number): string {
-  return `${bookName.trim().toLowerCase()}:${Math.floor(chapter)}`;
-}
-
-export function clearEsvCache(): void {
-  esvChapterLru.clear();
-  cachedVerseTotal = 0;
-}
-
-export function getEsvCachedVerseCount(): number {
-  return cachedVerseTotal;
-}
-
-export function getCachedEsvChapter(
-  bookName: string,
-  chapter: number,
-): Record<string, string> | null {
-  const normalizedName = getEsvBookName(bookName);
-  const key = makeCacheKey(normalizedName, chapter);
-  const entry = esvChapterLru.get(key);
-  if (!entry) return null;
-  // Refresh LRU recency
-  esvChapterLru.delete(key);
-  esvChapterLru.set(key, entry);
-  return entry.verses;
-}
-
-export function getCachedEsvBookChapters(
-  bookName: string,
-): Record<string, Record<string, string>> {
-  const normalizedKey = getEsvBookName(bookName).trim().toLowerCase();
-  const chapters: Record<string, Record<string, string>> = {};
-  for (const entry of esvChapterLru.values()) {
-    if (entry.bookKey === normalizedKey) {
-      chapters[entry.chapter] = entry.verses;
-    }
-  }
-  return chapters;
-}
-
-function setCachedEsvChapter(
-  bookName: string,
-  chapter: number,
-  verses: Record<string, string>,
-): void {
-  const normalizedName = getEsvBookName(bookName);
-  const bookKey = normalizedName.trim().toLowerCase();
-  const key = makeCacheKey(normalizedName, chapter);
-  const verseCount = Object.keys(verses).length;
-  if (verseCount === 0 || verseCount > ESV_MAX_CACHED_VERSES) {
-    return;
-  }
-
-  const existing = esvChapterLru.get(key);
-  if (existing) {
-    cachedVerseTotal = Math.max(0, cachedVerseTotal - existing.verseCount);
-    esvChapterLru.delete(key);
-  }
-
-  while (cachedVerseTotal + verseCount > ESV_MAX_CACHED_VERSES && esvChapterLru.size > 0) {
-    const oldestKey = esvChapterLru.keys().next().value;
-    if (oldestKey === undefined) break;
-    const oldest = esvChapterLru.get(oldestKey);
-    esvChapterLru.delete(oldestKey);
-    if (oldest) {
-      cachedVerseTotal = Math.max(0, cachedVerseTotal - oldest.verseCount);
-    }
-  }
-
-  esvChapterLru.set(key, {
-    bookKey,
-    chapter: String(Math.floor(chapter)),
-    verses,
-    verseCount,
-  });
-  cachedVerseTotal += verseCount;
-}
-
-function notifyEsvKeyChanged(): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(ESV_KEY_CHANGED_EVENT));
-}
-
-export function requestOpenEsvModal(): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(ESV_OPEN_MODAL_EVENT));
-}
-
-export function getStoredEsvApiKey(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(ESV_KEY_STORAGE_KEY);
-    const trimmed = raw?.trim() ?? '';
-    return trimmed.length > 0 ? trimmed : null;
-  } catch {
-    return null;
-  }
-}
-
-export function setStoredEsvApiKey(key: string): void {
-  const trimmed = key.trim();
-  if (typeof window !== 'undefined') {
-    try {
-      if (trimmed) {
-        window.localStorage.setItem(ESV_KEY_STORAGE_KEY, trimmed);
-      } else {
-        window.localStorage.removeItem(ESV_KEY_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage quota / private-mode restrictions
-    }
-  }
-  clearEsvCache();
-  notifyEsvKeyChanged();
-}
-
-export function clearStoredEsvApiKey(): void {
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.removeItem(ESV_KEY_STORAGE_KEY);
-    } catch {
-      // Ignore storage restrictions
-    }
-  }
-  clearEsvCache();
-  notifyEsvKeyChanged();
-}
-
-export function subscribeEsvKeyChange(listener: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-  const handleCustom = () => listener();
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === ESV_KEY_STORAGE_KEY) {
-      clearEsvCache();
-      listener();
-    }
-  };
-  window.addEventListener(ESV_KEY_CHANGED_EVENT, handleCustom);
-  window.addEventListener('storage', handleStorage);
-  return () => {
-    window.removeEventListener(ESV_KEY_CHANGED_EVENT, handleCustom);
-    window.removeEventListener('storage', handleStorage);
-  };
-}
-
-export function parseEsvPassageText(passageText: string): Record<string, string> {
-  const verses: Record<string, string> = {};
-  if (!passageText) return verses;
-
-  const markerRegex = /\[(\d+)\]/g;
-  const matches: Array<{ verse: string; markerStart: number; contentStart: number }> = [];
-  let match: RegExpExecArray | null;
-
-  while ((match = markerRegex.exec(passageText)) !== null) {
-    matches.push({
-      verse: match[1],
-      markerStart: match.index,
-      contentStart: match.index + match[0].length,
-    });
-  }
-
-  for (let i = 0; i < matches.length; i += 1) {
-    const current = matches[i];
-    const nextStart = i + 1 < matches.length ? matches[i + 1].markerStart : passageText.length;
-    const rawSlice = passageText.slice(current.contentStart, nextStart);
-    const cleaned = rawSlice
-      .replace(/\s*\(ESV\)\s*$/i, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (cleaned) {
-      verses[current.verse] = cleaned;
-    }
-  }
-
-  return verses;
-}
-
-function buildEsvPassageUrl(query: string): string {
-  return (
-    `${ESV_API_BASE_URL}` +
-    `?q=${encodeURIComponent(query)}` +
-    `&include-passage-references=false` +
-    `&include-verse-numbers=true` +
-    `&include-first-verse-numbers=true` +
-    `&include-footnotes=false` +
-    `&include-footnote-body=false` +
-    `&include-headings=false` +
-    `&include-short-copyright=false` +
-    `&include-copyright=false`
-  );
+export function clearActiveEsvCache(): void {
+  activeEsvKey = null;
+  activeEsvResult = null;
 }
 
 export async function fetchEsvChapter(
-  bookName: string,
+  bookId: string,
   chapter: number,
-  apiKey: string,
-): Promise<Record<string, string>> {
-  const trimmedKey = apiKey.trim();
-  if (!trimmedKey) {
-    throw new EsvApiError('Missing ESV API key.', 401);
-  }
-
-  const resolvedBook = getEsvBookName(bookName);
+): Promise<EsvChapterResult> {
+  const meta = getBookApiMeta(bookId);
+  const esvName = meta?.esvName ?? bookId;
   const safeChapter = Math.max(1, Math.floor(chapter));
-  const cacheKey = makeCacheKey(resolvedBook, safeChapter);
+  const key = `${bookId.trim().toLowerCase()}:${safeChapter}`;
 
-  const cached = getCachedEsvChapter(resolvedBook, safeChapter);
-  if (cached) {
-    return cached;
+  if (activeEsvKey === key && activeEsvResult) {
+    return activeEsvResult;
   }
 
-  const inflightKey = `${cacheKey}:${trimmedKey}`;
-  const existing = esvInFlight.get(inflightKey);
+  const existing = esvInFlight.get(key);
   if (existing) {
     return existing;
   }
 
-  const query = `${resolvedBook} ${safeChapter}`;
-  const url = buildEsvPassageUrl(query);
+  const query = `${esvName} ${safeChapter}`;
+  const base = import.meta.env.BASE_URL || '/';
+  const apiUrl = `${base.endsWith('/') ? base : `${base}/`}api/esv?q=${encodeURIComponent(query)}`;
 
   const request = (async () => {
     let res: Response;
     try {
-      res = await fetch(url, {
-        method: 'GET',
-        headers: {
-          Authorization: `Token ${trimmedKey}`,
-        },
-      });
+      res = await fetch(apiUrl, { method: 'GET', cache: 'no-store' });
     } catch {
-      throw new EsvApiError('Unable to reach Crossway ESV API (offline or network error).');
+      throw new EsvApiError('Unable to reach /api/esv (offline or network error).');
     }
 
-    if (res.status === 401 || res.status === 403) {
-      throw new EsvApiError('Invalid or unauthorized ESV API key.', res.status);
+    const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
+    const rawText = await res.text();
+    const trimmed = rawText.trim();
+
+    if (trimmed.startsWith('<!doctype') || trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+      throw new EsvApiError(
+        'ESV live endpoint (/api/esv) is only active on Cloudflare Pages deployments. Switch to BSB, WEB, or YLT for offline preview.',
+        404,
+      );
     }
 
-    if (!res.ok) {
-      throw new EsvApiError(`Crossway ESV API request failed (${res.status}).`, res.status);
-    }
-
-    let data: EsvPassageResponse;
+    let data: EsvServerResponse;
     try {
-      data = (await res.json()) as EsvPassageResponse;
+      data = JSON.parse(trimmed) as EsvServerResponse;
     } catch {
-      throw new EsvApiError('Invalid JSON response from Crossway ESV API.');
+      throw new EsvApiError(
+        contentType.includes('json')
+          ? 'Invalid JSON returned by /api/esv.'
+          : 'Unexpected response from /api/esv.',
+        res.status,
+      );
     }
 
-    const passages = Array.isArray(data.passages) ? data.passages : [];
-    const combined = passages.join('\n').trim();
-    if (!combined) {
-      throw new EsvApiError(`No ESV passage returned for ${query}.`);
+    if (!res.ok || !data.ok) {
+      throw new EsvApiError(
+        data?.error || `ESV live request failed (HTTP ${res.status}).`,
+        res.status,
+      );
     }
 
-    const parsed = parseEsvPassageText(combined);
-    if (Object.keys(parsed).length === 0) {
-      throw new EsvApiError(`Unable to parse ESV verses for ${query}.`);
+    const versesMap: Record<string, string> = {};
+    if (Array.isArray(data.verses)) {
+      for (const item of data.verses) {
+        if (item && Number.isFinite(item.verse) && item.text) {
+          versesMap[String(item.verse)] = item.text;
+        }
+      }
     }
 
-    setCachedEsvChapter(resolvedBook, safeChapter, parsed);
-    return parsed;
+    if (Object.keys(versesMap).length === 0) {
+      throw new EsvApiError(`No ESV verses returned for ${query}.`, 404);
+    }
+
+    const result: EsvChapterResult = {
+      verses: versesMap,
+      canonical: data.canonical || query,
+      copyright: data.copyright || ESV_COPYRIGHT_NOTICE,
+      partialNotice: data.partialNotice || null,
+    };
+
+    // Ephemeral single-active-chapter memory only (never retain across chapters)
+    activeEsvKey = key;
+    activeEsvResult = result;
+    return result;
   })().finally(() => {
-    esvInFlight.delete(inflightKey);
+    esvInFlight.delete(key);
   });
 
-  esvInFlight.set(inflightKey, request);
+  esvInFlight.set(key, request);
   return request;
-}
-
-export async function validateEsvApiKey(
-  apiKey: string,
-): Promise<{ valid: boolean; error?: string }> {
-  const trimmedKey = apiKey.trim();
-  if (!trimmedKey) {
-    return { valid: false, error: 'Please enter a Crossway ESV API token.' };
-  }
-
-  const url = buildEsvPassageUrl('John 1:1');
-  try {
-    const res = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Token ${trimmedKey}`,
-      },
-    });
-
-    if (res.status === 401 || res.status === 403) {
-      return {
-        valid: false,
-        error: 'Invalid or unauthorized ESV API key. Verify your token at api.esv.org.',
-      };
-    }
-
-    if (!res.ok) {
-      return {
-        valid: false,
-        error: `Crossway ESV API returned HTTP ${res.status}. Please try again.`,
-      };
-    }
-
-    const data = (await res.json()) as EsvPassageResponse;
-    const combined = Array.isArray(data.passages) ? data.passages.join('\n').trim() : '';
-    if (!combined) {
-      return {
-        valid: false,
-        error: 'Unexpected empty response from Crossway ESV API.',
-      };
-    }
-
-    return { valid: true };
-  } catch {
-    return {
-      valid: false,
-      error: 'Could not reach api.esv.org. Check your internet connection and try again.',
-    };
-  }
 }
