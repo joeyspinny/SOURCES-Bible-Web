@@ -1033,6 +1033,9 @@ a:hover {
 
   .header-controls {
     flex-wrap: wrap;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .explore-subbar {

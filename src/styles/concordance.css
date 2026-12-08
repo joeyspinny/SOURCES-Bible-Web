@@ -1,0 +1,835 @@
+/* ==========================================================================
+   Root-to-Scroll X-Ray Concordance Drawer — Museum Archival Styling
+   Non-blocking right-docked drawer so the 66-book 3D shelf glows beside it
+   ========================================================================== */
+
+.xray-drawer {
+  position: fixed;
+  top: var(--header-height);
+  right: 0;
+  bottom: 0;
+  width: min(470px, 42vw);
+  min-width: 340px;
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  background: rgba(252, 250, 246, 0.96);
+  backdrop-filter: blur(16px);
+  border-left: 1px solid var(--rule-strong);
+  box-shadow: -12px 0 38px rgba(30, 27, 24, 0.12);
+  color: var(--ink-primary);
+  animation: xraySlideIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes xraySlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.xray-header {
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--rule-hairline);
+  background: linear-gradient(180deg, rgba(247, 244, 238, 0.98) 0%, rgba(252, 250, 246, 0.94) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.xray-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.xray-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #9e6c14;
+}
+
+.xray-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xray-clear-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #7c4d09;
+  background: rgba(216, 154, 32, 0.15);
+  border: 1px solid rgba(216, 154, 32, 0.48);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.xray-clear-pill:hover {
+  background: rgba(216, 154, 32, 0.25);
+  border-color: #b77e14;
+}
+
+.xray-shelf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.xray-shelf-btn:hover {
+  border-color: var(--rule-strong);
+  background: var(--bg-linen);
+}
+
+.xray-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.xray-close-btn:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink-primary);
+}
+
+/* Search Input */
+.xray-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.xray-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.xray-search-input {
+  width: 100%;
+  padding: 9px 32px 9px 34px;
+  font-size: 0.9rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink-primary);
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(30, 27, 24, 0.04);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.xray-search-input:focus {
+  border-color: #b77e14;
+  box-shadow: 0 0 0 3px rgba(216, 154, 32, 0.16);
+}
+
+.xray-search-clear {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+}
+
+.xray-search-clear:hover {
+  color: var(--ink-primary);
+}
+
+/* Mode Filter Pills */
+.xray-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.xray-mode-pill {
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: var(--bg-linen);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.xray-mode-pill:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink-primary);
+}
+
+.xray-mode-pill.is-active {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  border-color: var(--ink-primary);
+}
+
+/* Body Scroll Container */
+.xray-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Starter Examples Card */
+.xray-starters-card {
+  padding: 14px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xray-starters-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.xray-starters-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.xray-starters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.xray-starter-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 10px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.xray-starter-btn:hover {
+  border-color: #b77e14;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-subtle);
+}
+
+.xray-starter-script {
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xray-starter-code {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #9e6c14;
+  font-weight: 600;
+}
+
+.xray-starter-sub {
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}
+
+/* Strong's / Root Inspector Card */
+.xray-root-card {
+  padding: 13px 14px;
+  background: linear-gradient(135deg, rgba(252, 250, 246, 0.98) 0%, rgba(246, 239, 224, 0.92) 100%);
+  border: 1px solid rgba(183, 126, 20, 0.38);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 14px rgba(158, 108, 20, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xray-root-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.xray-root-word-wrap {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.xray-root-script {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.xray-rtl {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.xray-root-translit {
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.xray-strongs-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: rgba(216, 154, 32, 0.16);
+  border: 1px solid rgba(183, 126, 20, 0.35);
+  color: #7c4d09;
+}
+
+.xray-pos-pill {
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.xray-root-gloss {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.xray-root-fulldef {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.xray-root-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+}
+
+.xray-more-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #8b5a14;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Candidate / Related Roots Chips */
+.xray-candidates-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--rule-hairline);
+}
+
+.xray-candidate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: 0.73rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--ink-primary);
+}
+
+.xray-candidate-chip:hover {
+  border-color: #b77e14;
+}
+
+.xray-candidate-chip.is-active {
+  background: rgba(216, 154, 32, 0.18);
+  border-color: #b77e14;
+  font-weight: 600;
+}
+
+.xray-translit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  background: rgba(216, 154, 32, 0.11);
+  border: 1px solid rgba(183, 126, 20, 0.32);
+  border-radius: var(--radius-md);
+  font-size: 0.76rem;
+}
+
+.xray-translit-switch-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #b77e14;
+  background: var(--bg-paper);
+  color: #7c4d09;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.xray-translit-switch-btn:hover {
+  background: rgba(216, 154, 32, 0.18);
+}
+
+/* Canonical Distribution Sparkbar */
+.xray-spark-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+}
+
+.xray-spark-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.xray-spark-bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+}
+
+.xray-spark-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.xray-spark-track {
+  width: 100%;
+  height: 26px;
+  border-radius: 3px;
+  background: var(--bg-linen);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border: 1px solid rgba(30, 27, 24, 0.06);
+}
+
+.xray-spark-fill {
+  width: 100%;
+  background: linear-gradient(180deg, #ebb844 0%, #b97d14 100%);
+  border-radius: 2px 2px 0 0;
+  transition: height 240ms ease;
+}
+
+.xray-spark-count {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--ink-primary);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.xray-spark-label {
+  font-size: 0.63rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+/* Book & Testament Filter Strip */
+.xray-dist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.79rem;
+  color: var(--ink-secondary);
+}
+
+.xray-sort-btn {
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--ink-secondary);
+}
+
+.xray-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.xray-chip {
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--ink-secondary);
+}
+
+.xray-chip.is-active {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  border-color: var(--ink-primary);
+}
+
+.xray-book-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.xray-book-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  font-size: 0.73rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.xray-book-pill:hover {
+  border-color: #b77e14;
+}
+
+.xray-book-pill.is-active {
+  background: rgba(216, 154, 32, 0.2);
+  border-color: #b77e14;
+  color: #6b4106;
+  font-weight: 600;
+}
+
+.xray-book-count {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--ink-secondary);
+}
+
+/* Verse Match Cards */
+.xray-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xray-verse-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.xray-verse-card:hover {
+  border-color: #b77e14;
+  box-shadow: var(--shadow-subtle);
+  transform: translateY(-1px);
+}
+
+.xray-verse-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.xray-verse-ref-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.xray-testament-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.xray-testament-dot.is-ot {
+  background: #a85a32;
+}
+
+.xray-testament-dot.is-nt {
+  background: #2f4f6f;
+}
+
+.xray-verse-ref {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.xray-verse-orig-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-linen);
+  border: 1px solid var(--rule-hairline);
+  font-size: 0.72rem;
+}
+
+.xray-verse-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.xray-highlight {
+  background: rgba(235, 184, 68, 0.36);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.xray-load-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  background: var(--bg-linen);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.xray-load-more:hover {
+  background: var(--bg-paper);
+}
+
+.xray-empty-card {
+  padding: 18px 14px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.xray-suggestions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.xray-suggestion-pill {
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.xray-suggestion-pill:hover {
+  border-color: #b77e14;
+}
+
+/* Header Trigger Button */
+.header-xray-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background: linear-gradient(180deg, #fcfaf6 0%, #f3ebd9 100%);
+  border: 1px solid rgba(183, 126, 20, 0.45);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(158, 108, 20, 0.1);
+  transition: all var(--transition-fast);
+}
+
+.header-xray-btn:hover,
+.header-xray-btn.is-active {
+  border-color: #b77e14;
+  background: linear-gradient(180deg, #fdf8ec 0%, #efe0bd 100%);
+  box-shadow: 0 2px 10px rgba(183, 126, 20, 0.2);
+}
+
+.header-xray-kbd {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(30, 27, 24, 0.07);
+  color: var(--ink-secondary);
+}
+
+/* 3D Scene Active X-Ray Floating Pill */
+.b3d-xray-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 10px 6px 12px;
+  background: rgba(252, 248, 237, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(183, 126, 20, 0.55);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(183, 126, 20, 0.18);
+  font-size: 0.76rem;
+  color: var(--ink-primary);
+  pointer-events: auto;
+}
+
+.b3d-xray-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5a92a;
+  box-shadow: 0 0 8px rgba(229, 169, 42, 0.8);
+  flex-shrink: 0;
+}
+
+/* Bidirectional X-Ray button inside VerseScrollFlowInspector */
+.vsf-xray-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #7c4d09;
+  background: rgba(216, 154, 32, 0.14);
+  border: 1px solid rgba(183, 126, 20, 0.45);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.vsf-xray-btn:hover {
+  background: rgba(216, 154, 32, 0.26);
+  border-color: #b77e14;
+}
+
+@media (max-width: 900px) {
+  .xray-drawer {
+    width: 100%;
+    max-width: 100vw;
+    min-width: 0;
+    top: 56px;
+  }
+
+  .xray-starters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header-xray-kbd {
+    display: none;
+  }
+}

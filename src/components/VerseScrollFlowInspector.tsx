@@ -90,6 +90,7 @@ export interface VerseScrollFlowInspectorProps {
   manuscriptsById: Map<string, Manuscript>;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
+  onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
 }
 
 interface KeyWordBridgeItem {
@@ -1018,6 +1019,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   manuscriptsById,
   onSelectManuscript,
   onSelectTradition,
+  onXRayStrongs,
 }) => {
   const isOT = book.testament === 'OT';
   const { index: folioIndex, loading: folioLoading } = useFolioIndex();
@@ -1616,8 +1618,65 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       ? activePixelWitness.words[activePixelWordIndices[0]] ?? null
       : null;
 
+  const fallbackOriginalWord = useMemo(() => {
+    const words = originalVerse?.words;
+    if (!words || words.length === 0) return null;
+
+    if (wordSelection.source === 'english') {
+      const clickedEn = wordSelection.englishWord.toLowerCase().replace(/[^a-z]/g, '');
+      if (clickedEn) {
+        const byEnglish = words.find((w) => {
+          if (!w.strongs) return false;
+          const glossTokens = (w.gloss || '')
+            .toLowerCase()
+            .replace(/[^a-z\s]/g, ' ')
+            .split(/\s+/)
+            .filter(Boolean);
+          return glossTokens.includes(clickedEn);
+        });
+        if (byEnglish) return byEnglish;
+      }
+    }
+
+    if (!activeWord) return null;
+    const targetAnc = (activeWord.ancient || '').toLowerCase().trim();
+    const targetOrig = (activeWord.orig || '').toLowerCase().trim();
+    const exact = words.find(
+      (w) =>
+        Boolean(w.strongs) &&
+        ((targetAnc && (w.ancient || '').toLowerCase() === targetAnc) ||
+          (targetOrig && (w.orig || '').toLowerCase() === targetOrig)),
+    );
+    if (exact) return exact;
+
+    // Multi-word highlight region (e.g. "ἦν ὁ λόγος"): match constituent tokens, preferring content words
+    const ancTokens = targetAnc.split(/\s+/).filter(Boolean);
+    const origTokens = targetOrig.split(/\s+/).filter(Boolean);
+    const matches = words.filter((w) => {
+      if (!w.strongs) return false;
+      const wa = (w.ancient || '').toLowerCase();
+      const wo = (w.orig || '').toLowerCase();
+      return ancTokens.includes(wa) || origTokens.includes(wo);
+    });
+    if (matches.length === 0) return null;
+
+    const contentMatches = matches.filter((w) => {
+      const g = (w.gloss || '')
+        .toLowerCase()
+        .replace(/[^a-z\s]/g, '')
+        .trim();
+      return g.length >= 3 && !ENGLISH_STOP_WORDS.has(g) && g !== 'was' && g !== 'and';
+    });
+    const pool = contentMatches.length > 0 ? contentMatches : matches;
+    return [...pool].sort((a, b) => (b.ancient?.length ?? 0) - (a.ancient?.length ?? 0))[0] ?? null;
+  }, [originalVerse, activeWord, wordSelection]);
+
   const activeStrongsCode =
-    activePixelWord?.strongs || activeWord?.strongs || activePixelQuery?.strongs || null;
+    activePixelWord?.strongs ||
+    activeWord?.strongs ||
+    activePixelQuery?.strongs ||
+    fallbackOriginalWord?.strongs ||
+    null;
   const canonicalActiveStrongs = normalizeStrongs(activeStrongsCode);
   const { entry: lexiconEntry, loading: lexiconLoading } = useLexiconEntry(activeStrongsCode);
 
@@ -3603,18 +3662,37 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     </div>
                   ) : null}
 
-                  <button
-                    type="button"
-                    className="vsf-inline-text-btn"
-                    data-testid="vsf-shortcut-lexicon"
-                    onClick={() =>
-                      setActiveBookshelfSourceId(
-                        lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon',
-                      )
-                    }
-                  >
-                    About this lexicon →
-                  </button>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    {onXRayStrongs && (canonicalActiveStrongs || lexiconEntry?.strongs) && (
+                      <button
+                        type="button"
+                        className="vsf-xray-btn"
+                        data-testid="vsf-xray-word-btn"
+                        onClick={() => {
+                          const code = canonicalActiveStrongs || lexiconEntry?.strongs || '';
+                          if (code) {
+                            onXRayStrongs(code, lexiconEntry?.lemma || activeWord?.orig);
+                          }
+                        }}
+                      >
+                        <Sparkles size={12} />
+                        <span>X-Ray across 66 books</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className="vsf-inline-text-btn"
+                      data-testid="vsf-shortcut-lexicon"
+                      onClick={() =>
+                        setActiveBookshelfSourceId(
+                          lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon',
+                        )
+                      }
+                    >
+                      About this lexicon →
+                    </button>
+                  </div>
                 </div>
 
                 {lexiconEntry ? (

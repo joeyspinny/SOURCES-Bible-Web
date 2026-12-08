@@ -45,6 +45,7 @@ export interface BookReadViewProps {
   onBackToCanon: () => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition: (tradition: ManuscriptTradition | null) => void;
+  onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
 }
 
 interface HighlightedSpotRef {
@@ -80,6 +81,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   onBackToCanon,
   onSelectManuscript,
   onSelectTradition,
+  onXRayStrongs,
 }) => {
   const { manifest } = useBibleManifest();
   const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
@@ -323,6 +325,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             manuscriptsById={manuscriptsMap}
             onSelectManuscript={onSelectManuscript}
             onSelectTradition={onSelectTradition}
+            onXRayStrongs={onXRayStrongs}
           />
         </div>
 

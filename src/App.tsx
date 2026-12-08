@@ -23,6 +23,11 @@ import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
 import { WebOrientationOverlay } from './components/WebOrientationOverlay';
 import { FeedbackComposer } from './components/FeedbackComposer';
+import { ConcordanceDrawer } from './components/ConcordanceDrawer';
+import {
+  useConcordanceSearch,
+  type ConcordanceMode,
+} from './hooks/useConcordanceSearch';
 import {
   getCollectionById,
   getCollectionForManuscript,
@@ -106,6 +111,14 @@ export function App(): React.ReactElement {
   const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(null);
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
 
+  const [concordanceOpen, setConcordanceOpen] = useState(false);
+  const [concordanceQuery, setConcordanceQuery] = useState('');
+  const [debouncedConcordanceQuery, setDebouncedConcordanceQuery] = useState('');
+  const [concordanceMode, setConcordanceMode] = useState<ConcordanceMode>('all');
+  const [concordanceStrongsOverride, setConcordanceStrongsOverride] = useState<string | null>(null);
+  const [concordanceBookFilter, setConcordanceBookFilter] = useState<string | null>(null);
+  const [concordanceTestamentFilter, setConcordanceTestamentFilter] = useState<'all' | 'OT' | 'NT'>('all');
+
   const [sortField, setSortField] = useState<SortField>('order');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
 
@@ -113,6 +126,111 @@ export function App(): React.ReactElement {
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
   const openingBook: BookAnalysis | null = openingBookId ? booksById[openingBookId] ?? null : null;
   const activeManuscript = activeManuscriptId ? manuscriptsById[activeManuscriptId] ?? null : null;
+
+  useEffect(() => {
+    const trimmed = concordanceQuery.trim();
+    if (!trimmed) {
+      setDebouncedConcordanceQuery('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedConcordanceQuery(trimmed);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [concordanceQuery]);
+
+  const concordanceActiveInput =
+    concordanceOpen || Boolean(debouncedConcordanceQuery) || Boolean(concordanceStrongsOverride)
+      ? debouncedConcordanceQuery
+      : '';
+
+  const concordanceState = useConcordanceSearch(concordanceActiveInput, {
+    mode: concordanceMode,
+    translationId,
+    bookFilter: concordanceBookFilter,
+    testamentFilter: concordanceTestamentFilter,
+    selectedStrongsOverride: concordanceStrongsOverride,
+    pageSize: 30,
+  });
+
+  const activeHeatmapCounts =
+    debouncedConcordanceQuery || concordanceStrongsOverride
+      ? concordanceState.countsByBook
+      : null;
+
+  const handleClearXRay = useCallback(() => {
+    setConcordanceQuery('');
+    setDebouncedConcordanceQuery('');
+    setConcordanceStrongsOverride(null);
+    setConcordanceBookFilter(null);
+    setConcordanceTestamentFilter('all');
+  }, []);
+
+  const handleOpenXRayForStrongs = useCallback((strongsCode: string, wordLabel?: string) => {
+    setConcordanceMode('strongs');
+    setConcordanceQuery(strongsCode);
+    setDebouncedConcordanceQuery(strongsCode);
+    setConcordanceStrongsOverride(strongsCode);
+    setConcordanceBookFilter(null);
+    setConcordanceTestamentFilter('all');
+    setConcordanceOpen(true);
+    if (wordLabel) {
+      telemetry.trackSearch(`${strongsCode}:${wordLabel}`);
+    }
+  }, []);
+
+  const handleJumpToConcordanceVerse = useCallback(
+    (bookId: string, chapter: number, verse: number) => {
+      if (!booksById[bookId]) return;
+      setOpeningBookId(null);
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setTopSection('explore');
+      setSelectedBookId(bookId);
+      setZoomedBookId(bookId);
+      setBookMode('read');
+      setSelectedChapter(chapter);
+      setReadVerse(verse);
+      setConcordanceOpen(false);
+      telemetry.trackScrollOpen(bookId);
+      telemetry.trackVerseOpen(bookId, chapter, verse);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [booksById]
+  );
+
+  // Global keyboard shortcuts: "/" or Cmd/Ctrl+K opens Concordance; Escape closes Concordance
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInputFocused =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setConcordanceOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === '/' && !isInputFocused && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setConcordanceOpen(true);
+        return;
+      }
+
+      if (e.key === 'Escape' && concordanceOpen) {
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        e.preventDefault();
+        setConcordanceOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [concordanceOpen]);
 
   const zoomedBookFolioStyle = useMemo(() => {
     if (!zoomedBook) return undefined;
@@ -530,6 +648,22 @@ export function App(): React.ReactElement {
         </nav>
 
         <div className="header-controls">
+          <button
+            type="button"
+            className={`header-xray-btn ${concordanceOpen || activeHeatmapCounts ? 'is-active' : ''}`}
+            onClick={() => setConcordanceOpen((prev) => !prev)}
+            data-testid="header-concordance-btn"
+            title="Open Root-to-Scroll X-Ray Concordance (/ or ⌘K)"
+          >
+            <Search size={14} />
+            <span>Concordance</span>
+            {activeHeatmapCounts ? (
+              <span className="b3d-xray-dot" aria-hidden="true" />
+            ) : (
+              <kbd className="header-xray-kbd">/</kbd>
+            )}
+          </button>
+
           <div className="search-field">
             <Search size={14} className="search-icon" />
             <input
@@ -610,6 +744,7 @@ export function App(): React.ReactElement {
                 onBackToCanon={handleReturnHome}
                 onSelectManuscript={(id) => setActiveManuscriptId(id)}
                 onSelectTradition={(tradition) => handleSelectTradition(tradition)}
+                onXRayStrongs={handleOpenXRayForStrongs}
               />
             ) : (
               <div className="book-overview-folio" style={zoomedBookFolioStyle} data-testid="book-overview-folio">
@@ -1043,12 +1178,32 @@ export function App(): React.ReactElement {
                   selectedCollectionId={selectedCollectionId}
                   searchQuery={searchQuery}
                   testamentFilter="ALL"
-                  onSelectBook={(id) => setSelectedBookId(id)}
+                  onSelectBook={(id) => {
+                    setSelectedBookId(id);
+                    if (activeHeatmapCounts) {
+                      if (id && (activeHeatmapCounts[id] ?? 0) > 0) {
+                        setConcordanceBookFilter(id);
+                        setConcordanceOpen(true);
+                      } else if (!id) {
+                        setConcordanceBookFilter(null);
+                      }
+                    }
+                  }}
                   onSelectTradition={handleSelectTradition}
                   onSelectCollection={setSelectedCollectionId}
                   onOpenBook={handleEnterBook}
                   exploreMode={exploreMode}
                   onChangeExploreMode={setExploreMode}
+                  heatmapCounts={activeHeatmapCounts}
+                  heatmapLabel={concordanceState.activeLabel}
+                  heatmapMode={
+                    concordanceState.resolvedKind === 'strongs'
+                      ? concordanceState.lemmaMeta?.strongs || 'Root'
+                      : concordanceMode === 'all'
+                        ? null
+                        : concordanceMode
+                  }
+                  onClearHeatmap={handleClearXRay}
                 />
               </section>
             ) : (
@@ -1379,6 +1534,56 @@ export function App(): React.ReactElement {
         initialPhase={orientationPhase}
         onClose={handleCloseOrientation}
         onFinishToHero={handleFinishToHero}
+      />
+
+      <ConcordanceDrawer
+        isOpen={concordanceOpen}
+        query={concordanceQuery}
+        mode={concordanceMode}
+        selectedStrongsOverride={concordanceStrongsOverride}
+        bookFilter={concordanceBookFilter}
+        testamentFilter={concordanceTestamentFilter}
+        searchState={concordanceState}
+        isReaderActive={Boolean(zoomedBookId || topSection !== 'explore' || exploreMode !== 'visual')}
+        onChangeQuery={(nextQ) => {
+          setConcordanceQuery(nextQ);
+          setConcordanceBookFilter(null);
+          setConcordanceTestamentFilter('all');
+        }}
+        onChangeMode={(nextM) => {
+          setConcordanceMode(nextM);
+          setConcordanceStrongsOverride(null);
+          setConcordanceBookFilter(null);
+          setConcordanceTestamentFilter('all');
+        }}
+        onSelectStrongs={(code, displayQuery) => {
+          setConcordanceStrongsOverride(code);
+          if (displayQuery !== undefined) {
+            setConcordanceQuery(displayQuery);
+            setDebouncedConcordanceQuery(displayQuery);
+          } else if (code) {
+            setConcordanceQuery(code);
+            setDebouncedConcordanceQuery(code);
+          }
+          setConcordanceBookFilter(null);
+          setConcordanceTestamentFilter('all');
+        }}
+        onChangeBookFilter={(bId) => setConcordanceBookFilter(bId)}
+        onChangeTestamentFilter={(t) => setConcordanceTestamentFilter(t)}
+        onClearXRay={handleClearXRay}
+        onJumpToVerse={handleJumpToConcordanceVerse}
+        onShowShelfHeatmap={() => {
+          setOpeningBookId(null);
+          setZoomedBookId(null);
+          setBookMode('overview');
+          setReadVerse(null);
+          setSelectedTradition(null);
+          setSelectedCollectionId(null);
+          setActiveManuscriptId(null);
+          setTopSection('explore');
+          setExploreMode('visual');
+        }}
+        onClose={() => setConcordanceOpen(false)}
       />
 
       <FeedbackComposer

@@ -23,6 +23,10 @@ export interface ContinuousBibleStageProps {
   onOpenBook: (bookId: string) => void;
   exploreMode?: 'visual' | 'table';
   onChangeExploreMode?: (mode: 'visual' | 'table') => void;
+  heatmapCounts?: Record<string, number> | null;
+  heatmapLabel?: string | null;
+  heatmapMode?: string | null;
+  onClearHeatmap?: () => void;
 }
 
 export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
@@ -39,6 +43,10 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   onOpenBook,
   exploreMode = 'visual',
   onChangeExploreMode,
+  heatmapCounts = null,
+  heatmapLabel = null,
+  heatmapMode = null,
+  onClearHeatmap,
 }) => {
   const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
 
@@ -72,6 +80,10 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
           isDivingIntoBook={false}
           exploreMode={exploreMode}
           onChangeExploreMode={onChangeExploreMode}
+          heatmapCounts={heatmapCounts}
+          heatmapLabel={heatmapLabel}
+          heatmapMode={heatmapMode}
+          onClearHeatmap={onClearHeatmap}
         />
       </div>
 
