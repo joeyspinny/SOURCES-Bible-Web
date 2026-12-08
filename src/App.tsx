@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
-  Home,
   Info,
   Navigation,
   ScrollText,
@@ -606,19 +605,11 @@ export function App(): React.ReactElement {
         <div className="brand-group">
           <button
             type="button"
-            className="header-home-btn"
-            onClick={handleReturnHome}
-            title="Home — Back to Canon"
-            aria-label="Home — Back to Canon"
-            data-testid="home-canon-btn"
-          >
-            <Home size={16} />
-          </button>
-          <button
-            type="button"
             className="brand-button"
             onClick={handleReturnHome}
-            title="SOURCES Bible — Back to Canon"
+            title="SOURCES Bible — Home (Back to Canon)"
+            aria-label="SOURCES Bible — Home (Back to Canon)"
+            data-testid="home-canon-btn"
           >
             <h1
               className="brand-title sources-wordmark"
@@ -1708,6 +1699,14 @@ export function App(): React.ReactElement {
         onOpenBook={(bookId) => handleEnterBook(bookId)}
         onFlipToRead={() => handleFlipBookMode('read')}
         onFlipToOverview={() => handleFlipBookMode('overview')}
+        onSelectChapter={(ch) => {
+          setSelectedChapter(ch);
+          setReadVerse(null);
+          setInitialDeepLinkWord(null);
+          setInitialDeepLinkWitness(null);
+          setVerseWordParam(null);
+          setVerseWitnessId(null);
+        }}
         onOpenVerse={handleTourOpenVerse}
         onCloseVerse={() => setReadVerse(null)}
         onReturnHome={handleReturnHome}

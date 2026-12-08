@@ -507,6 +507,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                data-testid={`cbs-chapter-pill-${ch}`}
                 className={`cbs-chapter-pill ${isSelected ? 'is-active' : ''} ${
                   hasHighlight ? 'has-scroll' : ''
                 }`}

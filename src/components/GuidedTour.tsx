@@ -17,6 +17,7 @@ export type GuidedTourStepId =
   | 'overview-intro'
   | 'overview-flow'
   | 'click-read'
+  | 'pick-chapter'
   | 'pick-verse'
   | 'select-word'
   | 'examine-image'
@@ -39,6 +40,7 @@ export interface GuidedTourProps {
   onOpenBook: (bookId: string) => void;
   onFlipToRead: () => void;
   onFlipToOverview: () => void;
+  onSelectChapter: (chapter: number) => void;
   onOpenVerse: (chapter: number, verse: number) => void;
   onCloseVerse: () => void;
   onReturnHome: () => void;
@@ -218,38 +220,77 @@ const TOUR_STEPS: TourStepConfig[] = [
     }),
   },
   {
-    id: 'pick-verse',
+    id: 'pick-chapter',
     actionKind: 'click',
-    actionBadge: 'Choose a verse',
+    actionBadge: 'Choose a chapter',
     preferredPlacement: 'bottom',
     padding: 8,
     scrollTarget: 'top',
     getTargetElement: () =>
       queryFirstVisible([
-        '[data-testid="cbs-jump-pill-53-11"]',
-        '[data-testid^="cbs-jump-pill-"]',
-        '[data-testid="read-verse-row-1"]',
+        '[data-testid="cbs-chapter-pill-53"]',
+        '[data-testid="cbs-chapter-pill-2"]',
+        '[data-testid="cbs-chapter-pill-1"]',
       ]),
     getCopy: ({ bookId, bookName }) => ({
-      title: bookId === 'isaiah' ? 'Open Isaiah 53:11 (Dead Sea Scroll)' : 'Open Any Verse',
+      title: bookId === 'isaiah' ? 'Choose Chapter 53' : `Choose a Chapter in ${bookName}`,
       body:
         bookId === 'isaiah' ? (
           <>
-            Click <strong>Ch. 53:11 (1QIsaᵃ)</strong> to jump straight to one of the most famous
-            Dead Sea Scroll discoveries in the Bible—or click any verse below to inspect its
-            manuscript ink.
+            Use the chapter grid at the top to jump anywhere in <strong>Isaiah</strong>. Chapters
+            with a warm amber dot have highlighted scroll letters—click <strong>53</strong> to open
+            the famous Suffering Servant chapter.
           </>
         ) : (
           <>
-            Click a highlighted verse above—or any verse in <strong>{bookName}</strong> below—to
-            open its ancient manuscript pixels and translation lineage.
+            Use the chapter bar at the top to jump anywhere in <strong>{bookName}</strong>. Click a
+            chapter number to load its verses and see the oldest surviving witness for that chapter.
           </>
         ),
       cue:
         bookId === 'isaiah'
-          ? 'Click “Ch. 53:11 1QIsaᵃ” above — or press Next.'
-          : 'Click a verse to inspect its manuscript ink.',
-      nextLabel: bookId === 'isaiah' ? 'Open Isaiah 53:11' : 'Open Verse',
+          ? 'Click chapter “53” in the chapter bar — or press Next.'
+          : 'Click any chapter pill — or press Next.',
+      nextLabel: bookId === 'isaiah' ? 'Open Chapter 53' : 'Open Chapter',
+    }),
+  },
+  {
+    id: 'pick-verse',
+    actionKind: 'click',
+    actionBadge: 'Choose a verse',
+    preferredPlacement: 'top',
+    padding: 8,
+    scrollTarget: 'center',
+    getTargetElement: () =>
+      queryFirstVisible([
+        '[data-testid="read-verse-row-11"]',
+        '[data-testid="read-verse-row-1"]',
+      ]),
+    getCopy: ({ bookId, chapter, bookName }) => ({
+      title:
+        bookId === 'isaiah' && chapter === 53
+          ? 'Select Verse 11'
+          : `Select a Verse in ${bookName} ${chapter}`,
+      body:
+        bookId === 'isaiah' && chapter === 53 ? (
+          <>
+            Every verse in the chapter is clickable. Scroll through Chapter 53 and click{' '}
+            <strong>Verse 11</strong>—marked with <strong>Scroll Letters</strong> and{' '}
+            <strong>Textual Note</strong> badges—to inspect the 2,150-year-old Dead Sea Scroll ink
+            behind it.
+          </>
+        ) : (
+          <>
+            Every verse in the chapter is clickable. Tap any verse below to open its original
+            Hebrew or Greek script, ancient manuscript image, and translation lineage.
+          </>
+        ),
+      cue:
+        bookId === 'isaiah' && chapter === 53
+          ? 'Click Verse 11 — or any verse — to inspect its scroll pixels.'
+          : 'Click a verse row to inspect its manuscript ink.',
+      nextLabel:
+        bookId === 'isaiah' && chapter === 53 ? 'Open Verse 11' : 'Open Verse',
     }),
   },
   {
@@ -357,11 +398,12 @@ const TOUR_STEPS: TourStepConfig[] = [
       body: (
         <>
           You’ve traced scripture from the 66-book library shelf all the way down to individual
-          ancient ink strokes and 500 years of translations. Click the <strong>Home</strong> button
-          to close the book and return to the cross-Bible view.
+          ancient ink strokes and 500 years of translations. Click the{' '}
+          <strong>SOURCES Bible</strong> logo in the top-left corner anytime to close the book and
+          return home.
         </>
       ),
-      cue: 'Click the Home icon in the top-left corner to finish!',
+      cue: 'Click the SOURCES Bible logo in the top-left corner to finish!',
       nextLabel: 'Finish & Go Home',
     }),
   },
@@ -494,6 +536,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
   onOpenBook,
   onFlipToRead,
   onFlipToOverview,
+  onSelectChapter,
   onOpenVerse,
   onCloseVerse,
   onReturnHome,
@@ -509,6 +552,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
 
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const stepEnteredAtRef = useRef<number>(0);
+  const chapterOnEnterRef = useRef<number>(selectedChapter);
   const autoAdvanceTimerRef = useRef<number | null>(null);
 
   const clampedStepIndex = Math.max(0, Math.min(TOUR_STEPS.length - 1, stepIndex));
@@ -551,30 +595,39 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
   useEffect(() => {
     if (!isActive || isAnimating) return;
     stepEnteredAtRef.current = performance.now();
+    chapterOnEnterRef.current = selectedChapter;
     clearAutoTimer();
 
     const step = TOUR_STEPS[clampedStepIndex];
     if (!step) return;
 
-    const timer = window.setTimeout(() => {
+    const doScroll = () => {
       if (step.scrollTarget === 'top') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else if (step.scrollTarget === 'start') {
-        const el = step.getTargetElement();
-        if (el) {
-          const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 88);
-          window.scrollTo({ top: targetTop, behavior: 'smooth' });
-        }
+        return true;
+      }
+      const el = step.getTargetElement();
+      if (!el) return false;
+      if (step.scrollTarget === 'start') {
+        const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 88);
+        window.scrollTo({ top: targetTop, behavior: 'smooth' });
       } else if (step.scrollTarget === 'center') {
-        const el = step.getTargetElement();
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return true;
+    };
+
+    let retryTimer: number | null = null;
+    const timer = window.setTimeout(() => {
+      const ok = doScroll();
+      if (!ok && step.scrollTarget && step.scrollTarget !== 'top') {
+        retryTimer = window.setTimeout(doScroll, 220);
       }
     }, 60);
 
     return () => {
       window.clearTimeout(timer);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
       clearAutoTimer();
     };
   }, [clampedStepIndex, isActive, isAnimating, clearAutoTimer]);
@@ -679,7 +732,44 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
     }
   }, [bookMode, currentStep.id, isActive, isAnimating, onStepChange, zoomedBookId]);
 
-  // Step 5 (pick-verse): advance once user clicks a verse and its word chips / pixels appear
+  // Step 5 (pick-chapter): advance once user picks a chapter (e.g. Chapter 53) and its verses mount
+  useEffect(() => {
+    if (!isActive || isAnimating || currentStep.id !== 'pick-chapter') return;
+    if (zoomedBookId && bookMode === 'read' && readVerse !== null) {
+      // User clicked a verse directly while on Step 5 — jump smoothly to select-word (7)
+      onStepChange(7);
+      return;
+    }
+    if (zoomedBookId && bookMode === 'read' && selectedChapter !== chapterOnEnterRef.current) {
+      let attempts = 0;
+      const desiredVerseSel =
+        zoomedBookId === 'isaiah' && selectedChapter === 53
+          ? '[data-testid="read-verse-row-11"]'
+          : '[data-testid="read-verse-row-1"]';
+      const checkVersesReady = () => {
+        attempts += 1;
+        if (document.querySelector(desiredVerseSel) || attempts >= 18) {
+          onStepChange(6);
+          return;
+        }
+        autoAdvanceTimerRef.current = window.setTimeout(checkVersesReady, 100);
+      };
+      autoAdvanceTimerRef.current = window.setTimeout(checkVersesReady, 100);
+    }
+    return clearAutoTimer;
+  }, [
+    bookMode,
+    clearAutoTimer,
+    currentStep.id,
+    isActive,
+    isAnimating,
+    onStepChange,
+    readVerse,
+    selectedChapter,
+    zoomedBookId,
+  ]);
+
+  // Step 6 (pick-verse): advance once user clicks a verse and its word chips / pixels appear
   useEffect(() => {
     if (!isActive || isAnimating || currentStep.id !== 'pick-verse') return;
     if (zoomedBookId && bookMode === 'read' && readVerse !== null) {
@@ -689,7 +779,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
         const hasChips = Boolean(document.querySelector('[data-testid="vsf-word-chips"] button'));
         const hasPixels = Boolean(document.querySelector('[data-testid="vsf-pixels-section"]'));
         if ((hasChips && hasPixels) || attempts >= 18) {
-          onStepChange(6);
+          onStepChange(7);
           return;
         }
         autoAdvanceTimerRef.current = window.setTimeout(checkReady, 120);
@@ -708,7 +798,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
     zoomedBookId,
   ]);
 
-  // Step 6 (select-word): advance the moment the user clicks a word chip or English word!
+  // Step 7 (select-word): advance the moment the user clicks a word chip or English word!
   useEffect(() => {
     if (!isActive || isAnimating || currentStep.id !== 'select-word') return;
     const handleWordClick = (event: MouseEvent) => {
@@ -717,7 +807,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
       if (target.closest('.vsf-keyword-chip, .vsf-english-word-btn')) {
         clearAutoTimer();
         autoAdvanceTimerRef.current = window.setTimeout(() => {
-          onStepChange(7);
+          onStepChange(8);
         }, 260);
       }
     };
@@ -728,7 +818,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
     };
   }, [clearAutoTimer, currentStep.id, isActive, isAnimating, onStepChange]);
 
-  // Step 7 (examine-image): advance if user scrolls down to the Translation History pipeline
+  // Step 8 (examine-image): advance if user scrolls down to the Translation History pipeline
   useEffect(() => {
     if (!isActive || isAnimating || currentStep.id !== 'examine-image') return;
     const onScroll = () => {
@@ -738,14 +828,14 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
       if (!pipeEl) return;
       const rect = pipeEl.getBoundingClientRect();
       if (rect.top <= window.innerHeight * 0.48 && rect.bottom > 180) {
-        onStepChange(8);
+        onStepChange(9);
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [currentStep.id, isActive, isAnimating, onStepChange]);
 
-  // Step 9 (return-home): complete once user clicks Home and book finishes closing back to Canon
+  // Step 10 (return-home): complete once user clicks SOURCES logo and book finishes closing
   useEffect(() => {
     if (!isActive || isAnimating || currentStep.id !== 'return-home') return;
     if (!zoomedBookId) {
@@ -774,18 +864,29 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
       case 'click-read':
         onFlipToRead();
         break;
-      case 'pick-verse': {
+      case 'pick-chapter': {
         if (zoomedBookId === 'isaiah') {
+          if (selectedChapter === 53) {
+            onStepChange(6);
+          } else {
+            onSelectChapter(53);
+          }
+        } else if (document.querySelector('[data-testid="cbs-chapter-pill-2"]')) {
+          if (selectedChapter === 2) {
+            onStepChange(6);
+          } else {
+            onSelectChapter(2);
+          }
+        } else {
+          onStepChange(6);
+        }
+        break;
+      }
+      case 'pick-verse': {
+        if (zoomedBookId === 'isaiah' && selectedChapter === 53) {
           onOpenVerse(53, 11);
         } else {
-          const jumpBtn = document.querySelector(
-            '[data-testid^="cbs-jump-pill-"]'
-          ) as HTMLButtonElement | null;
-          if (jumpBtn) {
-            jumpBtn.click();
-          } else {
-            onOpenVerse(selectedChapter, 1);
-          }
+          onOpenVerse(selectedChapter, 1);
         }
         break;
       }
@@ -801,15 +902,15 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
         } else if (fallbackChip) {
           fallbackChip.click();
         } else {
-          onStepChange(7);
+          onStepChange(8);
         }
         break;
       }
       case 'examine-image':
-        onStepChange(8);
+        onStepChange(9);
         break;
       case 'translation-history':
-        onStepChange(9);
+        onStepChange(10);
         break;
       case 'return-home':
         onReturnHome();
@@ -823,6 +924,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
     onOpenVerse,
     onReturnHome,
     onSelectBook,
+    onSelectChapter,
     onStepChange,
     selectedBookId,
     selectedChapter,
@@ -854,7 +956,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
     }
     if (prevId === 'pick-verse' && readVerse !== null) {
       onCloseVerse();
-      onStepChange(5);
+      onStepChange(6);
       return;
     }
     onStepChange(prevIdx);
