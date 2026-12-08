@@ -25,7 +25,6 @@ import { NarrativeHistoryView } from './components/NarrativeHistoryView';
 import { WebOrientationOverlay } from './components/WebOrientationOverlay';
 import { FeedbackComposer } from './components/FeedbackComposer';
 import {
-  TRADITION_META,
   getCollectionById,
   getCollectionForManuscript,
   getCollectionsForTradition,
@@ -839,67 +838,6 @@ export function App(): React.ReactElement {
                     </div>
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Example Manuscript Plates */}
-            <div className="archival-panel">
-              <div style={{ marginBottom: 16 }}>
-                <h3 className="panel-heading">Key Ancient Witnesses for {zoomedBook.name}</h3>
-                <p className="panel-subtitle">
-                  Click any manuscript card to inspect full provenance, script details, and digital archive links.
-                </p>
-              </div>
-              <div className="manuscript-strip">
-                {zoomedBook.manuscriptIds
-                  .map((id) => manuscriptsById[id])
-                  .filter(Boolean)
-                  .map((ms) => {
-                    const collection = getCollectionForManuscript(ms.id);
-                    return (
-                      <button
-                        key={ms.id}
-                        type="button"
-                        className="manuscript-card"
-                        onClick={() => setActiveManuscriptId(ms.id)}
-                      >
-                        {ms.imagePath ? (
-                          <img src={assetUrl(ms.imagePath)} alt={ms.name} className="manuscript-thumb" />
-                        ) : (
-                          <div className="manuscript-thumb-placeholder">
-                            <span className="siglum" style={{ marginBottom: 6 }}>
-                              {ms.siglum}
-                            </span>
-                            <span style={{ fontSize: '0.78rem' }}>{ms.dateDisplay}</span>
-                          </div>
-                        )}
-                        <div className="manuscript-card-body">
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                            <span
-                              className="eyebrow"
-                              style={{ fontSize: '0.67rem', color: getTraditionColor(ms.tradition) }}
-                            >
-                              {TRADITION_META[ms.tradition]?.shortLabel ?? ms.tradition}
-                            </span>
-                            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>
-                              {ms.dateDisplay}
-                            </span>
-                          </div>
-                          <div className="font-serif" style={{ fontSize: '1.1rem', fontWeight: 600 }}>
-                            {ms.name}
-                          </div>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                            {ms.language}
-                          </div>
-                          {collection && (
-                            <div style={{ marginTop: 2 }}>
-                              <span className="flow-witness-collection-pill">{collection.shortLabel}</span>
-                            </div>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
               </div>
             </div>
 
