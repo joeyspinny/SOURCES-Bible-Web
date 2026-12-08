@@ -11,7 +11,6 @@ import {
   ScrollText,
   Sparkles,
   X,
-  ZoomOut,
 } from 'lucide-react';
 import type {
   BookAnalysis,
@@ -56,6 +55,8 @@ export interface ContinuousBibleStageProps {
   onSelectCollection?: (collectionId: string | null) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onOpenBookFlow: (bookId: string) => void;
+  exploreMode?: 'visual' | 'table';
+  onChangeExploreMode?: (mode: 'visual' | 'table') => void;
 }
 
 type StageDepth = 1 | 2 | 3 | 4;
@@ -102,6 +103,8 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   onSelectCollection,
   onSelectManuscript,
   onOpenBookFlow,
+  exploreMode = 'visual',
+  onChangeExploreMode,
 }) => {
   const [depth, setDepth] = useState<StageDepth>(() => (selectedBookId ? 2 : 1));
   const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
@@ -244,19 +247,6 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
       } else {
         setDepth(4);
       }
-    }
-  };
-
-  const handleZoomOut = () => {
-    if (depth === 4) {
-      setDepth(3);
-    } else if (depth === 3) {
-      clearDiveTimer();
-      setIsDivingIntoBook(false);
-      setDepth(2);
-    } else if (depth === 2) {
-      setDepth(1);
-      onSelectBook(null);
     }
   };
 
@@ -489,93 +479,12 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
           onSelectCollection={onSelectCollection}
           onZoomIntoBook={(bookId) => handleZoomIntoBook(bookId, 3)}
           isDivingIntoBook={isDivingIntoBook}
+          exploreMode={exploreMode}
+          onChangeExploreMode={onChangeExploreMode}
         />
       </div>
 
-      {/* Persistent Floating Zoom Depth Rail (Top-Center, shown once a book is opened) */}
-      {depth >= 2 && (
-        <nav className="cbs-depth-rail" aria-label="Continuous Zoom Depth">
-          <button
-            type="button"
-            className="cbs-depth-step"
-            onClick={() => handleSelectDepth(1)}
-          >
-            <span className="cbs-depth-num">1</span>
-            <span>All 66 Books</span>
-          </button>
-
-          <span className="cbs-depth-sep" aria-hidden="true">
-            ·
-          </span>
-
-          <button
-            type="button"
-            className={`cbs-depth-step ${depth === 2 ? 'is-active' : ''}`}
-            disabled={!selectedBook}
-            onClick={() => handleSelectDepth(2)}
-            title={
-              selectedBook
-                ? `Frame ${selectedBook.name}`
-                : 'Select a book in the gallery first'
-            }
-          >
-            <span className="cbs-depth-num">2</span>
-            <span>{selectedBook ? selectedBook.name : 'Book Close-up'}</span>
-          </button>
-
-          <span className="cbs-depth-sep" aria-hidden="true">
-            ·
-          </span>
-
-          <button
-            type="button"
-            className={`cbs-depth-step ${depth === 3 ? 'is-active' : ''}`}
-            disabled={!selectedBook}
-            onClick={() => handleSelectDepth(3)}
-            title={
-              selectedBook
-                ? `Read ${selectedBook.name} text & ancient scrolls`
-                : 'Select a book in the gallery first'
-            }
-          >
-            <span className="cbs-depth-num">3</span>
-            <span>Read Text &amp; Scrolls</span>
-          </button>
-
-          <span className="cbs-depth-sep" aria-hidden="true">
-            ·
-          </span>
-
-          <button
-            type="button"
-            className={`cbs-depth-step ${depth === 4 ? 'is-active' : ''}`}
-            disabled={!selectedBook}
-            onClick={() => handleSelectDepth(4)}
-            title={
-              selectedBook
-                ? `Inspect ${selectedBook.name} ${selectedChapter}:${selectedVerse} original letters`
-                : 'Select a book in the gallery first'
-            }
-          >
-            <span className="cbs-depth-num">4</span>
-            <span>Verse &amp; Scroll Letters</span>
-          </button>
-
-          {depth >= 3 && (
-            <button
-              type="button"
-              className="cbs-zoom-out-btn"
-              onClick={handleZoomOut}
-              title="Zoom out one level (Esc)"
-            >
-              <ZoomOut size={13} />
-              <span>← Zoom Out</span>
-            </button>
-          )}
-        </nav>
-      )}
-
-      {/* DEPTH 2 — Light Floating Archival Book Card */}
+      {/* DEPTH 2 — Light Floating Archival Book Overview Card */}
       {depth === 2 && selectedBook && !isDivingIntoBook && (
         <aside className="cbs-book-card" aria-label={`${selectedBook.name} Quick Inspector`}>
           <div className="cbs-book-card-header">
@@ -703,38 +612,28 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
           <div className="cbs-book-card-footer">
             <div className="cbs-book-flow-summary">
               {selectedBookFamilyCount} manuscript{' '}
-              {selectedBookFamilyCount === 1 ? 'tradition' : 'traditions'} · Transmission diagram +
-              verse photos
+              {selectedBookFamilyCount === 1 ? 'tradition' : 'traditions'} · {selectedBook.chapterCount}{' '}
+              {selectedBook.chapterCount === 1 ? 'chapter' : 'chapters'}
             </div>
             <button
               type="button"
               className="btn-archival btn-archival-primary cbs-book-cta"
+              onClick={() => handleZoomIntoBook(selectedBook.id, 3)}
+              data-testid="cbs-zoom-reader-btn"
+            >
+              <BookOpen size={15} />
+              <span>Read the Scroll →</span>
+            </button>
+            <button
+              type="button"
+              className="btn-archival cbs-book-cta-secondary"
+              style={{ width: '100%', justifyContent: 'center' }}
               onClick={() => onOpenBookFlow(selectedBook.id)}
               data-testid="cbs-open-flow-verses-btn"
             >
-              <GitBranch size={15} />
-              <span>Transmission Flow &amp; Verses →</span>
+              <GitBranch size={13} />
+              <span>Transmission Flow Diagram</span>
             </button>
-            <div className="cbs-book-secondary-row">
-              <button
-                type="button"
-                className="btn-archival cbs-book-cta-secondary"
-                onClick={() => onOpenBookFlow(selectedBook.id)}
-                data-testid="cbs-view-flow-btn"
-              >
-                <GitBranch size={13} />
-                <span>View Flow Diagram</span>
-              </button>
-              <button
-                type="button"
-                className="btn-archival cbs-book-cta-secondary"
-                onClick={() => handleZoomIntoBook(selectedBook.id, 3)}
-                data-testid="cbs-zoom-reader-btn"
-              >
-                <BookOpen size={13} />
-                <span>3D Reader</span>
-              </button>
-            </div>
           </div>
         </aside>
       )}
@@ -810,7 +709,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                       onClick={() => handleSelectDepth(2)}
                     >
                       <ArrowLeft size={14} />
-                      <span>Back to Canon</span>
+                      <span>Back to Overview</span>
                     </button>
                   </div>
                 </header>
@@ -957,8 +856,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                     </div>
 
                     <div className="cbs-verse-hint">
-                      Click any verse below to zoom into its original Hebrew/Greek script, key
-                      words, and highlighted ancient manuscript photograph.
+                      Pick a verse below to inspect its original Hebrew/Greek script and ancient manuscript photos.
                     </div>
 
                     {bookTextLoading ? (
@@ -1177,7 +1075,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                     </button>
                     <div className="cbs-verse-ref-title">
                       <span className="eyebrow">
-                        Depth 4 · Verse &amp; Original Scroll Inspection
+                        Verse &amp; Original Scroll Inspection
                       </span>
                       <h2 className="font-serif cbs-reader-title">
                         {selectedBook.name} {selectedChapter}:{selectedVerse}

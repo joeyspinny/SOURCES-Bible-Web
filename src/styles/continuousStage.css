@@ -21,9 +21,9 @@
   transform-origin: center center;
 }
 
-/* Give top-center Zoom Depth Rail clean breathing room above the 3D toolbar */
+/* Clean top offset for the compact 3D toolbar */
 .cbs-3d-layer .b3d-toolbar {
-  top: 66px;
+  top: 16px;
 }
 
 .cbs-3d-layer.is-diving {
@@ -160,7 +160,7 @@
    ========================================================================== */
 .cbs-book-card {
   position: absolute;
-  top: 66px;
+  top: 16px;
   right: 20px;
   bottom: 20px;
   width: 386px;
@@ -250,7 +250,7 @@
   overflow-y: auto;
   background: rgba(247, 244, 238, 0.88);
   backdrop-filter: blur(8px);
-  padding: 68px 28px 56px;
+  padding: 20px 28px 56px;
 }
 
 .cbs-reader-shell {
@@ -966,7 +966,7 @@
   }
 
   .cbs-3d-layer .b3d-toolbar {
-    top: 56px;
+    top: 12px;
     left: 12px;
   }
 
@@ -981,7 +981,7 @@
   }
 
   .cbs-reader-overlay {
-    padding: 60px 14px 42px;
+    padding: 14px 14px 42px;
   }
 
   .cbs-reader-grid {

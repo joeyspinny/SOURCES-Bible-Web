@@ -549,22 +549,6 @@ export function App(): React.ReactElement {
             )}
           </div>
 
-          <div className="translation-pill-group" role="group" aria-label="Bible Translation">
-            {availableTranslations.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`translation-pill-btn ${translationId === t.id ? 'is-active' : ''}`}
-                onClick={() => setTranslationId(t.id)}
-                title={`${t.name} — ${t.license}`}
-                aria-pressed={translationId === t.id}
-                data-testid={`translation-pill-${t.id}`}
-              >
-                <span>{t.shortName}</span>
-              </button>
-            ))}
-          </div>
-
           <div className="header-orient-group">
             <button
               type="button"
@@ -960,11 +944,37 @@ export function App(): React.ReactElement {
 
             {/* Zoomed-in Verse Provenance Explorer */}
             <div className="archival-panel book-verse-panel" id="verse-provenance-explorer" ref={verseSectionRef}>
-              <div style={{ marginBottom: 16 }}>
-                <h3 className="panel-heading">Chapter &amp; Verse Provenance Explorer</h3>
-                <p className="panel-subtitle">
-                  Inspect specific verses to trace original readings, manuscript photographs, and translation choices.
-                </p>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <div>
+                  <h3 className="panel-heading">Chapter &amp; Verse Provenance Explorer</h3>
+                  <p className="panel-subtitle">
+                    Pick a chapter and verse to trace original readings, manuscript photographs, and translation choices.
+                  </p>
+                </div>
+                <div className="translation-pill-group" role="group" aria-label="Bible Translation">
+                  {availableTranslations.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`translation-pill-btn ${translationId === t.id ? 'is-active' : ''}`}
+                      onClick={() => setTranslationId(t.id)}
+                      title={`${t.name} — ${t.license}`}
+                      aria-pressed={translationId === t.id}
+                      data-testid={`translation-pill-${t.id}`}
+                    >
+                      <span>{t.shortName}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
               <VerseProvenanceView
                 book={zoomedBook}
@@ -1154,55 +1164,6 @@ export function App(): React.ReactElement {
           </section>
         ) : (
           <div className="explore-workspace">
-            <div className="explore-subbar">
-              <div className="inline-testament-strip" role="group" aria-label="Filter by Testament">
-                <button
-                  type="button"
-                  className={`inline-strip-btn ${testamentFilter === 'ALL' ? 'is-active' : ''}`}
-                  onClick={() => setTestamentFilter('ALL')}
-                >
-                  All
-                </button>
-                <span className="inline-strip-sep" aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  className={`inline-strip-btn ${testamentFilter === 'OT' ? 'is-active' : ''}`}
-                  onClick={() => setTestamentFilter('OT')}
-                >
-                  Old Testament
-                </button>
-                <span className="inline-strip-sep" aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  className={`inline-strip-btn ${testamentFilter === 'NT' ? 'is-active' : ''}`}
-                  onClick={() => setTestamentFilter('NT')}
-                >
-                  New Testament
-                </button>
-              </div>
-
-              <div className="explore-mode-toggle" role="group" aria-label="Explore Display Mode">
-                <button
-                  type="button"
-                  className={`explore-mode-btn ${exploreMode === 'visual' ? 'is-active' : ''}`}
-                  onClick={() => setExploreMode('visual')}
-                  data-testid="explore-mode-visual"
-                >
-                  <Compass size={13} />
-                  <span>Visual</span>
-                </button>
-                <button
-                  type="button"
-                  className={`explore-mode-btn ${exploreMode === 'table' ? 'is-active' : ''}`}
-                  onClick={() => setExploreMode('table')}
-                  data-testid="explore-mode-table"
-                >
-                  <Table2 size={13} />
-                  <span>Table</span>
-                </button>
-              </div>
-            </div>
-
             {exploreMode === 'visual' ? (
               <section className="atlas-stage" aria-label="Canon Visual Atlas">
                 <ContinuousBibleStage
@@ -1214,7 +1175,7 @@ export function App(): React.ReactElement {
                   selectedTradition={selectedTradition}
                   selectedCollectionId={selectedCollectionId}
                   searchQuery={searchQuery}
-                  testamentFilter={testamentFilter}
+                  testamentFilter="ALL"
                   translationId={translationId}
                   onChangeTranslation={setTranslationId}
                   onSelectBook={(id) => setSelectedBookId(id)}
@@ -1222,6 +1183,8 @@ export function App(): React.ReactElement {
                   onSelectCollection={setSelectedCollectionId}
                   onSelectManuscript={(id) => setActiveManuscriptId(id)}
                   onOpenBookFlow={handleOpenBookFlow}
+                  exploreMode={exploreMode}
+                  onChangeExploreMode={setExploreMode}
                 />
               </section>
             ) : (
@@ -1248,6 +1211,26 @@ export function App(): React.ReactElement {
                   </div>
 
                   <div className="sources-filter-row">
+                    <div className="explore-mode-toggle" role="group" aria-label="Explore Display Mode">
+                      <button
+                        type="button"
+                        className="explore-mode-btn"
+                        onClick={() => setExploreMode('visual')}
+                        data-testid="explore-mode-visual"
+                      >
+                        <Compass size={13} />
+                        <span>Visual</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="explore-mode-btn is-active"
+                        onClick={() => setExploreMode('table')}
+                        data-testid="explore-mode-table"
+                      >
+                        <Table2 size={13} />
+                        <span>Table</span>
+                      </button>
+                    </div>
                     {!isUsingCompiledDataset && (
                       <span className="siglum">Preview Seed ({dataset.books.length} books)</span>
                     )}

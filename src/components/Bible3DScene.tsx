@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ArrowDown, ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowDown, Compass, RotateCcw, Table2 } from 'lucide-react';
 import type { BookAnalysis, Manuscript, ManuscriptTradition } from '../types/bible';
 import {
   TRADITION_GUIDES,
@@ -30,6 +30,8 @@ export interface Bible3DSceneProps {
   onSelectCollection?: (collectionId: string | null) => void;
   onZoomIntoBook?: (bookId: string) => void;
   isDivingIntoBook?: boolean;
+  exploreMode?: 'visual' | 'table';
+  onChangeExploreMode?: (mode: 'visual' | 'table') => void;
 }
 
 type LayoutMode = 'canonical' | 'chronological';
@@ -358,12 +360,14 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   onSelectCollection,
   onZoomIntoBook,
   isDivingIntoBook = false,
+  exploreMode = 'visual',
+  onChangeExploreMode,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('canonical');
-  const [colorMode, setColorMode] = useState<ColorMode>('primary_tradition');
+  const [layoutMode] = useState<LayoutMode>('canonical');
+  const [colorMode] = useState<ColorMode>('primary_tradition');
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [traditionTooltip, setTraditionTooltip] = useState<TraditionTooltipState | null>(null);
@@ -2559,44 +2563,31 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         </div>
       </div>
 
-      {/* Minimal Archival Floating Toolbar */}
+      {/* Minimal Archival Floating Toolbar: Visual | Table + Reset Camera */}
       <div className="b3d-toolbar">
         <div className="b3d-toolbar-row">
-          <div className="b3d-control-group" role="group" aria-label="Canon Layout">
-            <span className="b3d-group-label">Layout</span>
-            <button
-              type="button"
-              className={`b3d-seg-btn ${layoutMode === 'canonical' ? 'is-active' : ''}`}
-              onClick={() => setLayoutMode('canonical')}
-            >
-              Canonical Arc
-            </button>
-            <button
-              type="button"
-              className={`b3d-seg-btn ${layoutMode === 'chronological' ? 'is-active' : ''}`}
-              onClick={() => setLayoutMode('chronological')}
-            >
-              Chronological by Median Source Age
-            </button>
-          </div>
-
-          <div className="b3d-control-group" role="group" aria-label="Color Encoding">
-            <span className="b3d-group-label">Color</span>
-            <button
-              type="button"
-              className={`b3d-seg-btn ${colorMode === 'primary_tradition' ? 'is-active' : ''}`}
-              onClick={() => setColorMode('primary_tradition')}
-            >
-              Primary Source Tradition
-            </button>
-            <button
-              type="button"
-              className={`b3d-seg-btn ${colorMode === 'median_age' ? 'is-active' : ''}`}
-              onClick={() => setColorMode('median_age')}
-            >
-              Median Source Age
-            </button>
-          </div>
+          {onChangeExploreMode && (
+            <div className="b3d-control-group" role="group" aria-label="Explore Display Mode">
+              <button
+                type="button"
+                className={`b3d-seg-btn ${exploreMode === 'visual' ? 'is-active' : ''}`}
+                onClick={() => onChangeExploreMode('visual')}
+                data-testid="explore-mode-visual"
+              >
+                <Compass size={13} style={{ marginRight: 5, verticalAlign: '-2px' }} />
+                <span>Visual</span>
+              </button>
+              <button
+                type="button"
+                className={`b3d-seg-btn ${exploreMode === 'table' ? 'is-active' : ''}`}
+                onClick={() => onChangeExploreMode('table')}
+                data-testid="explore-mode-table"
+              >
+                <Table2 size={13} style={{ marginRight: 5, verticalAlign: '-2px' }} />
+                <span>Table</span>
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
@@ -2608,18 +2599,6 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             <span>Reset Camera</span>
           </button>
         </div>
-
-        {colorMode === 'median_age' && (
-          <div className="b3d-age-ramp">
-            <span className="font-mono">
-              Oldest (~{Math.round(ageBounds.maxAge).toLocaleString()} yrs)
-            </span>
-            <span className="b3d-age-bar" aria-hidden="true" />
-            <span className="font-mono">
-              Newer (~{Math.round(ageBounds.minAge).toLocaleString()} yrs)
-            </span>
-          </div>
-        )}
       </div>
 
       {/* Floating 2-Tier Collection Drill-Down Pill Bar right below the top arc */}
@@ -2677,7 +2656,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       )}
 
       {/* Hover Tooltip — Book */}
-      {tooltipBook && tooltipPos && (
+      {tooltipBook && tooltipBook.id !== selectedBookId && tooltipPos && (
         <div
           className="b3d-tooltip"
           style={{ left: tooltipPos.left, top: tooltipPos.top }}
@@ -2781,39 +2760,11 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         </div>
       )}
 
-      {/* Bottom Selected Prompt / Navigation Hint */}
-      {selectedBook ? (
-        <div className="b3d-bottom-hint has-inspector">
-          <span>
-            <strong style={{ color: 'var(--ink-primary)' }}>{selectedBook.name}</strong> framed ·{' '}
-            {onZoomIntoBook
-              ? 'Scroll closer or double-click to read text'
-              : 'Double-click volume to explore verses'}
-          </span>
-          {onZoomIntoBook ? (
-            <button
-              type="button"
-              className="b3d-enter-btn"
-              onClick={() => onZoomIntoBook(selectedBook.id)}
-            >
-              <span>Zoom Into Text</span>
-              <ArrowDown size={12} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="b3d-enter-btn"
-              onClick={() => onEnterBook(selectedBook.id)}
-            >
-              <span>Enter Book</span>
-              <ArrowRight size={12} />
-            </button>
-          )}
-        </div>
-      ) : (
+      {/* Single Clear CTA Prompt when browsing the 66 books */}
+      {!selectedBook && (
         <div className="b3d-bottom-hint">
           <span>
-            Click any book to trace its sources, or click an ancient scroll tradition above to learn how it survived.
+            Pick any book below to see its overview and read the scroll — or click an ancient source above to trace its reach.
           </span>
         </div>
       )}
