@@ -11,6 +11,8 @@ import {
   getTraditionColor,
   getTraditionLabel,
 } from '../constants/traditions';
+import { getBookBindingPalette } from '../constants/bookBindings';
+import { getOrCreateBookGoldTextures } from '../utils/bookBindingTextures';
 import '../styles/bible3d.css';
 import '../styles/traditionGuide.css';
 
@@ -56,9 +58,14 @@ interface BookVisualEntry {
   inlayMesh: THREE.Mesh;
   plinthMesh: THREE.Mesh;
   spineMat: THREE.MeshStandardMaterial;
+  ribMat: THREE.MeshStandardMaterial;
+  headbandMat: THREE.MeshStandardMaterial;
   pageMat: THREE.MeshStandardMaterial;
   inlayMat: THREE.MeshStandardMaterial;
+  spineGoldMat: THREE.MeshStandardMaterial;
+  coverGoldMat: THREE.MeshStandardMaterial;
   plinthMat: THREE.MeshBasicMaterial;
+  goldLoaded: boolean;
   width: number;
   height: number;
   depth: number;
@@ -199,24 +206,6 @@ const MONOLITHS: MonolithDef[] = MONOLITH_DEFS.map((def, idx) => {
 const MONOLITH_BY_TRADITION = new Map<ManuscriptTradition, MonolithDef>(
   MONOLITHS.map((m) => [m.tradition, m])
 );
-
-const OCHRE_OLDEST = new THREE.Color('#9A5624');
-const AMBER_MID_OLD = new THREE.Color('#B07D3B');
-const LIMESTONE_MID = new THREE.Color('#8C8470');
-const SLATE_NEWEST = new THREE.Color('#435B6E');
-
-function getAgeRampColor(ageYears: number, minAge: number, maxAge: number, out: THREE.Color): void {
-  const span = Math.max(100, maxAge - minAge);
-  const t = THREE.MathUtils.clamp((ageYears - minAge) / span, 0, 1);
-  // 0 = newest (cool slate), 1 = oldest (warm ochre)
-  if (t < 0.35) {
-    out.lerpColors(SLATE_NEWEST, LIMESTONE_MID, t / 0.35);
-  } else if (t < 0.7) {
-    out.lerpColors(LIMESTONE_MID, AMBER_MID_OLD, (t - 0.35) / 0.35);
-  } else {
-    out.lerpColors(AMBER_MID_OLD, OCHRE_OLDEST, (t - 0.7) / 0.3);
-  }
-}
 
 function getDominantTradition(book: BookAnalysis): ManuscriptTradition | undefined {
   const nonAssumption = book.sourcePercentages.find(
@@ -1250,6 +1239,9 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     scene.add(booksGroup);
 
     const sharedUnitBox = new THREE.BoxGeometry(1, 1, 1);
+    const sharedUnitPlane = new THREE.PlaneGeometry(1, 1);
+    // Curved half-cylinder spine arch facing +Z for authentic rounded leather bindings
+    const sharedSpineArch = new THREE.CylinderGeometry(0.5, 0.5, 1, 12, 1, false, -Math.PI / 2, Math.PI);
     const sharedPlinthRing = new THREE.RingGeometry(0.28, 0.36, 32);
     const sharedBeadGeo = new THREE.SphereGeometry(1, 10, 10);
 
@@ -1520,18 +1512,9 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         entry.targetPos.copy(placement.pos);
         entry.targetRotY = placement.rotY;
 
-        // Color
-        if (st.colorMode === 'primary_tradition') {
-          const dom = getDominantTradition(book);
-          entry.targetColor.set(getTraditionColor(dom));
-        } else {
-          getAgeRampColor(
-            book.medianOldestSourceAgeYears,
-            st.ageBounds.minAge,
-            st.ageBounds.maxAge,
-            entry.targetColor
-          );
-        }
+        // Color-code bindings by traditional biblical grouping (Torah, History, Wisdom, Prophets, Gospels, Epistles, Apocalyptic)
+        const bindingPalette = getBookBindingPalette(book);
+        entry.targetColor.set(bindingPalette.leather);
 
         // Filter & Focus opacity
         const isMatch = matchesFilters(
@@ -1573,8 +1556,12 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     const rebuildBooks = () => {
       for (const entry of bookEntries) {
         entry.spineMat.dispose();
+        entry.ribMat.dispose();
+        entry.headbandMat.dispose();
         entry.pageMat.dispose();
         entry.inlayMat.dispose();
+        entry.spineGoldMat.dispose();
+        entry.coverGoldMat.dispose();
         entry.plinthMat.dispose();
         booksGroup.remove(entry.group);
       }
@@ -1583,46 +1570,89 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       raycastTargets = [];
 
       const st = stateRef.current;
+      const ribFractions = [0.13, 0.28, 0.56, 0.74, 0.87];
+
       for (const book of st.books) {
         const safeVerses = Math.max(12, book.verseCount);
         const safeChapters = Math.max(1, book.chapterCount);
         const height = THREE.MathUtils.clamp(
-          0.88 + Math.log10(safeVerses / 18) * 1.12,
-          0.82,
-          3.15
+          0.95 + Math.log10(safeVerses / 18) * 1.12,
+          0.92,
+          3.22
         );
         const width = THREE.MathUtils.clamp(
-          0.2 + Math.log10(safeChapters + 1) * 0.085,
-          0.21,
-          0.36
+          0.22 + Math.log10(safeChapters + 1) * 0.088,
+          0.22,
+          0.38
         );
         const depth = THREE.MathUtils.clamp(
-          0.72 + Math.log10(safeVerses / 20) * 0.14,
-          0.72,
-          1.02
+          0.78 + Math.log10(safeVerses / 20) * 0.16,
+          0.78,
+          1.12
         );
 
-        const initColor = new THREE.Color(getTraditionColor(getDominantTradition(book)));
+        const pal = getBookBindingPalette(book);
+        const initColor = new THREE.Color(pal.leather);
+
         const spineMat = new THREE.MeshStandardMaterial({
           color: initColor,
-          roughness: 0.72,
-          metalness: 0.05,
+          roughness: 0.64,
+          metalness: 0.08,
+          transparent: true,
+          opacity: 1,
+        });
+        const ribMat = new THREE.MeshStandardMaterial({
+          color: pal.leatherDark,
+          roughness: 0.58,
+          metalness: 0.12,
+          transparent: true,
+          opacity: 1,
+        });
+        const headbandMat = new THREE.MeshStandardMaterial({
+          color: pal.headband,
+          roughness: 0.82,
+          metalness: 0.04,
           transparent: true,
           opacity: 1,
         });
         const pageMat = new THREE.MeshStandardMaterial({
-          color: '#F2ECE1',
+          color: '#F3EBDC',
           roughness: 0.9,
           metalness: 0.0,
           transparent: true,
           opacity: 1,
         });
         const inlayMat = new THREE.MeshStandardMaterial({
-          color: '#C7AB78',
-          roughness: 0.44,
-          metalness: 0.3,
+          color: pal.gold,
+          roughness: 0.30,
+          metalness: 0.68,
           transparent: true,
           opacity: 1,
+        });
+        // Zoom-revealed 24k metallic gold-foil conceptual artwork materials (fade in only when zoomed in)
+        const spineGoldMat = new THREE.MeshStandardMaterial({
+          color: '#FFF6D8',
+          emissive: new THREE.Color(pal.goldBright),
+          emissiveIntensity: 0.55,
+          roughness: 0.30,
+          metalness: 0.22,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+        });
+        const coverGoldMat = new THREE.MeshStandardMaterial({
+          color: '#FFF6D8',
+          emissive: new THREE.Color(pal.goldBright),
+          emissiveIntensity: 0.52,
+          roughness: 0.30,
+          metalness: 0.22,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
         });
         const plinthMat = new THREE.MeshBasicMaterial({
           color: '#1E1B18',
@@ -1634,30 +1664,124 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
         const group = new THREE.Group();
 
+        const boardThick = Math.max(0.028, width * 0.145);
+        const spineBackThick = Math.max(0.038, depth * 0.06);
+        const spineBulge = Math.min(0.11, width * 0.34);
+
+        // Front & back overhanging leather cover boards
+        const leftBoard = new THREE.Mesh(sharedUnitBox, spineMat);
+        leftBoard.scale.set(boardThick, height, depth);
+        leftBoard.position.set(-(width / 2 - boardThick / 2), height / 2, 0);
+        leftBoard.castShadow = true;
+        leftBoard.receiveShadow = true;
+        leftBoard.userData.bookId = book.id;
+
+        const rightBoard = new THREE.Mesh(sharedUnitBox, spineMat);
+        rightBoard.scale.set(boardThick, height, depth);
+        rightBoard.position.set(width / 2 - boardThick / 2, height / 2, 0);
+        rightBoard.castShadow = true;
+        rightBoard.receiveShadow = true;
+        rightBoard.userData.bookId = book.id;
+
+        // Solid spine core + rounded leather spine cap facing +Z
         const spineMesh = new THREE.Mesh(sharedUnitBox, spineMat);
-        spineMesh.scale.set(width, height, depth);
-        spineMesh.position.set(0, height / 2, 0);
+        spineMesh.scale.set(width, height, spineBackThick);
+        spineMesh.position.set(0, height / 2, depth / 2 - spineBackThick / 2);
         spineMesh.castShadow = true;
         spineMesh.receiveShadow = true;
         spineMesh.userData.bookId = book.id;
 
+        const spineCurve = new THREE.Mesh(sharedSpineArch, spineMat);
+        spineCurve.scale.set(width * 0.99, height, spineBulge);
+        spineCurve.position.set(0, height / 2, depth / 2 - 0.006);
+        spineCurve.castShadow = true;
+        spineCurve.receiveShadow = true;
+        spineCurve.userData.bookId = book.id;
+
+        // 5 raised collector's spine ribs + delicate gilt accent bands
+        for (let rIdx = 0; rIdx < ribFractions.length; rIdx++) {
+          const ribY = height * ribFractions[rIdx];
+          const rib = new THREE.Mesh(sharedSpineArch, ribMat);
+          rib.scale.set(width * 1.035, Math.max(0.022, height * 0.016), spineBulge * 1.18);
+          rib.position.set(0, ribY, depth / 2 - 0.004);
+          rib.userData.bookId = book.id;
+          group.add(rib);
+
+          // Subtle gold fillet line hugging top & bottom bands
+          if (rIdx === 0 || rIdx === ribFractions.length - 1) {
+            const giltBand = new THREE.Mesh(sharedSpineArch, inlayMat);
+            giltBand.scale.set(width * 1.015, Math.max(0.011, height * 0.0075), spineBulge * 1.08);
+            giltBand.position.set(0, ribY + (rIdx === 0 ? -0.026 : 0.026), depth / 2 - 0.004);
+            giltBand.userData.bookId = book.id;
+            group.add(giltBand);
+          }
+        }
+
+        // Woven silk headband & tailband tucked neatly inside top & bottom of the spine
+        const pageH = height * 0.945;
+        const pageW = Math.max(0.08, width - boardThick * 2.04);
+        const pageD = depth * 0.905;
+        const pageZ = -depth * 0.042;
+
+        const headband = new THREE.Mesh(sharedUnitBox, headbandMat);
+        headband.scale.set(pageW * 0.96, 0.026, 0.045);
+        headband.position.set(0, pageH + (height - pageH) * 0.52, depth / 2 - spineBackThick - 0.012);
+        headband.userData.bookId = book.id;
+
+        const tailband = new THREE.Mesh(sharedUnitBox, headbandMat);
+        tailband.scale.set(pageW * 0.96, 0.024, 0.045);
+        tailband.position.set(0, (height - pageH) * 0.42, depth / 2 - spineBackThick - 0.012);
+        tailband.userData.bookId = book.id;
+
+        // Recessed cream rag-paper page block
         const pagesMesh = new THREE.Mesh(sharedUnitBox, pageMat);
-        const pageH = height * 0.955;
-        pagesMesh.scale.set(width * 0.82, pageH, depth * 0.88);
-        pagesMesh.position.set(0, pageH / 2 + 0.02, -depth * 0.075);
+        pagesMesh.scale.set(pageW, pageH, pageD);
+        pagesMesh.position.set(0, height / 2, pageZ);
         pagesMesh.receiveShadow = true;
         pagesMesh.userData.bookId = book.id;
 
+        // Gleaming 24k gilded top page edge crowning the recessed pages
         const inlayMesh = new THREE.Mesh(sharedUnitBox, inlayMat);
-        inlayMesh.scale.set(width * 0.88, 0.042, depth * 0.18);
-        inlayMesh.position.set(0, height + 0.015, depth * 0.35);
+        inlayMesh.scale.set(pageW * 0.99, 0.016, pageD * 0.99);
+        inlayMesh.position.set(0, height / 2 + pageH / 2 + 0.006, pageZ);
         inlayMesh.userData.bookId = book.id;
+
+        // Zoom-revealed gold-foil conceptual artwork on the spine (+Z) & front/back covers (±X)
+        const spineGoldPlane = new THREE.Mesh(sharedUnitPlane, spineGoldMat);
+        spineGoldPlane.scale.set(width * 0.84, height * 0.95, 1);
+        spineGoldPlane.position.set(0, height / 2, depth / 2 + spineBulge * 0.51 + 0.003);
+        spineGoldPlane.userData.bookId = book.id;
+
+        const rightCoverGold = new THREE.Mesh(sharedUnitPlane, coverGoldMat);
+        rightCoverGold.rotation.y = Math.PI / 2;
+        rightCoverGold.scale.set(depth * 0.92, height * 0.94, 1);
+        rightCoverGold.position.set(width / 2 + 0.0035, height / 2, 0);
+        rightCoverGold.userData.bookId = book.id;
+
+        const leftCoverGold = new THREE.Mesh(sharedUnitPlane, coverGoldMat);
+        leftCoverGold.rotation.y = -Math.PI / 2;
+        leftCoverGold.scale.set(depth * 0.92, height * 0.94, 1);
+        leftCoverGold.position.set(-(width / 2 + 0.0035), height / 2, 0);
+        leftCoverGold.userData.bookId = book.id;
 
         const plinthMesh = new THREE.Mesh(sharedPlinthRing, plinthMat);
         plinthMesh.rotation.x = -Math.PI / 2;
         plinthMesh.position.set(0, 0.014, 0);
 
-        group.add(spineMesh, pagesMesh, inlayMesh, plinthMesh);
+        group.add(
+          leftBoard,
+          rightBoard,
+          spineMesh,
+          spineCurve,
+          headband,
+          tailband,
+          pagesMesh,
+          inlayMesh,
+          spineGoldPlane,
+          rightCoverGold,
+          leftCoverGold,
+          plinthMesh
+        );
 
         const initPlacement =
           st.layoutMode === 'canonical'
@@ -1679,9 +1803,14 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           inlayMesh,
           plinthMesh,
           spineMat,
+          ribMat,
+          headbandMat,
           pageMat,
           inlayMat,
+          spineGoldMat,
+          coverGoldMat,
           plinthMat,
+          goldLoaded: false,
           width,
           height,
           depth,
@@ -1699,7 +1828,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
         bookEntries.push(entry);
         bookEntriesById.set(book.id, entry);
-        raycastTargets.push(spineMesh, pagesMesh);
+        raycastTargets.push(leftBoard, rightBoard, spineMesh, spineCurve, pagesMesh);
       }
 
       syncTargets();
@@ -1960,11 +2089,11 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       }
     };
 
-    // Wheel zoom-through detection when a book is selected
-    const NORMAL_MIN_DISTANCE = 5.5;
-    const BOOK_MIN_DISTANCE = 3.5;
-    const ZOOM_APPROACH_START = 6.35;
-    const ZOOM_THRESHOLD_DIST = 3.85;
+    // Wheel zoom-through detection when a book is selected; allow close zoom to admire gold-leaf cover & spine art
+    const NORMAL_MIN_DISTANCE = 3.0;
+    const BOOK_MIN_DISTANCE = 2.6;
+    const ZOOM_APPROACH_START = 4.6;
+    const ZOOM_THRESHOLD_DIST = 2.85;
     let overscrollCharge = 0;
     let lastZoomTriggerAt = 0;
     let lastReportedProgress = -1;
@@ -2127,10 +2256,39 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         const isOpaque = op >= 0.96;
         entry.spineMat.opacity = op;
         entry.spineMat.depthWrite = isOpaque;
+        entry.ribMat.opacity = op;
+        entry.ribMat.depthWrite = isOpaque;
+        entry.headbandMat.opacity = op;
+        entry.headbandMat.depthWrite = isOpaque;
         entry.pageMat.opacity = op;
         entry.pageMat.depthWrite = isOpaque;
         entry.inlayMat.opacity = op;
         entry.inlayMat.depthWrite = isOpaque;
+
+        // Reveal embossed 24k gold-foil conceptual artwork on spine & covers only when zooming in close
+        const camDist = camera.position.distanceTo(entry.group.position);
+        const zoomReveal = THREE.MathUtils.clamp((19.5 - camDist) / 6.5, 0, 1);
+        if (zoomReveal > 0.03 && !entry.goldLoaded) {
+          const { spineTex, coverTex } = getOrCreateBookGoldTextures(entry.book);
+          entry.spineGoldMat.map = spineTex;
+          entry.spineGoldMat.emissiveMap = spineTex;
+          entry.spineGoldMat.needsUpdate = true;
+          entry.coverGoldMat.map = coverTex;
+          entry.coverGoldMat.emissiveMap = coverTex;
+          entry.coverGoldMat.needsUpdate = true;
+          entry.goldLoaded = true;
+        }
+        const targetGoldOp = zoomReveal * op;
+        entry.spineGoldMat.opacity = THREE.MathUtils.lerp(
+          entry.spineGoldMat.opacity,
+          targetGoldOp,
+          lerpAlpha
+        );
+        entry.coverGoldMat.opacity = THREE.MathUtils.lerp(
+          entry.coverGoldMat.opacity,
+          targetGoldOp,
+          lerpAlpha
+        );
 
         const targetPlinth = isSelected
           ? 0.62
@@ -2308,6 +2466,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       clearFlowArcs();
       disposeObject3D(scene);
       sharedUnitBox.dispose();
+      sharedUnitPlane.dispose();
+      sharedSpineArch.dispose();
       sharedPlinthRing.dispose();
       sharedBeadGeo.dispose();
       pedestalBaseGeo.dispose();

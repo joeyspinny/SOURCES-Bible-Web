@@ -1,0 +1,495 @@
+/* ==========================================================================
+   BookOpeningTransition — 3D Collector's Volume Rotate & Open Animation
+   Rotates from ribbed leather spine -> gleaming 24k gold cover -> swings open
+   to reveal the Book Overview rendered on the open archival right-hand page.
+   ========================================================================== */
+
+.bo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(247, 244, 238, 0.88) 0%,
+    rgba(242, 237, 228, 0.94) 100%
+  );
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bo-backdrop.phase-expand {
+  opacity: 0;
+}
+
+.bo-stage {
+  perspective: 1850px;
+  perspective-origin: 50% 48%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bo-book {
+  position: relative;
+  width: min(330px, 72vw);
+  height: min(468px, 68vh);
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  will-change: transform;
+  transform: translate3d(0, 22px, -120px) rotateY(-58deg) rotateX(9deg) scale(0.84);
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bo-backdrop.phase-cover .bo-book {
+  transform: translate3d(0, 0, 24px) rotateY(-10deg) rotateX(2deg) scale(1);
+}
+
+.bo-backdrop.phase-open .bo-book {
+  transform: translate3d(118px, 0, 62px) rotateY(3deg) rotateX(1deg) scale(1.06);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bo-backdrop.phase-expand .bo-book {
+  transform: translate3d(140px, -6px, 220px) rotateY(0deg) rotateX(0deg) scale(1.48);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Back Leather Board + Right-Hand Archival Overview Page */
+.bo-back-board {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  border-radius: 3px 10px 10px 3px;
+  background: linear-gradient(145deg, var(--bo-leather-hi), var(--bo-leather) 45%, var(--bo-leather-dark));
+  box-shadow:
+    0 24px 60px rgba(24, 18, 12, 0.28),
+    0 6px 18px rgba(24, 18, 12, 0.14);
+}
+
+.bo-page-stack {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  right: -12px;
+  width: 24px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f3ebdc 0px,
+    #f3ebdc 2px,
+    #dfd4be 2px,
+    #dfd4be 3px
+  );
+  border-top: 2px solid var(--bo-gold);
+  border-bottom: 2px solid var(--bo-gold);
+  transform-origin: left center;
+  transform: rotateY(90deg) translateZ(-12px);
+}
+
+.bo-right-page {
+  position: absolute;
+  inset: 6px 8px 6px 2px;
+  border-radius: 1px 6px 6px 1px;
+  background: linear-gradient(90deg, #ede5d4 0%, #fcf9f2 9%, #fcf9f2 94%, #f4ede0 100%);
+  border: 1px solid rgba(186, 152, 92, 0.28);
+  transform: translateZ(16px);
+  overflow: hidden;
+}
+
+.bo-page-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 26px;
+  background: linear-gradient(90deg, rgba(30, 24, 18, 0.16) 0%, rgba(30, 24, 18, 0.04) 45%, transparent 100%);
+  pointer-events: none;
+}
+
+.bo-page-inner {
+  position: relative;
+  height: 100%;
+  padding: 34px 28px 28px 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bo-page-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.bo-page-title {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.08;
+  color: var(--ink-primary);
+}
+
+.bo-page-rule {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--bo-gold), rgba(186, 152, 92, 0.15));
+}
+
+.bo-page-watermark {
+  width: 120px;
+  height: 100px;
+  margin: 12px auto 8px;
+  opacity: 0.62;
+  filter: drop-shadow(0 1px 2px rgba(140, 100, 27, 0.25));
+}
+
+.bo-page-watermark svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bo-page-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.bo-page-lines span {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(30, 27, 24, 0.08);
+}
+
+/* 3D Ribbed Leather Spine */
+.bo-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34px;
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, var(--bo-leather-dark) 0%, var(--bo-leather) 45%, var(--bo-leather-hi) 72%, var(--bo-leather-dark) 100%);
+  border-top: 3px solid var(--bo-headband);
+  border-bottom: 3px solid var(--bo-headband);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.35);
+}
+
+.bo-spine-rib {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(180deg, var(--bo-leather-hi), var(--bo-leather-dark));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 -1px 0 rgba(255, 232, 163, 0.25);
+}
+
+.bo-spine-roman {
+  position: absolute;
+  top: 5%;
+  font-family: var(--font-serif);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--bo-gold-bright);
+}
+
+.bo-spine-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bo-gold-bright);
+  max-height: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Translucent Vellum Flyleaf turning just behind the front cover */
+.bo-flyleaf {
+  position: absolute;
+  inset: 6px 8px 6px 2px;
+  border-radius: 1px 6px 6px 1px;
+  transform-origin: left center;
+  transform: translateZ(17px) rotateY(0deg);
+  background: linear-gradient(90deg, rgba(244, 236, 220, 0.94), rgba(253, 250, 243, 0.88));
+  border: 1px solid rgba(186, 152, 92, 0.22);
+  backface-visibility: visible;
+  transition: transform 560ms cubic-bezier(0.25, 0.95, 0.35, 1) 70ms;
+}
+
+.bo-backdrop.phase-open .bo-flyleaf,
+.bo-backdrop.phase-expand .bo-flyleaf {
+  transform: translateZ(17px) rotateY(-158deg);
+}
+
+/* Hinged Front Leather Cover */
+.bo-front-cover {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transform: translateZ(19px) rotateY(0deg);
+  transition: transform 520ms cubic-bezier(0.24, 0.94, 0.34, 1);
+}
+
+.bo-backdrop.phase-open .bo-front-cover,
+.bo-backdrop.phase-expand .bo-front-cover {
+  transform: translateZ(19px) rotateY(-164deg);
+}
+
+.bo-front-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 3px 10px 10px 3px;
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.09), transparent 56%),
+    linear-gradient(150deg, var(--bo-leather-hi) 0%, var(--bo-leather) 44%, var(--bo-leather-dark) 100%);
+  box-shadow:
+    inset 12px 0 18px rgba(0, 0, 0, 0.22),
+    inset -2px 0 4px rgba(255, 236, 179, 0.16);
+  padding: 15px;
+  overflow: hidden;
+}
+
+.bo-cover-border {
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--bo-gold);
+  border-radius: 2px 6px 6px 2px;
+  padding: 6px;
+}
+
+.bo-cover-inner-border {
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(232, 196, 108, 0.65);
+  border-radius: 1px 4px 4px 1px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.bo-cover-roman {
+  font-family: var(--font-serif);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--bo-gold);
+}
+
+.bo-cover-title {
+  margin-top: 6px;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bo-gold-bright);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  line-height: 1.12;
+}
+
+.bo-cover-rule {
+  width: 52%;
+  height: 1px;
+  margin: 10px 0 14px;
+  background: linear-gradient(90deg, transparent, var(--bo-gold-bright), transparent);
+}
+
+.bo-cover-medallion {
+  width: 184px;
+  height: 160px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bo-gold);
+  box-shadow:
+    0 0 0 4px transparent,
+    0 0 0 5px rgba(232, 196, 108, 0.42),
+    inset 0 0 18px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: radial-gradient(circle, rgba(255, 240, 190, 0.07), rgba(0, 0, 0, 0.14));
+}
+
+.bo-cover-svg-wrap {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+}
+
+.bo-cover-svg-wrap svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bo-cover-motif {
+  margin-top: auto;
+  padding-top: 8px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--bo-gold);
+  letter-spacing: 0.03em;
+}
+
+.bo-gold-sheen {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 244, 200, 0.22) 48%,
+    rgba(255, 244, 200, 0.05) 54%,
+    transparent 64%
+  );
+  animation: boSheenSweep 520ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes boSheenSweep {
+  from {
+    transform: translateX(-55%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}
+
+/* Inside Front Cover (Archival Endpaper) */
+.bo-inside-front {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+  border-radius: 10px 3px 3px 10px;
+  background: linear-gradient(270deg, #e7decb 0%, #f5efe2 12%, #f8f4ea 100%);
+  border: 6px solid var(--bo-leather-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.bo-endpaper-frame {
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(186, 152, 92, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.bo-endpaper-exlibris {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+}
+
+.bo-endpaper-vol {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Open-Book Illuminated Folio Styling for the Live Book Overview Page
+   ========================================================================== */
+.book-overview-folio {
+  position: relative;
+  background: linear-gradient(
+    90deg,
+    #f1e9d8 0%,
+    #fcf9f2 2.4%,
+    #fcf9f2 97.5%,
+    #f5eee0 100%
+  );
+  border: 1px solid rgba(184, 154, 102, 0.34);
+  border-left: 8px solid var(--folio-leather, #2b4666);
+  border-radius: 4px 12px 12px 4px;
+  padding: 26px 32px 34px 36px;
+  box-shadow:
+    inset 18px 0 24px -18px rgba(30, 22, 14, 0.24),
+    0 14px 38px rgba(30, 24, 18, 0.08),
+    3px 0 0 #efe7d6,
+    6px 0 0 #e6dcc8;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: folioUnfoldIn 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes folioUnfoldIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.book-folio-emblem {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--folio-leather-hi, #3f6289), var(--folio-leather, #2b4666) 65%, var(--folio-leather-dark, #1c3048));
+  border: 1.5px solid var(--folio-gold, #d8b15e);
+  box-shadow:
+    0 0 0 3px rgba(216, 177, 94, 0.22),
+    0 4px 12px rgba(24, 18, 12, 0.16);
+  padding: 9px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book-folio-emblem svg {
+  width: 100%;
+  height: 100%;
+}
+
+.book-folio-title-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 720px) {
+  .book-overview-folio {
+    padding: 18px 16px 24px 18px;
+    border-left-width: 5px;
+  }
+
+  .book-folio-emblem {
+    width: 52px;
+    height: 52px;
+    padding: 7px;
+  }
+}

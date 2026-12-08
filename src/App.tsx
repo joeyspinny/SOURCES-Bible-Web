@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,6 +17,7 @@ import { useBibleData } from './hooks/useBibleData';
 import { ContinuousBibleStage } from './components/ContinuousBibleStage';
 import { BookFlowDiagram } from './components/BookFlowDiagram';
 import { BookReadView } from './components/BookReadView';
+import { BookOpeningTransition } from './components/BookOpeningTransition';
 import { ManuscriptModal } from './components/ManuscriptModal';
 import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
@@ -29,6 +30,8 @@ import {
   getTraditionColor,
   getTraditionLabel,
 } from './constants/traditions';
+import { getBookBindingPalette } from './constants/bookBindings';
+import { buildGoldFoilSvgString, getBookHologram } from './data/holograms';
 import { assetUrl } from './utils/assetUrl';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
@@ -92,6 +95,7 @@ export function App(): React.ReactElement {
 
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [zoomedBookId, setZoomedBookId] = useState<string | null>(null);
+  const [openingBookId, setOpeningBookId] = useState<string | null>(null);
   const [bookMode, setBookMode] = useState<BookMode>('overview');
   const [selectedChapter, setSelectedChapter] = useState<number>(1);
   const [readVerse, setReadVerse] = useState<number | null>(null);
@@ -107,7 +111,25 @@ export function App(): React.ReactElement {
 
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
+  const openingBook: BookAnalysis | null = openingBookId ? booksById[openingBookId] ?? null : null;
   const activeManuscript = activeManuscriptId ? manuscriptsById[activeManuscriptId] ?? null : null;
+
+  const zoomedBookFolioStyle = useMemo(() => {
+    if (!zoomedBook) return undefined;
+    const pal = getBookBindingPalette(zoomedBook);
+    return {
+      '--folio-leather': pal.leather,
+      '--folio-leather-dark': pal.leatherDark,
+      '--folio-leather-hi': pal.leatherHighlight,
+      '--folio-gold': pal.gold,
+    } as React.CSSProperties;
+  }, [zoomedBook]);
+
+  const zoomedBookGoldEmblemSvg = useMemo(() => {
+    if (!zoomedBook) return null;
+    const holo = getBookHologram(zoomedBook.id);
+    return holo ? buildGoldFoilSvgString(holo, 'folio-emblem') : null;
+  }, [zoomedBook]);
 
   const activeTelemetryScreen = useMemo(() => {
     if (activeManuscriptId) return 'codex';
@@ -220,24 +242,56 @@ export function App(): React.ReactElement {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Opening any book from Canon / Table / Story always lands on its OVERVIEW page
-  const handleEnterBook = (bookId: string) => {
-    const book = booksById[bookId];
-    if (!book) return;
-    telemetry.trackScrollOpen(bookId);
-    setTopSection('explore');
-    setSelectedTradition(null);
-    setSelectedCollectionId(null);
-    setActiveManuscriptId(null);
-    setSelectedBookId(bookId);
-    setZoomedBookId(bookId);
-    setBookMode('overview');
-    setSelectedChapter(1);
-    setReadVerse(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // Commit book Overview state immediately (used by Prev/Next within Overview & animation reveal midpoint)
+  const commitBookOverview = useCallback(
+    (bookId: string) => {
+      const book = booksById[bookId];
+      if (!book) return;
+      telemetry.trackScrollOpen(bookId);
+      setTopSection('explore');
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setSelectedBookId(bookId);
+      setZoomedBookId(bookId);
+      setBookMode('overview');
+      setSelectedChapter(1);
+      setReadVerse(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [booksById]
+  );
+
+  // Opening any book from Canon / Table / Story rotates & opens the collector's volume into its OVERVIEW page
+  const handleEnterBook = useCallback(
+    (bookId: string, skipAnimation = false) => {
+      const book = booksById[bookId];
+      if (!book) return;
+      if (skipAnimation) {
+        setOpeningBookId(null);
+        commitBookOverview(bookId);
+        return;
+      }
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setSelectedBookId(bookId);
+      setOpeningBookId(bookId);
+    },
+    [booksById, commitBookOverview]
+  );
+
+  const handleRevealOpeningBook = useCallback(() => {
+    if (!openingBookId) return;
+    commitBookOverview(openingBookId);
+  }, [openingBookId, commitBookOverview]);
+
+  const handleCompleteOpeningBook = useCallback(() => {
+    setOpeningBookId(null);
+  }, []);
 
   const handleSwitchSection = (section: TopSection) => {
+    setOpeningBookId(null);
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
@@ -247,6 +301,7 @@ export function App(): React.ReactElement {
 
   // Home icon in top-left chrome ALWAYS returns straight back to the Canon view
   const handleReturnHome = () => {
+    setOpeningBookId(null);
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
@@ -264,6 +319,7 @@ export function App(): React.ReactElement {
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     if (value.trim() && (topSection === 'story' || zoomedBookId)) {
+      setOpeningBookId(null);
       setZoomedBookId(null);
       setBookMode('overview');
       setReadVerse(null);
@@ -556,7 +612,7 @@ export function App(): React.ReactElement {
                 onSelectTradition={(tradition) => handleSelectTradition(tradition)}
               />
             ) : (
-              <>
+              <div className="book-overview-folio" style={zoomedBookFolioStyle} data-testid="book-overview-folio">
                 <div className="book-detail-topbar">
                   <button
                     type="button"
@@ -586,7 +642,7 @@ export function App(): React.ReactElement {
                       <button
                         type="button"
                         className="btn-archival"
-                        onClick={() => handleEnterBook(prevBook.id)}
+                        onClick={() => handleEnterBook(prevBook.id, true)}
                       >
                         <ArrowLeft size={14} />
                         <span>{prevBook.name}</span>
@@ -596,7 +652,7 @@ export function App(): React.ReactElement {
                       <button
                         type="button"
                         className="btn-archival"
-                        onClick={() => handleEnterBook(nextBook.id)}
+                        onClick={() => handleEnterBook(nextBook.id, true)}
                       >
                         <span>{nextBook.name}</span>
                         <ArrowRight size={14} />
@@ -607,12 +663,25 @@ export function App(): React.ReactElement {
 
                 <div className="book-hero">
                   <div>
-                    <div className="eyebrow">
-                      Overview · Book {zoomedBook.order} of 66 ·{' '}
-                      {zoomedBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
-                      {zoomedBook.category}
+                    <div className="book-folio-title-row">
+                      {zoomedBookGoldEmblemSvg && (
+                        <div
+                          className="book-folio-emblem"
+                          aria-hidden="true"
+                          dangerouslySetInnerHTML={{ __html: zoomedBookGoldEmblemSvg }}
+                        />
+                      )}
+                      <div>
+                        <div className="eyebrow">
+                          Overview · Book {zoomedBook.order} of 66 ·{' '}
+                          {zoomedBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
+                          {zoomedBook.category}
+                        </div>
+                        <h2 className="book-title-display" style={{ marginBottom: 0 }}>
+                          {zoomedBook.name}
+                        </h2>
+                      </div>
                     </div>
-                    <h2 className="book-title-display">{zoomedBook.name}</h2>
                     <p style={{ margin: '0 0 14px', color: 'var(--ink-secondary)', maxWidth: 640 }}>
                       {zoomedBook.textualAssumptionsSummary.summary}
                     </p>
@@ -787,7 +856,7 @@ export function App(): React.ReactElement {
                     )}
                   </div>
                 </div>
-              </>
+              </div>
             )}
           </section>
         ) : topSection === 'story' ? (
@@ -1293,6 +1362,15 @@ export function App(): React.ReactElement {
             </div>
           </div>
         </div>
+      )}
+
+      {openingBook && (
+        <BookOpeningTransition
+          key={openingBook.id}
+          book={openingBook}
+          onRevealOverview={handleRevealOpeningBook}
+          onComplete={handleCompleteOpeningBook}
+        />
       )}
 
       <WebOrientationOverlay
