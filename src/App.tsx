@@ -842,45 +842,6 @@ export function App(): React.ReactElement {
               </div>
             </div>
 
-            {/* Chapter Age Distribution Strip */}
-            {zoomedBook.chapterOldestAges.length > 0 && (
-              <div className="archival-panel">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 10 }}>
-                  <div>
-                    <h3 className="panel-heading">Oldest Witness Age by Chapter</h3>
-                    <p className="panel-subtitle">
-                      Click any chapter column to inspect its oldest extant manuscript and verses below.
-                    </p>
-                  </div>
-                  <span className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                    Selected: Ch. {selectedChapter}
-                  </span>
-                </div>
-                <div className="chapter-strip">
-                  {zoomedBook.chapterOldestAges.map((ch) => {
-                    const maxAge = Math.max(zoomedBook.oldestSourceAgeYears, 2200);
-                    const heightPct = Math.max(18, Math.round((ch.ageYears2026 / maxAge) * 100));
-                    const isSelected = ch.chapter === selectedChapter;
-                    return (
-                      <button
-                        key={ch.chapter}
-                        type="button"
-                        className="chapter-bar-btn"
-                        onClick={() => setSelectedChapter(ch.chapter)}
-                        style={{
-                          height: `${heightPct}%`,
-                          backgroundColor: getTraditionColor(ch.tradition),
-                          outline: isSelected ? '2px solid var(--ink-primary)' : 'none',
-                          outlineOffset: 1,
-                        }}
-                        title={`Ch. ${ch.chapter}: ${ch.oldestManuscriptSiglum} (${ch.dateDisplay}, ~${ch.ageYears2026} yrs)`}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {/* Example Manuscript Plates */}
             <div className="archival-panel">
               <div style={{ marginBottom: 16 }}>
