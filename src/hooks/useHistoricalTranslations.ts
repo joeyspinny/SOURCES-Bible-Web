@@ -1,22 +1,14 @@
 import { useEffect, useState } from 'react';
+import { fetchHelloAoChapter, getCachedLiveChapter } from '../utils/liveBibleApi';
 
 export interface HistoricalEditionMeta {
   id: string;
+  upstreamId: string;
   name: string;
-  shortName?: string;
+  shortName: string;
   year: number;
   eraNote: string;
   license: string;
-}
-
-export interface HistoricalTranslationsManifest {
-  editions: HistoricalEditionMeta[];
-}
-
-export interface HistoricalChapterData {
-  bookId: string;
-  chapter: number;
-  verses: Record<string, Record<string, string>>;
 }
 
 export interface HistoricalVerseExample {
@@ -29,120 +21,74 @@ export interface HistoricalVerseExample {
   text: string;
 }
 
-function getBaseHistoryUrl(): string {
-  const base = import.meta.env.BASE_URL || '/';
-  return `${base.endsWith('/') ? base : `${base}/`}bible-text/history`;
-}
+const HISTORICAL_LIVE_EDITIONS: HistoricalEditionMeta[] = [
+  {
+    id: 'kjv',
+    upstreamId: 'eng_kjv',
+    name: 'King James Version',
+    shortName: 'KJV',
+    year: 1769,
+    eraNote:
+      'Authorized Version (1611/1769) based on Masoretic Hebrew & Byzantine Textus Receptus before Sinaiticus, Vaticanus, or Dead Sea Scrolls were discovered.',
+    license: 'Public Domain (UK Crown note)',
+  },
+  {
+    id: 'dra',
+    upstreamId: 'eng_dra',
+    name: 'Douay-Rheims Bible',
+    shortName: 'DRA',
+    year: 1899,
+    eraNote:
+      'Historic English Catholic translation from Jerome’s Latin Vulgate (uses Vulgate/LXX Psalm numbering).',
+    license: 'Public Domain',
+  },
+  {
+    id: 'ylt',
+    upstreamId: 'eng_ylt',
+    name: "Young's Literal Translation",
+    shortName: 'YLT',
+    year: 1898,
+    eraNote:
+      'Hyper-literal 19th-century rendering preserving Hebrew & Greek verb tenses and grammatical structure.',
+    license: 'Public Domain',
+  },
+  {
+    id: 'asv',
+    upstreamId: 'eng_asv',
+    name: 'American Standard Version',
+    shortName: 'ASV',
+    year: 1901,
+    eraNote:
+      'First major English revision integrating 4th-century Codex Sinaiticus & Vaticanus — direct ancestor of the RSV and ESV.',
+    license: 'Public Domain',
+  },
+];
 
-let manifestCache: HistoricalTranslationsManifest | null = null;
-let manifestInFlight: Promise<HistoricalTranslationsManifest> | null = null;
-
-const chapterCache = new Map<string, HistoricalChapterData>();
-const chapterInFlight = new Map<string, Promise<HistoricalChapterData>>();
-
-async function fetchJsonWithRetry<T>(url: string, label: string, retries = 1): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) {
-        const err = new Error(`Failed to load ${label} (${res.status})`);
-        if (res.status >= 400 && res.status < 500) {
-          throw err;
-        }
-        lastError = err;
-        continue;
-      }
-      const rawText = await res.text();
-      if (!rawText || !rawText.trim()) {
-        throw new Error(`Empty response while reading ${label}`);
-      }
-      return JSON.parse(rawText) as T;
-    } catch (err) {
-      lastError = err;
-      if (err instanceof Error && /\((400|401|403|404)\)/.test(err.message)) {
-        throw err;
-      }
-      if (attempt === retries) {
-        throw err instanceof Error ? err : new Error(`Unable to read ${label}`);
-      }
-    }
+function getCachedExamples(
+  bookId: string | null | undefined,
+  chapter: number | null | undefined,
+  verse: number | null | undefined,
+): HistoricalVerseExample[] | null {
+  if (!bookId || !chapter || !verse || chapter < 1 || verse < 1) {
+    return null;
   }
-  throw lastError instanceof Error ? lastError : new Error(`Unable to read ${label}`);
-}
-
-export async function fetchHistoricalManifest(): Promise<HistoricalTranslationsManifest> {
-  if (manifestCache) return manifestCache;
-  if (manifestInFlight) return manifestInFlight;
-
-  const url = `${getBaseHistoryUrl()}/manifest.json`;
-  manifestInFlight = fetchJsonWithRetry<HistoricalTranslationsManifest>(
-    url,
-    'historical Bible manifest',
-  )
-    .then((data) => {
-      const sortedEditions = [...(data.editions ?? [])].sort((a, b) => a.year - b.year);
-      const normalized: HistoricalTranslationsManifest = { editions: sortedEditions };
-      manifestCache = normalized;
-      return normalized;
-    })
-    .finally(() => {
-      manifestInFlight = null;
-    });
-
-  return manifestInFlight;
-}
-
-export async function fetchHistoricalChapter(
-  bookId: string,
-  chapter: number,
-): Promise<HistoricalChapterData> {
-  const normalizedBook = bookId.trim().toLowerCase();
-  const normalizedChapter = Math.floor(chapter);
-  const cacheKey = `${normalizedBook}:${normalizedChapter}`;
-
-  const cached = chapterCache.get(cacheKey);
-  if (cached) return cached;
-
-  const existing = chapterInFlight.get(cacheKey);
-  if (existing) return existing;
-
-  const url = `${getBaseHistoryUrl()}/${encodeURIComponent(normalizedBook)}/${normalizedChapter}.json`;
-  const promise = fetchJsonWithRetry<HistoricalChapterData>(
-    url,
-    `historical translations for ${normalizedBook} ${normalizedChapter}`,
-  )
-    .then((data) => {
-      chapterCache.set(cacheKey, data);
-      return data;
-    })
-    .finally(() => {
-      chapterInFlight.delete(cacheKey);
-    });
-
-  chapterInFlight.set(cacheKey, promise);
-  return promise;
-}
-
-function buildVerseExamples(
-  manifest: HistoricalTranslationsManifest,
-  chapterData: HistoricalChapterData,
-  verse: number,
-): HistoricalVerseExample[] {
-  const verseMap = chapterData.verses?.[String(Math.floor(verse))];
-  if (!verseMap) return [];
+  const normBook = bookId.trim().toLowerCase();
+  const normCh = Math.floor(chapter);
+  const vKey = String(Math.floor(verse));
 
   const examples: HistoricalVerseExample[] = [];
-  for (const edition of manifest.editions) {
-    const text = verseMap[edition.id];
+  for (const ed of HISTORICAL_LIVE_EDITIONS) {
+    const cached = getCachedLiveChapter(`helloao:${ed.upstreamId}`, normBook, normCh);
+    if (!cached) return null;
+    const text = cached.verses[vKey];
     if (typeof text === 'string' && text.trim().length > 0) {
       examples.push({
-        id: edition.id,
-        name: edition.name,
-        shortName: edition.shortName || edition.name,
-        year: edition.year,
-        eraNote: edition.eraNote,
-        license: edition.license,
+        id: ed.id,
+        name: ed.name,
+        shortName: ed.shortName,
+        year: ed.year,
+        eraNote: ed.eraNote,
+        license: ed.license,
         text,
       });
     }
@@ -155,26 +101,33 @@ export async function getHistoricalVerseExamples(
   chapter: number,
   verse: number,
 ): Promise<HistoricalVerseExample[]> {
-  const [manifest, chapterData] = await Promise.all([
-    fetchHistoricalManifest(),
-    fetchHistoricalChapter(bookId, chapter),
-  ]);
-  return buildVerseExamples(manifest, chapterData, verse);
-}
+  const normBook = bookId.trim().toLowerCase();
+  const normCh = Math.floor(chapter);
+  const vKey = String(Math.floor(verse));
 
-function getCachedExamples(
-  bookId: string | null | undefined,
-  chapter: number | null | undefined,
-  verse: number | null | undefined,
-): HistoricalVerseExample[] | null {
-  if (!bookId || !chapter || !verse || chapter < 1 || verse < 1) {
-    return null;
+  const settled = await Promise.allSettled(
+    HISTORICAL_LIVE_EDITIONS.map(async (ed) => {
+      const ch = await fetchHelloAoChapter(ed.upstreamId, normBook, normCh);
+      return { ed, text: ch.verses[vKey] };
+    }),
+  );
+
+  const examples: HistoricalVerseExample[] = [];
+  for (const res of settled) {
+    if (res.status === 'fulfilled' && res.value.text) {
+      const { ed, text } = res.value;
+      examples.push({
+        id: ed.id,
+        name: ed.name,
+        shortName: ed.shortName,
+        year: ed.year,
+        eraNote: ed.eraNote,
+        license: ed.license,
+        text,
+      });
+    }
   }
-  if (!manifestCache) return null;
-  const cacheKey = `${bookId.trim().toLowerCase()}:${Math.floor(chapter)}`;
-  const cachedChapter = chapterCache.get(cacheKey);
-  if (!cachedChapter) return null;
-  return buildVerseExamples(manifestCache, cachedChapter, verse);
+  return examples;
 }
 
 export function useHistoricalVerseExamples(

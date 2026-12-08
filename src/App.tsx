@@ -24,6 +24,8 @@ import { NarrativeHistoryView } from './components/NarrativeHistoryView';
 import { WebOrientationOverlay } from './components/WebOrientationOverlay';
 import { FeedbackComposer } from './components/FeedbackComposer';
 import { ConcordanceDrawer } from './components/ConcordanceDrawer';
+import { EsvKeyModal } from './components/EsvKeyModal';
+import { ESV_OPEN_MODAL_EVENT } from './utils/esvApi';
 import {
   useConcordanceSearch,
   type ConcordanceMode,
@@ -110,6 +112,13 @@ export function App(): React.ReactElement {
 
   const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(null);
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
+  const [showByokModal, setShowByokModal] = useState(false);
+
+  useEffect(() => {
+    const onOpenByok = () => setShowByokModal(true);
+    window.addEventListener(ESV_OPEN_MODAL_EVENT, onOpenByok);
+    return () => window.removeEventListener(ESV_OPEN_MODAL_EVENT, onOpenByok);
+  }, []);
 
   const [concordanceOpen, setConcordanceOpen] = useState(false);
   const [concordanceQuery, setConcordanceQuery] = useState('');
@@ -745,6 +754,7 @@ export function App(): React.ReactElement {
                 onSelectManuscript={(id) => setActiveManuscriptId(id)}
                 onSelectTradition={(tradition) => handleSelectTradition(tradition)}
                 onXRayStrongs={handleOpenXRayForStrongs}
+                onOpenByokModal={() => setShowByokModal(true)}
               />
             ) : (
               <div className="book-overview-folio" style={zoomedBookFolioStyle} data-testid="book-overview-folio">
@@ -1534,6 +1544,16 @@ export function App(): React.ReactElement {
         initialPhase={orientationPhase}
         onClose={handleCloseOrientation}
         onFinishToHero={handleFinishToHero}
+      />
+
+      <EsvKeyModal
+        isOpen={showByokModal}
+        onClose={() => setShowByokModal(false)}
+        onConnected={(nextId) => {
+          if (nextId) {
+            setTranslationId(nextId);
+          }
+        }}
       />
 
       <ConcordanceDrawer

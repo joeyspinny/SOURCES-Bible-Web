@@ -1,3 +1,8 @@
+import {
+  CANONICAL_BOOK_META,
+  ONE_CHAPTER_BOOK_IDS,
+} from '../data/translationCatalog';
+
 export const ESV_KEY_STORAGE_KEY = 'sources_bible_esv_api_key';
 export const ESV_KEY_CHANGED_EVENT = 'esv-key-changed';
 export const ESV_OPEN_MODAL_EVENT = 'open-esv-key-modal';
@@ -83,11 +88,11 @@ export class EsvApiError extends Error {
   status?: number;
   isAuthError: boolean;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, isAuthHint = false) {
     super(message);
     this.name = 'EsvApiError';
     this.status = status;
-    this.isAuthError = status === 401 || status === 403;
+    this.isAuthError = status === 401 || status === 403 || isAuthHint;
   }
 }
 
@@ -105,10 +110,20 @@ interface EsvCacheEntry {
   verseCount: number;
 }
 
-// Crossway ESV API license permits caching at most 500 consecutive/total verses in memory.
+// Crossway ESV API license permits ephemeral in-memory caching of at most 500 verses
+// AND at most 50% of any single book (1-chapter books are never cached).
 const esvChapterLru = new Map<string, EsvCacheEntry>();
 const esvInFlight = new Map<string, Promise<Record<string, string>>>();
 let cachedVerseTotal = 0;
+
+function resolveCanonicalBookId(bookIdOrName: string): string | null {
+  const norm = bookIdOrName.trim().toLowerCase();
+  if (CANONICAL_BOOK_META[norm]) return norm;
+  for (const [id, name] of Object.entries(BOOK_ID_TO_ESV_NAME)) {
+    if (name.toLowerCase() === norm) return id;
+  }
+  return null;
+}
 
 export function getEsvBookName(bookIdOrName: string): string {
   const trimmed = bookIdOrName.trim();
@@ -134,6 +149,10 @@ export function getCachedEsvChapter(
   bookName: string,
   chapter: number,
 ): Record<string, string> | null {
+  const canonicalId = resolveCanonicalBookId(bookName);
+  if (canonicalId && ONE_CHAPTER_BOOK_IDS.has(canonicalId)) {
+    return null;
+  }
   const normalizedName = getEsvBookName(bookName);
   const key = makeCacheKey(normalizedName, chapter);
   const entry = esvChapterLru.get(key);
@@ -162,18 +181,56 @@ function setCachedEsvChapter(
   chapter: number,
   verses: Record<string, string>,
 ): void {
+  const canonicalId = resolveCanonicalBookId(bookName);
+  // Never cache 1-chapter books (Obadiah, Philemon, 2 John, 3 John, Jude) — <= 50% rule.
+  if (!canonicalId || ONE_CHAPTER_BOOK_IDS.has(canonicalId)) {
+    return;
+  }
+  const bookMeta = CANONICAL_BOOK_META[canonicalId];
+  if (!bookMeta) return;
+
+  const verseCount = Object.keys(verses).length;
+  const maxBookChapters = Math.floor(bookMeta.chapters * 0.5);
+  const maxBookVerses = Math.floor(bookMeta.verses * 0.5);
+  if (
+    maxBookChapters <= 0 ||
+    verseCount === 0 ||
+    verseCount > ESV_MAX_CACHED_VERSES ||
+    verseCount > maxBookVerses
+  ) {
+    return;
+  }
+
   const normalizedName = getEsvBookName(bookName);
   const bookKey = normalizedName.trim().toLowerCase();
   const key = makeCacheKey(normalizedName, chapter);
-  const verseCount = Object.keys(verses).length;
-  if (verseCount === 0 || verseCount > ESV_MAX_CACHED_VERSES) {
-    return;
-  }
 
   const existing = esvChapterLru.get(key);
   if (existing) {
     cachedVerseTotal = Math.max(0, cachedVerseTotal - existing.verseCount);
     esvChapterLru.delete(key);
+  }
+
+  // Enforce <=50% of this book's chapters and verses in session memory.
+  const sameBookKeys: Array<{ key: string; verseCount: number }> = [];
+  let bookChapterCount = 0;
+  let bookVerseCount = 0;
+  for (const [k, entry] of esvChapterLru.entries()) {
+    if (entry.bookKey === bookKey) {
+      bookChapterCount += 1;
+      bookVerseCount += entry.verseCount;
+      sameBookKeys.push({ key: k, verseCount: entry.verseCount });
+    }
+  }
+  while (
+    sameBookKeys.length > 0 &&
+    (bookChapterCount + 1 > maxBookChapters || bookVerseCount + verseCount > maxBookVerses)
+  ) {
+    const oldestForBook = sameBookKeys.shift()!;
+    esvChapterLru.delete(oldestForBook.key);
+    cachedVerseTotal = Math.max(0, cachedVerseTotal - oldestForBook.verseCount);
+    bookChapterCount -= 1;
+    bookVerseCount -= oldestForBook.verseCount;
   }
 
   while (cachedVerseTotal + verseCount > ESV_MAX_CACHED_VERSES && esvChapterLru.size > 0) {
@@ -347,7 +404,11 @@ export async function fetchEsvChapter(
         },
       });
     } catch {
-      throw new EsvApiError('Unable to reach Crossway ESV API (offline or network error).');
+      throw new EsvApiError(
+        'Crossway ESV API request failed — your API token may be invalid or rejected (Crossway 403 responses omit CORS headers), or your network is offline.',
+        403,
+        true,
+      );
     }
 
     if (res.status === 401 || res.status === 403) {
@@ -430,7 +491,8 @@ export async function validateEsvApiKey(
   } catch {
     return {
       valid: false,
-      error: 'Could not reach api.esv.org. Check your internet connection and try again.',
+      error:
+        'Could not verify token against api.esv.org — the token may be invalid (Crossway 403 omits CORS headers in browsers) or your network is offline.',
     };
   }
 }

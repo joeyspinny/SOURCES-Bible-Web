@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchLexiconEntry, normalizeStrongs, type LexiconEntry } from './useLexicon';
+import { fetchHelloAoChapter } from '../utils/liveBibleApi';
 
 export type ConcordanceMode = 'all' | 'english' | 'hebrew' | 'greek' | 'strongs';
 
@@ -216,14 +217,7 @@ const enShardInFlight = new Map<string, Promise<Record<string, EnShardEntry>>>()
 const strongsShardCache = new Map<string, Record<string, StrongsShardEntry>>();
 const strongsShardInFlight = new Map<string, Promise<Record<string, StrongsShardEntry>>>();
 
-const bookTextCache = new Map<string, Record<string, Record<string, string>>>();
-const bookTextInFlight = new Map<string, Promise<Record<string, Record<string, string>>>>();
-
 const originalBookCache = new Map<string, Record<string, Record<string, OriginalVerseLite>>>();
-const originalBookInFlight = new Map<
-  string,
-  Promise<Record<string, Record<string, OriginalVerseLite>>>
->();
 const originalChapterInFlight = new Map<string, Promise<Record<string, OriginalVerseLite>>>();
 
 function getSearchIndexBaseUrl(): string {
@@ -476,65 +470,18 @@ async function fetchStrongsEntries(codes: string[]): Promise<Record<string, Stro
   return out;
 }
 
-async function fetchBookText(
+async function fetchLiveChapterText(
   bookId: string,
+  chapter: number,
   translationId: string,
-): Promise<Record<string, Record<string, string>>> {
-  const safeTrans = translationId === 'web' ? 'web' : 'bsb';
-  const cacheKey = `${safeTrans}:${bookId}`;
-  const cached = bookTextCache.get(cacheKey);
-  if (cached) return cached;
-
-  const existing = bookTextInFlight.get(cacheKey);
-  if (existing) return existing;
-
-  const url = `${getBibleTextBaseUrl()}/${encodeURIComponent(safeTrans)}/${encodeURIComponent(bookId)}.json`;
-  const promise = fetch(url)
-    .then(async (res) => {
-      if (!res.ok) {
-        throw new Error(`Failed to load ${safeTrans.toUpperCase()} text for ${bookId}`);
-      }
-      const data = (await res.json()) as { chapters?: Record<string, Record<string, string>> };
-      const chapters = data.chapters ?? {};
-      bookTextCache.set(cacheKey, chapters);
-      return chapters;
-    })
-    .finally(() => {
-      bookTextInFlight.delete(cacheKey);
-    });
-
-  bookTextInFlight.set(cacheKey, promise);
-  return promise;
-}
-
-async function fetchOriginalBook(
-  bookId: string,
-): Promise<Record<string, Record<string, OriginalVerseLite>>> {
-  const cached = originalBookCache.get(bookId);
-  if (cached && Object.keys(cached).length > 0) return cached;
-
-  const existing = originalBookInFlight.get(bookId);
-  if (existing) return existing;
-
-  const url = `${getBibleTextBaseUrl()}/original/${encodeURIComponent(bookId)}.json`;
-  const promise = fetch(url)
-    .then(async (res) => {
-      if (!res.ok) return {};
-      const data = (await res.json()) as {
-        chapters?: Record<string, Record<string, OriginalVerseLite>>;
-      };
-      const chapters = data.chapters ?? {};
-      const merged = { ...(originalBookCache.get(bookId) ?? {}), ...chapters };
-      originalBookCache.set(bookId, merged);
-      return merged;
-    })
-    .catch(() => ({}))
-    .finally(() => {
-      originalBookInFlight.delete(bookId);
-    });
-
-  originalBookInFlight.set(bookId, promise);
-  return promise;
+): Promise<Record<string, string>> {
+  const upstreamId = translationId === 'web' ? 'ENGWEBP' : 'BSB';
+  try {
+    const res = await fetchHelloAoChapter(upstreamId, bookId, chapter);
+    return res.verses;
+  } catch {
+    return {};
+  }
 }
 
 async function fetchOriginalChapter(
@@ -555,8 +502,7 @@ async function fetchOriginalChapter(
   const promise = fetch(url)
     .then(async (res) => {
       if (!res.ok) {
-        const bookChapters = await fetchOriginalBook(bookId);
-        return bookChapters[chKey] ?? {};
+        return {};
       }
       const data = (await res.json()) as {
         verses?: Record<string, OriginalVerseLite>;
@@ -566,10 +512,7 @@ async function fetchOriginalChapter(
       originalBookCache.set(bookId, { ...prev, [chKey]: verses });
       return verses;
     })
-    .catch(async () => {
-      const bookChapters = await fetchOriginalBook(bookId);
-      return bookChapters[chKey] ?? {};
-    })
+    .catch(() => ({}))
     .finally(() => {
       originalChapterInFlight.delete(inflightKey);
     });
@@ -1177,20 +1120,26 @@ export function useConcordanceSearch(
       const baseLists = (nonTruncated.length > 0 ? nonTruncated : unwrapped).map((u) => u.hits);
       let candidateHits = intersectHits(baseLists);
 
-      // Verify all words (and exact consecutive phrase if quoted or <= 450 candidates) against BSB text
+      // Verify all words (and exact consecutive phrase if quoted or <= 450 candidates) against live BSB/WEB chapters
       if (candidateHits.length > 0 && (nonTruncated.length < unwrapped.length || isQuotedPhrase || orderedWords.length > 1)) {
-        const candidateBookIds = Array.from(
+        const candidateChapKeys = Array.from(
           new Set(
             candidateHits
-              .map(([bookIdx]) => meta.books[bookIdx]?.id)
-              .filter((id): id is string => Boolean(id)),
+              .map(([bookIdx, ch]) => {
+                const bId = meta.books[bookIdx]?.id;
+                return bId ? `${bId}:${ch}` : null;
+              })
+              .filter((k): k is string => Boolean(k)),
           ),
         );
-        const bookTexts = await Promise.all(
-          candidateBookIds.map(async (id) => [id, await fetchBookText(id, safeTranslation)] as const),
+        const chapterTexts = await Promise.all(
+          candidateChapKeys.map(async (key) => {
+            const [bId, chStr] = key.split(':');
+            return [key, await fetchLiveChapterText(bId, Number(chStr), safeTranslation)] as const;
+          }),
         );
         if (cancelled) return;
-        const textMap = new Map(bookTexts);
+        const textMap = new Map(chapterTexts);
 
         const exactPhraseHits: HitTuple[] = [];
         const allWordsHits: HitTuple[] = [];
@@ -1199,7 +1148,7 @@ export function useConcordanceSearch(
           const [bookIdx, ch, v] = tuple;
           const bId = meta.books[bookIdx]?.id;
           if (!bId) continue;
-          const text = textMap.get(bId)?.[String(ch)]?.[String(v)] ?? '';
+          const text = textMap.get(`${bId}:${ch}`)?.[String(v)] ?? '';
           if (!text) continue;
           const verseNormWords = new Set(extractOrderedEnglishWords(text));
           if (!uniqueWords.every((w) => verseNormWords.has(w))) continue;
@@ -1403,11 +1352,14 @@ export function useConcordanceSearch(
     }
 
     const slice = filteredHits.slice(0, visibleLimit);
-    const uniqueBookIds = Array.from(
+    const uniqueTextChapKeys = Array.from(
       new Set(
         slice
-          .map(([bookIdx]) => meta.books[bookIdx]?.id)
-          .filter((id): id is string => Boolean(id)),
+          .map(([bookIdx, ch]) => {
+            const bId = meta.books[bookIdx]?.id;
+            return bId ? `${bId}:${ch}` : null;
+          })
+          .filter((k): k is string => Boolean(k)),
       ),
     );
 
@@ -1422,14 +1374,15 @@ export function useConcordanceSearch(
     const activeMeta = meta;
     async function hydrateVisible() {
       const textEntries = await Promise.all(
-        uniqueBookIds.map(async (bookId) => {
-          const chapters = await fetchBookText(bookId, safeTranslation);
-          return [bookId, chapters] as const;
+        uniqueTextChapKeys.map(async (key) => {
+          const [bId, chStr] = key.split(':');
+          const verses = await fetchLiveChapterText(bId, Number(chStr), safeTranslation);
+          return [key, verses] as const;
         }),
       );
       if (cancelled) return;
 
-      const bookChaptersMap = new Map(textEntries);
+      const chapterVersesMap = new Map(textEntries);
 
       const originalChapterMap = new Map<string, Record<string, OriginalVerseLite>>();
       if (rawState.activeStrongsCode) {
@@ -1460,8 +1413,8 @@ export function useConcordanceSearch(
       for (const [bookIdx, chapter, verse] of slice) {
         const bookMeta = activeMeta.books[bookIdx];
         if (!bookMeta) continue;
-        const chapters = bookChaptersMap.get(bookMeta.id);
-        const text = chapters?.[String(chapter)]?.[String(verse)] ?? '';
+        const versesObj = chapterVersesMap.get(`${bookMeta.id}:${chapter}`);
+        const text = versesObj?.[String(verse)] ?? '';
         if (!text) continue;
 
         let targetWords = rawState.targetEnglishWords;

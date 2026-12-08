@@ -1064,3 +1064,460 @@
     padding: 16px;
   }
 }
+
+/* ==========================================================================
+   Live Translation Picker, Notices, Attribution Footer & BYOK Modal
+   ========================================================================== */
+
+.cbs-version-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cbs-translation-select {
+  padding: 6px 10px;
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  max-width: 240px;
+}
+
+.cbs-translation-select:focus {
+  outline: 2px solid rgba(168, 90, 50, 0.35);
+  outline-offset: 1px;
+}
+
+.cbs-esv-indicator.is-connected {
+  color: #3a5d42;
+  background: rgba(77, 107, 83, 0.11);
+  border-color: rgba(77, 107, 83, 0.35);
+}
+
+.cbs-psalm-numbering-note {
+  margin-top: 12px;
+  padding: 9px 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #7a5c1d;
+  background: rgba(156, 115, 39, 0.09);
+  border: 1px solid rgba(156, 115, 39, 0.28);
+  border-radius: var(--radius-md);
+}
+
+.cbs-ot-notice {
+  margin: 18px 0;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink-primary);
+}
+
+.cbs-ot-notice-body {
+  flex: 1 1 260px;
+  font-size: 0.86rem;
+  line-height: 1.48;
+}
+
+.cbs-ot-notice-body p {
+  margin: 4px 0 0;
+  color: var(--ink-secondary);
+}
+
+.cbs-error-card {
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px;
+  background: rgba(168, 90, 50, 0.06);
+  border: 1px solid rgba(168, 90, 50, 0.24);
+  border-radius: var(--radius-md);
+}
+
+.cbs-error-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cbs-hebrew-subtitle {
+  margin: 4px 11px 10px;
+  padding: 8px 12px;
+  font-style: italic;
+  font-size: 0.96rem;
+  color: var(--ink-secondary);
+  background: var(--bg-parchment);
+  border-left: 2px solid var(--accent-dss);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.cbs-verse-text-preline {
+  white-space: pre-line;
+}
+
+.cbs-translation-footer {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--rule-hairline);
+  background: var(--bg-parchment);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.cbs-translation-footer-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+}
+
+.cbs-translation-footer-text {
+  flex: 1 1 280px;
+}
+
+.cbs-translation-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: #8b4a2b;
+  text-decoration: none;
+}
+
+.cbs-translation-footer-link:hover {
+  text-decoration: underline;
+}
+
+/* BYOK Keys Modal */
+.esv-modal-panel {
+  max-width: 640px;
+}
+
+.esv-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.esv-modal-title {
+  margin: 4px 0 0;
+  font-size: 1.65rem;
+  font-weight: 600;
+}
+
+.esv-modal-lead {
+  margin: 12px 0 14px;
+  font-size: 0.87rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.esv-modal-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-linen);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+}
+
+.esv-modal-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.esv-modal-tab.is-active {
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-subtle);
+}
+
+.esv-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4d6b53;
+}
+
+.esv-modal-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.esv-modal-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.esv-step-num {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.esv-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #8b4a2b;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esv-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.esv-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.esv-connected-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #3a5d42;
+  background: rgba(77, 107, 83, 0.14);
+  border: 1px solid rgba(77, 107, 83, 0.35);
+}
+
+.esv-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.esv-key-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-size: 0.82rem;
+}
+
+.esv-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.esv-status-banner.is-valid {
+  color: #2f5137;
+  background: rgba(77, 107, 83, 0.12);
+  border: 1px solid rgba(77, 107, 83, 0.32);
+}
+
+.esv-status-banner.is-error {
+  color: #8b3324;
+  background: rgba(168, 90, 50, 0.11);
+  border: 1px solid rgba(168, 90, 50, 0.35);
+}
+
+.esv-status-banner.is-info {
+  color: var(--ink-secondary);
+  background: var(--bg-parchment);
+  border: 1px solid var(--rule-hairline);
+}
+
+.esv-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.esv-modal-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.esv-disconnect-btn {
+  color: #8b3324;
+  border-color: rgba(168, 90, 50, 0.38);
+}
+
+.esv-modal-footnote {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hairline);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.esv-spin {
+  animation: esvSpin 900ms linear infinite;
+}
+
+@keyframes esvSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.apibible-selected-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.apibible-selected-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.apibible-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(77, 107, 83, 0.38);
+  background: rgba(77, 107, 83, 0.1);
+  color: var(--ink-primary);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.apibible-catalog-box {
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  background: var(--bg-parchment);
+  overflow: hidden;
+}
+
+.apibible-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rule-hairline);
+  background: var(--bg-paper);
+}
+
+.apibible-filter-input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-size: 0.8rem;
+  color: var(--ink-primary);
+  outline: none;
+}
+
+.apibible-catalog-list {
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.apibible-catalog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--rule-hairline);
+  font-size: 0.79rem;
+  cursor: pointer;
+}
+
+.apibible-catalog-row:last-child {
+  border-bottom: 0;
+}
+
+.apibible-catalog-row.is-picked {
+  background: rgba(77, 107, 83, 0.09);
+}
+
+.apibible-catalog-row.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.apibible-abbr {
+  font-size: 0.72rem;
+  font-weight: 600;
+  min-width: 56px;
+  color: #8b4a2b;
+}
+
+.apibible-name {
+  color: var(--ink-primary);
+}
+
