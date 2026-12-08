@@ -1,12 +1,15 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   GitBranch,
+  Link2,
   ScrollText,
+  Share2,
   Sparkles,
 } from 'lucide-react';
 import type {
@@ -26,8 +29,13 @@ import {
   EXACT_FOLIO_HIGHLIGHTS,
   getExactFolioHighlightsForVerse,
 } from '../data/scrollHighlights';
-import { VerseScrollFlowInspector } from './VerseScrollFlowInspector';
+import {
+  VerseScrollFlowInspector,
+  type VerseInspectSnapshot,
+} from './VerseScrollFlowInspector';
 import { VerseTranslationFlowPipeline } from './VerseTranslationFlowPipeline';
+import { buildDeepLinkUrl, copyTextToClipboard } from '../utils/deepLink';
+import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import '../styles/continuousStage.css';
 
 export interface BookReadViewProps {
@@ -38,6 +46,10 @@ export interface BookReadViewProps {
   chapter: number;
   activeVerse: number | null;
   translationId: string;
+  initialWordParam?: string | null;
+  initialWitnessId?: string | null;
+  onVerseInspectChange?: (wordParam: string | null, witnessId: string | null) => void;
+  onOpenShareCard?: (payload: VerseShareCardPayload) => void;
   onChangeTranslation: (id: string) => void;
   onSelectChapter: (chapter: number) => void;
   onSelectVerse: (verse: number | null) => void;
@@ -73,6 +85,10 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   chapter,
   activeVerse,
   translationId,
+  initialWordParam,
+  initialWitnessId,
+  onVerseInspectChange,
+  onOpenShareCard,
   onChangeTranslation,
   onSelectChapter,
   onSelectVerse,
@@ -83,6 +99,16 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 }) => {
   const { manifest } = useBibleManifest();
   const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
+  const [latestSnapshot, setLatestSnapshot] = useState<VerseInspectSnapshot | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleInspectStateChange = useCallback(
+    (snapshot: VerseInspectSnapshot) => {
+      setLatestSnapshot(snapshot);
+      onVerseInspectChange?.(snapshot.wordParam, snapshot.witnessId);
+    },
+    [onVerseInspectChange],
+  );
 
   const {
     chapters: bookChapters,
@@ -231,41 +257,90 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   };
 
   if (activeVerse !== null) {
+    const handleCopyVerseDeepLink = async () => {
+      const url =
+        latestSnapshot?.sharePayload.shareUrl ||
+        buildDeepLinkUrl({
+          book: book.id,
+          ch: chapter,
+          v: activeVerse,
+          t: translationId,
+        });
+      const ok = await copyTextToClipboard(url);
+      if (ok) {
+        setCopiedLink(true);
+        window.setTimeout(() => setCopiedLink(false), 2100);
+      }
+    };
+
     return (
-      <div className="cbs-reader-shell" data-testid="book-verse-view">
-        <header className="cbs-verse-topbar">
-          <div className="cbs-verse-topbar-left">
+      <div className="cbs-reader-shell is-verse-compact" data-testid="book-verse-view">
+        <header className="cbs-verse-slim-nav" data-testid="verse-slim-topbar">
+          <div className="cbs-verse-slim-left">
             <button
               type="button"
-              className="btn-archival"
+              className="cbs-slim-btn"
               onClick={() => {
                 onSelectVerse(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               data-testid="verse-back-chapter-btn"
+              title={`Back to ${book.name} Chapter ${chapter}`}
             >
-              <ArrowLeft size={14} />
-              <span>Back to Ch. {chapter}</span>
+              <ArrowLeft size={13} />
+              <span>Ch. {chapter}</span>
             </button>
             <button
               type="button"
-              className="btn-archival"
+              className="cbs-slim-btn"
               onClick={onSwitchToOverview}
               data-testid="verse-back-overview-btn"
+              title={`${book.name} Overview`}
             >
-              <GitBranch size={14} />
-              <span>Book Overview</span>
+              <GitBranch size={13} />
+              <span>Overview</span>
             </button>
-            <div className="cbs-verse-ref-title">
-              <span className="eyebrow">Verse &amp; Original Scroll Inspection</span>
-              <h2 className="font-serif cbs-reader-title">
-                {book.name} {chapter}:{activeVerse}
-              </h2>
+
+            <span className="cbs-slim-divider" aria-hidden="true" />
+
+            <h2 className="font-serif cbs-verse-slim-ref">
+              {book.name} {chapter}:{activeVerse}
+            </h2>
+
+            <div className="cbs-slim-steppers" role="group" aria-label="Previous or next verse">
+              <button
+                type="button"
+                className="cbs-slim-icon-btn"
+                disabled={!canGoPrevVerse}
+                onClick={() => {
+                  if (!canGoPrevVerse) return;
+                  onSelectVerse(activeChapterVerses[currentVerseIndex - 1].verse);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
+                aria-label="Previous verse"
+                title="Previous verse"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <button
+                type="button"
+                className="cbs-slim-icon-btn"
+                disabled={!canGoNextVerse}
+                onClick={() => {
+                  if (!canGoNextVerse) return;
+                  onSelectVerse(activeChapterVerses[currentVerseIndex + 1].verse);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
+                aria-label="Next verse"
+                title="Next verse"
+              >
+                <ChevronRight size={14} />
+              </button>
             </div>
           </div>
 
-          <div className="cbs-verse-topbar-right">
-            <div className="cbs-version-pills" role="group" aria-label="Bible Translation">
+          <div className="cbs-verse-slim-right">
+            <div className="cbs-version-pills is-slim" role="group" aria-label="Bible Translation">
               {availableTranslations.map((t) => (
                 <button
                   key={t.id}
@@ -279,48 +354,47 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               ))}
             </div>
 
-            <div className="cbs-ch-nav">
+            <button
+              type="button"
+              className="cbs-slim-btn"
+              onClick={handleCopyVerseDeepLink}
+              data-testid="verse-copy-link-btn"
+              title="Copy direct link to this exact verse, word, and manuscript"
+            >
+              {copiedLink ? <Check size={13} /> : <Link2 size={13} />}
+              <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+            </button>
+
+            {onOpenShareCard && latestSnapshot && (
               <button
                 type="button"
-                className="btn-archival"
-                disabled={!canGoPrevVerse}
-                onClick={() => {
-                  if (!canGoPrevVerse) return;
-                  onSelectVerse(activeChapterVerses[currentVerseIndex - 1].verse);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                className="cbs-slim-btn is-accent"
+                onClick={() => onOpenShareCard(latestSnapshot.sharePayload)}
+                data-testid="verse-share-card-btn"
+                title="Export a 16:9 presentation slide or 4:5 social card with scroll pixels"
               >
-                <ChevronLeft size={14} />
-                <span>Prev Verse</span>
+                <Share2 size={13} />
+                <span>Share Card</span>
               </button>
-              <button
-                type="button"
-                className="btn-archival"
-                disabled={!canGoNextVerse}
-                onClick={() => {
-                  if (!canGoNextVerse) return;
-                  onSelectVerse(activeChapterVerses[currentVerseIndex + 1].verse);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              >
-                <span>Next Verse</span>
-                <ChevronRight size={14} />
-              </button>
-            </div>
+            )}
           </div>
         </header>
 
-        <div className="cbs-verse-inspector-wrap">
+        <div className="cbs-verse-inspector-wrap is-compact">
           <VerseScrollFlowInspector
             book={book}
             chapter={chapter}
             verse={activeVerse}
             englishText={currentVerseText}
             translationLabel={translationLabel}
+            translationId={translationId}
             originalVerse={currentOriginalVerse}
             curatedProvenance={matchingCuratedProvenance}
             manuscripts={manuscripts}
             manuscriptsById={manuscriptsMap}
+            initialWordParam={initialWordParam}
+            initialWitnessId={initialWitnessId}
+            onInspectStateChange={handleInspectStateChange}
             onSelectManuscript={onSelectManuscript}
             onSelectTradition={onSelectTradition}
           />

@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, ExternalLink, MapPin, Maximize2, Minimize2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { BookOpen, Check, ExternalLink, Link2, MapPin, Maximize2, Minimize2, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
 import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
 import { assetUrl } from '../utils/assetUrl';
+import { buildDeepLinkUrl, copyTextToClipboard } from '../utils/deepLink';
+import type { SourceShareCardPayload } from '../utils/shareCardGenerator';
 
 export interface ManuscriptModalProps {
   manuscript: Manuscript | null;
   booksById: Record<string, BookAnalysis>;
   onClose: () => void;
   onSelectBook: (bookId: string) => void;
+  onOpenShareCard?: (payload: SourceShareCardPayload) => void;
 }
 
 const COMPLETENESS_LABELS: Record<'complete' | 'substantial' | 'fragmentary', string> = {
@@ -23,13 +26,16 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
   booksById,
   onClose,
   onSelectBook,
+  onOpenShareCard,
 }) => {
   const [isZoomed, setIsZoomed] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [copiedSourceLink, setCopiedSourceLink] = useState(false);
 
   useEffect(() => {
     setIsZoomed(false);
     setImgFailed(false);
+    setCopiedSourceLink(false);
   }, [manuscript?.id]);
 
   useEffect(() => {
@@ -51,6 +57,36 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
 
   const traditionColor = getTraditionColor(manuscript.tradition);
   const hasDisplayableImage = Boolean(manuscript.imagePath) && !imgFailed;
+  const sourceDeepLink = buildDeepLinkUrl({ source: manuscript.id });
+
+  const handleCopySourceLink = async () => {
+    const ok = await copyTextToClipboard(sourceDeepLink);
+    if (ok) {
+      setCopiedSourceLink(true);
+      window.setTimeout(() => setCopiedSourceLink(false), 2100);
+    }
+  };
+
+  const handleShareSourceCard = () => {
+    if (!onOpenShareCard) return;
+    onOpenShareCard({
+      kind: 'source',
+      manuscriptId: manuscript.id,
+      name: manuscript.name,
+      siglum: manuscript.siglum,
+      traditionLabel: getTraditionLabel(manuscript.tradition),
+      traditionColor,
+      dateDisplay: manuscript.dateDisplay,
+      ageYears: Math.round(manuscript.ageYears2026),
+      language: manuscript.language,
+      repository: manuscript.repository,
+      significance: manuscript.significance,
+      imagePath: hasDisplayableImage ? (manuscript.imagePath ?? undefined) : undefined,
+      imageCredit: manuscript.imageCredit,
+      bookCount: manuscript.coverage.length,
+      shareUrl: sourceDeepLink,
+    });
+  };
 
   const modalContent = (
     <div
@@ -94,14 +130,38 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
             </h2>
           </div>
 
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onClose}
-            aria-label="Close manuscript viewer"
-          >
-            <X size={17} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <button
+              type="button"
+              className="cbs-slim-btn"
+              onClick={handleCopySourceLink}
+              data-testid="source-copy-link-btn"
+              title="Copy direct link to this manuscript"
+            >
+              {copiedSourceLink ? <Check size={13} /> : <Link2 size={13} />}
+              <span>{copiedSourceLink ? 'Copied!' : 'Copy Link'}</span>
+            </button>
+            {onOpenShareCard && (
+              <button
+                type="button"
+                className="cbs-slim-btn is-accent"
+                onClick={handleShareSourceCard}
+                data-testid="source-share-card-btn"
+                title="Export a 16:9 slide or 4:5 social card for this manuscript"
+              >
+                <Share2 size={13} />
+                <span>Share Card</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onClose}
+              aria-label="Close manuscript viewer"
+            >
+              <X size={17} />
+            </button>
+          </div>
         </div>
 
         {/* Body */}

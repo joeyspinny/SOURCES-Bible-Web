@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
 import {
@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Calendar,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -16,8 +17,12 @@ import {
   History,
   Languages,
   Layers,
+  Loader2,
   MapPin,
   Maximize2,
+  Move,
+  RotateCcw,
+  Send,
   Sparkles,
   X,
   ZoomIn,
@@ -49,6 +54,7 @@ import {
 import { useLexiconEntry, normalizeStrongs } from '../hooks/useLexicon';
 import { useHistoricalVerseExamples } from '../hooks/useHistoricalTranslations';
 import { TRADITION_META } from '../constants/traditions';
+import { getBookBindingPalette } from '../constants/bookBindings';
 import {
   getExactFolioHighlightsForVerse,
   type ExactFolioHighlight,
@@ -76,7 +82,23 @@ import {
   sortExactHighlightsOldestFirst,
   sortPixelWitnessesOldestFirst,
 } from '../utils/sourcePriority';
+import { buildDeepLinkUrl } from '../utils/deepLink';
+import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
+import {
+  buildAnnotatedBboxCropDataUrl,
+  getLocalBboxOverrideKey,
+  loadLocalBboxOverrides,
+  saveLocalBboxOverride,
+  submitBboxFix,
+  type BboxRectPct,
+} from '../utils/bboxFixClient';
 import '../styles/verseScrollFlow.css';
+
+export interface VerseInspectSnapshot {
+  wordParam: string | null;
+  witnessId: string | null;
+  sharePayload: VerseShareCardPayload;
+}
 
 export interface VerseScrollFlowInspectorProps {
   book: BookAnalysis;
@@ -84,10 +106,14 @@ export interface VerseScrollFlowInspectorProps {
   verse: number;
   englishText: string | null;
   translationLabel: string;
+  translationId?: string;
   originalVerse: OriginalVerseData | null;
   curatedProvenance: VerseProvenance | null;
   manuscripts: Manuscript[];
   manuscriptsById: Map<string, Manuscript>;
+  initialWordParam?: string | null;
+  initialWitnessId?: string | null;
+  onInspectStateChange?: (snapshot: VerseInspectSnapshot) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
 }
@@ -581,7 +607,19 @@ function renderHighlightedScript(
 }
 
 function pickDefaultWordIndex(words: Array<{ ancient: string; gloss: string }>): number {
+  const isFolioHeader = (gloss: string): boolean => {
+    const lower = gloss.trim().toLowerCase();
+    return (
+      lower.startsWith('gospel according to') ||
+      lower.startsWith('title line') ||
+      lower.startsWith('book title') ||
+      lower.startsWith('heading')
+    );
+  };
+
+  // First pass: meaningful verse word (not a stop word and not a folio title line)
   const idx = words.findIndex((w) => {
+    if (isFolioHeader(w.gloss)) return false;
     const clean = w.gloss
       .replace(/\[[^\]]*\]/g, ' ')
       .replace(/\([^)]*\)/g, ' ')
@@ -591,7 +629,11 @@ function pickDefaultWordIndex(words: Array<{ ancient: string; gloss: string }>):
     const firstToken = clean.split(/\s+/)[0] ?? '';
     return w.ancient.length >= 3 && firstToken.length >= 3 && !ENGLISH_STOP_WORDS.has(firstToken);
   });
-  return idx >= 0 ? idx : 0;
+  if (idx >= 0) return idx;
+
+  // Second pass: first non-header verse word (e.g. "In [the] beginning")
+  const nonHeaderIdx = words.findIndex((w) => !isFolioHeader(w.gloss) && w.ancient.length >= 2);
+  return nonHeaderIdx >= 0 ? nonHeaderIdx : 0;
 }
 
 function buildEnglishCandidates(
@@ -1012,10 +1054,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   verse,
   englishText,
   translationLabel,
+  translationId = 'bsb',
   originalVerse,
   curatedProvenance,
   manuscripts,
   manuscriptsById,
+  initialWordParam,
+  initialWitnessId,
+  onInspectStateChange,
   onSelectManuscript,
   onSelectTradition,
 }) => {
@@ -1302,6 +1348,26 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const [activeBookshelfSourceId, setActiveBookshelfSourceId] = useState<string | null>(null);
   const [enlargedQumranManuscript, setEnlargedQumranManuscript] = useState<Manuscript | null>(null);
 
+  // Interactive Bounding-Box Fixer state (contributor drag/resize + Gemini Vision verification)
+  const [isEditingBox, setIsEditingBox] = useState(false);
+  const [draftBoxPct, setDraftBoxPct] = useState<BboxRectPct | null>(null);
+  const [localBoxOverrides, setLocalBoxOverrides] = useState<
+    Record<string, { pct: BboxRectPct; px: { x: number; y: number; w: number; h: number } }>
+  >(() => loadLocalBboxOverrides());
+  const [fixEmail, setFixEmail] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('sources_contributor_email') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [fixSubmitting, setFixSubmitting] = useState(false);
+  const [fixSubmitError, setFixSubmitError] = useState<string | null>(null);
+  const [fixJustSubmittedNote, setFixJustSubmittedNote] = useState<string | null>(null);
+  const zoomStageRef = useRef<HTMLDivElement | null>(null);
+  const appliedDeepLinkKeyRef = useRef<string>('');
+  const appliedWitnessKeyRef = useRef<string>('');
+
   useEffect(() => {
     setWitnessMode('primary');
     setSelectedWitnessIdx(0);
@@ -1314,6 +1380,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setExpandedLexiconDef(false);
     setActiveBookshelfSourceId(null);
     setEnlargedQumranManuscript(null);
+    setIsEditingBox(false);
+    setDraftBoxPct(null);
+    setFixSubmitError(null);
+    setFixJustSubmittedNote(null);
+    appliedDeepLinkKeyRef.current = '';
+    appliedWitnessKeyRef.current = '';
   }, [book.id, chapter, verse]);
 
   useEffect(() => {
@@ -2016,6 +2088,482 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (targetItem) handleSelectWordChip(targetItem);
   };
 
+  // Apply deep-linked witness (?ms=...) once pixel/highlight witnesses load
+  useEffect(() => {
+    if (!initialWitnessId) return;
+    const target = initialWitnessId.trim().toLowerCase();
+    const key = `${book.id}:${chapter}:${verse}:${target}`;
+    if (appliedWitnessKeyRef.current === key) return;
+
+    const pxIdx = primaryPixelWitnesses.findIndex(
+      (w) => w.manuscriptId.toLowerCase() === target,
+    );
+    if (pxIdx >= 0) {
+      setWitnessMode('primary');
+      setSelectedWitnessIdx(pxIdx);
+      appliedWitnessKeyRef.current = key;
+      return;
+    }
+
+    const hlIdx = sameLanguageExactHighlights.findIndex(
+      (h) => h.manuscriptId.toLowerCase() === target,
+    );
+    if (hlIdx >= 0) {
+      setWitnessMode('primary');
+      setSelectedWitnessIdx(hlIdx);
+      appliedWitnessKeyRef.current = key;
+      return;
+    }
+
+    if (
+      secondaryGreekLxxWitness &&
+      (secondaryGreekLxxWitness.pixelWitness?.manuscriptId.toLowerCase() === target ||
+        secondaryGreekLxxWitness.exactHighlight?.manuscriptId.toLowerCase() === target)
+    ) {
+      setWitnessMode('secondary-lxx');
+      appliedWitnessKeyRef.current = key;
+    }
+  }, [
+    initialWitnessId,
+    book.id,
+    chapter,
+    verse,
+    primaryPixelWitnesses,
+    sameLanguageExactHighlights,
+    secondaryGreekLxxWitness,
+  ]);
+
+  // Apply deep-linked word (?w=<index|strongs|word>) once word items load
+  useEffect(() => {
+    if (!initialWordParam || allKeyWordItems.length === 0) return;
+    const key = `${book.id}:${chapter}:${verse}:${initialWordParam}:${allKeyWordItems.length}`;
+    if (appliedDeepLinkKeyRef.current === key) return;
+
+    const raw = initialWordParam.trim();
+    const numIdx = Number(raw);
+    let matchedItem: KeyWordBridgeItem | undefined;
+
+    if (Number.isInteger(numIdx) && numIdx >= 0 && numIdx < allKeyWordItems.length) {
+      matchedItem = allKeyWordItems[numIdx];
+    } else {
+      const lower = raw.toLowerCase();
+      matchedItem = allKeyWordItems.find(
+        (item) =>
+          item.strongs?.toLowerCase() === lower ||
+          item.orig.toLowerCase() === lower ||
+          item.ancient.toLowerCase() === lower ||
+          item.translit.toLowerCase() === lower,
+      );
+    }
+
+    if (matchedItem) {
+      handleSelectWordChip(matchedItem);
+      appliedDeepLinkKeyRef.current = key;
+    }
+  }, [initialWordParam, book.id, chapter, verse, allKeyWordItems]);
+
+  // Cancel active bbox edit whenever user switches word or witness
+  useEffect(() => {
+    setIsEditingBox(false);
+    setDraftBoxPct(null);
+    setFixSubmitError(null);
+  }, [activeWordIndex, selectedWitnessIdx, witnessMode, selectedColumnIdx]);
+
+  // Emit live deep-link & Share Card payload whenever active verse/word/witness/lexicon updates
+  useEffect(() => {
+    if (!onInspectStateChange) return;
+    const activeWitnessId =
+      activePixelWitness?.manuscriptId ??
+      activeHighlight?.manuscriptId ??
+      resolvedPrimaryFolio?.manuscriptId ??
+      null;
+    const wordParam =
+      allKeyWordItems.length > 0
+        ? String(activeWordIndex)
+        : null;
+
+    const shareUrl = buildDeepLinkUrl({
+      book: book.id,
+      ch: chapter,
+      v: verse,
+      w: wordParam,
+      ms: activeWitnessId,
+      t: translationId,
+    });
+
+    const pal = getBookBindingPalette(book);
+    const activeMs = activeWitnessId ? manuscriptsById.get(activeWitnessId) ?? null : null;
+
+    let imagePath: string | undefined;
+    let imageCredit: string | undefined;
+    let manuscriptName: string | undefined = activeMs?.name;
+    let manuscriptSiglum: string | undefined = activeMs?.siglum;
+    let manuscriptDate: string | undefined = activeMs?.dateDisplay;
+    let manuscriptFolio: string | undefined;
+    let verseCropPct: { x: number; y: number; width: number; height: number } | undefined;
+    let wordBoxPct: { x: number; y: number; width: number; height: number } | undefined;
+
+    if (activePixelWitness) {
+      imagePath = activePixelWitness.imagePath;
+      imageCredit = activeMs?.imageCredit;
+      manuscriptName = activeMs?.name || activePixelWitness.manuscriptName;
+      manuscriptSiglum = activeMs?.siglum || activePixelWitness.siglum;
+      manuscriptDate = activePixelWitness.dateDisplay || activeMs?.dateDisplay;
+      manuscriptFolio = activePixelWitness.folio;
+
+      const vb = activePixelWitness.verseBoxPct;
+      if (vb && vb.w > 0 && vb.h > 0) {
+        const padX = Math.max(vb.w * 0.14, 4);
+        const padY = Math.max(vb.h * 0.25, 3);
+        verseCropPct = {
+          x: Math.max(0, vb.x - padX),
+          y: Math.max(0, vb.y - padY),
+          width: Math.min(100, vb.w + padX * 2),
+          height: Math.min(100, vb.h + padY * 2),
+        };
+      }
+
+      const firstPxIdx = activePixelWordIndices[0];
+      const firstWd = firstPxIdx !== undefined ? activePixelWitness.words[firstPxIdx] : undefined;
+      const overrideKey =
+        firstPxIdx !== undefined
+          ? getLocalBboxOverrideKey(book.id, chapter, verse, activePixelWitness.manuscriptId, firstPxIdx)
+          : '';
+      const effBox =
+        (isEditingBox && draftBoxPct) ||
+        (overrideKey ? localBoxOverrides[overrideKey]?.pct : undefined) ||
+        firstWd?.pct;
+      if (effBox && effBox.w > 0 && effBox.h > 0) {
+        wordBoxPct = { x: effBox.x, y: effBox.y, width: effBox.w, height: effBox.h };
+      }
+    } else if (activeHighlight && activeRegion) {
+      imagePath = activeHighlight.imagePath;
+      imageCredit = activeHighlight.imageCredit;
+      manuscriptFolio = activeHighlight.folioLabel;
+      wordBoxPct = activeRegion.box;
+      verseCropPct = {
+        x: Math.max(0, activeRegion.box.x - 16),
+        y: Math.max(0, activeRegion.box.y - 16),
+        width: Math.min(100, activeRegion.box.width + 32),
+        height: Math.min(100, activeRegion.box.height + 32),
+      };
+    } else if (resolvedPrimaryFolio) {
+      imagePath = resolvedPrimaryFolio.imagePath;
+      imageCredit = resolvedPrimaryFolio.imageCredit;
+      manuscriptName = resolvedPrimaryFolio.manuscriptName;
+      manuscriptDate = resolvedPrimaryFolio.dateDisplay;
+      manuscriptFolio = `fol. ${resolvedPrimaryFolio.folio}`;
+    }
+
+    const sharePayload: VerseShareCardPayload = {
+      kind: 'verse',
+      bookName: book.name,
+      bookId: book.id,
+      chapter,
+      verse,
+      translationLabel: activeEnglishLabel,
+      englishText: displayedEnglishText || `${book.name} ${chapter}:${verse}`,
+      accentColor: pal.leather,
+      goldColor: pal.gold,
+      scrollLetters: activePixelWord?.fullAncient || activePixelWord?.ancient || activeWord?.ancient || '',
+      originalWord: activePixelWord?.orig || activeWord?.orig || lexiconEntry?.lemma || '',
+      transliteration: lexiconEntry?.translit || activeWord?.translit || activePixelWord?.translit,
+      pronunciation: lexiconEntry?.pronunciation,
+      partOfSpeech: lexiconEntry?.partOfSpeech,
+      strongs: lexiconEntry?.strongs || canonicalActiveStrongs || undefined,
+      gloss: activePixelWord?.gloss || activeWord?.gloss || lexiconEntry?.shortDef || '',
+      shortDef: lexiconEntry?.shortDef,
+      isHebrew: lexiconIsHebrew,
+      manuscriptName,
+      manuscriptSiglum,
+      manuscriptDate,
+      manuscriptFolio,
+      imagePath,
+      imageCredit,
+      verseCropPct,
+      wordBoxPct,
+      shareUrl,
+    };
+
+    onInspectStateChange({
+      wordParam,
+      witnessId: activeWitnessId,
+      sharePayload,
+    });
+  }, [
+    onInspectStateChange,
+    book,
+    chapter,
+    verse,
+    translationId,
+    activeEnglishLabel,
+    displayedEnglishText,
+    activeWordIndex,
+    allKeyWordItems.length,
+    activeWord,
+    activePixelWitness,
+    activePixelWordIndices,
+    activePixelWord,
+    activeHighlight,
+    activeRegion,
+    resolvedPrimaryFolio,
+    manuscriptsById,
+    lexiconEntry,
+    canonicalActiveStrongs,
+    lexiconIsHebrew,
+    isEditingBox,
+    draftBoxPct,
+    localBoxOverrides,
+  ]);
+
+  type BboxDragHandle = 'move' | 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+  const startBboxDrag = (
+    e: React.PointerEvent,
+    handle: BboxDragHandle,
+    initialBox: BboxRectPct,
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const stageEl = zoomStageRef.current;
+    if (!stageEl) return;
+
+    const stageRect = stageEl.getBoundingClientRect();
+    if (stageRect.width <= 0 || stageRect.height <= 0) return;
+
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const start = { ...initialBox };
+    const minW = 1.2;
+    const minH = 1.2;
+
+    const onPointerMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startClientX) / stageRect.width) * 100;
+      const dyPct = ((ev.clientY - startClientY) / stageRect.height) * 100;
+
+      let { x, y, w, h } = start;
+      if (handle === 'move') {
+        x = Math.max(0, Math.min(100 - w, start.x + dxPct));
+        y = Math.max(0, Math.min(100 - h, start.y + dyPct));
+      } else {
+        const right = start.x + start.w;
+        const bottom = start.y + start.h;
+
+        if (handle.includes('w')) {
+          const nextX = Math.max(0, Math.min(right - minW, start.x + dxPct));
+          w = right - nextX;
+          x = nextX;
+        }
+        if (handle.includes('e')) {
+          w = Math.max(minW, Math.min(100 - start.x, start.w + dxPct));
+        }
+        if (handle.includes('n')) {
+          const nextY = Math.max(0, Math.min(bottom - minH, start.y + dyPct));
+          h = bottom - nextY;
+          y = nextY;
+        }
+        if (handle.includes('s')) {
+          h = Math.max(minH, Math.min(100 - start.y, start.h + dyPct));
+        }
+      }
+
+      setDraftBoxPct({
+        x: Math.round(x * 100) / 100,
+        y: Math.round(y * 100) / 100,
+        w: Math.round(w * 100) / 100,
+        h: Math.round(h * 100) / 100,
+      });
+    };
+
+    const onPointerUp = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+  };
+
+  const handleSubmitBboxFix = async (
+    witness: PixelWitnessEntry,
+    wordIdx: number,
+    wd: PixelWordEntry,
+    oldBoxPct: BboxRectPct,
+    newBoxPct: BboxRectPct,
+  ) => {
+    setFixSubmitting(true);
+    setFixSubmitError(null);
+    setFixJustSubmittedNote(null);
+
+    try {
+      const trimmedEmail = fixEmail.trim();
+      if (trimmedEmail) {
+        try {
+          window.localStorage.setItem('sources_contributor_email', trimmedEmail);
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      const imgW = witness.imageWidth || 1000;
+      const imgH = witness.imageHeight || 1000;
+      const oldBoxPx = {
+        x: Math.round((oldBoxPct.x / 100) * imgW),
+        y: Math.round((oldBoxPct.y / 100) * imgH),
+        w: Math.round((oldBoxPct.w / 100) * imgW),
+        h: Math.round((oldBoxPct.h / 100) * imgH),
+      };
+      const newBoxPx = {
+        x: Math.round((newBoxPct.x / 100) * imgW),
+        y: Math.round((newBoxPct.y / 100) * imgH),
+        w: Math.round((newBoxPct.w / 100) * imgW),
+        h: Math.round((newBoxPct.h / 100) * imgH),
+      };
+
+      const annotatedCropDataUrl = await buildAnnotatedBboxCropDataUrl(
+        assetUrl(witness.imagePath),
+        newBoxPct,
+        oldBoxPct,
+      );
+
+      const shareUrl = buildDeepLinkUrl({
+        book: book.id,
+        ch: chapter,
+        v: verse,
+        w: activeWordIndex,
+        ms: witness.manuscriptId,
+        t: translationId,
+      });
+
+      await submitBboxFix({
+        bookId: book.id,
+        bookName: book.name,
+        chapter,
+        verse,
+        manuscriptId: witness.manuscriptId,
+        manuscriptName: witness.manuscriptName,
+        folio: witness.folio,
+        column: witness.column,
+        wordIdx,
+        ancientLetters: wd.fullAncient || wd.ancient,
+        originalWord: wd.orig,
+        gloss: wd.gloss,
+        oldBoxPct,
+        newBoxPct,
+        oldBoxPx,
+        newBoxPx,
+        annotatedCropDataUrl,
+        reporterEmail: trimmedEmail || undefined,
+        shareUrl,
+      });
+
+      // Immediately reflect the contributor's adjusted box locally while Gemini verifies in the background
+      const overrideKey = getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, wordIdx);
+      saveLocalBboxOverride(overrideKey, newBoxPct, newBoxPx);
+      setLocalBoxOverrides(loadLocalBboxOverrides());
+      setIsEditingBox(false);
+      setDraftBoxPct(null);
+      setFixJustSubmittedNote(
+        'Sent to Gemini Vision to verify! We’ll notify you once confirmed (~3–5 min to go live for all readers).',
+      );
+    } catch (err) {
+      setFixSubmitError(err instanceof Error ? err.message : 'Unable to submit box fix right now.');
+    } finally {
+      setFixSubmitting(false);
+    }
+  };
+
+  // Unified compact Word + Pronunciation + Definition block displayed directly below the Stroke Loupe
+  const renderLoupeWordStudy = (opts: {
+    scrollLetters: string;
+    originalForm: string;
+    gloss: string;
+    isGreek: boolean;
+    noteText?: string | null;
+  }) => {
+    const translit = lexiconEntry?.translit || activeWord?.translit || activePixelWord?.translit || '';
+    const pronunciation = lexiconEntry?.pronunciation || '';
+    const strongsLabel = lexiconEntry?.strongs || canonicalActiveStrongs || '';
+    const partOfSpeech = lexiconEntry?.partOfSpeech || '';
+    const shortDef = lexiconEntry?.shortDef || '';
+    const glossDisplay = opts.gloss || activeWord?.gloss || '';
+
+    return (
+      <div className="vsf-loupe-word-study" data-testid="vsf-loupe-word-study">
+        <div className="vsf-loupe-study-top">
+          <div className="vsf-loupe-study-col">
+            <span className="vsf-loupe-metric-label">Scroll Letters</span>
+            <span
+              className={`vsf-loupe-ancient-display ${opts.isGreek ? 'is-greek' : 'is-hebrew'}`}
+            >
+              {opts.scrollLetters || '—'}
+            </span>
+          </div>
+          <div className="vsf-loupe-study-col">
+            <span className="vsf-loupe-metric-label">Word &amp; Pronunciation</span>
+            <div className="vsf-loupe-word-line">
+              <span
+                className={`vsf-loupe-modern-display ${opts.isGreek ? 'is-greek' : 'is-hebrew'}`}
+              >
+                {opts.originalForm || lexiconEntry?.lemma || '—'}
+              </span>
+              {strongsLabel && <span className="vsf-loupe-strongs-pill">{strongsLabel}</span>}
+            </div>
+            {(translit || pronunciation) && (
+              <div className="vsf-loupe-pronunciation" data-testid="vsf-loupe-pronunciation">
+                <span>{translit}</span>
+                {pronunciation && <span className="vsf-loupe-phonetic">/{pronunciation}/</span>}
+                {partOfSpeech && <span className="vsf-loupe-pos">· {partOfSpeech}</span>}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="vsf-loupe-def-block" data-testid="vsf-loupe-definition">
+          <div className="vsf-loupe-def-head">
+            <span className="vsf-loupe-gloss">
+              “{glossDisplay || shortDef || '—'}”
+            </span>
+            <button
+              type="button"
+              className="vsf-inline-text-btn"
+              data-testid="vsf-shortcut-lexicon"
+              onClick={() =>
+                setActiveBookshelfSourceId(lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon')
+              }
+            >
+              Lexicon →
+            </button>
+          </div>
+          {lexiconLoading && canonicalActiveStrongs && !lexiconEntry ? (
+            <p className="vsf-linear-note-line">Loading definition for {canonicalActiveStrongs}…</p>
+          ) : (
+            <>
+              {shortDef && shortDef.toLowerCase() !== glossDisplay.toLowerCase() && (
+                <p className="vsf-loupe-short-def">{shortDef}</p>
+              )}
+              {visibleFullDef && (
+                <p className="vsf-loupe-full-def">
+                  {expandedLexiconDef ? fullDefText : `${fullDefText.slice(0, 140).trimEnd()}${fullDefText.length > 140 ? '…' : ''}`}{' '}
+                  {fullDefText.length > 140 && (
+                    <button
+                      type="button"
+                      className="vsf-lexicon-toggle"
+                      onClick={() => setExpandedLexiconDef((prev) => !prev)}
+                    >
+                      {expandedLexiconDef ? 'Less' : 'More'}
+                    </button>
+                  )}
+                </p>
+              )}
+            </>
+          )}
+          {opts.noteText && <p className="vsf-loupe-guide-line">{opts.noteText}</p>}
+        </div>
+      </div>
+    );
+  };
+
   const handleImageLoad = (imagePath: string, e: React.SyntheticEvent<HTMLImageElement>) => {
     const { naturalWidth, naturalHeight } = e.currentTarget;
     if (naturalWidth > 0 && naturalHeight > 0) {
@@ -2331,7 +2879,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   };
 
   // =========================================================================
-  // WAVE 6: Exact-Pixel Zoomed Scroll Text Viewer (All 31,102 Verses)
+  // WAVE 6 + ABOVE-THE-FOLD PIXEL STAGE & CONTRIBUTOR BBOX FIXER
   // =========================================================================
   const renderExactPixelScrollSection = (witness: PixelWitnessEntry) => {
     const ms = manuscriptsById.get(witness.manuscriptId) ?? null;
@@ -2357,17 +2905,44 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
     const crop = computeZoomCropGeometry(witness, activePixelWordIndices, imgAspect);
 
-    // Collect active boxes for connector line & close-up loupe
+    const firstActiveIdx = activePixelWordIndices[0];
+    const primaryWd = activePixelWord;
+    const primaryOverrideKey =
+      firstActiveIdx !== undefined
+        ? getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, firstActiveIdx)
+        : '';
+    const savedLocalOverride = primaryOverrideKey ? localBoxOverrides[primaryOverrideKey]?.pct : undefined;
+
+    // Collect active boxes (applying local contributor override or live drag draft)
     const activeBoxList: Array<{ wordIdx: number; word: PixelWordEntry; pct: PixelBox }> = [];
     for (const idx of activePixelWordIndices) {
       const wd = witness.words[idx];
       if (!wd) continue;
-      for (const seg of getWordEntryBoxes(wd)) {
-        if (seg.pct && seg.pct.w > 0 && seg.pct.h > 0) {
-          activeBoxList.push({ wordIdx: idx, word: wd, pct: seg.pct });
+      const ovKey = getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, idx);
+      const ovPct = localBoxOverrides[ovKey]?.pct;
+      const segs = getWordEntryBoxes(wd);
+      segs.forEach((seg, sIdx) => {
+        const effPct =
+          idx === firstActiveIdx && sIdx === 0 && isEditingBox && draftBoxPct
+            ? draftBoxPct
+            : sIdx === 0 && ovPct
+              ? ovPct
+              : seg.pct;
+        if (effPct && effPct.w > 0 && effPct.h > 0) {
+          activeBoxList.push({ wordIdx: idx, word: wd, pct: effPct });
         }
-      }
+      });
     }
+
+    const primaryOriginalBox: BboxRectPct | null = primaryWd
+      ? (() => {
+          const seg0 = getWordEntryBoxes(primaryWd)[0];
+          return seg0?.pct && seg0.pct.w > 0 ? { ...seg0.pct } : null;
+        })()
+      : null;
+
+    const activeEditableBox: BboxRectPct | null =
+      (isEditingBox && draftBoxPct) || savedLocalOverride || primaryOriginalBox;
 
     const widestActiveBox =
       activeBoxList.length > 0
@@ -2390,7 +2965,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     const loupe = computeLoupeGeometry(loupeFocusBox, imgAspect, 16 / 9);
 
     const activeSet = new Set(activePixelWordIndices);
-    const primaryWd = activePixelWord;
     const splitLines = Array.from(
       new Set(
         activePixelWordIndices
@@ -2418,24 +2992,52 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       ? `${primaryWd.fullAncient || primaryWd.ancient}${primaryWd.strongs ? ` · ${primaryWd.strongs}` : ''}`
       : '';
 
+    const canEditActiveBox = Boolean(
+      viewMode === 'zoomed' && primaryWd && firstActiveIdx !== undefined && activeEditableBox,
+    );
+
+    const hasDraftChanges = Boolean(
+      isEditingBox &&
+        draftBoxPct &&
+        primaryOriginalBox &&
+        (Math.abs(draftBoxPct.x - primaryOriginalBox.x) > 0.08 ||
+          Math.abs(draftBoxPct.y - primaryOriginalBox.y) > 0.08 ||
+          Math.abs(draftBoxPct.w - primaryOriginalBox.w) > 0.08 ||
+          Math.abs(draftBoxPct.h - primaryOriginalBox.h) > 0.08),
+    );
+
+    const loupeNoteText = primaryWd?.letterGuide
+      ? primaryWd.letterGuide
+      : isSplitAcrossLines
+        ? `Continuous script wraps across line ${splitLines[0]} and line ${splitLines[splitLines.length - 1]}.`
+        : primaryWd
+          ? `${witness.folio}, col. ${witness.column}${primaryWd.line ? `, line ${primaryWd.line}` : ''}.`
+          : null;
+
     return (
-      <section className="vsf-linear-section" aria-label="Exact Pixel Ancient Scroll Viewer">
-        <div className="vsf-section-header">
-          <div className="vsf-section-title-group">
-            <div className="vsf-linear-kicker" data-testid="vsf-active-priority-badge">
+      <section
+        className="vsf-linear-section vsf-pixels-primary-section"
+        aria-label="Exact Pixel Ancient Scroll Viewer"
+        data-testid="vsf-pixels-section"
+      >
+        {/* Ultra-compact single-row Witness Header + Witness Switcher */}
+        <div className="vsf-compact-witness-bar">
+          <div className="vsf-compact-witness-meta">
+            <span className="vsf-compact-priority-pill" data-testid="vsf-active-priority-badge">
               {isSecondaryLxxView && secondaryGreekLxxWitness
                 ? secondaryGreekLxxWitness.tabLabel
                 : priorityBadge
                   ? `★ ${priorityBadge.badgeText}${ageComparisonLabel ? ` · ${ageComparisonLabel}` : ''}`
-                  : `Exact Scroll Pixels · ${witness.precision === 'hand-verified-word' ? 'Hand-Verified' : 'Word-Exact'}`}
-            </div>
-            <h3 className="vsf-section-title">
-              {ms ? `${ms.name} (${ms.siglum})` : witness.manuscriptName} · {witness.folio}
-            </h3>
-            <p className="vsf-section-subtitle">
-              Col. {witness.column}, Lines {witness.lineStart}
-              {witness.lineEnd !== witness.lineStart ? `–${witness.lineEnd}` : ''} · {witness.language} ·{' '}
-              {witness.dateDisplay}
+                  : witness.precision === 'hand-verified-word'
+                    ? '★ Hand-Verified Pixels'
+                    : 'Word-Exact Pixels'}
+            </span>
+            <strong className="vsf-compact-ms-name">
+              {ms ? `${ms.name} (${ms.siglum})` : witness.manuscriptName}
+            </strong>
+            <span className="vsf-compact-ms-sub">
+              Col. {witness.column}, L.{witness.lineStart}
+              {witness.lineEnd !== witness.lineStart ? `–${witness.lineEnd}` : ''} · {witness.dateDisplay}
               {ms && traditionMeta && onSelectTradition ? (
                 <>
                   {' · '}
@@ -2448,11 +3050,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   </button>
                 </>
               ) : null}
-            </p>
+            </span>
           </div>
+          {renderWitnessSwitcher()}
         </div>
 
-        {renderWitnessSwitcher()}
         {renderOmissionNotice()}
 
         {!isSecondaryLxxView && additionalQumranWitnesses.length > 0 && (
@@ -2484,7 +3086,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           </p>
         )}
 
-        <div className="vsf-viewer-grid">
+        <div className="vsf-viewer-grid vsf-viewer-grid-compact">
           {/* Left: Zoomed Scroll Text (default) OR Full Folio Page */}
           <div className="vsf-scroll-stage">
             <div className="vsf-scroll-toolbar">
@@ -2501,7 +3103,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 <button
                   type="button"
                   className={`vsf-view-mode-btn ${viewMode === 'full' ? 'is-active' : ''}`}
-                  onClick={() => setViewMode('full')}
+                  onClick={() => {
+                    setViewMode('full');
+                    setIsEditingBox(false);
+                  }}
                   aria-pressed={viewMode === 'full'}
                 >
                   <Maximize2 size={13} />
@@ -2533,6 +3138,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 </div>
               )}
 
+              {canEditActiveBox && (
+                <button
+                  type="button"
+                  className={`vsf-fix-box-btn ${isEditingBox ? 'is-active' : ''}`}
+                  data-testid="vsf-fix-box-toggle"
+                  onClick={() => {
+                    if (isEditingBox) {
+                      setIsEditingBox(false);
+                      setDraftBoxPct(null);
+                      setFixSubmitError(null);
+                    } else if (activeEditableBox) {
+                      setIsEditingBox(true);
+                      setDraftBoxPct({ ...activeEditableBox });
+                      setFixSubmitError(null);
+                      setFixJustSubmittedNote(null);
+                    }
+                  }}
+                  title="Drag or stretch the highlight box to improve word alignment (verified by Gemini)"
+                >
+                  <Move size={12} />
+                  <span>{isEditingBox ? 'Cancel Box Edit' : 'Fix Box'}</span>
+                </button>
+              )}
+
               {isSplitAcrossLines && (
                 <span className="vsf-linear-inline-meta">
                   Lines {splitLines.join(' → ')} linked
@@ -2541,12 +3170,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             </div>
 
             {viewMode === 'zoomed' ? (
-              <div className="vsf-zoom-crop-frame">
+              <div className={`vsf-zoom-crop-frame ${isEditingBox ? 'is-editing-box' : ''}`}>
                 <div
                   className="vsf-zoom-crop-viewport"
                   style={{ aspectRatio: `${crop.cropAspect}` }}
                 >
                   <div
+                    ref={zoomStageRef}
                     className="vsf-zoom-crop-stage"
                     style={{
                       width: `${(100 / crop.cropW) * 100}%`,
@@ -2559,6 +3189,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       src={assetUrl(witness.imagePath)}
                       alt={`${witness.manuscriptName} ${witness.folio} zoomed to ${book.name} ${chapter}:${verse}`}
                       className="vsf-zoom-crop-img"
+                      draggable={false}
                       onLoad={(e) => handleImageLoad(witness.imagePath, e)}
                     />
 
@@ -2574,7 +3205,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       />
                     )}
 
-                    {activeBoxList.length === 2 && (
+                    {activeBoxList.length === 2 && !isEditingBox && (
                       <svg
                         className="vsf-zoom-connector-svg"
                         viewBox="0 0 100 100"
@@ -2596,29 +3227,87 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
                     {witness.words.map((wd, wIdx) => {
                       const isActive = activeSet.has(wIdx);
-                      const isFirstActive =
-                        isActive && activePixelWordIndices[0] === wIdx;
+                      const isFirstActive = isActive && firstActiveIdx === wIdx;
+                      const ovKey = getLocalBboxOverrideKey(
+                        book.id,
+                        chapter,
+                        verse,
+                        witness.manuscriptId,
+                        wIdx,
+                      );
+                      const ovPct = localBoxOverrides[ovKey]?.pct;
                       const segments = getWordEntryBoxes(wd);
-                      return segments.map((seg, sIdx) => (
-                        <button
-                          key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
-                          type="button"
-                          className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
-                          style={{
-                            left: `${seg.pct.x}%`,
-                            top: `${seg.pct.y}%`,
-                            width: `${seg.pct.w}%`,
-                            height: `${seg.pct.h}%`,
-                          }}
-                          onClick={() => handleSelectPixelWord(witness, wIdx)}
-                          aria-label={`${wd.orig} (${wd.ancient}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
-                          title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
-                        >
-                          {isFirstActive && sIdx === 0 && displayTagLabel && (
-                            <span className="vsf-pixel-word-tag">{displayTagLabel}</span>
-                          )}
-                        </button>
-                      ));
+
+                      return segments.map((seg, sIdx) => {
+                        const isEditableTarget = isEditingBox && isFirstActive && sIdx === 0 && draftBoxPct;
+                        const box = isEditableTarget
+                          ? draftBoxPct
+                          : sIdx === 0 && ovPct
+                            ? ovPct
+                            : seg.pct;
+
+                        if (isEditableTarget) {
+                          const handles: Array<{ id: BboxDragHandle; label: string }> = [
+                            { id: 'nw', label: 'Resize top-left' },
+                            { id: 'n', label: 'Resize top' },
+                            { id: 'ne', label: 'Resize top-right' },
+                            { id: 'e', label: 'Resize right' },
+                            { id: 'se', label: 'Resize bottom-right' },
+                            { id: 's', label: 'Resize bottom' },
+                            { id: 'sw', label: 'Resize bottom-left' },
+                            { id: 'w', label: 'Resize left' },
+                          ];
+                          return (
+                            <div
+                              key={`pxedit-${witness.manuscriptId}-${wIdx}`}
+                              className="vsf-pixel-word-box is-active is-draggable"
+                              data-testid="vsf-editable-bbox"
+                              style={{
+                                left: `${box.x}%`,
+                                top: `${box.y}%`,
+                                width: `${box.w}%`,
+                                height: `${box.h}%`,
+                              }}
+                              onPointerDown={(e) => startBboxDrag(e, 'move', box)}
+                              role="application"
+                              aria-label="Drag box to move, or drag handles to stretch"
+                            >
+                              {displayTagLabel && (
+                                <span className="vsf-pixel-word-tag">Drag / Stretch · {displayTagLabel}</span>
+                              )}
+                              {handles.map((h) => (
+                                <span
+                                  key={h.id}
+                                  className={`vsf-bbox-handle handle-${h.id}`}
+                                  onPointerDown={(e) => startBboxDrag(e, h.id, box)}
+                                  aria-label={h.label}
+                                />
+                              ))}
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <button
+                            key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
+                            type="button"
+                            className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
+                            style={{
+                              left: `${box.x}%`,
+                              top: `${box.y}%`,
+                              width: `${box.w}%`,
+                              height: `${box.h}%`,
+                            }}
+                            onClick={() => handleSelectPixelWord(witness, wIdx)}
+                            aria-label={`${wd.orig} (${wd.ancient}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
+                            title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
+                          >
+                            {isFirstActive && sIdx === 0 && displayTagLabel && (
+                              <span className="vsf-pixel-word-tag">{displayTagLabel}</span>
+                            )}
+                          </button>
+                        );
+                      });
                     })}
                   </div>
 
@@ -2639,7 +3328,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 <div className="vsf-scroll-canvas">
                   <img
                     src={assetUrl(witness.imagePath)}
-                    alt={`${witness.manuscriptName} ${witness.folio} full page`}
+                    alt={`${witness.manuscriptName} ${witness.folio}`}
                     className="vsf-scroll-img"
                     onLoad={(e) => handleImageLoad(witness.imagePath, e)}
                   />
@@ -2684,6 +3373,64 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </div>
             )}
 
+            {/* Inline Contributor Box-Fix Bar when dragging/stretching the highlight box */}
+            {isEditingBox && primaryWd && firstActiveIdx !== undefined && draftBoxPct && primaryOriginalBox && (
+              <div className="vsf-bbox-editor-bar" data-testid="vsf-bbox-editor-bar">
+                <div className="vsf-bbox-editor-instructions">
+                  <Sparkles size={13} />
+                  <span>
+                    Drag or stretch the gold box around <strong>{displayAncient}</strong> ({primaryWd.orig}).
+                    Gemini Vision will verify it and auto-submit for all readers (~3–5 min live).
+                  </span>
+                </div>
+                <div className="vsf-bbox-editor-controls">
+                  <input
+                    type="email"
+                    value={fixEmail}
+                    onChange={(e) => setFixEmail(e.target.value)}
+                    placeholder="Optional email to notify when Gemini confirms…"
+                    className="vsf-bbox-email-input"
+                    aria-label="Optional email for Gemini confirmation alert"
+                  />
+                  <button
+                    type="button"
+                    className="btn-archival vsf-bbox-btn-sm"
+                    onClick={() => setDraftBoxPct({ ...primaryOriginalBox })}
+                    disabled={fixSubmitting}
+                  >
+                    <RotateCcw size={12} />
+                    <span>Reset</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-archival is-primary vsf-bbox-btn-sm"
+                    data-testid="vsf-bbox-submit-btn"
+                    disabled={fixSubmitting || !hasDraftChanges}
+                    onClick={() =>
+                      handleSubmitBboxFix(
+                        witness,
+                        firstActiveIdx,
+                        primaryWd,
+                        primaryOriginalBox,
+                        draftBoxPct,
+                      )
+                    }
+                  >
+                    {fixSubmitting ? <Loader2 size={12} className="bbox-spin" /> : <Send size={12} />}
+                    <span>{fixSubmitting ? 'Submitting…' : 'Verify with Gemini & Submit'}</span>
+                  </button>
+                </div>
+                {fixSubmitError && <p className="vsf-bbox-error">{fixSubmitError}</p>}
+              </div>
+            )}
+
+            {fixJustSubmittedNote && !isEditingBox && (
+              <div className="vsf-bbox-submitted-pill" role="status">
+                <Check size={13} />
+                <span>{fixJustSubmittedNote}</span>
+              </div>
+            )}
+
             <div className="vsf-linear-caption-row">
               <span className="vsf-credit-line">
                 {ms?.imageCredit || `${witness.manuscriptName} archival digital facsimile`}
@@ -2701,7 +3448,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             </div>
           </div>
 
-          {/* Right: Streamlined Stroke Loupe */}
+          {/* Right: Streamlined Stroke Loupe + Word, Pronunciation & Definition right below it */}
           <div className="vsf-linear-loupe">
             <div className="vsf-loupe-header">
               <span className="vsf-loupe-title">
@@ -2733,7 +3480,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               )}
             </div>
 
-            <div className="vsf-loupe-viewport">
+            <div className="vsf-loupe-viewport vsf-loupe-viewport-compact">
               <img
                 src={assetUrl(witness.imagePath)}
                 alt={`Magnified ink strokes for ${primaryWd?.orig || book.name}`}
@@ -2753,41 +3500,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}×</span>
             </div>
 
-            <div className="vsf-linear-loupe-readout">
-              <div className="vsf-linear-loupe-col">
-                <span className="vsf-loupe-metric-label">Scroll Letters</span>
-                <span
-                  className={`vsf-loupe-ancient-display ${
-                    witnessIsGreek ? 'is-greek' : 'is-hebrew'
-                  }`}
-                >
-                  {displayAncient || '—'}
-                </span>
-              </div>
-              <div className="vsf-linear-loupe-col">
-                <span className="vsf-loupe-metric-label">Form &amp; Gloss</span>
-                <span
-                  className={`vsf-loupe-modern-display ${
-                    witnessIsGreek ? 'is-greek' : 'is-hebrew'
-                  }`}
-                >
-                  {primaryWd?.orig || activeWord?.orig || '—'}
-                </span>
-                <span className="vsf-loupe-gloss">
-                  “{primaryWd?.gloss || activeWord?.gloss || '—'}”
-                </span>
-              </div>
-            </div>
-
-            <p className="vsf-linear-note-line">
-              {primaryWd?.letterGuide
-                ? primaryWd.letterGuide
-                : isSplitAcrossLines
-                  ? `Continuous script wraps across line ${splitLines[0]} and line ${splitLines[splitLines.length - 1]}.`
-                  : primaryWd
-                    ? `${witness.folio}, col. ${witness.column}${primaryWd.line ? `, line ${primaryWd.line}` : ''}.`
-                    : 'Click any word above or outlined ink box to inspect its strokes.'}
-            </p>
+            {renderLoupeWordStudy({
+              scrollLetters: displayAncient,
+              originalForm: primaryWd?.orig || activeWord?.orig || '',
+              gloss: primaryWd?.gloss || activeWord?.gloss || '',
+              isGreek: witnessIsGreek,
+              noteText: loupeNoteText,
+            })}
           </div>
         </div>
       </section>
@@ -2956,31 +3675,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}×</span>
             </div>
 
-            <div className="vsf-linear-loupe-readout">
-              <div className="vsf-linear-loupe-col">
-                <span className="vsf-loupe-metric-label">Ancient Letters</span>
-                <span
-                  className={`vsf-loupe-ancient-display ${
-                    regionIsGreek ? 'is-greek' : 'is-hebrew'
-                  }`}
-                >
-                  {activeRegion.ancientLetters}
-                </span>
-              </div>
-              <div className="vsf-linear-loupe-col">
-                <span className="vsf-loupe-metric-label">Form &amp; Gloss</span>
-                <span
-                  className={`vsf-loupe-modern-display ${
-                    regionIsGreek ? 'is-greek' : 'is-hebrew'
-                  }`}
-                >
-                  {activeRegion.originalWord}
-                </span>
-                <span className="vsf-loupe-gloss">“{activeRegion.englishGloss}”</span>
-              </div>
-            </div>
-
-            <p className="vsf-linear-note-line">{activeRegion.letterGuide}</p>
+            {renderLoupeWordStudy({
+              scrollLetters: activeRegion.ancientLetters,
+              originalForm: activeRegion.originalWord,
+              gloss: activeRegion.englishGloss,
+              isGreek: regionIsGreek,
+              noteText: activeRegion.letterGuide,
+            })}
           </div>
         </div>
       </section>
@@ -3175,33 +3876,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               <span className="vsf-loupe-zoom-badge">{loupe.scale.toFixed(1)}×</span>
             </div>
 
-            {activeWord && (
-              <div className="vsf-linear-loupe-readout">
-                <div className="vsf-linear-loupe-col">
-                  <span className="vsf-loupe-metric-label">Consonants</span>
-                  <span
-                    className={`vsf-loupe-ancient-display ${
-                      isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                    }`}
-                  >
-                    {activeWord.ancient}
-                  </span>
-                </div>
-                <div className="vsf-linear-loupe-col">
-                  <span className="vsf-loupe-metric-label">Pointed &amp; Gloss</span>
-                  <span
-                    className={`vsf-loupe-modern-display ${
-                      isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                    }`}
-                  >
-                    {activeWord.orig}
-                  </span>
-                  <span className="vsf-loupe-gloss">
-                    {activeWord.translit} · “{activeWord.gloss}”
-                  </span>
-                </div>
-              </div>
-            )}
+            {activeWord &&
+              renderLoupeWordStudy({
+                scrollLetters: activeWord.ancient,
+                originalForm: activeWord.orig,
+                gloss: activeWord.gloss,
+                isGreek: !isHebrewOrAramaic,
+              })}
           </div>
         </div>
       </section>
@@ -3478,14 +4159,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
   return (
     <div className="vsf-root vsf-linear-root">
-      {/* Section 1: Calm Linear Verse, Word Study & Original Script */}
-      <section className="vsf-linear-section" aria-label="Verse and Word Provenance">
-        <div className="vsf-linear-kicker">
-          {book.name} {chapter}:{verse} · {activeEnglishLabel}
-        </div>
-
+      {/* Section 1 (Above the Fold): Slim English Verse + Slim Root-Language Word Chips */}
+      <section className="vsf-linear-section vsf-above-fold-verse-strip" aria-label="Verse and Key Original Words">
         {displayedEnglishText ? (
-          <blockquote className="vsf-linear-english" aria-label="Clickable English verse text">
+          <blockquote className="vsf-linear-english is-compact" aria-label="Clickable English verse text">
+            <span className="vsf-inline-ver-tag">{activeEnglishLabel}</span>
             {englishTokens.map((tok, i) => {
               if (!tok.isWord) {
                 return <React.Fragment key={`sep-${i}`}>{tok.text}</React.Fragment>;
@@ -3522,232 +4200,47 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           </p>
         )}
 
-        {/* Key Word Chips + Clean Borderless Inline Lexicon */}
+        {/* Slim Clickable Root-Language Words right above the scroll pixels */}
         {allKeyWordItems.length > 0 && (
-          <div className="vsf-linear-words-block">
-            <div className="vsf-keyword-list" role="group" aria-label="Key original words">
-              {visibleKeyWordItems.map(({ item }) => {
-                const isActive = activeWord?.id === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`vsf-keyword-chip ${isActive ? 'is-active' : ''}`}
-                    onClick={() => handleSelectWordChip(item)}
-                    aria-pressed={isActive}
-                  >
-                    {item.regionNumber !== undefined && (
-                      <span className="vsf-chip-num">{item.regionNumber}</span>
-                    )}
-                    <span
-                      className={`vsf-chip-orig ${
-                        isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                      }`}
-                    >
-                      {item.orig}
-                    </span>
-                    <span className="vsf-chip-gloss">{item.gloss}</span>
-                  </button>
-                );
-              })}
-              {allKeyWordItems.length > 12 && (
+          <div className="vsf-keyword-list is-compact" role="group" aria-label="Key original words">
+            {visibleKeyWordItems.map(({ item }) => {
+              const isActive = activeWord?.id === item.id;
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  className="vsf-inline-text-btn"
-                  onClick={() => setShowAllWords((prev) => !prev)}
+                  className={`vsf-keyword-chip is-compact ${isActive ? 'is-active' : ''}`}
+                  onClick={() => handleSelectWordChip(item)}
+                  aria-pressed={isActive}
                 >
-                  {showAllWords ? 'Show fewer' : `+${allKeyWordItems.length - 12} more`}
+                  {item.regionNumber !== undefined && (
+                    <span className="vsf-chip-num">{item.regionNumber}</span>
+                  )}
+                  <span
+                    className={`vsf-chip-orig ${
+                      isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
+                    }`}
+                  >
+                    {item.orig}
+                  </span>
+                  <span className="vsf-chip-gloss">{item.gloss}</span>
                 </button>
-              )}
-            </div>
-
-            {(lexiconEntry || (lexiconLoading && canonicalActiveStrongs) || activeWord) && (
-              <div className="vsf-linear-lexicon" data-testid="vsf-lexicon-card">
-                <div className="vsf-linear-lexicon-head">
-                  {lexiconEntry ? (
-                    <div className="vsf-lexicon-lemma-row">
-                      <span
-                        className={`vsf-lexicon-lemma ${
-                          lexiconIsHebrew ? 'is-hebrew' : 'is-greek'
-                        }`}
-                      >
-                        {lexiconEntry.lemma}
-                      </span>
-                      {lexiconEntry.translit && (
-                        <span className="vsf-lexicon-translit">
-                          {lexiconEntry.translit}
-                          {lexiconEntry.pronunciation ? ` /${lexiconEntry.pronunciation}/` : ''}
-                        </span>
-                      )}
-                      {lexiconEntry.partOfSpeech && (
-                        <span className="vsf-linear-inline-meta">· {lexiconEntry.partOfSpeech}</span>
-                      )}
-                      {lexiconEntry.strongs && (
-                        <span className="vsf-linear-inline-meta">· {lexiconEntry.strongs}</span>
-                      )}
-                    </div>
-                  ) : lexiconLoading ? (
-                    <span className="vsf-linear-note-line">
-                      Loading definition for {canonicalActiveStrongs}…
-                    </span>
-                  ) : activeWord ? (
-                    <div className="vsf-lexicon-lemma-row">
-                      <span
-                        className={`vsf-lexicon-lemma ${
-                          isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'
-                        }`}
-                      >
-                        {activeWord.orig}
-                      </span>
-                      <span className="vsf-lexicon-translit">{activeWord.translit}</span>
-                    </div>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    className="vsf-inline-text-btn"
-                    data-testid="vsf-shortcut-lexicon"
-                    onClick={() =>
-                      setActiveBookshelfSourceId(
-                        lexiconIsHebrew ? 'hebrew-lexicon' : 'greek-lexicon',
-                      )
-                    }
-                  >
-                    About this lexicon →
-                  </button>
-                </div>
-
-                {lexiconEntry ? (
-                  <>
-                    <p className="vsf-lexicon-short">{lexiconEntry.shortDef}</p>
-                    {visibleFullDef && (
-                      <p className="vsf-lexicon-full">
-                        {visibleFullDef}{' '}
-                        {shouldTruncateFullDef && (
-                          <button
-                            type="button"
-                            className="vsf-lexicon-toggle"
-                            onClick={() => setExpandedLexiconDef((prev) => !prev)}
-                          >
-                            {expandedLexiconDef ? 'Show less' : 'Read full definition'}
-                          </button>
-                        )}
-                      </p>
-                    )}
-                    {lexiconEntry.derivation && (
-                      <p className="vsf-linear-note-line">
-                        <strong>Root:</strong> {lexiconEntry.derivation}
-                      </p>
-                    )}
-                  </>
-                ) : activeWord ? (
-                  <p className="vsf-lexicon-short">“{activeWord.gloss}”</p>
-                ) : null}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Clean Unboxed Ancient & Critical Script Lines */}
-        {(ancientScriptDisplay || criticalTextDisplay) && (
-          <div className="vsf-linear-scripts">
-            {ancientScriptDisplay && (
-              <div className="vsf-linear-script-row">
-                <span className="vsf-linear-script-label">
-                  {isHebrewOrAramaic ? 'Unpointed Consonants' : 'Scriptio Continua'}
-                </span>
-                <div
-                  className={`vsf-linear-script-text ${
-                    isHebrewOrAramaic ? 'is-ancient-hebrew' : 'is-ancient-greek'
-                  }`}
-                >
-                  {renderHighlightedScript(
-                    ancientScriptDisplay,
-                    activeAncientTarget,
-                    isHebrewOrAramaic ? 'hebrew-ancient' : 'greek-ancient',
-                    activeAncientRange,
-                    [activeCriticalTarget],
-                  )}
-                </div>
-              </div>
-            )}
-
-            {criticalTextDisplay && (
-              <div className="vsf-linear-script-row">
-                <div className="vsf-linear-script-label-row">
-                  <span className="vsf-linear-script-label">Critical Edition</span>
-                  <button
-                    type="button"
-                    className="vsf-inline-text-btn"
-                    data-testid="vsf-shortcut-critical-edition"
-                    onClick={() => setActiveBookshelfSourceId(isOT ? 'bhs' : 'na28')}
-                  >
-                    About {stage2Badge} →
-                  </button>
-                </div>
-                <div
-                  className={`vsf-linear-script-text ${isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'}`}
-                >
-                  {renderHighlightedScript(
-                    criticalTextDisplay,
-                    activeCriticalTarget,
-                    isHebrewOrAramaic ? 'hebrew-pointed' : 'greek-accented',
-                    activeCriticalRange,
-                    [activeAncientTarget],
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Collapsed-by-Default Textual & Translation Notes */}
-        {hasTextualNotes && (
-          <div className="vsf-linear-notes-disclosure">
-            <button
-              type="button"
-              className="vsf-disclosure-btn"
-              data-testid="vsf-textual-notes-toggle"
-              aria-expanded={textualNotesOpen}
-              onClick={() => setTextualNotesOpen((prev) => !prev)}
-            >
-              {textualNotesOpen ? (
-                <ChevronDown size={14} aria-hidden="true" />
-              ) : (
-                <ChevronRight size={14} aria-hidden="true" />
-              )}
-              <span>Textual &amp; Translation Notes</span>
-            </button>
-
-            {textualNotesOpen && (
-              <div className="vsf-disclosure-body">
-                {hasAssumption && assumptionNote && (
-                  <p className="vsf-linear-note-line">
-                    <strong>Editorial Assumption:</strong> {assumptionNote}
-                  </p>
-                )}
-                {curatedProvenance?.esvFootnotes && curatedProvenance.esvFootnotes.length > 0 && (
-                  <ul className="vsf-footnotes-list">
-                    {curatedProvenance.esvFootnotes.map((fn, i) => (
-                      <li key={i}>{fn}</li>
-                    ))}
-                  </ul>
-                )}
-                {curatedProvenance?.esvResult?.renderingNote && (
-                  <p className="vsf-linear-note-line">
-                    {curatedProvenance.esvResult.renderingNote}
-                  </p>
-                )}
-              </div>
+              );
+            })}
+            {allKeyWordItems.length > 12 && (
+              <button
+                type="button"
+                className="vsf-inline-text-btn"
+                onClick={() => setShowAllWords((prev) => !prev)}
+              >
+                {showAllWords ? 'Show fewer' : `+${allKeyWordItems.length - 12} more`}
+              </button>
             )}
           </div>
         )}
       </section>
 
-      {/* Earliest Surviving Attestation (Authentic Qumran Photo or 1-Line IAA Callout) */}
-      {renderEarliestSurvivingBanner()}
-
-      {/* Section 2: Exact-Match Scroll Viewer & Stroke Loupe */}
+      {/* Section 2 (Above the Fold!): Scroll Pixels + Magnified Stroke Loupe + Pronunciation & Definition */}
       {(() => {
         if (activePixelWitness) {
           return renderExactPixelScrollSection(activePixelWitness);
@@ -3773,6 +4266,112 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
         return renderNoExactPhotoNotice();
       })()}
+
+      {/* Section 3 (Below the Fold): Full Original Script Lines (Scriptio Continua / Pointed Critical Text) & Notes */}
+      {(ancientScriptDisplay || criticalTextDisplay || hasTextualNotes) && (
+        <section
+          className="vsf-linear-section vsf-full-scripts-section"
+          aria-label="Full Original Language Verse Text"
+        >
+          {(ancientScriptDisplay || criticalTextDisplay) && (
+            <div className="vsf-linear-scripts">
+              {ancientScriptDisplay && (
+                <div className="vsf-linear-script-row">
+                  <span className="vsf-linear-script-label">
+                    {isHebrewOrAramaic ? 'Full Unpointed Consonants' : 'Full Scriptio Continua'}
+                  </span>
+                  <div
+                    className={`vsf-linear-script-text ${
+                      isHebrewOrAramaic ? 'is-ancient-hebrew' : 'is-ancient-greek'
+                    }`}
+                  >
+                    {renderHighlightedScript(
+                      ancientScriptDisplay,
+                      activeAncientTarget,
+                      isHebrewOrAramaic ? 'hebrew-ancient' : 'greek-ancient',
+                      activeAncientRange,
+                      [activeCriticalTarget],
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {criticalTextDisplay && (
+                <div className="vsf-linear-script-row">
+                  <div className="vsf-linear-script-label-row">
+                    <span className="vsf-linear-script-label">
+                      {isHebrewOrAramaic ? 'Full Voweled Critical Hebrew' : 'Full Critical Greek Edition'}
+                    </span>
+                    <button
+                      type="button"
+                      className="vsf-inline-text-btn"
+                      data-testid="vsf-shortcut-critical-edition"
+                      onClick={() => setActiveBookshelfSourceId(isOT ? 'bhs' : 'na28')}
+                    >
+                      About {stage2Badge} →
+                    </button>
+                  </div>
+                  <div
+                    className={`vsf-linear-script-text ${isHebrewOrAramaic ? 'is-hebrew' : 'is-greek'}`}
+                  >
+                    {renderHighlightedScript(
+                      criticalTextDisplay,
+                      activeCriticalTarget,
+                      isHebrewOrAramaic ? 'hebrew-pointed' : 'greek-accented',
+                      activeCriticalRange,
+                      [activeAncientTarget],
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {hasTextualNotes && (
+            <div className="vsf-linear-notes-disclosure">
+              <button
+                type="button"
+                className="vsf-disclosure-btn"
+                data-testid="vsf-textual-notes-toggle"
+                aria-expanded={textualNotesOpen}
+                onClick={() => setTextualNotesOpen((prev) => !prev)}
+              >
+                {textualNotesOpen ? (
+                  <ChevronDown size={14} aria-hidden="true" />
+                ) : (
+                  <ChevronRight size={14} aria-hidden="true" />
+                )}
+                <span>Textual &amp; Translation Notes</span>
+              </button>
+
+              {textualNotesOpen && (
+                <div className="vsf-disclosure-body">
+                  {hasAssumption && assumptionNote && (
+                    <p className="vsf-linear-note-line">
+                      <strong>Editorial Assumption:</strong> {assumptionNote}
+                    </p>
+                  )}
+                  {curatedProvenance?.esvFootnotes && curatedProvenance.esvFootnotes.length > 0 && (
+                    <ul className="vsf-footnotes-list">
+                      {curatedProvenance.esvFootnotes.map((fn, i) => (
+                        <li key={i}>{fn}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {curatedProvenance?.esvResult?.renderingNote && (
+                    <p className="vsf-linear-note-line">
+                      {curatedProvenance.esvResult.renderingNote}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Earliest Surviving Attestation (Authentic Qumran Photo or 1-Line IAA Callout) */}
+      {renderEarliestSurvivingBanner()}
 
       {/* Textual Criticism & What It Means */}
       {textualCriticismInsight && (

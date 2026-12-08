@@ -26,7 +26,8 @@ function stripVersionParamFromAddressBar(): string | null {
   try {
     const url = new URL(window.location.href);
     const landedWithVersion = url.searchParams.get('v');
-    if (url.searchParams.has('v')) {
+    const isBuildStamp = Boolean(landedWithVersion && landedWithVersion.includes('-'));
+    if (url.searchParams.has('v') && (isBuildStamp || !url.searchParams.has('book'))) {
       url.searchParams.delete('v');
       window.history.replaceState(window.history.state, '', url.toString());
     }

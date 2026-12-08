@@ -24,6 +24,8 @@ import { TraditionGuideDrawer } from './components/TraditionGuideDrawer';
 import { NarrativeHistoryView } from './components/NarrativeHistoryView';
 import { WebOrientationOverlay } from './components/WebOrientationOverlay';
 import { FeedbackComposer } from './components/FeedbackComposer';
+import { ShareCardModal } from './components/ShareCardModal';
+import { BboxFixToastTray } from './components/BboxFixToastTray';
 import {
   getCollectionById,
   getCollectionForManuscript,
@@ -34,6 +36,8 @@ import {
 import { getBookBindingPalette } from './constants/bookBindings';
 import { buildGoldFoilSvgString, getBookHologram } from './data/holograms';
 import { assetUrl } from './utils/assetUrl';
+import { parseDeepLink, syncDeepLinkUrl } from './utils/deepLink';
+import type { ShareCardPayload } from './utils/shareCardGenerator';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
 
@@ -63,7 +67,7 @@ function getInitialOrientationState(): { isOpen: boolean; phase: OrientationPhas
   if (params.get('orient') === '1') {
     return { isOpen: true, phase: 'intro' };
   }
-  if (params.get('skipIntro') === '1') {
+  if (params.get('skipIntro') === '1' || parseDeepLink(window.location.search).hasDeepLink) {
     return { isOpen: false, phase: 'intro' };
   }
   try {
@@ -80,6 +84,30 @@ export function App(): React.ReactElement {
   const { dataset, isUsingCompiledDataset, booksById, manuscriptsById, versesByBookId } =
     useBibleData();
 
+  const initialDeepLink = useMemo(
+    () => (typeof window !== 'undefined' ? parseDeepLink(window.location.search) : { hasDeepLink: false }),
+    []
+  );
+  const initialValidBookId = useMemo(() => {
+    if (!initialDeepLink.book) return null;
+    if (booksById[initialDeepLink.book]) return initialDeepLink.book;
+    const match = dataset.books.find(
+      (b) =>
+        b.id.toLowerCase() === initialDeepLink.book ||
+        b.name.toLowerCase() === initialDeepLink.book ||
+        b.abbreviation.toLowerCase() === initialDeepLink.book
+    );
+    return match?.id ?? null;
+  }, [initialDeepLink.book, booksById, dataset.books]);
+
+  const initialValidSourceId = useMemo(() => {
+    if (!initialDeepLink.source) return null;
+    if (manuscriptsById[initialDeepLink.source]) return initialDeepLink.source;
+    const lower = initialDeepLink.source.toLowerCase();
+    const match = dataset.manuscripts.find((m) => m.id.toLowerCase() === lower);
+    return match?.id ?? null;
+  }, [initialDeepLink.source, manuscriptsById, dataset.manuscripts]);
+
   const initialOrientation = useMemo(() => getInitialOrientationState(), []);
   const [isOrientationOpen, setIsOrientationOpen] = useState<boolean>(initialOrientation.isOpen);
   const [orientationPhase, setOrientationPhase] = useState<OrientationPhase>(
@@ -89,13 +117,13 @@ export function App(): React.ReactElement {
 
   const [topSection, setTopSection] = useState<TopSection>('explore');
   const [exploreMode, setExploreMode] = useState<ExploreMode>('visual');
-  const [translationId, setTranslationId] = useState<string>('bsb');
+  const [translationId, setTranslationId] = useState<string>(initialDeepLink.t ?? 'bsb');
   const [testamentFilter, setTestamentFilter] = useState<'ALL' | 'OT' | 'NT'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [traditionFilter, setTraditionFilter] = useState<ManuscriptTradition | 'ALL'>('ALL');
 
-  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
-  const [zoomedBookId, setZoomedBookId] = useState<string | null>(null);
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(initialValidBookId);
+  const [zoomedBookId, setZoomedBookId] = useState<string | null>(initialValidBookId);
   const [bookTransition, setBookTransition] = useState<{
     bookId: string;
     direction: 'open' | 'close';
@@ -104,18 +132,58 @@ export function App(): React.ReactElement {
     direction: 'forward' | 'backward';
     targetMode: BookMode;
   } | null>(null);
-  const [bookMode, setBookMode] = useState<BookMode>('overview');
-  const [selectedChapter, setSelectedChapter] = useState<number>(1);
-  const [readVerse, setReadVerse] = useState<number | null>(null);
+  const [bookMode, setBookMode] = useState<BookMode>(
+    initialValidBookId && (initialDeepLink.mode === 'read' || initialDeepLink.v !== undefined)
+      ? 'read'
+      : 'overview'
+  );
+  const [selectedChapter, setSelectedChapter] = useState<number>(initialDeepLink.ch ?? 1);
+  const [readVerse, setReadVerse] = useState<number | null>(
+    initialValidBookId && initialDeepLink.v !== undefined ? initialDeepLink.v : null
+  );
+  const [verseWordParam, setVerseWordParam] = useState<string | null>(initialDeepLink.w ?? null);
+  const [verseWitnessId, setVerseWitnessId] = useState<string | null>(initialDeepLink.ms ?? null);
+  const [shareCardPayload, setShareCardPayload] = useState<ShareCardPayload | null>(null);
 
   const [selectedTradition, setSelectedTradition] = useState<ManuscriptTradition | null>(null);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
 
-  const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(null);
+  const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(initialValidSourceId);
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
 
   const [sortField, setSortField] = useState<SortField>('order');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
+
+  const handleVerseInspectChange = useCallback(
+    (wordParam: string | null, witnessId: string | null) => {
+      setVerseWordParam(wordParam);
+      setVerseWitnessId(witnessId);
+    },
+    []
+  );
+
+  // Sync deep-link query params seamlessly as user navigates verses, words, and sources
+  useEffect(() => {
+    syncDeepLinkUrl({
+      book: zoomedBookId,
+      mode: zoomedBookId ? bookMode : undefined,
+      ch: zoomedBookId && bookMode === 'read' ? selectedChapter : null,
+      v: zoomedBookId && bookMode === 'read' ? readVerse : null,
+      w: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWordParam : null,
+      ms: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWitnessId : null,
+      source: activeManuscriptId,
+      t: translationId,
+    });
+  }, [
+    zoomedBookId,
+    bookMode,
+    selectedChapter,
+    readVerse,
+    verseWordParam,
+    verseWitnessId,
+    activeManuscriptId,
+    translationId,
+  ]);
 
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
@@ -679,7 +747,11 @@ export function App(): React.ReactElement {
               </div>
 
               {/* Open right-hand parchment page nestled inside the protruding top/right/bottom hardcover */}
-              <div className="book-folio-page">
+              <div
+                className={`book-folio-page ${
+                  bookMode === 'read' && readVerse !== null ? 'is-verse-active' : ''
+                }`}
+              >
                 {bookMode === 'read' ? (
                   <BookReadView
                     book={zoomedBook}
@@ -689,12 +761,22 @@ export function App(): React.ReactElement {
                     chapter={selectedChapter}
                     activeVerse={readVerse}
                     translationId={translationId}
+                    initialWordParam={verseWordParam}
+                    initialWitnessId={verseWitnessId}
+                    onVerseInspectChange={handleVerseInspectChange}
+                    onOpenShareCard={(payload) => setShareCardPayload(payload)}
                     onChangeTranslation={setTranslationId}
                     onSelectChapter={(ch) => {
                       setSelectedChapter(ch);
                       setReadVerse(null);
+                      setVerseWordParam(null);
+                      setVerseWitnessId(null);
                     }}
-                    onSelectVerse={(v) => setReadVerse(v)}
+                    onSelectVerse={(v) => {
+                      setReadVerse(v);
+                      setVerseWordParam(null);
+                      setVerseWitnessId(null);
+                    }}
                     onSwitchToOverview={() => handleFlipBookMode('overview')}
                     onBackToCanon={handleReturnHome}
                     onSelectManuscript={(id) => setActiveManuscriptId(id)}
@@ -1385,6 +1467,7 @@ export function App(): React.ReactElement {
         booksById={booksById}
         onClose={() => setActiveManuscriptId(null)}
         onSelectBook={(bookId) => handleEnterBook(bookId)}
+        onOpenShareCard={(payload) => setShareCardPayload(payload)}
       />
 
       {showMethodologyModal && (
@@ -1501,6 +1584,13 @@ export function App(): React.ReactElement {
         onClose={handleCloseOrientation}
         onFinishToHero={handleFinishToHero}
       />
+
+      <ShareCardModal
+        payload={shareCardPayload}
+        onClose={() => setShareCardPayload(null)}
+      />
+
+      <BboxFixToastTray />
 
       <FeedbackComposer
         app="web"
