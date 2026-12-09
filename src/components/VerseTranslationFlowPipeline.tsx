@@ -4,18 +4,21 @@ import {
   ArrowDown,
   ArrowRight,
   CheckCircle2,
-  ExternalLink,
   GitCompare,
   Sparkles,
 } from 'lucide-react';
-import { assetUrl } from '../utils/assetUrl';
-import { TRADITION_META, getTraditionColor } from '../constants/traditions';
+import { getTraditionColor } from '../constants/traditions';
+import {
+  PRESERVATION_BADGE_TEXT,
+  Stage1WitnessCard,
+  type DisplayWitness,
+  type PreservationBadgeKind,
+} from './Stage1WitnessCard';
 import type {
   BookAnalysis,
   ChapterOldestSource,
   Manuscript,
   VerseProvenance,
-  VerseScrollWitness,
   VerseTranslationStep,
 } from '../types/bible';
 import '../styles/verseProvenance.css';
@@ -30,33 +33,6 @@ export interface VerseTranslationFlowPipelineProps {
   manuscriptsById: Record<string, Manuscript>;
   onOpenManuscript: (manuscriptId: string) => void;
 }
-
-type PreservationBadgeKind = 'intact' | 'fragmentary' | 'lacuna' | 'variant';
-
-interface DisplayWitness {
-  manuscriptId: string | null;
-  label: string;
-  siglum: string;
-  tradition: VerseScrollWitness['tradition'];
-  dateDisplay: string;
-  ageYears2026: number;
-  originalLanguage: string;
-  script: string | null;
-  imagePath: string | null;
-  badgeKind: PreservationBadgeKind;
-  badgeLabel: string;
-  alignmentNote: string | null;
-  readingOriginal: string | null;
-  readingEnglish: string | null;
-  notes: string;
-}
-
-const PRESERVATION_BADGE_TEXT: Record<PreservationBadgeKind, string> = {
-  intact: 'Intact',
-  fragmentary: 'Fragmentary',
-  lacuna: 'Lacuna / Missing',
-  variant: 'Notable Variant',
-};
 
 const CONFIDENCE_LABELS: Record<VerseProvenance['confidenceLevel'], string> = {
   high: 'High Scholarly Consensus',
@@ -184,6 +160,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
 }) => {
   const [stage4View, setStage4View] = useState<'main' | 'compare'>('main');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
 
   const chapterMeta: ChapterOldestSource | null = useMemo(
     () => book.chapterOldestAges.find((entry) => entry.chapter === chapter) ?? null,
@@ -228,6 +205,8 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
           alignmentNote,
           readingOriginal: w.readingOriginal || null,
           readingEnglish: w.readingEnglish || null,
+          verseSpecificNote: w.notes || null,
+          genericSummary: ms?.summary ?? null,
           notes: w.notes,
         };
       });
@@ -292,6 +271,8 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
           : `Chapter ${chapter} witness`,
         readingOriginal: null,
         readingEnglish: null,
+        verseSpecificNote: null,
+        genericSummary: ms.summary,
         notes: `${ms.summary} Covers ${ranges} in ${book.name}; click to inspect full archival record and folio links.`,
       });
     }
@@ -317,6 +298,29 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
   const activeReference = curatedVerse
     ? curatedVerse.reference
     : `${book.name} ${chapter}:${verse}`;
+
+  const passageKey = `${book.id}:${chapter}:${verse}`;
+  const getWitnessDetailKey = (w: DisplayWitness, idx: number) =>
+    `${passageKey}::${w.manuscriptId ?? w.siglum}::${idx}`;
+  const collapsibleWitnessKeys = stage1Witnesses
+    .map((w, idx) =>
+      w.originalLanguage || w.script || w.genericSummary ? getWitnessDetailKey(w, idx) : null
+    )
+    .filter((k): k is string => Boolean(k));
+  const allExpanded =
+    collapsibleWitnessKeys.length > 0 &&
+    collapsibleWitnessKeys.every((k) => Boolean(expandedDetails[k]));
+
+  const handleToggleAllDetails = () => {
+    const nextState = !allExpanded;
+    setExpandedDetails((prev) => {
+      const updated = { ...prev };
+      for (const k of collapsibleWitnessKeys) {
+        updated[k] = nextState;
+      }
+      return updated;
+    });
+  };
 
   const criticalEditionName =
     book.testament === 'OT'
@@ -351,9 +355,20 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
         {/* STAGE 1: Original & Earliest Extant Scrolls */}
         <section className="vpv-stage-col" aria-label="Stage 1: Original & Earliest Extant Scrolls">
           <div className="vpv-stage-head">
-            <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-              Stage 01 · {stage1Witnesses.length} {stage1Witnesses.length === 1 ? 'Witness' : 'Witnesses'}
-            </span>
+            <div className="vpv-stage-eyebrow-row">
+              <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
+                Stage 01 · {stage1Witnesses.length} {stage1Witnesses.length === 1 ? 'Witness' : 'Witnesses'}
+              </span>
+              {collapsibleWitnessKeys.length > 1 && (
+                <button
+                  type="button"
+                  className="vpv-expand-all-btn"
+                  onClick={handleToggleAllDetails}
+                >
+                  {allExpanded ? 'Collapse all' : 'Expand all'}
+                </button>
+              )}
+            </div>
             <h5 className="vpv-stage-title">Original &amp; Earliest Extant Scrolls</h5>
           </div>
 
@@ -369,104 +384,30 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                 const canOpen = Boolean(linkedMs);
                 const imgKey = `${w.manuscriptId ?? w.siglum}-${idx}`;
                 const showThumb = Boolean(w.imagePath) && !failedImages[imgKey];
-                const traditionColor = getTraditionColor(w.tradition);
-                const traditionShort = TRADITION_META[w.tradition]?.shortLabel ?? w.tradition;
+                const detailKey = getWitnessDetailKey(w, idx);
+                const detailsId = `vpv-s1-details-${idx}`;
 
-                const cardBody = (
-                  <>
-                    <div className="vpv-scroll-top">
-                      {showThumb && (
-                        <img
-                          src={assetUrl(w.imagePath!)}
-                          alt={w.label}
-                          className="vpv-scroll-thumb"
-                          onError={() =>
-                            setFailedImages((prev) => ({ ...prev, [imgKey]: true }))
-                          }
-                        />
-                      )}
-                      <div className="vpv-scroll-title-block">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'flex-start' }}>
-                          <span className="vpv-scroll-name">{w.label}</span>
-                          <span className="siglum" style={{ fontSize: '0.73rem' }}>
-                            {w.siglum}
-                          </span>
-                        </div>
-                        <div className="vpv-scroll-meta">
-                          <span className="font-mono">{w.dateDisplay}</span> · ~
-                          {Math.round(w.ageYears2026).toLocaleString()} yrs ·{' '}
-                          <span style={{ color: traditionColor, fontWeight: 600 }}>
-                            {traditionShort}
-                          </span>
-                        </div>
-                        <div className="vpv-scroll-meta">
-                          {w.originalLanguage}
-                          {w.script ? ` · ${w.script}` : ''}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="vpv-status-row">
-                      <span className={`vpv-status-badge is-${w.badgeKind}`}>
-                        {w.badgeLabel}
-                      </span>
-                      {w.alignmentNote && (
-                        <span style={{ fontSize: '0.72rem', color: 'var(--ink-secondary)' }}>
-                          {w.alignmentNote}
-                        </span>
-                      )}
-                    </div>
-
-                    {w.readingOriginal && (
-                      <div className="vpv-original-reading" dir="auto">
-                        {w.readingOriginal}
-                      </div>
-                    )}
-
-                    {w.readingEnglish && (
-                      <div className="vpv-reading-gloss">“{w.readingEnglish}”</div>
-                    )}
-
-                    <div style={{ fontSize: '0.79rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                      {w.notes}
-                    </div>
-
-                    {canOpen && (
-                      <div
-                        className="font-mono"
-                        style={{
-                          fontSize: '0.72rem',
-                          color: 'var(--accent-mt)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
-                      >
-                        <span>Inspect {w.siglum}</span>
-                        <ExternalLink size={11} />
-                      </div>
-                    )}
-                  </>
-                );
-
-                return canOpen ? (
-                  <button
+                return (
+                  <Stage1WitnessCard
                     key={`${w.siglum}-${idx}`}
-                    type="button"
-                    className="vpv-scroll-card is-clickable"
-                    style={{ borderTop: `3px solid ${traditionColor}` }}
-                    onClick={() => onOpenManuscript(w.manuscriptId!)}
-                  >
-                    {cardBody}
-                  </button>
-                ) : (
-                  <div
-                    key={`${w.siglum}-${idx}`}
-                    className="vpv-scroll-card"
-                    style={{ borderTop: `3px solid ${traditionColor}` }}
-                  >
-                    {cardBody}
-                  </div>
+                    witness={w}
+                    canOpen={canOpen}
+                    showThumb={showThumb}
+                    isExpanded={Boolean(expandedDetails[detailKey])}
+                    detailsId={detailsId}
+                    onImageError={() =>
+                      setFailedImages((prev) => ({ ...prev, [imgKey]: true }))
+                    }
+                    onToggleDetails={() =>
+                      setExpandedDetails((prev) => ({
+                        ...prev,
+                        [detailKey]: !prev[detailKey],
+                      }))
+                    }
+                    onInspect={() => {
+                      if (w.manuscriptId) onOpenManuscript(w.manuscriptId);
+                    }}
+                  />
                 );
               })
             )}
