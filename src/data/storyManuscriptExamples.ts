@@ -215,13 +215,13 @@ export const STORY_MANUSCRIPT_EXAMPLES: StoryManuscriptExample[] = [
     witnesses: [
       {
         manuscriptId: 'codex-sinaiticus',
-        label: 'Codex Sinaiticus (Fol. 294v, Col. 2)',
+        label: 'Codex Sinaiticus (Fol. 294v, Col. 2–3)',
         era: 'c. 330–360 CE',
         imagePath: '/images/sinaiticus/folio_294v.jpg',
         imageWidth: 1000,
         imageHeight: 1062,
-        verseBoxPct: { x: 51.4, y: 20.9, w: 27.2, h: 13.5 },
-        targetBoxPct: { x: 75.0, y: 21.94, w: 1.8, h: 1.13 },
+        verseBoxPct: { x: 65.6, y: 21.0, w: 13.1, h: 11.3 },
+        targetBoxPct: { x: 75.0, y: 22.13, w: 1.8, h: 0.94 },
         targetLetters: 'ΟΣ',
         targetNote: 'Original 4th-century hand writes ΟΣ ("He who")',
         wordParam: 'G3739',

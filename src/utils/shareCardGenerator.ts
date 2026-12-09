@@ -41,6 +41,8 @@ export interface VerseShareCardPayload {
   verseCropPct?: ShareCardBoxPct;
   /** Exact word bounding box on the scroll (in % of image) */
   wordBoxPct?: ShareCardBoxPct;
+  /** Additional bounding boxes when a word wraps across manuscript lines */
+  extraWordBoxesPct?: ShareCardBoxPct[];
   shareUrl: string;
 }
 
@@ -162,7 +164,8 @@ function drawCroppedScrollRegion(
   dh: number,
   cropPct: ShareCardBoxPct | undefined,
   highlightPct: ShareCardBoxPct | undefined,
-  isLoupe: boolean
+  isLoupe: boolean,
+  extraHighlightsPct?: ShareCardBoxPct[]
 ): void {
   ctx.save();
   drawRoundedRect(ctx, dx, dy, dw, dh, 14);
@@ -183,8 +186,8 @@ function drawCroppedScrollRegion(
   if (cropPct && cropPct.width > 0 && cropPct.height > 0) {
     sx = (cropPct.x / 100) * iw;
     sy = (cropPct.y / 100) * ih;
-    sw = (cropPct.width / 100) * iw;
-    sh = (cropPct.height / 100) * ih;
+    sw = Math.min(iw - sx, (cropPct.width / 100) * iw);
+    sh = Math.min(ih - sy, (cropPct.height / 100) * ih);
   }
 
   // Adjust source crop to match target box aspect ratio cleanly without distortion,
@@ -238,12 +241,15 @@ function drawCroppedScrollRegion(
   ctx.fillStyle = vig;
   ctx.fillRect(dx, dy, dw, dh);
 
-  // Draw golden highlight box around the selected word's exact ink strokes
-  if (highlightPct && highlightPct.width > 0 && highlightPct.height > 0) {
-    const hx = (highlightPct.x / 100) * iw;
-    const hy = (highlightPct.y / 100) * ih;
-    const hw = (highlightPct.width / 100) * iw;
-    const hh = (highlightPct.height / 100) * ih;
+  // Draw golden highlight box(es) around the selected word's exact ink strokes
+  const boxesToDraw = [highlightPct, ...(extraHighlightsPct ?? [])].filter(
+    (b): b is ShareCardBoxPct => Boolean(b && b.width > 0 && b.height > 0)
+  );
+  for (const boxPct of boxesToDraw) {
+    const hx = (boxPct.x / 100) * iw;
+    const hy = (boxPct.y / 100) * ih;
+    const hw = (boxPct.width / 100) * iw;
+    const hh = (boxPct.height / 100) * ih;
 
     const rx = dx + ((hx - sx) / sw) * dw;
     const ry = dy + ((hy - sy) / sh) * dh;
@@ -387,16 +393,27 @@ async function renderVerseCard(
 
   const contentTop = verseY + Math.max(isSlide ? 84 : 118, engLines.length * (isSlide ? 34 : 39) + 20);
 
-  // Compute loupe crop around wordBoxPct (tightly magnified ~3.2x view of the exact ink strokes)
+  const allWordBoxes = [p.wordBoxPct, ...(p.extraWordBoxesPct ?? [])].filter(
+    (b): b is ShareCardBoxPct => Boolean(b && b.width > 0 && b.height > 0)
+  );
+  const loupeFocusBox =
+    allWordBoxes.length > 0
+      ? allWordBoxes.reduce((best, cur) => (cur.width > best.width ? cur : best))
+      : undefined;
+  const secondaryWordBoxes = allWordBoxes.filter((b) => b !== loupeFocusBox);
+
+  // Compute loupe crop around loupeFocusBox (tightly magnified ~3.2x view of the exact ink strokes)
   let loupeCrop: ShareCardBoxPct | undefined;
-  if (p.wordBoxPct && p.wordBoxPct.width > 0) {
-    const padW = Math.max(p.wordBoxPct.width * 1.15, 7);
-    const padH = Math.max(p.wordBoxPct.height * 2.2, 4.5);
+  if (loupeFocusBox && loupeFocusBox.width > 0) {
+    const padW = Math.max(loupeFocusBox.width * 1.15, 7);
+    const padH = Math.max(loupeFocusBox.height * 2.2, 4.5);
+    const lx = Math.max(0, loupeFocusBox.x - padW * 0.5);
+    const ly = Math.max(0, loupeFocusBox.y - padH * 0.5);
     loupeCrop = {
-      x: Math.max(0, p.wordBoxPct.x - padW * 0.5),
-      y: Math.max(0, p.wordBoxPct.y - padH * 0.5),
-      width: Math.min(100, p.wordBoxPct.width + padW),
-      height: Math.min(100, p.wordBoxPct.height + padH),
+      x: lx,
+      y: ly,
+      width: Math.min(100 - lx, loupeFocusBox.width + padW),
+      height: Math.min(100 - ly, loupeFocusBox.height + padH),
     };
   }
 
@@ -416,8 +433,9 @@ async function renderVerseCard(
         leftW,
         panelH,
         p.verseCropPct,
-        p.wordBoxPct,
-        false
+        loupeFocusBox,
+        false,
+        secondaryWordBoxes
       );
       // Scroll label pill inside bottom-left of photo
       const caption = [p.manuscriptName, p.manuscriptFolio].filter(Boolean).join(' · ');
@@ -441,7 +459,18 @@ async function renderVerseCard(
     const loupeH = img && loupeCrop ? Math.round(panelH * 0.44) : 0;
 
     if (img && loupeCrop) {
-      drawCroppedScrollRegion(ctx, img, rx, contentTop, rightW, loupeH, loupeCrop, p.wordBoxPct, true);
+      drawCroppedScrollRegion(
+        ctx,
+        img,
+        rx,
+        contentTop,
+        rightW,
+        loupeH,
+        loupeCrop,
+        loupeFocusBox,
+        true,
+        secondaryWordBoxes
+      );
       ctx.fillStyle = 'rgba(20, 16, 12, 0.76)';
       drawRoundedRect(ctx, rx + 12, contentTop + 12, 178, 28, 7);
       ctx.fill();
@@ -469,8 +498,9 @@ async function renderVerseCard(
         usableW,
         scrollH,
         p.verseCropPct,
-        p.wordBoxPct,
-        false
+        loupeFocusBox,
+        false,
+        secondaryWordBoxes
       );
       const caption = [p.manuscriptName, p.manuscriptFolio].filter(Boolean).join(' · ');
       if (caption) {
@@ -499,8 +529,9 @@ async function renderVerseCard(
         usableW,
         loupeH,
         loupeCrop,
-        p.wordBoxPct,
-        true
+        loupeFocusBox,
+        true,
+        secondaryWordBoxes
       );
       ctx.fillStyle = 'rgba(20, 16, 12, 0.76)';
       drawRoundedRect(ctx, padX + 14, cursorY + 12, 190, 28, 7);

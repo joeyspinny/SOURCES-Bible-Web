@@ -2259,6 +2259,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     let manuscriptFolio: string | undefined;
     let verseCropPct: { x: number; y: number; width: number; height: number } | undefined;
     let wordBoxPct: { x: number; y: number; width: number; height: number } | undefined;
+    let extraWordBoxesPct: Array<{ x: number; y: number; width: number; height: number }> | undefined;
 
     if (activePixelWitness) {
       imagePath = activePixelWitness.imagePath;
@@ -2268,41 +2269,113 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       manuscriptDate = activePixelWitness.dateDisplay || activeMs?.dateDisplay;
       manuscriptFolio = activePixelWitness.folio;
 
-      const vb = activePixelWitness.verseBoxPct;
-      if (vb && vb.w > 0 && vb.h > 0) {
-        const padX = Math.max(vb.w * 0.14, 4);
-        const padY = Math.max(vb.h * 0.25, 3);
-        verseCropPct = {
-          x: Math.max(0, vb.x - padX),
-          y: Math.max(0, vb.y - padY),
-          width: Math.min(100, vb.w + padX * 2),
-          height: Math.min(100, vb.h + padY * 2),
-        };
+      const wordBoxesList: Array<{ x: number; y: number; width: number; height: number }> = [];
+      for (let i = 0; i < activePixelWordIndices.length; i += 1) {
+        const pxIdx = activePixelWordIndices[i];
+        const wd = activePixelWitness.words[pxIdx];
+        if (!wd) continue;
+        const ovKey = getLocalBboxOverrideKey(
+          book.id,
+          chapter,
+          verse,
+          activePixelWitness.manuscriptId,
+          pxIdx,
+        );
+        const effBox =
+          (i === 0 && isEditingBox && draftBoxPct) ||
+          localBoxOverrides[ovKey]?.pct ||
+          wd.pct;
+        if (effBox && effBox.w > 0 && effBox.h > 0) {
+          wordBoxesList.push({ x: effBox.x, y: effBox.y, width: effBox.w, height: effBox.h });
+        }
+      }
+      if (wordBoxesList.length > 0) {
+        wordBoxPct = wordBoxesList[0];
+        if (wordBoxesList.length > 1) {
+          extraWordBoxesPct = wordBoxesList.slice(1);
+        }
       }
 
-      const firstPxIdx = activePixelWordIndices[0];
-      const firstWd = firstPxIdx !== undefined ? activePixelWitness.words[firstPxIdx] : undefined;
-      const overrideKey =
-        firstPxIdx !== undefined
-          ? getLocalBboxOverrideKey(book.id, chapter, verse, activePixelWitness.manuscriptId, firstPxIdx)
-          : '';
-      const effBox =
-        (isEditingBox && draftBoxPct) ||
-        (overrideKey ? localBoxOverrides[overrideKey]?.pct : undefined) ||
-        firstWd?.pct;
-      if (effBox && effBox.w > 0 && effBox.h > 0) {
-        wordBoxPct = { x: effBox.x, y: effBox.y, width: effBox.w, height: effBox.h };
+      const vb = activePixelWitness.verseBoxPct;
+      const vbCompact = Boolean(vb && vb.w > 0 && vb.h > 0 && vb.w <= 44 && vb.h <= 22);
+      if (vbCompact && vb) {
+        const padX = Math.max(vb.w * 0.14, 4);
+        const padY = Math.max(vb.h * 0.25, 3);
+        const cx = Math.max(0, vb.x - padX);
+        const cy = Math.max(0, vb.y - padY);
+        verseCropPct = {
+          x: cx,
+          y: cy,
+          width: Math.min(100 - cx, vb.w + padX * 2),
+          height: Math.min(100 - cy, vb.h + padY * 2),
+        };
+      } else if (wordBoxesList.length > 0) {
+        // Multi-column or tall verse (e.g. 1 Tim 3:16 spanning Col. 2 -> Col. 3):
+        // frame the column-local word cluster around the widest active word segment
+        const anchor = wordBoxesList.reduce((best, cur) =>
+          cur.width > best.width ? cur : best,
+        );
+        const anchorCx = anchor.x + anchor.width / 2;
+        const anchorCy = anchor.y + anchor.height / 2;
+        const nearby = activePixelWitness.words
+          .flatMap((w) => getWordEntryBoxes(w).map((s) => s.pct))
+          .filter(
+            (b) =>
+              b.w > 0 &&
+              b.h > 0 &&
+              Math.abs(b.x + b.w / 2 - anchorCx) <= 16 &&
+              Math.abs(b.y + b.h / 2 - anchorCy) <= 10.5,
+          );
+        const clusterBoxes = [
+          anchor,
+          ...nearby.map((b) => ({ x: b.x, y: b.y, width: b.w, height: b.h })),
+        ];
+        let minX = 100;
+        let minY = 100;
+        let maxX = 0;
+        let maxY = 0;
+        for (const b of clusterBoxes) {
+          minX = Math.min(minX, b.x);
+          minY = Math.min(minY, b.y);
+          maxX = Math.max(maxX, b.x + b.width);
+          maxY = Math.max(maxY, b.y + b.height);
+        }
+        const cw = Math.max(1, maxX - minX);
+        const ch = Math.max(1, maxY - minY);
+        const padX = Math.max(cw * 0.16, 4);
+        const padY = Math.max(ch * 0.18, 2.5);
+        const cx = Math.max(0, minX - padX);
+        const cy = Math.max(0, minY - padY);
+        verseCropPct = {
+          x: cx,
+          y: cy,
+          width: Math.min(100 - cx, cw + padX * 2),
+          height: Math.min(100 - cy, ch + padY * 2),
+        };
+      } else if (vb && vb.w > 0 && vb.h > 0) {
+        const padX = Math.max(vb.w * 0.14, 4);
+        const padY = Math.max(vb.h * 0.25, 3);
+        const cx = Math.max(0, vb.x - padX);
+        const cy = Math.max(0, vb.y - padY);
+        verseCropPct = {
+          x: cx,
+          y: cy,
+          width: Math.min(100 - cx, vb.w + padX * 2),
+          height: Math.min(100 - cy, vb.h + padY * 2),
+        };
       }
     } else if (activeHighlight && activeRegion) {
       imagePath = activeHighlight.imagePath;
       imageCredit = activeHighlight.imageCredit;
       manuscriptFolio = activeHighlight.folioLabel;
       wordBoxPct = activeRegion.box;
+      const cx = Math.max(0, activeRegion.box.x - 16);
+      const cy = Math.max(0, activeRegion.box.y - 16);
       verseCropPct = {
-        x: Math.max(0, activeRegion.box.x - 16),
-        y: Math.max(0, activeRegion.box.y - 16),
-        width: Math.min(100, activeRegion.box.width + 32),
-        height: Math.min(100, activeRegion.box.height + 32),
+        x: cx,
+        y: cy,
+        width: Math.min(100 - cx, activeRegion.box.width + 32),
+        height: Math.min(100 - cy, activeRegion.box.height + 32),
       };
     } else if (resolvedPrimaryFolio) {
       imagePath = resolvedPrimaryFolio.imagePath;
@@ -2339,6 +2412,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       imageCredit,
       verseCropPct,
       wordBoxPct,
+      extraWordBoxesPct,
       shareUrl,
     };
 
