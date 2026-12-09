@@ -36,6 +36,11 @@ export interface Bible3DSceneProps {
   onChangeExploreMode?: (mode: 'visual' | 'table') => void;
   paused?: boolean;
   tourHighlightBookId?: string | null;
+  heatmapCounts?: Record<string, number> | null;
+  heatmapLabel?: string | null;
+  heatmapMode?: string | null;
+  onClearHeatmap?: () => void;
+  onOpenXRayBook?: (bookId: string) => void;
 }
 
 type LayoutMode = 'canonical' | 'chronological';
@@ -83,6 +88,7 @@ interface BookVisualEntry {
   targetColor: THREE.Color;
   currentOpacity: number;
   targetOpacity: number;
+  targetEmissive: number;
   isFilteredOut: boolean;
 }
 
@@ -358,6 +364,11 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   onChangeExploreMode,
   paused = false,
   tourHighlightBookId = null,
+  heatmapCounts = null,
+  heatmapLabel = null,
+  heatmapMode = null,
+  onClearHeatmap,
+  onOpenXRayBook,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -441,6 +452,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   const monolithLabelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const sectionLabelRefs = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
   const tourBeaconRef = useRef<HTMLButtonElement | null>(null);
+  const heatmapBadgeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const callbacksRef = useRef({
     onSelectBook,
@@ -448,6 +460,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     onEnterBook,
     onSelectTradition,
     onZoomIntoBook,
+    onOpenXRayBook,
     onTraditionMonumentClick: handleTraditionMonumentClick,
     setHoveredTraditionNow,
     scheduleClearHoveredTradition,
@@ -462,6 +475,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     onEnterBook,
     onSelectTradition,
     onZoomIntoBook,
+    onOpenXRayBook,
     onTraditionMonumentClick: handleTraditionMonumentClick,
     setHoveredTraditionNow,
     scheduleClearHoveredTradition,
@@ -575,6 +589,25 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     return set;
   }, [activeFocusBook, activeTraditionWeights, manuscriptsById]);
 
+  const heatmapStats = useMemo(() => {
+    if (!heatmapCounts) return null;
+    let maxCount = 0;
+    let totalHits = 0;
+    let bookCount = 0;
+    for (const val of Object.values(heatmapCounts)) {
+      if (val > 0) {
+        bookCount += 1;
+        totalHits += val;
+        if (val > maxCount) maxCount = val;
+      }
+    }
+    return {
+      maxCount: Math.max(1, maxCount),
+      totalHits,
+      bookCount,
+    };
+  }, [heatmapCounts]);
+
   // Shared mutable scene state synced from React props/state into the Three.js loop
   const stateRef = useRef({
     books,
@@ -596,6 +629,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     isDivingIntoBook,
     paused,
     tourHighlightBookId,
+    heatmapCounts,
+    heatmapMaxCount: heatmapStats?.maxCount ?? 1,
   });
 
   stateRef.current = {
@@ -618,6 +653,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     isDivingIntoBook,
     paused,
     tourHighlightBookId,
+    heatmapCounts,
+    heatmapMaxCount: heatmapStats?.maxCount ?? 1,
   };
 
   // Controls / imperative triggers exposed from the Three.js effect
@@ -1534,7 +1571,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         const bindingPalette = getBookBindingPalette(book);
         entry.targetColor.set(bindingPalette.leather);
 
-        // Filter & Focus opacity
+        // Filter & Focus opacity + X-Ray Concordance heatmap
         const isMatch = matchesFilters(
           book,
           st.testamentFilter,
@@ -1543,9 +1580,25 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         );
         entry.isFilteredOut = !isMatch;
 
+        const heatmapMap = st.heatmapCounts;
+        const heatmapHits = heatmapMap ? heatmapMap[book.id] ?? 0 : 0;
+        const hasHeatmap = Boolean(heatmapMap);
+
         if (!isMatch) {
           entry.targetOpacity = 0.13;
+          entry.targetEmissive = 0;
+        } else if (hasHeatmap) {
+          if (heatmapHits > 0) {
+            const normHeat = Math.sqrt(heatmapHits / Math.max(1, st.heatmapMaxCount));
+            entry.targetOpacity = 1.0;
+            entry.targetEmissive = 0.24 + normHeat * 0.56;
+            entry.targetColor.lerp(new THREE.Color('#D89A20'), 0.28 + normHeat * 0.42);
+          } else {
+            entry.targetOpacity = 0.18;
+            entry.targetEmissive = 0;
+          }
         } else if (activeTradition) {
+          entry.targetEmissive = 0;
           const conn = getBookTraditionConnection(
             book,
             activeTradition,
@@ -1558,6 +1611,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             entry.targetOpacity = 0.24;
           }
         } else if (activeBookId) {
+          entry.targetEmissive = 0;
           if (book.id === activeBookId) {
             entry.targetOpacity = 1.0;
           } else {
@@ -1566,6 +1620,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             entry.targetOpacity = sharesPrimary ? 0.44 : 0.22;
           }
         } else {
+          entry.targetEmissive = 0;
           entry.targetOpacity = 1.0;
         }
       }
@@ -1614,6 +1669,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
         const spineMat = new THREE.MeshStandardMaterial({
           color: initColor,
+          emissive: new THREE.Color('#D89A20'),
+          emissiveIntensity: 0,
           roughness: 0.64,
           metalness: 0.08,
           transparent: true,
@@ -1844,6 +1901,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           targetColor: initColor.clone(),
           currentOpacity: 1,
           targetOpacity: 1,
+          targetEmissive: 0,
           isFilteredOut: false,
         };
 
@@ -2072,6 +2130,13 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       if (picked?.type === 'tradition') {
         callbacksRef.current.onTraditionMonumentClick(picked.tradition);
       } else if (picked?.type === 'book') {
+        const st = stateRef.current;
+        const xRayHits = st.heatmapCounts?.[picked.bookId] ?? 0;
+        if (xRayHits > 0 && callbacksRef.current.onOpenXRayBook) {
+          callbacksRef.current.clearExpandedTradition();
+          callbacksRef.current.onOpenXRayBook(picked.bookId);
+          return;
+        }
         // Keep the full canon view zoomed out so all source arcs remain visible
         callbacksRef.current.clearExpandedTradition();
         lastFramedBookIdRef.current = picked.bookId;
@@ -2295,6 +2360,14 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         entry.currentColor.lerp(entry.targetColor, lerpAlpha);
         entry.spineMat.color.copy(entry.currentColor);
 
+        const isHeatmapHit = entry.targetEmissive > 0.01;
+        const pulse = isHeatmapHit ? Math.sin(elapsed * 2.6 + entry.book.order * 0.28) * 0.08 : 0;
+        entry.spineMat.emissiveIntensity = THREE.MathUtils.lerp(
+          entry.spineMat.emissiveIntensity,
+          Math.max(0, entry.targetEmissive + pulse),
+          lerpAlpha
+        );
+
         entry.currentOpacity = THREE.MathUtils.lerp(
           entry.currentOpacity,
           entry.targetOpacity,
@@ -2340,13 +2413,17 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           lerpAlpha
         );
 
-        const targetPlinth = isPulledOut
+        entry.plinthMat.color.set(isHeatmapHit ? '#D89A20' : '#1E1B18');
+        const basePlinth = isPulledOut
           ? 0
           : isHovered
             ? 0.35
             : isTradConnected
               ? 0.26
               : 0;
+        const targetPlinth = isPulledOut
+          ? 0
+          : Math.max(basePlinth, isHeatmapHit ? 0.36 + Math.min(0.55, entry.targetEmissive * 0.58) : 0);
         entry.plinthMat.opacity = THREE.MathUtils.lerp(
           entry.plinthMat.opacity,
           targetPlinth,
@@ -2524,6 +2601,35 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           }
         }
       }
+      // Project floating 3D result count badges directly above each matching book at 60fps
+      const activeHeatMap = st.heatmapCounts;
+      for (const entry of bookEntries) {
+        const badgeEl = heatmapBadgeRefs.current[entry.book.id];
+        if (!badgeEl) continue;
+        const hitCount = activeHeatMap ? activeHeatMap[entry.book.id] ?? 0 : 0;
+        if (!activeHeatMap || hitCount <= 0 || entry.isFilteredOut) {
+          badgeEl.style.display = 'none';
+          continue;
+        }
+        projVec.set(
+          entry.group.position.x,
+          entry.group.position.y + entry.height * entry.currentScaleY + 0.26,
+          entry.group.position.z
+        );
+        projVec.project(camera);
+        if (projVec.z >= 1 || projVec.z <= -1) {
+          badgeEl.style.display = 'none';
+        } else {
+          const sx = (projVec.x * 0.5 + 0.5) * viewW;
+          const sy = (-projVec.y * 0.5 + 0.5) * viewH;
+          if (sx < -40 || sx > viewW + 40 || sy < -40 || sy > viewH + 40) {
+            badgeEl.style.display = 'none';
+          } else {
+            badgeEl.style.display = 'inline-flex';
+            badgeEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          }
+        }
+      }
     };
 
     rafId = requestAnimationFrame(animate);
@@ -2581,7 +2687,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     sceneActionsRef.current?.rebuildBooks();
   }, [books]);
 
-  // Sync visual targets whenever layout, color, filter, or selection/hover changes
+  // Sync visual targets whenever layout, color, filter, heatmap, or selection/hover changes
   useEffect(() => {
     sceneActionsRef.current?.syncTargets();
   }, [
@@ -2595,6 +2701,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     hoveredTradition,
     effectiveSelectedCollectionId,
     manuscripts,
+    heatmapCounts,
+    heatmapStats,
   ]);
 
   // Rebuild 3D Bézier flow arcs when active focus book or tradition changes
@@ -2759,18 +2867,47 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             {visibleBooks.map((book) => {
               const dom = getDominantTradition(book);
               const isSelected = book.id === selectedBookId;
+              const hitCount = heatmapCounts ? heatmapCounts[book.id] ?? 0 : 0;
               return (
                 <button
                   key={book.id}
                   type="button"
                   data-book-id={book.id}
-                  className={`b3d-fallback-book ${isSelected ? 'is-selected' : ''}`}
-                  style={{ borderTop: `3px solid ${getTraditionColor(dom)}` }}
-                  onClick={() => onSelectBook(book.id)}
+                  className={`b3d-fallback-book ${isSelected ? 'is-selected' : ''} ${
+                    hitCount > 0 ? 'has-xray-hits' : ''
+                  }`}
+                  style={{
+                    borderTop: `3px solid ${getTraditionColor(dom)}`,
+                    opacity: heatmapCounts && hitCount === 0 ? 0.35 : 1,
+                  }}
+                  onClick={() => {
+                    if (hitCount > 0 && onOpenXRayBook) {
+                      onOpenXRayBook(book.id);
+                    } else {
+                      onSelectBook(book.id);
+                    }
+                  }}
                   onDoubleClick={() => (onZoomIntoBook ?? onEnterBook)(book.id)}
                 >
-                  <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>
-                    #{book.order} · {book.testament}
+                  <div
+                    className="font-mono"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: '0.7rem',
+                      color: 'var(--ink-muted)',
+                    }}
+                  >
+                    <span>#{book.order} · {book.testament}</span>
+                    {hitCount > 0 && (
+                      <span
+                        className="b3d-fallback-xray-pill"
+                        data-testid={`xray-book-badge-${book.id}`}
+                      >
+                        {hitCount.toLocaleString()}
+                      </span>
+                    )}
                   </div>
                   <div className="font-serif" style={{ fontSize: '1.08rem', fontWeight: 600 }}>
                     {book.name}
@@ -2884,6 +3021,37 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           {layoutMode === 'canonical' ? 'New Testament · 27 Books' : 'Newest Median Source'}
         </div>
 
+        {/* Floating Gold Result Count Badges ABOVE Every Matching 3D Book */}
+        {heatmapCounts &&
+          books.map((book) => {
+            const count = heatmapCounts[book.id] ?? 0;
+            if (count <= 0) return null;
+            return (
+              <button
+                key={`xray-badge-${book.id}`}
+                ref={(el) => {
+                  heatmapBadgeRefs.current[book.id] = el;
+                }}
+                type="button"
+                className="b3d-xray-count-badge"
+                data-testid={`xray-book-badge-${book.id}`}
+                style={{ display: 'none' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onOpenXRayBook) {
+                    onOpenXRayBook(book.id);
+                  } else {
+                    onEnterBook(book.id);
+                  }
+                }}
+                title={`${book.name}: ${count.toLocaleString()} matches — click to open directly on the scroll`}
+                aria-label={`${book.name}: ${count} X-Ray matches — open directly on the scroll`}
+              >
+                {count.toLocaleString()}
+              </button>
+            );
+          })}
+
         {tourHighlightBookId && booksById[tourHighlightBookId] && (
           <button
             ref={tourBeaconRef}
@@ -2941,6 +3109,28 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             <span>Reset Camera</span>
           </button>
         </div>
+
+        {heatmapStats && (
+          <div className="b3d-xray-banner" data-testid="b3d-xray-banner">
+            <span className="b3d-xray-dot" aria-hidden="true" />
+            <span>
+              <strong>X-Ray: {heatmapLabel || heatmapMode || 'Match'}</strong> ·{' '}
+              {heatmapStats.totalHits.toLocaleString()} hits across {heatmapStats.bookCount} books — click any glowing book or gold count
+            </span>
+            {onClearHeatmap && (
+              <button
+                type="button"
+                className="b3d-xray-clear"
+                onClick={onClearHeatmap}
+                data-testid="b3d-xray-clear-btn"
+                title="Clear X-Ray heatmap"
+              >
+                <X size={12} />
+                <span>Clear</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Floating 2-Tier Collection Drill-Down Pill Bar — stays open on hover & pins in-scene without opening right drawer */}

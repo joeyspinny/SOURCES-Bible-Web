@@ -1,6 +1,10 @@
+import { VALID_TRANSLATION_IDS, normalizeTranslationId } from '../data/translationCatalog';
+
 export interface DeepLinkState {
   book?: string;
   mode?: 'overview' | 'read';
+  section?: 'explore' | 'sources' | 'story';
+  storyExampleId?: string;
   ch?: number;
   v?: number;
   w?: string;
@@ -13,6 +17,8 @@ export interface DeepLinkState {
 export interface BuildDeepLinkParams {
   book?: string | null;
   mode?: 'overview' | 'read';
+  section?: 'explore' | 'sources' | 'story';
+  storyExampleId?: string | null;
   ch?: number | null;
   v?: number | null;
   w?: string | number | null;
@@ -21,31 +27,84 @@ export interface BuildDeepLinkParams {
   t?: string | null;
 }
 
-export function parseDeepLink(search: string): DeepLinkState {
+function normalizeBookSlug(raw: string): string {
+  return decodeURIComponent(raw).trim().toLowerCase();
+}
+
+export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
   const params = new URLSearchParams(search);
-  const rawBook = params.get('book')?.trim().toLowerCase() || undefined;
+  let rawBook = params.get('book')?.trim().toLowerCase() || undefined;
   const rawMode = params.get('mode')?.trim().toLowerCase();
   const mode: 'overview' | 'read' | undefined =
-    rawMode === 'read' ? 'read' : rawMode === 'overview' ? 'overview' : undefined;
+    rawMode === 'read' || rawMode === 'verse'
+      ? 'read'
+      : rawMode === 'overview'
+        ? 'overview'
+        : undefined;
 
   const chNum = Number(params.get('ch') ?? params.get('chapter'));
-  const ch = Number.isFinite(chNum) && chNum >= 1 ? Math.floor(chNum) : undefined;
+  let ch = Number.isFinite(chNum) && chNum >= 1 ? Math.floor(chNum) : undefined;
 
   const rawVerse = params.get('verse') ?? params.get('v');
   const vNum = rawVerse !== null ? Number(rawVerse) : NaN;
-  const v = Number.isFinite(vNum) && vNum >= 1 ? Math.floor(vNum) : undefined;
+  let v = Number.isFinite(vNum) && vNum >= 1 ? Math.floor(vNum) : undefined;
 
   const w = (params.get('word') ?? params.get('w'))?.trim() || undefined;
   const ms = params.get('ms')?.trim() || undefined;
-  const source = params.get('source')?.trim() || undefined;
-  const rawT = params.get('t')?.trim().toLowerCase();
-  const t = rawT === 'bsb' || rawT === 'web' ? rawT : undefined;
+  let source = params.get('source')?.trim() || undefined;
 
-  const hasDeepLink = Boolean(rawBook || source);
+  const rawT = params.get('t')?.trim().toLowerCase();
+  const t = rawT && VALID_TRANSLATION_IDS.has(rawT) ? normalizeTranslationId(rawT) : undefined;
+
+  const rawSection = params.get('section')?.trim().toLowerCase();
+  let section: 'explore' | 'sources' | 'story' | undefined =
+    rawSection === 'story' || rawSection === 'sources' || rawSection === 'explore'
+      ? rawSection
+      : undefined;
+  let storyExampleId = params.get('example')?.trim().toLowerCase() || undefined;
+
+  // Also parse clean path URLs (/isaiah/53/11?ms=1qisa-a, /story, /story/isaiah-53-11, /sources/1qisa-a)
+  const cleanPath = (pathname || '')
+    .replace(/^\/+|\/+$/g, '')
+    .split('/')
+    .filter(Boolean);
+
+  if (cleanPath.length > 0 && !rawBook && !source && !section) {
+    const first = normalizeBookSlug(cleanPath[0]);
+    if (first === 'story') {
+      section = 'story';
+      if (cleanPath[1]) {
+        storyExampleId = normalizeBookSlug(cleanPath[1]);
+      }
+    } else if (first === 'sources' || first === 'manuscripts') {
+      section = 'sources';
+      if (cleanPath[1]) {
+        source = decodeURIComponent(cleanPath[1]).trim();
+      }
+    } else if (first !== 'index.html') {
+      rawBook = first;
+      if (cleanPath[1]) {
+        const pathCh = Number(cleanPath[1]);
+        if (Number.isFinite(pathCh) && pathCh >= 1) {
+          ch = Math.floor(pathCh);
+        }
+      }
+      if (cleanPath[2]) {
+        const pathV = Number(cleanPath[2]);
+        if (Number.isFinite(pathV) && pathV >= 1) {
+          v = Math.floor(pathV);
+        }
+      }
+    }
+  }
+
+  const hasDeepLink = Boolean(rawBook || source || section === 'story' || section === 'sources');
 
   return {
     book: rawBook,
     mode: mode ?? (ch !== undefined || v !== undefined ? 'read' : undefined),
+    section,
+    storyExampleId,
     ch,
     v,
     w,
@@ -59,6 +118,9 @@ export function parseDeepLink(search: string): DeepLinkState {
 export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
   if (typeof window === 'undefined') return '';
   const url = new URL(window.location.href);
+  url.pathname = import.meta.env.BASE_URL && import.meta.env.BASE_URL !== '/'
+    ? import.meta.env.BASE_URL
+    : '/';
   url.search = '';
   url.hash = '';
 
@@ -91,6 +153,13 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
     } else {
       q.set('mode', 'overview');
     }
+  } else if (params.section === 'story') {
+    q.set('section', 'story');
+    if (params.storyExampleId) {
+      q.set('example', params.storyExampleId);
+    }
+  } else if (params.section === 'sources') {
+    q.set('section', 'sources');
   }
 
   const qs = q.toString();

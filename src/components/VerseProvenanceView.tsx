@@ -215,7 +215,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
 
   const activeTranslationId = translationId || 'bsb';
   const { manifest } = useBibleManifest();
-  const { chapters: bookTextChapters } = useBookText(book.id, activeTranslationId);
+  const { chapters: bookTextChapters } = useBookText(book.id, activeTranslationId, selectedChapter);
   const { chapters: originalBookChapters } = useOriginalBookText(book.id, selectedChapter);
 
   const translationLabel = useMemo(() => {

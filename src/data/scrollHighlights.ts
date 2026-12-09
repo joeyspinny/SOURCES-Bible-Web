@@ -1166,7 +1166,7 @@ export const EXACT_FOLIO_HIGHLIGHTS: ExactFolioHighlight[] = [
         englishPhraseMatch: 'mystery of godliness',
         letterGuide:
           'Top two lines: crisp uncials spelling "ΤΟ ΤΗΣ ΕΥΣΕΒΕΙΑΣ" on line 1 and "ΜΥΣΤΗΡΙΟΝ" on line 2.',
-        box: { x: 8, y: 14, width: 62, height: 36 },
+        box: { x: 8, y: 14, width: 84, height: 37 },
       },
       {
         id: 'sin-1tim-hos-theos',
@@ -1178,7 +1178,7 @@ export const EXACT_FOLIO_HIGHLIGHTS: ExactFolioHighlight[] = [
         englishPhraseMatch: 'He appeared',
         letterGuide:
           'Look closely at the right end of line 2: the original scribe wrote "ΟΣ" ("He who"), and centuries later a corrector added a tiny "ΘΣ" ("God") with a cross-bar right above it!',
-        box: { x: 66, y: 26, width: 26, height: 26 },
+        box: { x: 66, y: 24, width: 17, height: 27 },
       },
       {
         id: 'sin-1tim-flesh',

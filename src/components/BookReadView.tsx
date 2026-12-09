@@ -6,9 +6,11 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   GitBranch,
   Link2,
   ScrollText,
+  Search,
   Share2,
   Sparkles,
 } from 'lucide-react';
@@ -24,7 +26,13 @@ import {
   useBibleManifest,
   useBookText,
   useOriginalBookText,
+  type BibleTranslationInfo,
 } from '../hooks/useBibleText';
+import {
+  PRIMARY_PILL_IDS,
+  normalizeTranslationId,
+} from '../data/translationCatalog';
+import { ESV_ORG_URL } from '../utils/esvApi';
 import {
   EXACT_FOLIO_HIGHLIGHTS,
   getExactFolioHighlightsForVerse,
@@ -38,6 +46,15 @@ import { buildDeepLinkUrl, copyTextToClipboard } from '../utils/deepLink';
 import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import '../styles/continuousStage.css';
 
+export interface XRayMatchContext {
+  label: string;
+  currentIndex: number;
+  totalCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onBackToShelf: () => void;
+}
+
 export interface BookReadViewProps {
   book: BookAnalysis;
   manuscripts: Manuscript[];
@@ -48,6 +65,7 @@ export interface BookReadViewProps {
   translationId: string;
   initialWordParam?: string | null;
   initialWitnessId?: string | null;
+  xrayMatchContext?: XRayMatchContext | null;
   onVerseInspectChange?: (wordParam: string | null, witnessId: string | null) => void;
   onOpenShareCard?: (payload: VerseShareCardPayload) => void;
   onChangeTranslation: (id: string) => void;
@@ -57,6 +75,7 @@ export interface BookReadViewProps {
   onBackToCanon: () => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition: (tradition: ManuscriptTradition | null) => void;
+  onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
 }
 
 interface HighlightedSpotRef {
@@ -77,6 +96,23 @@ function getDominantTradition(book: BookAnalysis): ManuscriptTradition | undefin
   return book.witnessCoveragePercentages[0]?.tradition;
 }
 
+function groupMoreTranslations(
+  translations: BibleTranslationInfo[],
+): Array<{ label: string; items: BibleTranslationInfo[] }> {
+  const order = ['Modern & Literal', 'Historical & Ancient Witness'];
+  const groups = new Map<string, BibleTranslationInfo[]>();
+  for (const cat of order) groups.set(cat, []);
+  for (const t of translations) {
+    const cat = t.category ?? 'Modern & Literal';
+    const list = groups.get(cat) ?? [];
+    list.push(t);
+    groups.set(cat, list);
+  }
+  return Array.from(groups.entries())
+    .filter(([, items]) => items.length > 0)
+    .map(([label, items]) => ({ label, items }));
+}
+
 export const BookReadView: React.FC<BookReadViewProps> = ({
   book,
   manuscripts,
@@ -87,6 +123,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   translationId,
   initialWordParam,
   initialWitnessId,
+  xrayMatchContext = null,
   onVerseInspectChange,
   onOpenShareCard,
   onChangeTranslation,
@@ -96,9 +133,11 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   onBackToCanon,
   onSelectManuscript,
   onSelectTradition,
+  onXRayStrongs,
 }) => {
   const { manifest } = useBibleManifest();
   const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
+  const activeTranslationId = normalizeTranslationId(translationId);
   const [latestSnapshot, setLatestSnapshot] = useState<VerseInspectSnapshot | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -112,9 +151,14 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 
   const {
     chapters: bookChapters,
+    subtitle: chapterSubtitle,
+    dynamicAttribution,
+    partialNotice,
+    otOnlyUnavailable,
     loading: bookTextLoading,
     error: bookTextError,
-  } = useBookText(book.id, translationId, chapter);
+    reload: reloadBookText,
+  } = useBookText(book.id, activeTranslationId, chapter);
 
   const { chapters: originalChapters } = useOriginalBookText(
     activeVerse !== null ? book.id : null,
@@ -207,10 +251,33 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
       .sort((a, b) => a.verse - b.verse);
   }, [bookChapters, chapter]);
 
-  const activeTranslationMeta = availableTranslations.find((t) => t.id === translationId);
-  const translationLabel = activeTranslationMeta?.shortName ?? translationId.toUpperCase();
+  const primaryPills = useMemo(() => {
+    const map = new Map(availableTranslations.map((t) => [t.id, t]));
+    return PRIMARY_PILL_IDS.map((id) => map.get(id)).filter(
+      (t): t is BibleTranslationInfo => Boolean(t),
+    );
+  }, [availableTranslations]);
+
+  const moreTranslations = useMemo(() => {
+    const primarySet = new Set<string>(PRIMARY_PILL_IDS);
+    return availableTranslations.filter((t) => !primarySet.has(t.id));
+  }, [availableTranslations]);
+
+  const groupedMoreOptions = useMemo(
+    () => groupMoreTranslations(moreTranslations),
+    [moreTranslations],
+  );
+
+  const isMoreActive = moreTranslations.some((t) => t.id === activeTranslationId);
+
+  const activeTranslationMeta = availableTranslations.find((t) => t.id === activeTranslationId);
+  const translationLabel = activeTranslationMeta?.shortName ?? activeTranslationId.toUpperCase();
   const translationFullName = activeTranslationMeta?.name ?? translationLabel;
   const translationLicense = activeTranslationMeta?.license ?? 'Public Domain';
+  const effectiveAttribution =
+    dynamicAttribution ||
+    activeTranslationMeta?.attributionText ||
+    `${translationFullName} · ${translationLicense}`;
 
   const currentChapterMeta = chapterOldestMap.get(chapter) ?? null;
   const dominantTradition = getDominantTradition(book);
@@ -256,6 +323,74 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const renderTranslationPills = (prefix: 'read' | 'verse', slim = false) => (
+    <div
+      className={`cbs-version-pills ${slim ? 'is-slim' : ''}`}
+      role="group"
+      aria-label="Bible Translation"
+    >
+      {primaryPills.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`cbs-version-btn ${activeTranslationId === t.id ? 'is-active' : ''}`}
+          onClick={() => onChangeTranslation(t.id)}
+          title={t.name}
+          data-testid={`${prefix}-translation-${t.id}`}
+        >
+          <span>{t.shortName}</span>
+        </button>
+      ))}
+      <select
+        className={`cbs-version-more-select ${isMoreActive ? 'is-active' : ''}`}
+        value={isMoreActive ? activeTranslationId : ''}
+        onChange={(e) => {
+          if (e.target.value) onChangeTranslation(e.target.value);
+        }}
+        aria-label="More Bible Translations"
+        data-testid={`${prefix}-translation-more`}
+      >
+        <option value="" disabled>
+          More ▾
+        </option>
+        {groupedMoreOptions.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.items.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.shortName} — {t.name.replace(/\s*\([^)]*\)$/, '')}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+  );
+
+  const renderTranslationFooter = () => {
+    const isEsv = activeTranslationId === 'esv';
+    const linkHref = isEsv ? ESV_ORG_URL : activeTranslationMeta?.licenseUrl;
+    const linkLabel = isEsv ? 'www.esv.org' : 'Source / License';
+    return (
+      <footer className="cbs-translation-footer" data-testid="translation-attribution-footer">
+        <span className="cbs-translation-footer-badge font-mono">
+          {translationLabel} · {translationLicense}
+        </span>
+        <span className="cbs-translation-footer-text">{effectiveAttribution}</span>
+        {linkHref && (
+          <a
+            href={linkHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cbs-translation-footer-link"
+          >
+            <span>{linkLabel}</span>
+            <ExternalLink size={11} aria-hidden="true" />
+          </a>
+        )}
+      </footer>
+    );
+  };
+
   if (activeVerse !== null) {
     const handleCopyVerseDeepLink = async () => {
       const url =
@@ -264,7 +399,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           book: book.id,
           ch: chapter,
           v: activeVerse,
-          t: translationId,
+          t: activeTranslationId,
         });
       const ok = await copyTextToClipboard(url);
       if (ok) {
@@ -340,19 +475,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           </div>
 
           <div className="cbs-verse-slim-right">
-            <div className="cbs-version-pills is-slim" role="group" aria-label="Bible Translation">
-              {availableTranslations.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`cbs-version-btn ${translationId === t.id ? 'is-active' : ''}`}
-                  onClick={() => onChangeTranslation(t.id)}
-                  title={t.name}
-                >
-                  <span>{t.shortName}</span>
-                </button>
-              ))}
-            </div>
+            {renderTranslationPills('verse', true)}
 
             <button
               type="button"
@@ -380,6 +503,78 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           </div>
         </header>
 
+        {xrayMatchContext && xrayMatchContext.totalCount > 0 && (
+          <div className="cbs-xray-match-bar" data-testid="xray-match-nav-pill" role="region" aria-label="X-Ray Match Navigation">
+            <span className="cbs-xray-match-status">
+              <Search size={12} />
+              <strong>
+                X-Ray Match {xrayMatchContext.currentIndex + 1} / {xrayMatchContext.totalCount}
+              </strong>
+              <span className="cbs-xray-match-query">({xrayMatchContext.label})</span>
+            </span>
+            <span className="cbs-xray-match-sep" aria-hidden="true">·</span>
+            <div className="cbs-xray-match-controls">
+              <button
+                type="button"
+                className="cbs-xray-match-btn"
+                disabled={xrayMatchContext.totalCount <= 1}
+                onClick={xrayMatchContext.onPrev}
+                data-testid="xray-match-prev-btn"
+              >
+                ‹ Prev
+              </button>
+              <button
+                type="button"
+                className="cbs-xray-match-btn"
+                disabled={xrayMatchContext.totalCount <= 1}
+                onClick={xrayMatchContext.onNext}
+                data-testid="xray-match-next-btn"
+              >
+                Next ›
+              </button>
+            </div>
+            <span className="cbs-xray-match-sep" aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="cbs-xray-match-back"
+              onClick={xrayMatchContext.onBackToShelf}
+              data-testid="xray-back-to-shelf-btn"
+            >
+              Back to 3D Shelf
+            </button>
+          </div>
+        )}
+
+        {partialNotice && (
+          <div className="cbs-psalm-numbering-note" role="note">
+            <Sparkles size={13} />
+            <span>{partialNotice}</span>
+          </div>
+        )}
+
+        {bookTextError && !currentVerseText && (
+          <div className="cbs-ot-notice" role="status">
+            <div className="cbs-ot-notice-body">
+              <strong>{translationLabel} text notice:</strong>
+              <p>{bookTextError}</p>
+            </div>
+            <div className="cbs-error-actions">
+              {!otOnlyUnavailable && (
+                <button type="button" className="btn-archival" onClick={reloadBookText}>
+                  Retry
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-archival btn-archival-primary"
+                onClick={() => onChangeTranslation('bsb')}
+              >
+                Switch to BSB
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="cbs-verse-inspector-wrap is-compact">
           <VerseScrollFlowInspector
             book={book}
@@ -387,7 +582,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             verse={activeVerse}
             englishText={currentVerseText}
             translationLabel={translationLabel}
-            translationId={translationId}
+            translationId={activeTranslationId}
             originalVerse={currentOriginalVerse}
             curatedProvenance={matchingCuratedProvenance}
             manuscripts={manuscripts}
@@ -397,6 +592,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             onInspectStateChange={handleInspectStateChange}
             onSelectManuscript={onSelectManuscript}
             onSelectTradition={onSelectTradition}
+            onXRayStrongs={onXRayStrongs}
           />
         </div>
 
@@ -412,6 +608,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             onOpenManuscript={onSelectManuscript}
           />
         </div>
+
+        {renderTranslationFooter()}
       </div>
     );
   }
@@ -438,22 +636,9 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         </div>
 
         <div className="cbs-reader-actions">
-          {/* Bible Version Switcher */}
+          {/* Bible Version Switcher: BSB | WEB | YLT | ESV | More ▾ */}
           <div className="cbs-version-group">
-            <div className="cbs-version-pills" role="group" aria-label="Bible Translation">
-              {availableTranslations.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`cbs-version-btn ${translationId === t.id ? 'is-active' : ''}`}
-                  onClick={() => onChangeTranslation(t.id)}
-                  title={t.name}
-                  data-testid={`read-translation-${t.id}`}
-                >
-                  <span>{t.shortName}</span>
-                </button>
-              ))}
-            </div>
+            {renderTranslationPills('read')}
           </div>
 
           <button
@@ -553,7 +738,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         )}
       </div>
 
-      {/* Single-Column Full-Width Chapter Reader (Sources pane removed — covered in Overview & Verse view) */}
+      {/* Single-Column Full-Width Chapter Reader */}
       <article className="cbs-scripture-panel" aria-label={`${book.name} Chapter ${chapter} Text`}>
         <div className="cbs-scripture-head">
           <div>
@@ -599,6 +784,20 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           </div>
         </div>
 
+        {book.id === 'psalms' && activeTranslationMeta?.psalmNumberingNote && (
+          <div className="cbs-psalm-numbering-note" role="note">
+            <AlertCircle size={14} />
+            <span>{activeTranslationMeta.psalmNumberingNote}</span>
+          </div>
+        )}
+
+        {partialNotice && (
+          <div className="cbs-psalm-numbering-note" role="note">
+            <Sparkles size={14} />
+            <span>{partialNotice}</span>
+          </div>
+        )}
+
         <p className="cbs-verse-hint">
           Click any verse below to inspect its original Hebrew/Greek script, ancient manuscript
           photos, and 4-stage translation flow.
@@ -608,10 +807,38 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           <div className="cbs-loading-state">
             Loading {book.name} Chapter {chapter} ({translationLabel})…
           </div>
+        ) : otOnlyUnavailable ? (
+          <div className="cbs-ot-notice" role="status">
+            <div className="cbs-ot-notice-body">
+              <strong>Old Testament Only ({translationLabel})</strong>
+              <p>{bookTextError}</p>
+            </div>
+            <button
+              type="button"
+              className="btn-archival btn-archival-primary"
+              onClick={() => onChangeTranslation('bsb')}
+            >
+              Switch to BSB
+            </button>
+          </div>
         ) : bookTextError ? (
-          <div className="cbs-error-state">
-            <AlertCircle size={15} />
-            <span>Unable to load chapter text: {bookTextError}</span>
+          <div className="cbs-error-state cbs-error-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <AlertCircle size={15} />
+              <span>Unable to load {translationLabel} chapter text: {bookTextError}</span>
+            </div>
+            <div className="cbs-error-actions">
+              <button type="button" className="btn-archival" onClick={reloadBookText}>
+                Retry
+              </button>
+              <button
+                type="button"
+                className="btn-archival btn-archival-primary"
+                onClick={() => onChangeTranslation('bsb')}
+              >
+                Switch to BSB
+              </button>
+            </div>
           </div>
         ) : activeChapterVerses.length === 0 ? (
           <div className="cbs-loading-state">
@@ -619,6 +846,9 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           </div>
         ) : (
           <div className="cbs-verses-list">
+            {chapterSubtitle && (
+              <div className="cbs-hebrew-subtitle font-serif">{chapterSubtitle}</div>
+            )}
             {activeChapterVerses.map(({ verse, text }) => {
               const hasScrollLetters =
                 getExactFolioHighlightsForVerse(book.id, chapter, verse).length > 0;
@@ -640,7 +870,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                 >
                   <span className="cbs-verse-num font-mono">{verse}</span>
                   <span className="cbs-verse-content">
-                    <span className="cbs-verse-text font-serif">{text}</span>
+                    <span className="cbs-verse-text cbs-verse-text-preline font-serif">{text}</span>
                     {(hasScrollLetters || hasAssumption) && (
                       <span className="cbs-verse-badges">
                         {hasScrollLetters && (
@@ -666,6 +896,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             })}
           </div>
         )}
+
+        {renderTranslationFooter()}
       </article>
     </div>
   );
