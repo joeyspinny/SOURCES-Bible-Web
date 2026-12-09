@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
-  History,
   Loader2,
   Scale,
   Users,
@@ -13,8 +12,6 @@ import type { BookAnalysis, Manuscript } from '../types/bible';
 import {
   WITNESS_ERA_META,
   getCuratedWitnessesForVerse,
-  type LineageBridgeStep,
-  type WitnessEraId,
 } from '../data/curatedWitnesses';
 import { getLivingEchoesForPassage } from '../data/livingEchoesLinks';
 import {
@@ -27,12 +24,6 @@ import {
 } from '../utils/commentaryRefs';
 import { buildDeepLinkUrl } from '../utils/deepLink';
 import '../styles/cloudOfWitnesses.css';
-
-export type WitnessFilterId =
-  | 'all'
-  | WitnessEraId
-  | 'live_commentaries'
-  | 'living_echoes';
 
 export interface CrossRefOrigin {
   bookId: string;
@@ -51,21 +42,10 @@ export interface CloudOfWitnessesPanelProps {
   oldestManuscript?: Manuscript | null;
   targetCommentatorId?: string | null;
   crossRefOrigin?: CrossRefOrigin | null;
-  onSelectManuscript: (manuscriptId: string) => void;
+  onSelectManuscript?: (manuscriptId: string) => void;
   onNavigateToCrossRef?: (ref: ParsedScriptureRef, fromCommentatorId: string) => void;
   onReturnFromCrossRef?: () => void;
 }
-
-const FILTER_OPTIONS: Array<{ id: WitnessFilterId; label: string; dotColor?: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'patristic', label: 'Patristic', dotColor: WITNESS_ERA_META.patristic.color },
-  { id: 'medieval', label: 'Medieval', dotColor: WITNESS_ERA_META.medieval.color },
-  { id: 'reformation', label: 'Reformation', dotColor: WITNESS_ERA_META.reformation.color },
-  { id: 'puritan_revival', label: 'Puritan / Revival', dotColor: WITNESS_ERA_META.puritan_revival.color },
-  { id: 'jewish_tradition', label: 'Jewish Tradition', dotColor: WITNESS_ERA_META.jewish_tradition.color },
-  { id: 'live_commentaries', label: 'Commentaries', dotColor: '#8B4A2B' },
-  { id: 'living_echoes', label: 'Living Echoes', dotColor: '#2F4F6F' },
-];
 
 export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   book,
@@ -74,10 +54,8 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   englishText,
   translationLabel,
   translationId,
-  oldestManuscript,
   targetCommentatorId,
   crossRefOrigin,
-  onSelectManuscript,
   onNavigateToCrossRef,
   onReturnFromCrossRef,
 }) => {
@@ -86,7 +64,6 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     [book.id, chapter, verse],
   );
 
-  const [activeFilter, setActiveFilter] = useState<WitnessFilterId>('all');
   const [liveEntries, setLiveEntries] = useState<LiveCommentaryEntry[]>([]);
   const [liveLoading, setLiveLoading] = useState<boolean>(false);
   const [liveLoadedKey, setLiveLoadedKey] = useState<string>('');
@@ -97,7 +74,6 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   const verseKey = `${book.id}:${chapter}:${verse}`;
 
   useEffect(() => {
-    setActiveFilter('all');
     setExpandedTextIds({});
   }, [verseKey]);
 
@@ -156,95 +132,10 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     return () => window.clearTimeout(timer);
   }, [targetCommentatorId, liveLoading, liveLoadedKey, verseKey, liveEntries]);
 
-  const fallbackLineage: LineageBridgeStep[] = useMemo(() => {
-    const oldestLabel = oldestManuscript
-      ? `${oldestManuscript.name} (${oldestManuscript.dateDisplay})`
-      : `${book.oldestSourceDateDisplay}`;
-    return [
-      {
-        stage: 'Manuscript',
-        label: oldestLabel,
-        detail: `Earliest surviving textual witness attesting ${book.name} ${chapter}.`,
-        eraColor: '#A85A32',
-        manuscriptId: oldestManuscript?.id,
-      },
-      {
-        stage: 'Reformation',
-        label: 'John Calvin (1540–1565)',
-        detail: 'Line-by-line historical & grammatical exposition in the Geneva commentaries.',
-        eraColor: '#8B4A2B',
-      },
-      {
-        stage: 'Puritan / Revival',
-        label: 'Matthew Henry, Gill, Clarke & JFB (1706–1875)',
-        detail: 'Classic verse-by-verse expositions from the 18th and 19th centuries.',
-        eraColor: '#9E6C14',
-      },
-      {
-        stage: 'Living Echoes',
-        label: 'Tim Keller, BibleProject & John Piper',
-        detail: 'Tim Keller sermons, BibleProject videos, and modern studies.',
-        eraColor: '#2F4F6F',
-      },
-    ];
-  }, [book.name, book.oldestSourceDateDisplay, chapter, oldestManuscript]);
-
   const echoesList = useMemo(
     () => getLivingEchoesForPassage(book.id, chapter, curated?.livingEchoes),
     [book.id, chapter, curated?.livingEchoes],
   );
-
-  const filteredCuratedWitnesses = useMemo(() => {
-    if (!curated) return [];
-    if (activeFilter === 'all') return curated.witnesses;
-    if (activeFilter === 'live_commentaries' || activeFilter === 'living_echoes') return [];
-    return curated.witnesses.filter((w) => w.era === activeFilter);
-  }, [curated, activeFilter]);
-
-  const filteredLiveEntries = useMemo(() => {
-    if (activeFilter === 'living_echoes') return [];
-    if (
-      activeFilter === 'patristic' ||
-      activeFilter === 'medieval' ||
-      activeFilter === 'jewish_tradition'
-    ) {
-      return [];
-    }
-    if (activeFilter === 'reformation') {
-      return liveEntries.filter((e) => e.source.era === 'Reformation');
-    }
-    if (activeFilter === 'puritan_revival') {
-      return liveEntries.filter((e) => e.source.era === 'Puritan / Revival');
-    }
-    return liveEntries;
-  }, [liveEntries, activeFilter]);
-
-  const showLivingEchoes = activeFilter === 'all' || activeFilter === 'living_echoes';
-  const showCuratedSection =
-    curated !== null &&
-    activeFilter !== 'live_commentaries' &&
-    activeFilter !== 'living_echoes';
-  const showLiveSection =
-    activeFilter === 'all' ||
-    activeFilter === 'live_commentaries' ||
-    activeFilter === 'reformation' ||
-    activeFilter === 'puritan_revival';
-
-  const countForFilter = (id: WitnessFilterId): number => {
-    if (id === 'all') {
-      return (curated?.witnesses.length ?? 0) + liveEntries.length;
-    }
-    if (id === 'live_commentaries') return liveEntries.length;
-    if (id === 'living_echoes') return echoesList.length;
-    const cCount = curated ? curated.witnesses.filter((w) => w.era === id).length : 0;
-    const lCount =
-      id === 'reformation'
-        ? liveEntries.filter((e) => e.source.era === 'Reformation').length
-        : id === 'puritan_revival'
-          ? liveEntries.filter((e) => e.source.era === 'Puritan / Revival').length
-          : 0;
-    return cCount + lCount;
-  };
 
   const toggleLiveAccordion = (id: string) => {
     setExpandedCommentaryIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -297,8 +188,6 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     });
   };
 
-  const lineageSteps = curated?.lineageBridge ?? fallbackLineage;
-
   return (
     <div className="cow-root" data-testid="cloud-of-witnesses-panel">
       {crossRefOrigin && onReturnFromCrossRef && (
@@ -339,54 +228,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         )}
       </header>
 
-      {/* 2. The Lineage Bridge */}
-      <section className="cow-card" aria-label="The Lineage Bridge">
-        <div>
-          <div className="cow-card-kicker">The Lineage Bridge · Manuscripts to Centuries of Preaching</div>
-          <h4 className="cow-card-heading">
-            From Surviving Scroll &amp; Codex to Historical Interpretation
-          </h4>
-        </div>
-
-        <div className="cow-lineage-track">
-          {lineageSteps.map((step, idx) => {
-            const inner = (
-              <>
-                <div className="cow-lineage-stage-row">
-                  <span
-                    className="cow-lineage-dot"
-                    style={{ backgroundColor: step.eraColor }}
-                    aria-hidden="true"
-                  />
-                  <span className="cow-lineage-stage">{step.stage}</span>
-                </div>
-                <div className="cow-lineage-label">{step.label}</div>
-                <p className="cow-lineage-detail">{step.detail}</p>
-              </>
-            );
-            if (step.manuscriptId) {
-              return (
-                <button
-                  key={`${step.stage}-${idx}`}
-                  type="button"
-                  className="cow-lineage-step is-clickable"
-                  onClick={() => onSelectManuscript(step.manuscriptId!)}
-                  title={`Inspect ${step.label} manuscript record`}
-                >
-                  {inner}
-                </button>
-              );
-            }
-            return (
-              <div key={`${step.stage}-${idx}`} className="cow-lineage-step">
-                {inner}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 3. Consensus vs. Fault-Line Card */}
+      {/* 2. Consensus vs. Fault-Line Card */}
       {curated?.faultLine && (
         <section
           className={`cow-card cow-faultline-card ${curated.faultLine.hasActiveDivergence ? 'is-divergent' : ''}`}
@@ -421,241 +263,196 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         </section>
       )}
 
-      {/* 4. Era / Tradition Filter Pills */}
-      <nav className="cow-filter-bar" aria-label="Filter witnesses by era or tradition">
-        {FILTER_OPTIONS.map((opt) => {
-          const isActive = activeFilter === opt.id;
-          const cnt = countForFilter(opt.id);
-          if (opt.id !== 'all' && cnt === 0 && !isActive) {
-            return null;
-          }
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              className={`cow-filter-pill ${isActive ? 'is-active' : ''}`}
-              onClick={() => setActiveFilter(opt.id)}
-              aria-pressed={isActive}
-              data-testid={`cow-filter-${opt.id}`}
-            >
-              {opt.dotColor && (
-                <span
-                  className="cow-filter-dot"
-                  style={{ backgroundColor: isActive ? '#fcfaf6' : opt.dotColor }}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{opt.label}</span>
-              <span className="cow-filter-count">{cnt}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* 5. Curated Verbatim Primary-Source Witness Cards */}
-      {showCuratedSection && (
+      {/* 3. Curated Verbatim Primary-Source Witness Cards */}
+      {curated && curated.witnesses.length > 0 && (
         <section className="cow-witness-list" aria-label="Curated Primary-Source Witnesses">
-          {filteredCuratedWitnesses.length === 0 ? (
-            <div className="cow-status-note">
-              <History size={15} aria-hidden="true" />
-              <span>
-                No curated excerpts in this era filter for {curated.reference}. Try{' '}
-                <strong>All</strong> or <strong>Commentaries</strong> below.
-              </span>
-            </div>
-          ) : (
-            filteredCuratedWitnesses.map((w) => {
-              const meta = WITNESS_ERA_META[w.era];
-              return (
-                <article
-                  key={w.id}
-                  className="cow-witness-card"
-                  style={{ borderLeftColor: meta.color }}
-                  data-testid={`cow-witness-card-${w.id}`}
-                >
-                  <div className="cow-witness-head">
-                    <div className="cow-witness-author-wrap">
-                      <span
-                        className="cow-monogram"
-                        style={{ backgroundColor: meta.color }}
-                        aria-hidden="true"
-                      >
-                        {w.monogram}
-                      </span>
-                      <div>
-                        <h4 className="cow-author-name">{w.author}</h4>
-                        <div className="cow-author-meta">
-                          <span className="cow-era-tag">
-                            <span
-                              className="cow-filter-dot"
-                              style={{ backgroundColor: meta.color }}
-                              aria-hidden="true"
-                            />
-                            {meta.label}
-                          </span>
-                          <span>{w.dates}</span>
-                          <span>·</span>
-                          <span>{w.traditionLabel}</span>
-                        </div>
+          {curated.witnesses.map((w) => {
+            const meta = WITNESS_ERA_META[w.era];
+            return (
+              <article
+                key={w.id}
+                className="cow-witness-card"
+                style={{ borderLeftColor: meta.color }}
+                data-testid={`cow-witness-card-${w.id}`}
+              >
+                <div className="cow-witness-head">
+                  <div className="cow-witness-author-wrap">
+                    <span
+                      className="cow-monogram"
+                      style={{ backgroundColor: meta.color }}
+                      aria-hidden="true"
+                    >
+                      {w.monogram}
+                    </span>
+                    <div>
+                      <h4 className="cow-author-name">{w.author}</h4>
+                      <div className="cow-author-meta">
+                        <span className="cow-era-tag">
+                          <span
+                            className="cow-era-dot"
+                            style={{ backgroundColor: meta.color }}
+                            aria-hidden="true"
+                          />
+                          {meta.label}
+                        </span>
+                        <span>{w.dates}</span>
+                        <span>·</span>
+                        <span>{w.traditionLabel}</span>
                       </div>
                     </div>
                   </div>
+                </div>
 
-                  <div className="cow-citation">{w.citation}</div>
+                <div className="cow-citation">{w.citation}</div>
 
-                  <blockquote className="cow-quote">
-                    &ldquo;{w.quote}&rdquo;
-                  </blockquote>
+                <blockquote className="cow-quote">
+                  &ldquo;{w.quote}&rdquo;
+                </blockquote>
 
-                  <p className="cow-context-note">{w.contextNote}</p>
-                </article>
-              );
-            })
-          )}
+                <p className="cow-context-note">{w.contextNote}</p>
+              </article>
+            );
+          })}
         </section>
       )}
 
-      {/* 6. Classical Commentaries Accordion */}
-      {showLiveSection && (
-        <section className="cow-card" aria-label="Classical Commentaries" data-testid="cow-live-commentaries">
-          <div>
-            <div className="cow-card-kicker">Classical Commentaries</div>
-            <h4 className="cow-card-heading">
-              Expositions for {book.name} {chapter}:{verse}
-            </h4>
+      {/* 4. Classical Commentaries Accordion */}
+      <section className="cow-card" aria-label="Classical Commentaries" data-testid="cow-live-commentaries">
+        <div>
+          <div className="cow-card-kicker">Classical Commentaries</div>
+          <h4 className="cow-card-heading">
+            Expositions for {book.name} {chapter}:{verse}
+          </h4>
+        </div>
+
+        {liveLoading && liveLoadedKey !== verseKey ? (
+          <div className="cow-status-note">
+            <Loader2 size={15} className="cow-spin" aria-hidden="true" />
+            <span>
+              Loading classical commentaries for {book.name} {chapter}:{verse}…
+            </span>
           </div>
+        ) : liveEntries.length === 0 ? (
+          <div className="cow-status-note">
+            <Users size={15} aria-hidden="true" />
+            <span>
+              No classical commentary entries available for {book.name} {chapter}:{verse}.
+            </span>
+          </div>
+        ) : (
+          <div className="cow-live-accordion">
+            {liveEntries.map((entry) => {
+              const isOpen = Boolean(expandedCommentaryIds[entry.source.id]);
+              const isFocused = targetCommentatorId === entry.source.id;
+              const isFullText = Boolean(expandedTextIds[entry.source.id]);
+              const needsTruncate = entry.text.length > 900;
+              const visibleText =
+                needsTruncate && !isFullText
+                  ? `${entry.text.slice(0, 900).trimEnd()}…`
+                  : entry.text;
 
-          {liveLoading && liveLoadedKey !== verseKey ? (
-            <div className="cow-status-note">
-              <Loader2 size={15} className="cow-spin" aria-hidden="true" />
-              <span>
-                Loading classical commentaries for {book.name} {chapter}:{verse}…
-              </span>
-            </div>
-          ) : filteredLiveEntries.length === 0 ? (
-            <div className="cow-status-note">
-              <Users size={15} aria-hidden="true" />
-              <span>
-                No commentary entries matched this filter for {book.name} {chapter}:{verse}.
-              </span>
-            </div>
-          ) : (
-            <div className="cow-live-accordion">
-              {filteredLiveEntries.map((entry) => {
-                const isOpen = Boolean(expandedCommentaryIds[entry.source.id]);
-                const isFocused = targetCommentatorId === entry.source.id;
-                const isFullText = Boolean(expandedTextIds[entry.source.id]);
-                const needsTruncate = entry.text.length > 900;
-                const visibleText =
-                  needsTruncate && !isFullText
-                    ? `${entry.text.slice(0, 900).trimEnd()}…`
-                    : entry.text;
-
-                return (
-                  <div
-                    key={entry.source.id}
-                    ref={(el) => {
-                      commentatorItemRefs.current[entry.source.id] = el;
-                    }}
-                    className={`cow-live-item ${isFocused ? 'is-focused-commentator' : ''}`}
-                    data-testid={`cow-live-item-${entry.source.id}`}
+              return (
+                <div
+                  key={entry.source.id}
+                  ref={(el) => {
+                    commentatorItemRefs.current[entry.source.id] = el;
+                  }}
+                  className={`cow-live-item ${isFocused ? 'is-focused-commentator' : ''}`}
+                  data-testid={`cow-live-item-${entry.source.id}`}
+                >
+                  <button
+                    type="button"
+                    className="cow-live-trigger"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleLiveAccordion(entry.source.id)}
+                    data-testid={`cow-live-toggle-${entry.source.id}`}
                   >
-                    <button
-                      type="button"
-                      className="cow-live-trigger"
-                      aria-expanded={isOpen}
-                      onClick={() => toggleLiveAccordion(entry.source.id)}
-                      data-testid={`cow-live-toggle-${entry.source.id}`}
-                    >
-                      <div className="cow-live-trigger-left">
-                        <span className="cow-live-monogram">{entry.source.monogram}</span>
+                    <div className="cow-live-trigger-left">
+                      <span className="cow-live-monogram">{entry.source.monogram}</span>
+                      <div>
+                        <div className="cow-live-author">{entry.source.author}</div>
+                        <div className="cow-live-sub">
+                          {entry.source.title} · {entry.source.traditionTag}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="cow-live-trigger-right">
+                      <span className="cow-live-range-pill">{entry.verseRangeLabel}</span>
+                      {isOpen ? (
+                        <ChevronDown size={16} aria-hidden="true" />
+                      ) : (
+                        <ChevronRight size={16} aria-hidden="true" />
+                      )}
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="cow-live-body">
+                      <p className="cow-live-prose">
+                        {renderCommentaryProse(visibleText, entry.source.id)}
+                      </p>
+                      {needsTruncate && (
                         <div>
-                          <div className="cow-live-author">{entry.source.author}</div>
-                          <div className="cow-live-sub">
-                            {entry.source.title} · {entry.source.traditionTag}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="cow-live-trigger-right">
-                        <span className="cow-live-range-pill">{entry.verseRangeLabel}</span>
-                        {isOpen ? (
-                          <ChevronDown size={16} aria-hidden="true" />
-                        ) : (
-                          <ChevronRight size={16} aria-hidden="true" />
-                        )}
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div className="cow-live-body">
-                        <p className="cow-live-prose">
-                          {renderCommentaryProse(visibleText, entry.source.id)}
-                        </p>
-                        {needsTruncate && (
-                          <div>
-                            <button
-                              type="button"
-                              className="vsf-inline-text-btn"
-                              onClick={() => toggleFullText(entry.source.id)}
-                            >
-                              {isFullText ? 'Show shorter excerpt' : 'Read full commentary note →'}
-                            </button>
-                          </div>
-                        )}
-                        <div className="cow-live-footer">
-                          <span>{entry.source.dates}</span>
-                          <a
-                            href={entry.source.sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            className="vsf-inline-text-btn"
+                            onClick={() => toggleFullText(entry.source.id)}
                           >
-                            <span>Reference</span>
-                            <ExternalLink size={11} aria-hidden="true" />
-                          </a>
+                            {isFullText ? 'Show shorter excerpt' : 'Read full commentary note →'}
+                          </button>
                         </div>
+                      )}
+                      <div className="cow-live-footer">
+                        <span>{entry.source.dates}</span>
+                        <a
+                          href={entry.source.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <span>Reference</span>
+                          <ExternalLink size={11} aria-hidden="true" />
+                        </a>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* 7. Living Echoes */}
-      {showLivingEchoes && (
-        <section className="cow-card" aria-label="Living Echoes" data-testid="cow-living-echoes">
-          <div>
-            <div className="cow-card-kicker">Living Echoes</div>
-            <h4 className="cow-card-heading">Modern Sermons &amp; Videos</h4>
-          </div>
-
-          <div className="cow-echoes-grid">
-            {echoesList.map((echo) => (
-              <a
-                key={echo.id}
-                href={echo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cow-echo-card"
-                data-testid={`cow-echo-link-${echo.id}`}
-              >
-                <div>
-                  <div className="cow-echo-top">
-                    <span>{echo.ministryLabel}</span>
-                    <ExternalLink size={12} aria-hidden="true" />
-                  </div>
-                  <h5 className="cow-echo-title">{echo.title}</h5>
+                    </div>
+                  )}
                 </div>
-                <div className="cow-echo-meta">
-                  {echo.speakerOrMinistry} · {echo.format} · {echo.year}
-                </div>
-              </a>
-            ))}
+              );
+            })}
           </div>
-        </section>
-      )}
+        )}
+      </section>
+
+      {/* 5. Living Echoes */}
+      <section className="cow-card" aria-label="Living Echoes" data-testid="cow-living-echoes">
+        <div>
+          <div className="cow-card-kicker">Living Echoes</div>
+          <h4 className="cow-card-heading">Modern Sermons &amp; Videos</h4>
+        </div>
+
+        <div className="cow-echoes-grid">
+          {echoesList.map((echo) => (
+            <a
+              key={echo.id}
+              href={echo.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cow-echo-card"
+              data-testid={`cow-echo-link-${echo.id}`}
+            >
+              <div>
+                <div className="cow-echo-top">
+                  <span>{echo.ministryLabel}</span>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </div>
+                <h5 className="cow-echo-title">{echo.title}</h5>
+              </div>
+              <div className="cow-echo-meta">
+                {echo.speakerOrMinistry} · {echo.format} · {echo.year}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   );
 };

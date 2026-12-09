@@ -22,39 +22,6 @@
   gap: 10px;
 }
 
-.cow-trust-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.cow-trust-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: rgba(158, 108, 20, 0.1);
-  border: 1px solid rgba(158, 108, 20, 0.32);
-  color: #7a520c;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.cow-pd-pill {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--ink-secondary);
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--bg-linen);
-  border: 1px solid var(--rule-hairline);
-}
-
 .cow-passage-heading-row {
   display: flex;
   align-items: baseline;
@@ -107,7 +74,7 @@
   vertical-align: 1px;
 }
 
-/* Lineage Bridge */
+/* Shared Section Card */
 .cow-card {
   background: var(--bg-paper);
   border: 1px solid var(--rule-hairline);
@@ -135,72 +102,6 @@
   font-weight: 600;
   color: var(--ink-primary);
   line-height: 1.25;
-}
-
-.cow-lineage-track {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 10px;
-}
-
-.cow-lineage-step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 11px 12px;
-  background: var(--bg-parchment);
-  border: 1px solid var(--rule-hairline);
-  border-radius: var(--radius-md);
-  min-width: 0;
-}
-
-.cow-lineage-step.is-clickable {
-  cursor: pointer;
-  text-align: left;
-  transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.cow-lineage-step.is-clickable:hover {
-  border-color: #9e6c14;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(30, 27, 24, 0.06);
-}
-
-.cow-lineage-stage-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cow-lineage-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.cow-lineage-stage {
-  font-family: var(--font-mono);
-  font-size: 0.67rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-secondary);
-}
-
-.cow-lineage-label {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--ink-primary);
-  line-height: 1.3;
-}
-
-.cow-lineage-detail {
-  margin: 0;
-  font-size: 0.77rem;
-  line-height: 1.42;
-  color: var(--ink-secondary);
 }
 
 /* Consensus vs. Fault-Line */
@@ -273,55 +174,6 @@
   font-size: 0.85rem;
   line-height: 1.5;
   color: var(--ink-primary);
-}
-
-/* Filter Pills */
-.cow-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 0;
-}
-
-.cow-filter-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--rule-hairline);
-  background: var(--bg-paper);
-  color: var(--ink-secondary);
-  font-size: 0.78rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
-}
-
-.cow-filter-pill:hover {
-  background: var(--bg-linen);
-  border-color: var(--rule-strong);
-  color: var(--ink-primary);
-}
-
-.cow-filter-pill.is-active {
-  background: var(--ink-primary);
-  border-color: var(--ink-primary);
-  color: var(--ink-inverse);
-}
-
-.cow-filter-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.cow-filter-count {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  opacity: 0.8;
 }
 
 /* Curated Witness Cards */
@@ -403,6 +255,13 @@
   font-size: 0.71rem;
   font-weight: 600;
   color: var(--ink-primary);
+}
+
+.cow-era-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .cow-citation {
