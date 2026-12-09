@@ -1,14 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpenCheck,
+  ArrowLeft,
   ChevronDown,
   ChevronRight,
   ExternalLink,
-  GitBranch,
   History,
   Loader2,
   Scale,
-  ShieldCheck,
   Users,
 } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
@@ -16,13 +14,18 @@ import {
   WITNESS_ERA_META,
   getCuratedWitnessesForVerse,
   type LineageBridgeStep,
-  type LivingEchoLink,
   type WitnessEraId,
 } from '../data/curatedWitnesses';
+import { getLivingEchoesForPassage } from '../data/livingEchoesLinks';
 import {
   fetchLiveCommentariesForVerse,
   type LiveCommentaryEntry,
 } from '../utils/witnessesApi';
+import {
+  tokenizeCommentaryRefs,
+  type ParsedScriptureRef,
+} from '../utils/commentaryRefs';
+import { buildDeepLinkUrl } from '../utils/deepLink';
 import '../styles/cloudOfWitnesses.css';
 
 export type WitnessFilterId =
@@ -31,14 +34,26 @@ export type WitnessFilterId =
   | 'live_commentaries'
   | 'living_echoes';
 
+export interface CrossRefOrigin {
+  bookId: string;
+  bookName: string;
+  chapter: number;
+  verse: number;
+}
+
 export interface CloudOfWitnessesPanelProps {
   book: BookAnalysis;
   chapter: number;
   verse: number;
   englishText: string | null;
   translationLabel: string;
+  translationId?: string;
   oldestManuscript?: Manuscript | null;
+  targetCommentatorId?: string | null;
+  crossRefOrigin?: CrossRefOrigin | null;
   onSelectManuscript: (manuscriptId: string) => void;
+  onNavigateToCrossRef?: (ref: ParsedScriptureRef, fromCommentatorId: string) => void;
+  onReturnFromCrossRef?: () => void;
 }
 
 const FILTER_OPTIONS: Array<{ id: WitnessFilterId; label: string; dotColor?: string }> = [
@@ -48,7 +63,7 @@ const FILTER_OPTIONS: Array<{ id: WitnessFilterId; label: string; dotColor?: str
   { id: 'reformation', label: 'Reformation', dotColor: WITNESS_ERA_META.reformation.color },
   { id: 'puritan_revival', label: 'Puritan / Revival', dotColor: WITNESS_ERA_META.puritan_revival.color },
   { id: 'jewish_tradition', label: 'Jewish Tradition', dotColor: WITNESS_ERA_META.jewish_tradition.color },
-  { id: 'live_commentaries', label: 'Live Commentaries (All Verses)', dotColor: '#8B4A2B' },
+  { id: 'live_commentaries', label: 'Commentaries', dotColor: '#8B4A2B' },
   { id: 'living_echoes', label: 'Living Echoes', dotColor: '#2F4F6F' },
 ];
 
@@ -58,8 +73,13 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   verse,
   englishText,
   translationLabel,
+  translationId,
   oldestManuscript,
+  targetCommentatorId,
+  crossRefOrigin,
   onSelectManuscript,
+  onNavigateToCrossRef,
+  onReturnFromCrossRef,
 }) => {
   const curated = useMemo(
     () => getCuratedWitnessesForVerse(book.id, chapter, verse),
@@ -72,6 +92,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   const [liveLoadedKey, setLiveLoadedKey] = useState<string>('');
   const [expandedCommentaryIds, setExpandedCommentaryIds] = useState<Record<string, boolean>>({});
   const [expandedTextIds, setExpandedTextIds] = useState<Record<string, boolean>>({});
+  const commentatorItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const verseKey = `${book.id}:${chapter}:${verse}`;
 
@@ -89,8 +110,10 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         setLiveEntries(res.entries);
         setLiveLoadedKey(verseKey);
         setLiveLoading(false);
-        // Auto-expand the first two live commentaries when no curated ensemble exists for this verse
-        if (!curated && res.entries.length > 0) {
+
+        if (targetCommentatorId) {
+          setExpandedCommentaryIds({ [targetCommentatorId]: true });
+        } else if (!curated && res.entries.length > 0) {
           const initExpanded: Record<string, boolean> = {};
           res.entries.slice(0, 2).forEach((entry) => {
             initExpanded[entry.source.id] = true;
@@ -111,7 +134,27 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [book.id, chapter, verse, verseKey, curated]);
+  }, [book.id, chapter, verse, verseKey, curated, targetCommentatorId]);
+
+  // Expand & smoothly scroll to target commentator when arriving via cross-reference or &commentator= deep link
+  useEffect(() => {
+    if (!targetCommentatorId || liveLoading || liveLoadedKey !== verseKey) return;
+    const hasMatch = liveEntries.some((e) => e.source.id === targetCommentatorId);
+    if (!hasMatch) return;
+
+    setExpandedCommentaryIds((prev) =>
+      prev[targetCommentatorId] ? prev : { ...prev, [targetCommentatorId]: true },
+    );
+
+    const timer = window.setTimeout(() => {
+      const el = commentatorItemRefs.current[targetCommentatorId];
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 90);
+
+    return () => window.clearTimeout(timer);
+  }, [targetCommentatorId, liveLoading, liveLoadedKey, verseKey, liveEntries]);
 
   const fallbackLineage: LineageBridgeStep[] = useMemo(() => {
     const oldestLabel = oldestManuscript
@@ -134,51 +177,22 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       {
         stage: 'Puritan / Revival',
         label: 'Matthew Henry, Gill, Clarke & JFB (1706–1875)',
-        detail: 'Full-canon public-domain commentaries loaded live below via HelloAO.',
+        detail: 'Classic verse-by-verse expositions from the 18th and 19th centuries.',
         eraColor: '#9E6C14',
       },
       {
         stage: 'Living Echoes',
-        label: 'BibleProject & Desiring God',
-        detail: 'Official outbound links to free modern non-commercial study resources.',
+        label: 'Tim Keller, BibleProject & John Piper',
+        detail: 'Tim Keller sermons, BibleProject videos, and modern studies.',
         eraColor: '#2F4F6F',
       },
     ];
   }, [book.name, book.oldestSourceDateDisplay, chapter, oldestManuscript]);
 
-  const fallbackEchoes: LivingEchoLink[] = useMemo(() => {
-    const slug = book.id.toLowerCase();
-    const netSlug = book.name.toLowerCase().replace(/\s+/g, '-');
-    return [
-      {
-        id: `fallback-bp-${slug}`,
-        speakerOrMinistry: 'BibleProject',
-        ministryLabel: 'BibleProject · Book Overviews',
-        title: `Explore ${book.name} Visual Story & Themes`,
-        year: '2016–2024',
-        format: 'Official Resource Index',
-        url: 'https://bibleproject.com/explore/book-overviews/',
-      },
-      {
-        id: `fallback-dg-${slug}`,
-        speakerOrMinistry: 'John Piper',
-        ministryLabel: 'Desiring God · Scripture Index',
-        title: `Sermons & Articles on ${book.name} ${chapter}`,
-        year: '1980–2024',
-        format: 'Official Scripture Index',
-        url: `https://www.desiringgod.org/scripture/${encodeURIComponent(netSlug)}/${chapter}`,
-      },
-      {
-        id: `fallback-gil-${slug}`,
-        speakerOrMinistry: 'Tim Keller',
-        ministryLabel: 'Gospel in Life',
-        title: `Tim Keller Sermon Archive — ${book.name}`,
-        year: '1989–2023',
-        format: 'Official Audio Archive',
-        url: 'https://gospelinlife.com/sermons/',
-      },
-    ];
-  }, [book.id, book.name, chapter]);
+  const echoesList = useMemo(
+    () => getLivingEchoesForPassage(book.id, chapter, curated?.livingEchoes),
+    [book.id, chapter, curated?.livingEchoes],
+  );
 
   const filteredCuratedWitnesses = useMemo(() => {
     if (!curated) return [];
@@ -216,12 +230,12 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     activeFilter === 'reformation' ||
     activeFilter === 'puritan_revival';
 
-  const countForFilter = (id: WitnessFilterId): number | null => {
+  const countForFilter = (id: WitnessFilterId): number => {
     if (id === 'all') {
       return (curated?.witnesses.length ?? 0) + liveEntries.length;
     }
     if (id === 'live_commentaries') return liveEntries.length;
-    if (id === 'living_echoes') return (curated?.livingEchoes ?? fallbackEchoes).length;
+    if (id === 'living_echoes') return echoesList.length;
     const cCount = curated ? curated.witnesses.filter((w) => w.era === id).length : 0;
     const lCount =
       id === 'reformation'
@@ -240,23 +254,71 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     setExpandedTextIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const renderCommentaryProse = (proseText: string, commentatorId: string) => {
+    const segments = tokenizeCommentaryRefs(proseText);
+    return segments.map((seg, idx) => {
+      if (seg.type === 'text') {
+        return <React.Fragment key={`txt-${idx}`}>{seg.text}</React.Fragment>;
+      }
+      const href =
+        buildDeepLinkUrl({
+          book: seg.ref.bookId,
+          ch: seg.ref.chapter,
+          v: seg.ref.verse,
+          tab: 'witnesses',
+          commentator: commentatorId,
+          t: translationId,
+        }) ||
+        `/?book=${encodeURIComponent(seg.ref.bookId)}&ch=${seg.ref.chapter}&verse=${seg.ref.verse}&tab=witnesses&commentator=${encodeURIComponent(commentatorId)}`;
+      return (
+        <a
+          key={`ref-${idx}`}
+          href={href}
+          className="cow-crossref-link"
+          data-testid={`cow-crossref-${seg.ref.bookId}-${seg.ref.chapter}-${seg.ref.verse}`}
+          title={`Jump to ${seg.ref.bookName} ${seg.ref.chapter}:${seg.ref.verse}`}
+          onClick={(e) => {
+            if (
+              onNavigateToCrossRef &&
+              !e.metaKey &&
+              !e.ctrlKey &&
+              !e.shiftKey &&
+              !e.altKey &&
+              e.button === 0
+            ) {
+              e.preventDefault();
+              onNavigateToCrossRef(seg.ref, commentatorId);
+            }
+          }}
+        >
+          {seg.text}
+        </a>
+      );
+    });
+  };
+
   const lineageSteps = curated?.lineageBridge ?? fallbackLineage;
-  const echoesList = curated?.livingEchoes ?? fallbackEchoes;
 
   return (
     <div className="cow-root" data-testid="cloud-of-witnesses-panel">
-      {/* 1. Trust & Passage Header */}
-      <header className="cow-trust-header">
-        <div className="cow-trust-top">
-          <span className="cow-trust-badge" data-testid="cow-trust-header">
-            <ShieldCheck size={14} aria-hidden="true" />
-            <span>100% Verbatim Primary Sources · Zero AI Roleplay</span>
-          </span>
-          <span className="cow-pd-pill">
-            Pre-1931 US Public Domain + HelloAO Open Commentaries
-          </span>
+      {crossRefOrigin && onReturnFromCrossRef && (
+        <div className="cow-crossref-breadcrumb-row">
+          <button
+            type="button"
+            className="cow-crossref-breadcrumb"
+            onClick={onReturnFromCrossRef}
+            data-testid="cow-crossref-back-btn"
+          >
+            <ArrowLeft size={13} aria-hidden="true" />
+            <span>
+              Back to {crossRefOrigin.bookName} {crossRefOrigin.chapter}:{crossRefOrigin.verse}
+            </span>
+          </button>
         </div>
+      )}
 
+      {/* 1. Passage Header */}
+      <header className="cow-trust-header">
         <div className="cow-passage-heading-row">
           <div>
             <h3 className="cow-passage-ref">
@@ -264,7 +326,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             </h3>
             <p className="cow-passage-title">
               {curated?.title ??
-                `Two thousand years of primary-source exposition & live open commentaries on ${book.name} ${chapter}:${verse}.`}
+                `Two thousand years of interpretation on ${book.name} ${chapter}:${verse}.`}
             </p>
           </div>
         </div>
@@ -364,6 +426,9 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         {FILTER_OPTIONS.map((opt) => {
           const isActive = activeFilter === opt.id;
           const cnt = countForFilter(opt.id);
+          if (opt.id !== 'all' && cnt === 0 && !isActive) {
+            return null;
+          }
           return (
             <button
               key={opt.id}
@@ -381,7 +446,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                 />
               )}
               <span>{opt.label}</span>
-              {cnt !== null && <span className="cow-filter-count">{cnt}</span>}
+              <span className="cow-filter-count">{cnt}</span>
             </button>
           );
         })}
@@ -395,7 +460,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
               <History size={15} aria-hidden="true" />
               <span>
                 No curated excerpts in this era filter for {curated.reference}. Try{' '}
-                <strong>All</strong> or <strong>Live Commentaries (All Verses)</strong> below.
+                <strong>All</strong> or <strong>Commentaries</strong> below.
               </span>
             </div>
           ) : (
@@ -450,42 +515,35 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         </section>
       )}
 
-      {/* 6. Live HelloAO Open Commentaries Accordion (All 31,102 Verses) */}
+      {/* 6. Classical Commentaries Accordion */}
       {showLiveSection && (
-        <section className="cow-card" aria-label="Live Public Domain Commentaries" data-testid="cow-live-commentaries">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-            <div>
-              <div className="cow-card-kicker">
-                Live Open Commentaries · All 31,102 Verses (HelloAO API)
-              </div>
-              <h4 className="cow-card-heading">
-                Classical Expositions for {book.name} {chapter}:{verse}
-              </h4>
-            </div>
-            <span className="cow-pd-pill">
-              <BookOpenCheck size={11} style={{ marginRight: 4, verticalAlign: '-1px' }} aria-hidden="true" />
-              Runtime API · Zero Repo Bloat
-            </span>
+        <section className="cow-card" aria-label="Classical Commentaries" data-testid="cow-live-commentaries">
+          <div>
+            <div className="cow-card-kicker">Classical Commentaries</div>
+            <h4 className="cow-card-heading">
+              Expositions for {book.name} {chapter}:{verse}
+            </h4>
           </div>
 
           {liveLoading && liveLoadedKey !== verseKey ? (
             <div className="cow-status-note">
               <Loader2 size={15} className="cow-spin" aria-hidden="true" />
               <span>
-                Fetching live HelloAO public-domain commentaries for {book.name} {chapter}:{verse}…
+                Loading classical commentaries for {book.name} {chapter}:{verse}…
               </span>
             </div>
           ) : filteredLiveEntries.length === 0 ? (
             <div className="cow-status-note">
               <Users size={15} aria-hidden="true" />
               <span>
-                No live commentary entries matched this filter for {book.name} {chapter}:{verse}.
+                No commentary entries matched this filter for {book.name} {chapter}:{verse}.
               </span>
             </div>
           ) : (
             <div className="cow-live-accordion">
               {filteredLiveEntries.map((entry) => {
                 const isOpen = Boolean(expandedCommentaryIds[entry.source.id]);
+                const isFocused = targetCommentatorId === entry.source.id;
                 const isFullText = Boolean(expandedTextIds[entry.source.id]);
                 const needsTruncate = entry.text.length > 900;
                 const visibleText =
@@ -496,7 +554,10 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                 return (
                   <div
                     key={entry.source.id}
-                    className="cow-live-item"
+                    ref={(el) => {
+                      commentatorItemRefs.current[entry.source.id] = el;
+                    }}
+                    className={`cow-live-item ${isFocused ? 'is-focused-commentator' : ''}`}
                     data-testid={`cow-live-item-${entry.source.id}`}
                   >
                     <button
@@ -527,7 +588,9 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
 
                     {isOpen && (
                       <div className="cow-live-body">
-                        <p className="cow-live-prose">{visibleText}</p>
+                        <p className="cow-live-prose">
+                          {renderCommentaryProse(visibleText, entry.source.id)}
+                        </p>
                         {needsTruncate && (
                           <div>
                             <button
@@ -540,9 +603,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                           </div>
                         )}
                         <div className="cow-live-footer">
-                          <span>
-                            {entry.source.dates} · {entry.source.license} · Live via HelloAO
-                          </span>
+                          <span>{entry.source.dates}</span>
                           <a
                             href={entry.source.sourceUrl}
                             target="_blank"
@@ -562,22 +623,12 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         </section>
       )}
 
-      {/* 7. Living Echoes (TOS-Clean Outbound Links ONLY) */}
+      {/* 7. Living Echoes */}
       {showLivingEchoes && (
-        <section className="cow-card" aria-label="Living Echoes Outbound Links" data-testid="cow-living-echoes">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-            <div>
-              <div className="cow-card-kicker">
-                Living Echoes · Official Outbound Sermons &amp; Visual Overviews
-              </div>
-              <h4 className="cow-card-heading">
-                Modern Teachers &amp; Visual Guides (External Links Only)
-              </h4>
-            </div>
-            <span className="cow-pd-pill">
-              <GitBranch size={11} style={{ marginRight: 4, verticalAlign: '-1px' }} aria-hidden="true" />
-              TOS-Clean Outbound Links
-            </span>
+        <section className="cow-card" aria-label="Living Echoes" data-testid="cow-living-echoes">
+          <div>
+            <div className="cow-card-kicker">Living Echoes</div>
+            <h4 className="cow-card-heading">Modern Sermons &amp; Videos</h4>
           </div>
 
           <div className="cow-echoes-grid">

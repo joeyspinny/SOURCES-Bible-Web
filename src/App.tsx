@@ -52,7 +52,14 @@ import {
   resolveConcordanceWordMatch,
   type ConcordanceTargetSpec,
 } from './utils/concordanceWordMatch';
-import { parseDeepLink, syncDeepLinkUrl, type VerseInspectorTab } from './utils/deepLink';
+import {
+  buildDeepLinkUrl,
+  parseDeepLink,
+  syncDeepLinkUrl,
+  type VerseInspectorTab,
+} from './utils/deepLink';
+import type { CrossRefOrigin } from './components/CloudOfWitnessesPanel';
+import type { ParsedScriptureRef } from './utils/commentaryRefs';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
@@ -169,6 +176,10 @@ export function App(): React.ReactElement {
   const [verseInspectorTab, setVerseInspectorTab] = useState<VerseInspectorTab>(
     initialDeepLink.tab ?? 'scroll'
   );
+  const [targetCommentatorId, setTargetCommentatorId] = useState<string | null>(
+    initialDeepLink.commentator ?? null
+  );
+  const [crossRefOrigin, setCrossRefOrigin] = useState<CrossRefOrigin | null>(null);
   // One-time initial deep-link seeds (never overwritten by outgoing inspect callbacks to prevent ping-pong loops)
   const [initialDeepLinkWord, setInitialDeepLinkWord] = useState<string | null>(
     initialDeepLink.w ?? null
@@ -232,6 +243,10 @@ export function App(): React.ReactElement {
       source: activeManuscriptId,
       t: translationId,
       tab: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseInspectorTab : null,
+      commentator:
+        zoomedBookId && bookMode === 'read' && readVerse !== null && verseInspectorTab === 'witnesses'
+          ? targetCommentatorId
+          : null,
     });
   }, [
     zoomedBookId,
@@ -245,7 +260,39 @@ export function App(): React.ReactElement {
     activeManuscriptId,
     translationId,
     verseInspectorTab,
+    targetCommentatorId,
   ]);
+
+  // Restore state on Browser Back / Forward (e.g. returning from a commentator cross-reference)
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseDeepLink(window.location.search, window.location.pathname);
+      const matchedBook = parsed.book ? booksById[parsed.book] : undefined;
+      if (matchedBook) {
+        setTopSection('explore');
+        setSelectedBookId(matchedBook.id);
+        setZoomedBookId(matchedBook.id);
+        setBookMode(parsed.mode === 'read' || parsed.v !== undefined ? 'read' : 'overview');
+        setSelectedChapter(parsed.ch ?? 1);
+        setReadVerse(parsed.v ?? null);
+        setVerseInspectorTab(parsed.tab ?? 'scroll');
+        setTargetCommentatorId(parsed.commentator ?? null);
+        setCrossRefOrigin(null);
+      } else {
+        setZoomedBookId(null);
+        setSelectedBookId(null);
+        setBookMode('overview');
+        setReadVerse(null);
+        setTargetCommentatorId(null);
+        setCrossRefOrigin(null);
+        if (parsed.section) {
+          setTopSection(parsed.section);
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [booksById]);
 
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
   const zoomedBook: BookAnalysis | null = zoomedBookId ? booksById[zoomedBookId] ?? null : null;
@@ -599,6 +646,95 @@ export function App(): React.ReactElement {
     },
     [booksById, clearPendingWordTarget]
   );
+
+  const handleNavigateToCrossRef = useCallback(
+    (ref: ParsedScriptureRef, fromCommentatorId: string) => {
+      if (!booksById[ref.bookId]) return;
+      const originBook = zoomedBookId ? booksById[zoomedBookId] : null;
+      const originInfo: CrossRefOrigin | null =
+        originBook && readVerse !== null
+          ? {
+              bookId: originBook.id,
+              bookName: originBook.name,
+              chapter: selectedChapter,
+              verse: readVerse,
+            }
+          : null;
+
+      const nextUrl = buildDeepLinkUrl({
+        book: ref.bookId,
+        ch: ref.chapter,
+        v: ref.verse,
+        tab: 'witnesses',
+        commentator: fromCommentatorId,
+        t: translationId,
+      });
+
+      if (typeof window !== 'undefined' && window.history?.pushState && nextUrl) {
+        try {
+          window.history.pushState(null, '', nextUrl);
+        } catch {
+          // Ignore sandboxed history errors
+        }
+      }
+
+      clearPendingWordTarget();
+      setBookTransition(null);
+      setPageTurn(null);
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setXrayBookSession(null);
+      setTopSection('explore');
+      setSelectedBookId(ref.bookId);
+      setZoomedBookId(ref.bookId);
+      setBookMode('read');
+      setSelectedChapter(ref.chapter);
+      setReadVerse(ref.verse);
+      setVerseInspectorTab('witnesses');
+      setTargetCommentatorId(fromCommentatorId);
+      setCrossRefOrigin(originInfo);
+      setInitialDeepLinkWord(null);
+      setInitialDeepLinkWitness(null);
+      setVerseWordParam(null);
+      setVerseWitnessId(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [booksById, clearPendingWordTarget, readVerse, selectedChapter, translationId, zoomedBookId]
+  );
+
+  const handleReturnFromCrossRef = useCallback(() => {
+    if (!crossRefOrigin) return;
+    const origin = crossRefOrigin;
+    const backUrl = buildDeepLinkUrl({
+      book: origin.bookId,
+      ch: origin.chapter,
+      v: origin.verse,
+      tab: 'witnesses',
+      t: translationId,
+    });
+    if (typeof window !== 'undefined' && window.history?.pushState && backUrl) {
+      try {
+        window.history.pushState(null, '', backUrl);
+      } catch {
+        // Ignore
+      }
+    }
+    clearPendingWordTarget();
+    setSelectedBookId(origin.bookId);
+    setZoomedBookId(origin.bookId);
+    setBookMode('read');
+    setSelectedChapter(origin.chapter);
+    setReadVerse(origin.verse);
+    setVerseInspectorTab('witnesses');
+    setTargetCommentatorId(null);
+    setCrossRefOrigin(null);
+    setInitialDeepLinkWord(null);
+    setInitialDeepLinkWitness(null);
+    setVerseWordParam(null);
+    setVerseWitnessId(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [clearPendingWordTarget, crossRefOrigin, translationId]);
 
   const handleClearXRay = useCallback(() => {
     setConcordanceQuery('');
@@ -1124,6 +1260,8 @@ export function App(): React.ReactElement {
                     wordTargetNonce={wordTargetNonce}
                     isResolvingWordTarget={isResolvingConcordanceWord}
                     initialWitnessId={initialDeepLinkWitness}
+                    targetCommentatorId={targetCommentatorId}
+                    crossRefOrigin={crossRefOrigin}
                     xrayMatchContext={
                       xrayBookSession && xrayBookSession.bookId === zoomedBook.id
                         ? {
@@ -1137,7 +1275,12 @@ export function App(): React.ReactElement {
                         : null
                     }
                     onVerseInspectChange={handleVerseInspectChange}
-                    onChangeInspectorTab={setVerseInspectorTab}
+                    onChangeInspectorTab={(nextTab) => {
+                      setVerseInspectorTab(nextTab);
+                      if (nextTab !== 'witnesses') {
+                        setTargetCommentatorId(null);
+                      }
+                    }}
                     onOpenShareCard={(payload) => setShareCardPayload(payload)}
                     onChangeTranslation={setTranslationId}
                     onSelectChapter={(ch) => {
@@ -1145,6 +1288,8 @@ export function App(): React.ReactElement {
                       setSelectedChapter(ch);
                       setReadVerse(null);
                       setVerseInspectorTab('scroll');
+                      setTargetCommentatorId(null);
+                      setCrossRefOrigin(null);
                       setXrayBookSession(null);
                       setInitialDeepLinkWord(null);
                       setInitialDeepLinkWitness(null);
@@ -1154,6 +1299,8 @@ export function App(): React.ReactElement {
                     onSelectVerse={(v, tabOverride) => {
                       clearPendingWordTarget();
                       setReadVerse(v);
+                      setTargetCommentatorId(null);
+                      setCrossRefOrigin(null);
                       if (v === null) {
                         setXrayBookSession(null);
                         setVerseInspectorTab('scroll');
@@ -1170,6 +1317,8 @@ export function App(): React.ReactElement {
                     onSelectManuscript={(id) => setActiveManuscriptId(id)}
                     onSelectTradition={(tradition) => handleSelectTradition(tradition)}
                     onXRayStrongs={handleOpenXRayForStrongs}
+                    onNavigateToCrossRef={handleNavigateToCrossRef}
+                    onReturnFromCrossRef={handleReturnFromCrossRef}
                   />
                 ) : (
                   <>

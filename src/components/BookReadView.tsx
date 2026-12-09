@@ -46,6 +46,8 @@ import {
   VerseScrollFlowInspector,
   type VerseInspectSnapshot,
 } from './VerseScrollFlowInspector';
+import type { CrossRefOrigin } from './CloudOfWitnessesPanel';
+import type { ParsedScriptureRef } from '../utils/commentaryRefs';
 import { VerseTranslationFlowPipeline } from './VerseTranslationFlowPipeline';
 import {
   buildDeepLinkUrl,
@@ -79,6 +81,8 @@ export interface BookReadViewProps {
   wordTargetNonce?: number;
   isResolvingWordTarget?: boolean;
   initialWitnessId?: string | null;
+  targetCommentatorId?: string | null;
+  crossRefOrigin?: CrossRefOrigin | null;
   xrayMatchContext?: XRayMatchContext | null;
   onVerseInspectChange?: (wordParam: string | null, witnessId: string | null) => void;
   onChangeInspectorTab?: (tab: VerseInspectorTab) => void;
@@ -91,6 +95,8 @@ export interface BookReadViewProps {
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition: (tradition: ManuscriptTradition | null) => void;
   onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
+  onNavigateToCrossRef?: (ref: ParsedScriptureRef, fromCommentatorId: string) => void;
+  onReturnFromCrossRef?: () => void;
 }
 
 interface HighlightedSpotRef {
@@ -142,6 +148,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   wordTargetNonce,
   isResolvingWordTarget,
   initialWitnessId,
+  targetCommentatorId = null,
+  crossRefOrigin = null,
   xrayMatchContext = null,
   onVerseInspectChange,
   onChangeInspectorTab,
@@ -154,6 +162,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   onSelectManuscript,
   onSelectTradition,
   onXRayStrongs,
+  onNavigateToCrossRef,
+  onReturnFromCrossRef,
 }) => {
   const { manifest } = useBibleManifest();
   const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
@@ -462,6 +472,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               ch: chapter,
               v: activeVerse,
               tab: 'witnesses',
+              commentator: targetCommentatorId,
               t: activeTranslationId,
             })
           : latestSnapshot?.sharePayload.shareUrl ||
@@ -667,10 +678,14 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             wordTargetNonce={wordTargetNonce}
             isResolvingWordTarget={isResolvingWordTarget}
             initialWitnessId={initialWitnessId}
+            targetCommentatorId={targetCommentatorId}
+            crossRefOrigin={crossRefOrigin}
             onInspectStateChange={handleInspectStateChange}
             onSelectManuscript={onSelectManuscript}
             onSelectTradition={onSelectTradition}
             onXRayStrongs={onXRayStrongs}
+            onNavigateToCrossRef={onNavigateToCrossRef}
+            onReturnFromCrossRef={onReturnFromCrossRef}
           />
         </div>
 

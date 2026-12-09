@@ -99,7 +99,11 @@ import {
   type BboxRectPct,
 } from '../utils/bboxFixClient';
 import { submitBoxFlag } from '../utils/boxFlagsApi';
-import { CloudOfWitnessesPanel } from './CloudOfWitnessesPanel';
+import {
+  CloudOfWitnessesPanel,
+  type CrossRefOrigin,
+} from './CloudOfWitnessesPanel';
+import type { ParsedScriptureRef } from '../utils/commentaryRefs';
 import '../styles/verseScrollFlow.css';
 
 export interface VerseInspectSnapshot {
@@ -126,10 +130,14 @@ export interface VerseScrollFlowInspectorProps {
   wordTargetNonce?: number;
   isResolvingWordTarget?: boolean;
   initialWitnessId?: string | null;
+  targetCommentatorId?: string | null;
+  crossRefOrigin?: CrossRefOrigin | null;
   onInspectStateChange?: (snapshot: VerseInspectSnapshot) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
   onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
+  onNavigateToCrossRef?: (ref: ParsedScriptureRef, fromCommentatorId: string) => void;
+  onReturnFromCrossRef?: () => void;
 }
 
 interface KeyWordBridgeItem {
@@ -1080,10 +1088,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   wordTargetNonce = 0,
   isResolvingWordTarget = false,
   initialWitnessId,
+  targetCommentatorId = null,
+  crossRefOrigin = null,
   onInspectStateChange,
   onSelectManuscript,
   onSelectTradition,
   onXRayStrongs,
+  onNavigateToCrossRef,
+  onReturnFromCrossRef,
 }) => {
   const [internalTab, setInternalTab] = useState<VerseInspectorTab>('scroll');
   const currentTab: VerseInspectorTab = activeTab ?? internalTab;
@@ -4649,16 +4661,16 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         >
           <Users size={14} aria-hidden="true" />
           <span>Cloud of Witnesses</span>
-          <span className="vsf-witness-count-pill">
-            {curatedWitnessCount > 0 ? curatedWitnessCount : 'Live'}
-          </span>
+          {curatedWitnessCount > 0 && (
+            <span className="vsf-witness-count-pill">{curatedWitnessCount}</span>
+          )}
         </button>
       </div>
-      <span className="vsf-inspector-mode-hint">
-        {currentTab === 'witnesses'
-          ? '100% verbatim primary sources · Patristic to Revival + live HelloAO commentaries'
-          : 'Original Hebrew/Greek script, folio photography & word-by-word stroke loupe'}
-      </span>
+      {currentTab === 'scroll' && (
+        <span className="vsf-inspector-mode-hint">
+          Original Hebrew/Greek script, folio photography &amp; word-by-word stroke loupe
+        </span>
+      )}
     </div>
   );
 
@@ -4673,8 +4685,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           verse={verse}
           englishText={displayedEnglishText}
           translationLabel={activeEnglishLabel}
+          translationId={translationId}
           oldestManuscript={oldestMs}
+          targetCommentatorId={targetCommentatorId}
+          crossRefOrigin={crossRefOrigin}
           onSelectManuscript={onSelectManuscript}
+          onNavigateToCrossRef={onNavigateToCrossRef}
+          onReturnFromCrossRef={onReturnFromCrossRef}
         />
         {renderSourceModal()}
       </div>

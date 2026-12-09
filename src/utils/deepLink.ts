@@ -14,6 +14,7 @@ export interface DeepLinkState {
   source?: string;
   t?: string;
   tab?: VerseInspectorTab;
+  commentator?: string;
   hasDeepLink: boolean;
 }
 
@@ -29,6 +30,7 @@ export interface BuildDeepLinkParams {
   source?: string | null;
   t?: string | null;
   tab?: VerseInspectorTab | null;
+  commentator?: string | null;
 }
 
 function normalizeBookSlug(raw: string): string {
@@ -63,6 +65,8 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
   const rawTab = (params.get('tab') ?? params.get('view'))?.trim().toLowerCase();
   const tab: VerseInspectorTab | undefined =
     rawTab === 'witnesses' ? 'witnesses' : rawTab === 'scroll' ? 'scroll' : undefined;
+
+  const commentator = params.get('commentator')?.trim().toLowerCase() || undefined;
 
   const rawSection = params.get('section')?.trim().toLowerCase();
   let section: 'explore' | 'sources' | 'story' | undefined =
@@ -120,6 +124,7 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     source,
     t,
     tab,
+    commentator,
     hasDeepLink,
   };
 }
@@ -150,6 +155,9 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
       }
       if (params.tab === 'witnesses') {
         q.set('tab', 'witnesses');
+        if (params.commentator) {
+          q.set('commentator', params.commentator);
+        }
       }
       if (params.t && params.t !== 'esv') {
         q.set('t', params.t);
