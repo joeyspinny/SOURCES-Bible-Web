@@ -1,4 +1,5 @@
-const DEFAULT_OPS_URL = 'https://sources-bible-ops.sources-bible.workers.dev';
+import { DEFAULT_OPS_URL, resolveOpsEndpoint } from './telemetry';
+
 const PENDING_FIXES_STORAGE_KEY = 'sources_bbox_pending_fixes_v1';
 const LOCAL_OVERRIDES_STORAGE_KEY = 'sources_bbox_local_overrides_v1';
 
@@ -60,8 +61,7 @@ export interface BboxFixStatusRecord {
 }
 
 function getOpsBaseUrl(): string {
-  const configured = (import.meta.env.VITE_OPS_URL as string | undefined)?.trim();
-  return (configured || DEFAULT_OPS_URL).replace(/\/$/, '');
+  return (resolveOpsEndpoint() || DEFAULT_OPS_URL).replace(/\/$/, '');
 }
 
 export function getLocalBboxOverrideKey(

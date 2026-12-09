@@ -47,6 +47,7 @@ import {
 import {
   useVersePixels,
   findBestMatchingWordIndices,
+  findBestMatchingWordIndicesWithScore,
   getWordEntryBoxes,
   getSplitSiblingIndices,
   normalizeStrongsCode,
@@ -121,6 +122,9 @@ export interface VerseScrollFlowInspectorProps {
   manuscripts: Manuscript[];
   manuscriptsById: Map<string, Manuscript>;
   initialWordParam?: string | null;
+  initialWordQuery?: PixelWordQuery | null;
+  wordTargetNonce?: number;
+  isResolvingWordTarget?: boolean;
   initialWitnessId?: string | null;
   onInspectStateChange?: (snapshot: VerseInspectSnapshot) => void;
   onSelectManuscript: (manuscriptId: string) => void;
@@ -1072,6 +1076,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   manuscripts,
   manuscriptsById,
   initialWordParam,
+  initialWordQuery,
+  wordTargetNonce = 0,
+  isResolvingWordTarget = false,
   initialWitnessId,
   onInspectStateChange,
   onSelectManuscript,
@@ -1392,11 +1399,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const zoomStageRef = useRef<HTMLDivElement | null>(null);
   const appliedDeepLinkKeyRef = useRef<string>('');
   const appliedWitnessKeyRef = useRef<string>('');
+  const prevWitnessSelectionRef = useRef<string>('primary:0');
+  const [deepLinkAppliedKey, setDeepLinkAppliedKey] = useState<string>('');
 
   useEffect(() => {
     setWitnessMode('primary');
     setSelectedWitnessIdx(0);
     setSelectedColumnIdx(0);
+    prevWitnessSelectionRef.current = 'primary:0';
     setViewMode('zoomed');
     setWordSelection({ source: 'default' });
     setShowAllWords(false);
@@ -1411,10 +1421,22 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setFixJustSubmittedNote(null);
     appliedDeepLinkKeyRef.current = '';
     appliedWitnessKeyRef.current = '';
+    setDeepLinkAppliedKey('');
   }, [book.id, chapter, verse]);
 
   useEffect(() => {
-    setSelectedColumnIdx(0);
+    if (wordTargetNonce > 0) {
+      appliedDeepLinkKeyRef.current = '';
+      setDeepLinkAppliedKey('');
+    }
+  }, [wordTargetNonce]);
+
+  useEffect(() => {
+    const nextKey = `${witnessMode}:${selectedWitnessIdx}`;
+    if (prevWitnessSelectionRef.current !== nextKey) {
+      prevWitnessSelectionRef.current = nextKey;
+      setSelectedColumnIdx(0);
+    }
   }, [witnessMode, selectedWitnessIdx]);
 
   useEffect(() => {
@@ -1495,67 +1517,88 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return { byStrongs, byOrig };
   }, [originalVerse]);
 
-  // Logical words for active pixel witness (merges hyphenated multi-line splits into one chip)
+  const buildLogicalPixelWords = useMemo(
+    () => (witness: PixelWitnessEntry): KeyWordBridgeItem[] => {
+      if (!witness || witness.words.length === 0) return [];
+      const items: KeyWordBridgeItem[] = [];
+      const seenIndices = new Set<number>();
+
+      for (let i = 0; i < witness.words.length; i += 1) {
+        if (seenIndices.has(i)) continue;
+        const w: PixelWordEntry = witness.words[i];
+        const siblings = getSplitSiblingIndices(witness, i);
+        siblings.forEach((si) => seenIndices.add(si));
+
+        const siblingAncients = siblings
+          .map((si) => witness.words[si]?.ancient || '')
+          .filter(Boolean);
+        const allIdenticalUnmarked =
+          siblingAncients.length > 1 &&
+          !siblingAncients.some((s) => s.includes('-')) &&
+          siblingAncients.every((s) => s === siblingAncients[0]);
+        const ancientCombined =
+          w.fullAncient ||
+          (allIdenticalUnmarked
+            ? siblingAncients[0]
+            : siblingAncients.map((s) => s.replace(/^-|-$/g, '')).join(''));
+
+        const lines = Array.from(
+          new Set(
+            siblings
+              .map((si) => witness.words[si]?.line)
+              .filter((ln): ln is number => typeof ln === 'number' && ln > 0),
+          ),
+        );
+        const lineLabel =
+          lines.length > 1
+            ? `Lines ${lines[0]}–${lines[lines.length - 1]}`
+            : lines.length === 1
+              ? `Line ${lines[0]}`
+              : undefined;
+
+        const sNorm = normalizeStrongsCode(w.strongs);
+        const translit =
+          w.translit ||
+          (sNorm ? origWordByStrongsOrForm.byStrongs.get(sNorm) : undefined) ||
+          origWordByStrongsOrForm.byOrig.get(w.orig) ||
+          '';
+
+        items.push({
+          id: `px-${witness.manuscriptId}-c${witness.column ?? 0}-${i}`,
+          orig: w.orig,
+          ancient: ancientCombined || w.ancient,
+          translit,
+          gloss: w.gloss,
+          englishPhraseMatch: w.englishPhraseMatch,
+          strongs: w.strongs,
+          pixelIndices: siblings,
+          lineLabel,
+        });
+      }
+
+      return items;
+    },
+    [origWordByStrongsOrForm],
+  );
+
+  // Logical words for every column of the active pixel witness (merges hyphenated multi-line splits)
+  const columnLogicalWordsList: KeyWordBridgeItem[][] = useMemo(
+    () => activeWitnessColumns.map((col) => buildLogicalPixelWords(col)),
+    [activeWitnessColumns, buildLogicalPixelWords],
+  );
+
   const logicalPixelWords: KeyWordBridgeItem[] = useMemo(() => {
-    if (!activePixelWitness || activePixelWitness.words.length === 0) return [];
-    const items: KeyWordBridgeItem[] = [];
-    const seenIndices = new Set<number>();
+    if (columnLogicalWordsList.length === 0) return [];
+    return columnLogicalWordsList[selectedColumnIdx] ?? columnLogicalWordsList[0] ?? [];
+  }, [columnLogicalWordsList, selectedColumnIdx]);
 
-    for (let i = 0; i < activePixelWitness.words.length; i += 1) {
-      if (seenIndices.has(i)) continue;
-      const w: PixelWordEntry = activePixelWitness.words[i];
-      const siblings = getSplitSiblingIndices(activePixelWitness, i);
-      siblings.forEach((si) => seenIndices.add(si));
-
-      const siblingAncients = siblings
-        .map((si) => activePixelWitness.words[si]?.ancient || '')
-        .filter(Boolean);
-      const allIdenticalUnmarked =
-        siblingAncients.length > 1 &&
-        !siblingAncients.some((s) => s.includes('-')) &&
-        siblingAncients.every((s) => s === siblingAncients[0]);
-      const ancientCombined =
-        w.fullAncient ||
-        (allIdenticalUnmarked
-          ? siblingAncients[0]
-          : siblingAncients.map((s) => s.replace(/^-|-$/g, '')).join(''));
-
-      const lines = Array.from(
-        new Set(
-          siblings
-            .map((si) => activePixelWitness.words[si]?.line)
-            .filter((ln): ln is number => typeof ln === 'number' && ln > 0),
-        ),
-      );
-      const lineLabel =
-        lines.length > 1
-          ? `Lines ${lines[0]}–${lines[lines.length - 1]}`
-          : lines.length === 1
-            ? `Line ${lines[0]}`
-            : undefined;
-
-      const sNorm = normalizeStrongsCode(w.strongs);
-      const translit =
-        w.translit ||
-        (sNorm ? origWordByStrongsOrForm.byStrongs.get(sNorm) : undefined) ||
-        origWordByStrongsOrForm.byOrig.get(w.orig) ||
-        '';
-
-      items.push({
-        id: `px-${activePixelWitness.manuscriptId}-${i}`,
-        orig: w.orig,
-        ancient: ancientCombined || w.ancient,
-        translit,
-        gloss: w.gloss,
-        englishPhraseMatch: w.englishPhraseMatch,
-        strongs: w.strongs,
-        pixelIndices: siblings,
-        lineLabel,
-      });
+  const columnWordStartOffset = useMemo(() => {
+    let offset = 0;
+    for (let i = 0; i < Math.min(selectedColumnIdx, columnLogicalWordsList.length); i += 1) {
+      offset += columnLogicalWordsList[i].length;
     }
-
-    return items;
-  }, [activePixelWitness, origWordByStrongsOrForm]);
+    return offset;
+  }, [columnLogicalWordsList, selectedColumnIdx]);
 
   const allKeyWordItems: KeyWordBridgeItem[] = useMemo(() => {
     if (logicalPixelWords.length > 0) {
@@ -2159,12 +2202,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     secondaryGreekLxxWitness,
   ]);
 
-  // Apply deep-linked word (?word=<index|strongs|word>) at most ONCE per verse load,
-  // waiting until pixel witnesses and any deep-linked witness have settled.
+  // Apply deep-linked or Concordance target word (?word=<index|strongs|word> + initialWordQuery),
+  // waiting until word resolution, pixel witnesses, and any deep-linked witness have settled.
   useEffect(() => {
-    if (!initialWordParam || pixelsLoading || allKeyWordItems.length === 0) return;
-    const verseKey = `${book.id}:${chapter}:${verse}`;
-    if (appliedDeepLinkKeyRef.current === verseKey) return;
+    if (isResolvingWordTarget || pixelsLoading || allKeyWordItems.length === 0) return;
+    if (!initialWordParam && !initialWordQuery) return;
+
+    const targetKey = `${book.id}:${chapter}:${verse}:${wordTargetNonce}`;
+    if (appliedDeepLinkKeyRef.current === targetKey) return;
 
     // If a deep-linked witness was requested and exists in loaded witnesses, wait for it to be active first
     if (initialWitnessId) {
@@ -2184,29 +2229,164 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       }
     }
 
-    const raw = initialWordParam.trim();
-    const numIdx = Number(raw);
+    const raw = (initialWordParam || '').trim();
+    const numIdx = raw !== '' ? Number(raw) : NaN;
+    const isNumericParam = raw !== '' && Number.isInteger(numIdx) && numIdx >= 0;
+
+    let matchedColIdx = selectedColumnIdx;
     let matchedItem: KeyWordBridgeItem | undefined;
 
-    if (Number.isInteger(numIdx) && numIdx >= 0 && numIdx < allKeyWordItems.length) {
-      matchedItem = allKeyWordItems[numIdx];
-    } else {
-      const lower = raw.toLowerCase();
+    const findMatchAcrossColumns = (
+      query: PixelWordQuery,
+      columns: PixelWitnessEntry[],
+      colLogicalLists: KeyWordBridgeItem[][],
+    ): { colIdx: number; item: KeyWordBridgeItem; score: number } | null => {
+      let best: { colIdx: number; item: KeyWordBridgeItem; score: number } | null = null;
+      for (let colIdx = 0; colIdx < columns.length; colIdx += 1) {
+        const colWitness = columns[colIdx];
+        const { indices, score } = findBestMatchingWordIndicesWithScore(colWitness, query);
+        if (score <= 0 || indices.length === 0) continue;
+        const colItems = colLogicalLists[colIdx] ?? [];
+        const item = colItems.find((it) => it.pixelIndices?.includes(indices[0]));
+        if (!item) continue;
+        if (
+          !best ||
+          score > best.score ||
+          (score === best.score && colIdx === selectedColumnIdx)
+        ) {
+          best = { colIdx, item, score };
+        }
+      }
+      return best;
+    };
+
+    const matchQueryAgainstItems = (
+      query: PixelWordQuery,
+      items: KeyWordBridgeItem[],
+    ): KeyWordBridgeItem | undefined => {
+      const syntheticWitness: PixelWitnessEntry = {
+        manuscriptId: 'synthetic',
+        manuscriptName: 'synthetic',
+        siglum: '',
+        dateDisplay: '',
+        language: scriptLanguage,
+        folio: '',
+        imagePath: '',
+        imageWidth: 1000,
+        imageHeight: 1000,
+        precision: 'word-exact',
+        column: 1,
+        lineStart: 1,
+        lineEnd: 1,
+        verseBoxPx: { x: 0, y: 0, w: 100, h: 100 },
+        verseBoxPct: { x: 0, y: 0, w: 100, h: 100 },
+        words: items.map((item, idx) => ({
+          idx,
+          orig: item.orig,
+          ancient: item.ancient,
+          gloss: item.gloss,
+          strongs: item.strongs,
+          translit: item.translit,
+          englishPhraseMatch: item.englishPhraseMatch,
+          px: { x: 0, y: 0, w: 0, h: 0 },
+          pct: { x: 0, y: 0, w: 0, h: 0 },
+        })),
+      };
+      const { indices, score } = findBestMatchingWordIndicesWithScore(syntheticWitness, query);
+      if (score > 0 && indices.length > 0) {
+        return items[indices[0]];
+      }
+      return undefined;
+    };
+
+    if (initialWordQuery) {
+      if (activeWitnessColumns.length > 0) {
+        const colMatch = findMatchAcrossColumns(
+          initialWordQuery,
+          activeWitnessColumns,
+          columnLogicalWordsList,
+        );
+        if (colMatch) {
+          matchedColIdx = colMatch.colIdx;
+          matchedItem = colMatch.item;
+        } else if (!initialWitnessId && primaryPixelWitnesses.length > 1) {
+          // If the oldest witness omitted the searched word (e.g. a textual variant), check sibling witnesses
+          for (let wIdx = 0; wIdx < primaryPixelWitnesses.length; wIdx += 1) {
+            if (wIdx === selectedWitnessIdx && witnessMode === 'primary') continue;
+            const w = primaryPixelWitnesses[wIdx];
+            const cols = getSameManuscriptColumns(rawPixelWitnesses, w.manuscriptId);
+            const effectiveCols = cols.length > 0 ? cols : [w];
+            const colLists = effectiveCols.map((c) => buildLogicalPixelWords(c));
+            const altMatch = findMatchAcrossColumns(initialWordQuery, effectiveCols, colLists);
+            if (altMatch && altMatch.score >= 85) {
+              prevWitnessSelectionRef.current = `primary:${wIdx}`;
+              setWitnessMode('primary');
+              setSelectedWitnessIdx(wIdx);
+              setSelectedColumnIdx(altMatch.colIdx);
+              appliedDeepLinkKeyRef.current = targetKey;
+              setDeepLinkAppliedKey(targetKey);
+              handleSelectWordChip(altMatch.item);
+              return;
+            }
+          }
+        }
+      } else if (isNumericParam && numIdx < allKeyWordItems.length) {
+        matchedItem = allKeyWordItems[numIdx];
+      } else {
+        matchedItem = matchQueryAgainstItems(initialWordQuery, allKeyWordItems);
+      }
+    } else if (isNumericParam) {
+      if (activeWitnessColumns.length > 0) {
+        let offset = 0;
+        for (let colIdx = 0; colIdx < columnLogicalWordsList.length; colIdx += 1) {
+          const colItems = columnLogicalWordsList[colIdx];
+          if (numIdx >= offset && numIdx < offset + colItems.length) {
+            matchedColIdx = colIdx;
+            matchedItem = colItems[numIdx - offset];
+            break;
+          }
+          offset += colItems.length;
+        }
+      } else if (numIdx < allKeyWordItems.length) {
+        matchedItem = allKeyWordItems[numIdx];
+      }
+    } else if (raw) {
       const normParamStrongs = normalizeStrongs(raw);
-      matchedItem = allKeyWordItems.find(
-        (item) =>
-          (normParamStrongs &&
-            item.strongs &&
-            normalizeStrongs(item.strongs) === normParamStrongs) ||
-          item.strongs?.toLowerCase() === lower ||
-          item.orig.toLowerCase() === lower ||
-          item.ancient.toLowerCase() === lower ||
-          item.translit.toLowerCase() === lower,
-      );
+      const rawQuery: PixelWordQuery = {
+        strongs: normParamStrongs || undefined,
+        orig: raw,
+        ancient: raw,
+        translit: raw,
+        englishWord: raw,
+      };
+      if (activeWitnessColumns.length > 0) {
+        const colMatch = findMatchAcrossColumns(
+          rawQuery,
+          activeWitnessColumns,
+          columnLogicalWordsList,
+        );
+        if (colMatch) {
+          matchedColIdx = colMatch.colIdx;
+          matchedItem = colMatch.item;
+        }
+      } else {
+        matchedItem = matchQueryAgainstItems(rawQuery, allKeyWordItems);
+      }
       if (!matchedItem) {
+        const lower = raw.toLowerCase();
         const escaped = lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const wordRe = new RegExp(`\\b${escaped}\\b`, 'i');
         matchedItem =
+          allKeyWordItems.find(
+            (item) =>
+              (normParamStrongs &&
+                item.strongs &&
+                normalizeStrongs(item.strongs) === normParamStrongs) ||
+              item.strongs?.toLowerCase() === lower ||
+              item.orig.toLowerCase() === lower ||
+              item.ancient.toLowerCase() === lower ||
+              item.translit.toLowerCase() === lower,
+          ) ||
           allKeyWordItems.find(
             (item) =>
               wordRe.test(item.englishPhraseMatch || '') || wordRe.test(item.gloss || ''),
@@ -2219,18 +2399,33 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       }
     }
 
-    appliedDeepLinkKeyRef.current = verseKey;
+    appliedDeepLinkKeyRef.current = targetKey;
+    setDeepLinkAppliedKey(targetKey);
+    if (matchedColIdx !== selectedColumnIdx) {
+      setSelectedColumnIdx(matchedColIdx);
+    }
     if (matchedItem) {
       handleSelectWordChip(matchedItem);
     }
   }, [
+    isResolvingWordTarget,
     initialWordParam,
+    initialWordQuery,
+    wordTargetNonce,
     initialWitnessId,
     pixelsLoading,
     book.id,
     chapter,
     verse,
     allKeyWordItems,
+    activeWitnessColumns,
+    columnLogicalWordsList,
+    selectedColumnIdx,
+    selectedWitnessIdx,
+    witnessMode,
+    rawPixelWitnesses,
+    buildLogicalPixelWords,
+    scriptLanguage,
     activePixelWitness,
     activeHighlight,
     primaryPixelWitnesses,
@@ -2248,14 +2443,38 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   // Emit live deep-link & Share Card payload whenever active verse/word/witness/lexicon updates
   useEffect(() => {
     if (!onInspectStateChange) return;
+
+    const currentTargetKey = `${book.id}:${chapter}:${verse}:${wordTargetNonce}`;
+    const targetMs = initialWitnessId?.trim().toLowerCase() || '';
+    const activeMsId = (
+      activePixelWitness?.manuscriptId ??
+      activeHighlight?.manuscriptId ??
+      ''
+    ).toLowerCase();
+    const targetWitnessExists = Boolean(
+      targetMs &&
+        (primaryPixelWitnesses.some((w) => w.manuscriptId.toLowerCase() === targetMs) ||
+          sameLanguageExactHighlights.some((h) => h.manuscriptId.toLowerCase() === targetMs) ||
+          secondaryGreekLxxWitness?.pixelWitness?.manuscriptId.toLowerCase() === targetMs ||
+          secondaryGreekLxxWitness?.exactHighlight?.manuscriptId.toLowerCase() === targetMs),
+    );
+    const isAwaitingDeepLink =
+      Boolean(isResolvingWordTarget) ||
+      pixelsLoading ||
+      (Boolean(initialWordParam || initialWordQuery) &&
+        appliedDeepLinkKeyRef.current !== currentTargetKey) ||
+      (Boolean(targetMs) && targetWitnessExists && activeMsId !== targetMs);
+    if (isAwaitingDeepLink) return;
+
     const activeWitnessId =
       activePixelWitness?.manuscriptId ??
       activeHighlight?.manuscriptId ??
       resolvedPrimaryFolio?.manuscriptId ??
       null;
+    const globalWordIndex = columnWordStartOffset + activeWordIndex;
     const wordParam =
       allKeyWordItems.length > 0
-        ? String(activeWordIndex)
+        ? String(globalWordIndex)
         : null;
 
     const shareUrl = buildDeepLinkUrl({
@@ -2449,6 +2668,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     activeEnglishLabel,
     displayedEnglishText,
     activeWordIndex,
+    columnWordStartOffset,
     allKeyWordItems.length,
     activeWord,
     activePixelWitness,
@@ -2464,6 +2684,16 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     isEditingBox,
     draftBoxPct,
     localBoxOverrides,
+    isResolvingWordTarget,
+    pixelsLoading,
+    initialWordParam,
+    initialWordQuery,
+    wordTargetNonce,
+    initialWitnessId,
+    deepLinkAppliedKey,
+    primaryPixelWitnesses,
+    sameLanguageExactHighlights,
+    secondaryGreekLxxWitness,
   ]);
 
   type BboxDragHandle = 'move' | 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -2581,7 +2811,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         book: book.id,
         ch: chapter,
         v: verse,
-        w: activeWordIndex,
+        w: columnWordStartOffset + activeWordIndex,
         ms: witness.manuscriptId,
         t: translationId,
       });

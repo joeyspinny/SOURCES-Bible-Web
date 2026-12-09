@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,6 +31,7 @@ import {
   useConcordanceSearch,
   type ConcordanceMode,
 } from './hooks/useConcordanceSearch';
+import type { PixelWordQuery } from './hooks/usePixelLookup';
 import { getStoryExampleForBook } from './data/storyManuscriptExamples';
 import {
   getCollectionById,
@@ -46,6 +47,11 @@ import {
   getBookReadableOverview,
 } from './data/bookOverviews';
 import { assetUrl } from './utils/assetUrl';
+import {
+  buildPixelWordQueryFromTarget,
+  resolveConcordanceWordMatch,
+  type ConcordanceTargetSpec,
+} from './utils/concordanceWordMatch';
 import { parseDeepLink, syncDeepLinkUrl, type VerseInspectorTab } from './utils/deepLink';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
 import { telemetry } from './utils/telemetry';
@@ -170,6 +176,10 @@ export function App(): React.ReactElement {
   const [initialDeepLinkWitness, setInitialDeepLinkWitness] = useState<string | null>(
     initialDeepLink.ms ?? null
   );
+  const [initialWordQuery, setInitialWordQuery] = useState<PixelWordQuery | null>(null);
+  const [wordTargetNonce, setWordTargetNonce] = useState<number>(0);
+  const [isResolvingConcordanceWord, setIsResolvingConcordanceWord] = useState<boolean>(false);
+  const concordanceResolveSeqRef = useRef<number>(0);
   // Outgoing synced URL state updated by VerseScrollFlowInspector
   const [verseWordParam, setVerseWordParam] = useState<string | null>(initialDeepLink.w ?? null);
   const [verseWitnessId, setVerseWitnessId] = useState<string | null>(initialDeepLink.ms ?? null);
@@ -193,6 +203,7 @@ export function App(): React.ReactElement {
     hits: Array<{ chapter: number; verse: number }>;
     currentIndex: number;
     wordToken: string | null;
+    targetSpec: ConcordanceTargetSpec | null;
     label: string;
   } | null>(null);
 
@@ -409,7 +420,14 @@ export function App(): React.ReactElement {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [markOrientationSeen]);
 
+  const clearPendingWordTarget = useCallback(() => {
+    concordanceResolveSeqRef.current += 1;
+    setIsResolvingConcordanceWord(false);
+    setInitialWordQuery(null);
+  }, []);
+
   const handleTourOpenVerse = useCallback((ch: number, v: number) => {
+    clearPendingWordTarget();
     setSelectedChapter(ch);
     setReadVerse(v);
     setVerseInspectorTab('scroll');
@@ -418,13 +436,14 @@ export function App(): React.ReactElement {
     setVerseWordParam(null);
     setVerseWitnessId(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [clearPendingWordTarget]);
 
   // Commit book Overview state immediately (used by Prev/Next within Overview & animation reveal midpoint)
   const commitBookOverview = useCallback(
     (bookId: string) => {
       const book = booksById[bookId];
       if (!book) return;
+      clearPendingWordTarget();
       telemetry.trackScrollOpen(bookId);
       setTopSection('explore');
       setSelectedTradition(null);
@@ -439,7 +458,7 @@ export function App(): React.ReactElement {
       setXrayBookSession(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [booksById]
+    [booksById, clearPendingWordTarget]
   );
 
   // Opening any book from Canon / Table / Story rotates & opens the collector's volume into its OVERVIEW page
@@ -464,6 +483,7 @@ export function App(): React.ReactElement {
 
   // Immediately clear back to Canon (used at midpoint of Close Book animation & non-book Home clicks)
   const commitReturnToCanon = useCallback(() => {
+    clearPendingWordTarget();
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
@@ -479,7 +499,7 @@ export function App(): React.ReactElement {
     setTopSection('explore');
     setExploreMode('visual');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [clearPendingWordTarget]);
 
   // Home icon / Back to Canon: plays Close Book animation when currently inside a book, else returns straight to Canon
   const handleReturnHome = useCallback(() => {
@@ -532,6 +552,7 @@ export function App(): React.ReactElement {
   }, []);
 
   const handleSwitchSection = (section: TopSection, exampleId: string | null = null) => {
+    clearPendingWordTarget();
     setBookTransition(null);
     setPageTurn(null);
     setZoomedBookId(null);
@@ -553,6 +574,7 @@ export function App(): React.ReactElement {
       wordParam?: string
     ) => {
       if (!booksById[bookId]) return;
+      clearPendingWordTarget();
       setBookTransition(null);
       setPageTurn(null);
       setSelectedTradition(null);
@@ -567,6 +589,7 @@ export function App(): React.ReactElement {
       setReadVerse(verse);
       setVerseInspectorTab('scroll');
       setInitialDeepLinkWord(wordParam ?? null);
+      setWordTargetNonce((n) => n + 1);
       setInitialDeepLinkWitness(manuscriptId);
       setVerseWordParam(wordParam ?? null);
       setVerseWitnessId(manuscriptId);
@@ -574,7 +597,7 @@ export function App(): React.ReactElement {
       telemetry.trackVerseOpen(bookId, chapter, verse);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [booksById]
+    [booksById, clearPendingWordTarget]
   );
 
   const handleClearXRay = useCallback(() => {
@@ -605,11 +628,17 @@ export function App(): React.ReactElement {
       hits: Array<{ chapter: number; verse: number }>,
       targetIdx: number,
       wordToken: string | null,
-      label: string
+      label: string,
+      targetSpec: ConcordanceTargetSpec | null = null
     ) => {
       if (!booksById[bookId] || hits.length === 0) return;
       const clampedIdx = ((targetIdx % hits.length) + hits.length) % hits.length;
       const target = hits[clampedIdx];
+      const effectiveSpec: ConcordanceTargetSpec | null =
+        targetSpec ?? (wordToken ? { rawQuery: wordToken } : null);
+      const fallbackQuery = effectiveSpec ? buildPixelWordQueryFromTarget(effectiveSpec) : null;
+      const reqId = ++concordanceResolveSeqRef.current;
+
       setBookTransition(null);
       setPageTurn(null);
       setSelectedTradition(null);
@@ -624,19 +653,39 @@ export function App(): React.ReactElement {
       setReadVerse(target.verse);
       setVerseInspectorTab('scroll');
       setInitialDeepLinkWord(wordToken);
+      setInitialWordQuery(fallbackQuery);
+      setWordTargetNonce((n) => n + 1);
       setInitialDeepLinkWitness(null);
-      setVerseWordParam(wordToken);
+      setVerseWordParam(null);
       setVerseWitnessId(null);
+      setIsResolvingConcordanceWord(Boolean(effectiveSpec));
       setXrayBookSession({
         bookId,
         hits,
         currentIndex: clampedIdx,
         wordToken,
+        targetSpec: effectiveSpec,
         label,
       });
       telemetry.trackScrollOpen(bookId);
       telemetry.trackVerseOpen(bookId, target.chapter, target.verse);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (effectiveSpec) {
+        void resolveConcordanceWordMatch(bookId, target.chapter, target.verse, effectiveSpec)
+          .then((match) => {
+            if (reqId !== concordanceResolveSeqRef.current) return;
+            if (match.wordIndex !== null) {
+              setInitialDeepLinkWord(String(match.wordIndex));
+            }
+            setInitialWordQuery(match.pixelWordQuery);
+            setIsResolvingConcordanceWord(false);
+          })
+          .catch(() => {
+            if (reqId !== concordanceResolveSeqRef.current) return;
+            setIsResolvingConcordanceWord(false);
+          });
+      }
     },
     [booksById]
   );
@@ -651,7 +700,7 @@ export function App(): React.ReactElement {
       const wordToken = concordanceState.activeWordToken;
       const label =
         concordanceState.activeLabel || debouncedConcordanceQuery || concordanceStrongsOverride || 'Match';
-      openXRayVerseInBook(bookId, hits, 0, wordToken, label);
+      openXRayVerseInBook(bookId, hits, 0, wordToken, label, concordanceState.activeTargetSpec);
     },
     [
       concordanceState,
@@ -674,7 +723,7 @@ export function App(): React.ReactElement {
       const wordToken = concordanceState.activeWordToken;
       const label =
         concordanceState.activeLabel || debouncedConcordanceQuery || concordanceStrongsOverride || 'Match';
-      openXRayVerseInBook(bookId, hits, targetIdx, wordToken, label);
+      openXRayVerseInBook(bookId, hits, targetIdx, wordToken, label, concordanceState.activeTargetSpec);
     },
     [
       booksById,
@@ -693,7 +742,8 @@ export function App(): React.ReactElement {
         xrayBookSession.hits,
         xrayBookSession.currentIndex + delta,
         xrayBookSession.wordToken,
-        xrayBookSession.label
+        xrayBookSession.label,
+        xrayBookSession.targetSpec
       );
     },
     [xrayBookSession, openXRayVerseInBook]
@@ -1070,6 +1120,9 @@ export function App(): React.ReactElement {
                     activeInspectorTab={verseInspectorTab}
                     translationId={translationId}
                     initialWordParam={initialDeepLinkWord}
+                    initialWordQuery={initialWordQuery}
+                    wordTargetNonce={wordTargetNonce}
+                    isResolvingWordTarget={isResolvingConcordanceWord}
                     initialWitnessId={initialDeepLinkWitness}
                     xrayMatchContext={
                       xrayBookSession && xrayBookSession.bookId === zoomedBook.id
@@ -1088,6 +1141,7 @@ export function App(): React.ReactElement {
                     onOpenShareCard={(payload) => setShareCardPayload(payload)}
                     onChangeTranslation={setTranslationId}
                     onSelectChapter={(ch) => {
+                      clearPendingWordTarget();
                       setSelectedChapter(ch);
                       setReadVerse(null);
                       setVerseInspectorTab('scroll');
@@ -1098,6 +1152,7 @@ export function App(): React.ReactElement {
                       setVerseWitnessId(null);
                     }}
                     onSelectVerse={(v, tabOverride) => {
+                      clearPendingWordTarget();
                       setReadVerse(v);
                       if (v === null) {
                         setXrayBookSession(null);
@@ -2053,6 +2108,7 @@ export function App(): React.ReactElement {
         onFlipToRead={() => handleFlipBookMode('read')}
         onFlipToOverview={() => handleFlipBookMode('overview')}
         onSelectChapter={(ch) => {
+          clearPendingWordTarget();
           setSelectedChapter(ch);
           setReadVerse(null);
           setInitialDeepLinkWord(null);

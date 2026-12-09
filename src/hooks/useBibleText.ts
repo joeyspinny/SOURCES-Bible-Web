@@ -519,10 +519,13 @@ export function useOriginalBookText(
     return Boolean(cached && cached[String(targetChapter)]);
   };
 
-  const [chapters, setChapters] = useState<Record<
-    string,
-    Record<string, OriginalVerseData>
-  > | null>(() => (bookId ? (originalBookCache.get(bookId) ?? null) : null));
+  const [state, setState] = useState<{
+    bookId: string | null;
+    chapters: Record<string, Record<string, OriginalVerseData>> | null;
+  }>(() => ({
+    bookId,
+    chapters: bookId ? (originalBookCache.get(bookId) ?? null) : null,
+  }));
   const [loading, setLoading] = useState<boolean>(() =>
     Boolean(bookId && !hasCachedTarget(bookId)),
   );
@@ -530,7 +533,7 @@ export function useOriginalBookText(
 
   useEffect(() => {
     if (!bookId) {
-      setChapters(null);
+      setState({ bookId: null, chapters: null });
       setLoading(false);
       setError(null);
       return;
@@ -538,21 +541,21 @@ export function useOriginalBookText(
 
     const cached = originalBookCache.get(bookId);
     if (cached && cached[String(targetChapter)]) {
-      setChapters(cached);
+      setState({ bookId, chapters: cached });
       setLoading(false);
       setError(null);
       return;
     }
 
     let cancelled = false;
-    setChapters(cached ?? null);
+    setState({ bookId, chapters: cached ?? null });
     setLoading(true);
     setError(null);
 
     fetchOriginalChapterText(bookId, targetChapter)
       .then((data) => {
         if (!cancelled) {
-          setChapters(data);
+          setState({ bookId, chapters: data });
           setLoading(false);
         }
       })
@@ -568,5 +571,16 @@ export function useOriginalBookText(
     };
   }, [bookId, targetChapter]);
 
-  return { chapters, loading, error };
+  const cachedForBook = bookId ? (originalBookCache.get(bookId) ?? null) : null;
+  const effectiveChapters =
+    !bookId
+      ? null
+      : state.bookId === bookId && state.chapters?.[String(targetChapter)]
+        ? state.chapters
+        : cachedForBook?.[String(targetChapter)]
+          ? cachedForBook
+          : null;
+  const effectiveLoading = effectiveChapters ? false : Boolean(bookId) && loading;
+
+  return { chapters: effectiveChapters, loading: effectiveLoading, error };
 }

@@ -233,11 +233,27 @@ export function useVersePixels(
     };
   }, [normBook, normChapter, cacheKey]);
 
+  const isCurrentChapterData = Boolean(
+    chapterData &&
+      normBook &&
+      normChapter &&
+      chapterData.bookId.toLowerCase() === normBook &&
+      chapterData.chapter === normChapter,
+  );
+  const effectiveChapterData = isCurrentChapterData
+    ? chapterData
+    : cacheKey
+      ? (chapterPixelCache.get(cacheKey) ?? null)
+      : null;
+  const effectiveLoading = effectiveChapterData
+    ? false
+    : Boolean(cacheKey) && (loading || !isCurrentChapterData);
+
   const vKey = normVerse > 0 ? String(normVerse) : '';
-  const witnesses = (vKey && chapterData?.verses?.[vKey]) || [];
+  const witnesses = (vKey && effectiveChapterData?.verses?.[vKey]) || [];
   const omittedInWitnesses: string[] = [];
-  if (vKey && chapterData?.omittedInWitnesses) {
-    for (const [mid, verseList] of Object.entries(chapterData.omittedInWitnesses)) {
+  if (vKey && effectiveChapterData?.omittedInWitnesses) {
+    for (const [mid, verseList] of Object.entries(effectiveChapterData.omittedInWitnesses)) {
       if (Array.isArray(verseList) && verseList.includes(vKey)) {
         omittedInWitnesses.push(mid);
       }
@@ -247,8 +263,8 @@ export function useVersePixels(
   return {
     witnesses,
     omittedInWitnesses,
-    chapterData,
-    loading,
+    chapterData: effectiveChapterData,
+    loading: effectiveLoading,
     error,
   };
 }
@@ -771,12 +787,12 @@ export function getSplitSiblingIndices(witness: PixelWitnessEntry, targetIndex: 
   return Array.from(siblings).sort((a, b) => a - b);
 }
 
-export function findBestMatchingWordIndices(
+export function findBestMatchingWordIndicesWithScore(
   witness: PixelWitnessEntry | null | undefined,
   query: PixelWordQuery | null | undefined,
-): number[] {
+): { indices: number[]; score: number } {
   if (!witness || !Array.isArray(witness.words) || witness.words.length === 0 || !query) {
-    return [];
+    return { indices: [], score: 0 };
   }
 
   const scored = witness.words.map((wd, idx) => ({
@@ -789,7 +805,7 @@ export function findBestMatchingWordIndices(
     if (item.score > maxScore) maxScore = item.score;
   }
 
-  if (maxScore <= 0) return [];
+  if (maxScore <= 0) return { indices: [], score: 0 };
 
   const matched = new Set<number>();
   const threshold = maxScore >= 95 ? maxScore - 2 : maxScore;
@@ -802,7 +818,17 @@ export function findBestMatchingWordIndices(
     }
   }
 
-  return Array.from(matched).sort((a, b) => a - b);
+  return {
+    indices: Array.from(matched).sort((a, b) => a - b),
+    score: maxScore,
+  };
+}
+
+export function findBestMatchingWordIndices(
+  witness: PixelWitnessEntry | null | undefined,
+  query: PixelWordQuery | null | undefined,
+): number[] {
+  return findBestMatchingWordIndicesWithScore(witness, query).indices;
 }
 
 export function getWordEntryBoxes(word: PixelWordEntry): PixelWordSegment[] {

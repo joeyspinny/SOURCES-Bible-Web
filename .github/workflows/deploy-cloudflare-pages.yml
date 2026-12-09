@@ -34,7 +34,8 @@ jobs:
       - name: Typecheck and build root bundle for Cloudflare Pages
         env:
           VITE_BASE_PATH: /
-          VITE_OPS_ENDPOINT: ${{ vars.VITE_OPS_ENDPOINT }}
+          VITE_OPS_URL: ${{ vars.VITE_OPS_URL || vars.VITE_OPS_ENDPOINT || 'https://sources-bible-ops.sources-bible.workers.dev' }}
+          VITE_OPS_ENDPOINT: ${{ vars.VITE_OPS_ENDPOINT || vars.VITE_OPS_URL || 'https://sources-bible-ops.sources-bible.workers.dev' }}
         run: |
           npx tsc --noEmit
           npm run build

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchLexiconEntry, normalizeStrongs, type LexiconEntry } from './useLexicon';
 import { fetchHelloAoChapter } from '../utils/liveBibleApi';
+import type { ConcordanceTargetSpec } from '../utils/concordanceWordMatch';
 
 export type ConcordanceMode = 'all' | 'english' | 'hebrew' | 'greek' | 'strongs';
 
@@ -132,6 +133,7 @@ export interface UseConcordanceSearchResult {
   loadMore: () => void;
   meta: SearchIndexMeta | null;
   activeWordToken: string | null;
+  activeTargetSpec: ConcordanceTargetSpec | null;
   getHitsForBook: (bookId: string) => Array<{ chapter: number; verse: number }>;
 }
 
@@ -1505,6 +1507,27 @@ export function useConcordanceSearch(
     return trimmedQuery || null;
   }, [rawState.activeStrongsCode, rawState.phraseWords, rawState.targetEnglishWords, trimmedQuery]);
 
+  const activeTargetSpec = useMemo<ConcordanceTargetSpec | null>(() => {
+    if (!trimmedQuery && !rawState.activeStrongsCode) return null;
+    return {
+      strongs: rawState.activeStrongsCode,
+      orig: rawState.lemmaMeta?.orig ?? lexiconEntry?.lemma ?? null,
+      ancient: rawState.lemmaMeta?.ancient ?? null,
+      translit: rawState.lemmaMeta?.translit ?? lexiconEntry?.translit ?? null,
+      gloss: rawState.lemmaMeta?.gloss ?? lexiconEntry?.shortDef ?? null,
+      englishWords: rawState.targetEnglishWords,
+      phraseWords: rawState.phraseWords,
+      rawQuery: trimmedQuery || null,
+    };
+  }, [
+    trimmedQuery,
+    rawState.activeStrongsCode,
+    rawState.lemmaMeta,
+    rawState.targetEnglishWords,
+    rawState.phraseWords,
+    lexiconEntry,
+  ]);
+
   const getHitsForBook = useCallback(
     (targetBookId: string): Array<{ chapter: number; verse: number }> => {
       const meta = rawState.meta;
@@ -1547,6 +1570,7 @@ export function useConcordanceSearch(
     loadMore,
     meta: rawState.meta,
     activeWordToken,
+    activeTargetSpec,
     getHitsForBook,
   };
 }

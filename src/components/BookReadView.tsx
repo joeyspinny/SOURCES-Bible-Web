@@ -52,6 +52,7 @@ import {
   copyTextToClipboard,
   type VerseInspectorTab,
 } from '../utils/deepLink';
+import type { PixelWordQuery } from '../hooks/usePixelLookup';
 import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import '../styles/continuousStage.css';
 
@@ -74,6 +75,9 @@ export interface BookReadViewProps {
   activeInspectorTab?: VerseInspectorTab;
   translationId: string;
   initialWordParam?: string | null;
+  initialWordQuery?: PixelWordQuery | null;
+  wordTargetNonce?: number;
+  isResolvingWordTarget?: boolean;
   initialWitnessId?: string | null;
   xrayMatchContext?: XRayMatchContext | null;
   onVerseInspectChange?: (wordParam: string | null, witnessId: string | null) => void;
@@ -134,6 +138,9 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   activeInspectorTab = 'scroll',
   translationId,
   initialWordParam,
+  initialWordQuery,
+  wordTargetNonce,
+  isResolvingWordTarget,
   initialWitnessId,
   xrayMatchContext = null,
   onVerseInspectChange,
@@ -656,6 +663,9 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             manuscripts={manuscripts}
             manuscriptsById={manuscriptsMap}
             initialWordParam={initialWordParam}
+            initialWordQuery={initialWordQuery}
+            wordTargetNonce={wordTargetNonce}
+            isResolvingWordTarget={isResolvingWordTarget}
             initialWitnessId={initialWitnessId}
             onInspectStateChange={handleInspectStateChange}
             onSelectManuscript={onSelectManuscript}

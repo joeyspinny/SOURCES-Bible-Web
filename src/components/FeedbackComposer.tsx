@@ -1622,10 +1622,12 @@ export function FeedbackComposer({
 
   const handleSaveOpsUrl = useCallback(() => {
     const saved = telemetry.setOpsEndpoint(opsInput);
-    setOpsEndpoint(saved);
-    setOpsInput(saved);
+    const resolved = telemetry.getOpsEndpoint();
+    setOpsEndpoint(resolved);
+    setOpsInput(resolved);
     if (!opsInput.trim()) {
       setSubmitError('');
+      setShowOpsDrawer(false);
     } else if (!saved) {
       setSubmitError('Enter a valid http:// or https:// Ops server URL.');
     } else {
@@ -1862,11 +1864,11 @@ export function FeedbackComposer({
                     className="fb-ops-input"
                     value={opsInput}
                     onChange={(e) => setOpsInput(e.target.value)}
-                    placeholder="https://your-ops-server.onrender.com"
+                    placeholder="https://sources-bible-ops.sources-bible.workers.dev"
                     aria-label="Ops server endpoint URL"
                   />
                   <button type="button" className="fb-ops-save-btn" onClick={handleSaveOpsUrl}>
-                    {opsInput.trim() ? 'Save URL' : 'Clear'}
+                    {opsInput.trim() ? 'Save URL' : 'Reset'}
                   </button>
                 </div>
               )}

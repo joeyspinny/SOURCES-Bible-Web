@@ -63,6 +63,7 @@ export interface TelemetryPayload {
   events: TelemetryEvent[];
 }
 
+export const DEFAULT_OPS_URL = 'https://sources-bible-ops.sources-bible.workers.dev';
 export const OPS_ENDPOINT_STORAGE_KEY = 'sources_bible_ops_endpoint';
 const ANON_UID_STORAGE_KEY = 'sb_anon_uid';
 const SESSION_ID_STORAGE_KEY = 'sb_sid';
@@ -124,14 +125,16 @@ export function resolveOpsEndpoint(): string {
   if (stored) return stored;
 
   try {
-    const envUrl =
-      typeof import.meta !== 'undefined' && import.meta.env
-        ? normalizeEndpoint(String(import.meta.env.VITE_OPS_ENDPOINT ?? ''))
-        : '';
-    return envUrl;
+    const env = typeof import.meta !== 'undefined' ? import.meta.env : undefined;
+    const envUrl = env
+      ? normalizeEndpoint(String(env.VITE_OPS_URL || env.VITE_OPS_ENDPOINT || ''))
+      : '';
+    if (envUrl) return envUrl;
   } catch {
-    return '';
+    // Ignore env errors
   }
+
+  return DEFAULT_OPS_URL;
 }
 
 export function saveOpsEndpoint(rawUrl: string): string {
