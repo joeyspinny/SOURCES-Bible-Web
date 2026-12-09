@@ -297,6 +297,7 @@ function computeChronologicalPlacement(
 function normalizeSearchText(value: string): string {
   return value
     .replace(/\u{1D513}/gu, 'p')
+    .replace(/ᵠ/g, 'q')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();

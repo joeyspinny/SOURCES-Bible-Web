@@ -7,7 +7,6 @@ import {
   Info,
   Navigation,
   ScrollText,
-  Search,
   Sparkles,
   Table2,
   X,
@@ -27,6 +26,7 @@ import { FeedbackComposer } from './components/FeedbackComposer';
 import { ShareCardModal } from './components/ShareCardModal';
 import { BboxFixToastTray } from './components/BboxFixToastTray';
 import { ConcordanceDrawer } from './components/ConcordanceDrawer';
+import { UnifiedSearchBox } from './components/UnifiedSearchBox';
 import {
   useConcordanceSearch,
   type ConcordanceMode,
@@ -58,6 +58,12 @@ import {
   syncDeepLinkUrl,
   type VerseInspectorTab,
 } from './utils/deepLink';
+import {
+  normalizeUnifiedSearchText,
+  parseDirectPassageQuery,
+  searchBooks,
+  searchManuscripts,
+} from './utils/unifiedSearch';
 import type { CrossRefOrigin } from './components/CloudOfWitnessesPanel';
 import type { ParsedScriptureRef } from './utils/commentaryRefs';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
@@ -891,57 +897,68 @@ export function App(): React.ReactElement {
     commitReturnToCanon();
   }, [commitReturnToCanon]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const isInputFocused =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement ||
-        Boolean(target?.isContentEditable);
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setConcordanceOpen((prev) => !prev);
-        return;
+  const handleJumpToPassage = useCallback(
+    (bookId: string, chapter: number, verse?: number) => {
+      if (!booksById[bookId]) return;
+      clearPendingWordTarget();
+      setBookTransition(null);
+      setPageTurn(null);
+      setSelectedTradition(null);
+      setSelectedCollectionId(null);
+      setActiveManuscriptId(null);
+      setXrayBookSession(null);
+      setConcordanceOpen(false);
+      setTopSection('explore');
+      setSelectedBookId(bookId);
+      setZoomedBookId(bookId);
+      setBookMode('read');
+      setSelectedChapter(chapter);
+      setReadVerse(verse ?? null);
+      setVerseInspectorTab('scroll');
+      setInitialDeepLinkWord(null);
+      setInitialDeepLinkWitness(null);
+      setVerseWordParam(null);
+      setVerseWitnessId(null);
+      telemetry.trackScrollOpen(bookId);
+      if (verse !== undefined) {
+        telemetry.trackVerseOpen(bookId, chapter, verse);
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [booksById, clearPendingWordTarget]
+  );
 
-      if (e.key === '/' && !isInputFocused && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setConcordanceOpen(true);
-        return;
+  const handleOpenUnifiedConcordance = useCallback(
+    (opts: { query: string; mode: ConcordanceMode; strongsOverride?: string | null }) => {
+      setConcordanceMode(opts.mode);
+      setConcordanceQuery(opts.query);
+      setDebouncedConcordanceQuery(opts.query);
+      setConcordanceStrongsOverride(opts.strongsOverride ?? null);
+      setConcordanceBookFilter(null);
+      setConcordanceTestamentFilter('all');
+      setConcordanceOpen(true);
+      if (opts.query.trim()) {
+        telemetry.trackSearch(opts.query.trim());
       }
-
-      if (e.key === 'Escape' && concordanceOpen) {
-        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-        e.preventDefault();
-        setConcordanceOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [concordanceOpen]);
+    },
+    []
+  );
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
-    if (value.trim() && (topSection === 'story' || zoomedBookId)) {
-      setBookTransition(null);
-      setPageTurn(null);
-      setZoomedBookId(null);
-      setBookMode('overview');
-      setReadVerse(null);
-      if (topSection === 'story') {
-        setTopSection('explore');
-      }
-    }
   };
 
-  const normalizeSearchText = (value: string): string =>
-    value
-      .replace(/ᵠ/g, 'q')
-      .normalize('NFKD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
+  const normalizeSearchText = normalizeUnifiedSearchText;
+
+  const shelfSearchQuery = useMemo(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return '';
+    if (parseDirectPassageQuery(trimmed, dataset.books, booksById)) return '';
+    const hasEntityMatch =
+      searchBooks(trimmed, dataset.books, 1).length > 0 ||
+      searchManuscripts(trimmed, dataset.manuscripts, 1).length > 0;
+    return hasEntityMatch ? trimmed : '';
+  }, [searchQuery, dataset.books, dataset.manuscripts, booksById]);
 
   const activeTraditionCollections = useMemo(
     () => (traditionFilter !== 'ALL' ? getCollectionsForTradition(traditionFilter) : []),
@@ -1129,43 +1146,29 @@ export function App(): React.ReactElement {
         </nav>
 
         <div className="header-controls">
-          <button
-            type="button"
-            className={`header-xray-btn ${concordanceOpen || activeHeatmapCounts ? 'is-active' : ''}`}
-            onClick={() => setConcordanceOpen((prev) => !prev)}
-            data-testid="header-concordance-btn"
-            title="Open Root-to-Scroll X-Ray Concordance (/ or ⌘K)"
-          >
-            <Search size={14} />
-            <span>Concordance</span>
-            {activeHeatmapCounts ? (
-              <span className="b3d-xray-dot" aria-hidden="true" />
-            ) : (
-              <kbd className="header-xray-kbd">/</kbd>
-            )}
-          </button>
-
-          <div className="search-field">
-            <Search size={14} className="search-icon" />
-            <input
-              type="search"
-              className="search-input"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search book or siglum..."
-              aria-label="Search books or manuscripts"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                className="search-clear"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
+          <UnifiedSearchBox
+            query={searchQuery}
+            onChangeQuery={handleSearchChange}
+            books={dataset.books}
+            booksById={booksById}
+            manuscripts={dataset.manuscripts}
+            activeXRayLabel={
+              activeHeatmapCounts
+                ? concordanceState.activeLabel ||
+                  debouncedConcordanceQuery ||
+                  concordanceStrongsOverride ||
+                  null
+                : null
+            }
+            concordanceOpen={concordanceOpen}
+            onCloseConcordance={() => setConcordanceOpen(false)}
+            onReopenConcordance={() => setConcordanceOpen(true)}
+            onClearXRay={handleClearXRay}
+            onSelectBook={(bookId) => handleEnterBook(bookId)}
+            onJumpToPassage={handleJumpToPassage}
+            onSelectManuscript={(msId) => setActiveManuscriptId(msId)}
+            onOpenConcordance={handleOpenUnifiedConcordance}
+          />
 
           <div className="header-orient-group">
             <button
@@ -1882,7 +1885,7 @@ export function App(): React.ReactElement {
                   selectedBookId={selectedBookId}
                   selectedTradition={selectedTradition}
                   selectedCollectionId={selectedCollectionId}
-                  searchQuery={searchQuery}
+                  searchQuery={shelfSearchQuery}
                   testamentFilter="ALL"
                   onSelectBook={(id) => setSelectedBookId(id)}
                   onSelectTradition={handleSelectTradition}

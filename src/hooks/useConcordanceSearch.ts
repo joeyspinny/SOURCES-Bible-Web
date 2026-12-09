@@ -1574,3 +1574,332 @@ export function useConcordanceSearch(
     getHitsForBook,
   };
 }
+
+export function formatStrongsDisplay(code: string): string {
+  return code.replace(/^([HG])0+(\d+)$/i, (_, p: string, n: string) => `${p.toUpperCase()}${n}`);
+}
+
+export interface UnifiedWordPreviewItem {
+  id: string;
+  kind: 'strongs' | 'english' | 'suggestion';
+  strongs?: string;
+  strongsDisplay?: string;
+  orig?: string;
+  translit?: string;
+  gloss?: string;
+  englishWord?: string;
+  occurrenceCount: number;
+  verseCount: number;
+  bookCount: number;
+  language?: 'Hebrew' | 'Greek' | 'English';
+  queryToRun: string;
+  modeToRun: ConcordanceMode;
+  strongsOverride?: string;
+}
+
+function countUniqueBooks(hits: HitTuple[], countsByBook?: CountPair[] | null): number {
+  if (countsByBook && countsByBook.length > 0) return countsByBook.length;
+  const set = new Set<number>();
+  for (const [bIdx] of hits) set.add(bIdx);
+  return set.size;
+}
+
+export function useConcordancePreview(
+  rawQuery: string,
+  enabled: boolean,
+): { items: UnifiedWordPreviewItem[]; loading: boolean } {
+  const [items, setItems] = useState<UnifiedWordPreviewItem[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const trimmed = rawQuery.trim();
+    if (!enabled || !trimmed) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const strongsCode = normalizeStrongsInput(trimmed);
+        const isHeb = HEBREW_CHAR_RE.test(trimmed);
+        const isGrk = GREEK_CHAR_RE.test(trimmed);
+
+        // 1. Direct Strong's ID (H216, G3870)
+        if (strongsCode) {
+          const entries = await fetchStrongsEntries([strongsCode]);
+          if (cancelled) return;
+          const entry = entries[strongsCode];
+          if (entry) {
+            const disp = formatStrongsDisplay(strongsCode);
+            setItems([
+              {
+                id: `strongs:${strongsCode}`,
+                kind: 'strongs',
+                strongs: strongsCode,
+                strongsDisplay: disp,
+                orig: entry.orig,
+                translit: entry.translit,
+                gloss: entry.gloss,
+                occurrenceCount: entry.count,
+                verseCount: entry.hits.length,
+                bookCount: countUniqueBooks(entry.hits, entry.countsByBook),
+                language: strongsCode.startsWith('H') ? 'Hebrew' : 'Greek',
+                queryToRun: disp,
+                modeToRun: 'strongs',
+                strongsOverride: strongsCode,
+              },
+            ]);
+          } else {
+            setItems([]);
+          }
+          setLoading(false);
+          return;
+        }
+
+        // 2. Hebrew script
+        if (isHeb) {
+          const table = await fetchHebrewLookup();
+          if (cancelled) return;
+          const codes = resolveHebrewCodes(table, trimmed).slice(0, 4);
+          if (codes.length === 0) {
+            setItems([]);
+            setLoading(false);
+            return;
+          }
+          const entries = await fetchStrongsEntries(codes);
+          if (cancelled) return;
+          const list: UnifiedWordPreviewItem[] = [];
+          for (const c of codes) {
+            const entry = entries[c];
+            if (!entry) continue;
+            const disp = formatStrongsDisplay(c);
+            list.push({
+              id: `heb:${c}`,
+              kind: 'strongs',
+              strongs: c,
+              strongsDisplay: disp,
+              orig: entry.orig,
+              translit: entry.translit,
+              gloss: entry.gloss,
+              occurrenceCount: entry.count,
+              verseCount: entry.hits.length,
+              bookCount: countUniqueBooks(entry.hits, entry.countsByBook),
+              language: 'Hebrew',
+              queryToRun: disp,
+              modeToRun: 'hebrew',
+              strongsOverride: c,
+            });
+          }
+          setItems(list);
+          setLoading(false);
+          return;
+        }
+
+        // 3. Greek script
+        if (isGrk) {
+          const table = await fetchGreekLookup();
+          if (cancelled) return;
+          const codes = resolveGreekCodes(table, trimmed).slice(0, 4);
+          if (codes.length === 0) {
+            setItems([]);
+            setLoading(false);
+            return;
+          }
+          const entries = await fetchStrongsEntries(codes);
+          if (cancelled) return;
+          const list: UnifiedWordPreviewItem[] = [];
+          for (const c of codes) {
+            const entry = entries[c];
+            if (!entry) continue;
+            const disp = formatStrongsDisplay(c);
+            list.push({
+              id: `grk:${c}`,
+              kind: 'strongs',
+              strongs: c,
+              strongsDisplay: disp,
+              orig: entry.orig,
+              translit: entry.translit,
+              gloss: entry.gloss,
+              occurrenceCount: entry.count,
+              verseCount: entry.hits.length,
+              bookCount: countUniqueBooks(entry.hits, entry.countsByBook),
+              language: 'Greek',
+              queryToRun: disp,
+              modeToRun: 'greek',
+              strongsOverride: c,
+            });
+          }
+          setItems(list);
+          setLoading(false);
+          return;
+        }
+
+        // 4. Latin text: English word / phrase / Hebrew or Greek transliteration
+        const uniqueWords = extractEnglishWords(trimmed);
+        if (uniqueWords.length === 0 || (uniqueWords.length === 1 && uniqueWords[0].length < 2)) {
+          setItems([]);
+          setLoading(false);
+          return;
+        }
+
+        if (uniqueWords.length === 1) {
+          const word = uniqueWords[0];
+          const [shard, enRootsData, hebTable, grkTable] = await Promise.all([
+            fetchEnShard(word[0]),
+            fetchEnRoots(),
+            fetchHebrewLookup(),
+            fetchGreekLookup(),
+          ]);
+          if (cancelled) return;
+
+          const { hits, totalCount, countsByBook } = unwrapEnHits(shard[word]);
+          const translitCodes = [
+            ...resolveHebrewCodes(hebTable, trimmed),
+            ...resolveGreekCodes(grkTable, trimmed),
+          ];
+
+          const out: UnifiedWordPreviewItem[] = [];
+
+          if (hits.length > 0) {
+            out.push({
+              id: `en:${word}`,
+              kind: 'english',
+              englishWord: word,
+              occurrenceCount: totalCount,
+              verseCount: totalCount,
+              bookCount: countUniqueBooks(hits, countsByBook),
+              language: 'English',
+              queryToRun: word,
+              modeToRun: 'all',
+            });
+
+            const rootCodes = (enRootsData.words[word] ?? []).slice(0, 3);
+            const combinedCodes = Array.from(new Set([...rootCodes, ...translitCodes.slice(0, 2)])).slice(
+              0,
+              3,
+            );
+            if (combinedCodes.length > 0) {
+              const rootEntries = await fetchStrongsEntries(combinedCodes);
+              if (cancelled) return;
+              for (const c of combinedCodes) {
+                const entry = rootEntries[c];
+                if (!entry) continue;
+                const disp = formatStrongsDisplay(c);
+                out.push({
+                  id: `root:${c}`,
+                  kind: 'strongs',
+                  strongs: c,
+                  strongsDisplay: disp,
+                  orig: entry.orig,
+                  translit: entry.translit,
+                  gloss: entry.gloss,
+                  occurrenceCount: entry.count,
+                  verseCount: entry.hits.length,
+                  bookCount: countUniqueBooks(entry.hits, entry.countsByBook),
+                  language: c.startsWith('H') ? 'Hebrew' : 'Greek',
+                  queryToRun: disp,
+                  modeToRun: 'strongs',
+                  strongsOverride: c,
+                });
+              }
+            }
+          } else if (translitCodes.length > 0) {
+            const topCodes = Array.from(new Set(translitCodes)).slice(0, 4);
+            const entries = await fetchStrongsEntries(topCodes);
+            if (cancelled) return;
+            for (const c of topCodes) {
+              const entry = entries[c];
+              if (!entry) continue;
+              const disp = formatStrongsDisplay(c);
+              out.push({
+                id: `translit:${c}`,
+                kind: 'strongs',
+                strongs: c,
+                strongsDisplay: disp,
+                orig: entry.orig,
+                translit: entry.translit,
+                gloss: entry.gloss,
+                occurrenceCount: entry.count,
+                verseCount: entry.hits.length,
+                bookCount: countUniqueBooks(entry.hits, entry.countsByBook),
+                language: c.startsWith('H') ? 'Hebrew' : 'Greek',
+                queryToRun: disp,
+                modeToRun: 'strongs',
+                strongsOverride: c,
+              });
+            }
+          } else {
+            const suggestions = computePrefixSuggestions(shard, word, 3);
+            for (const sug of suggestions) {
+              const res = unwrapEnHits(shard[sug]);
+              if (res.hits.length === 0) continue;
+              out.push({
+                id: `sug:${sug}`,
+                kind: 'suggestion',
+                englishWord: sug,
+                occurrenceCount: res.totalCount,
+                verseCount: res.totalCount,
+                bookCount: countUniqueBooks(res.hits, res.countsByBook),
+                language: 'English',
+                queryToRun: sug,
+                modeToRun: 'english',
+              });
+            }
+          }
+
+          setItems(out);
+          setLoading(false);
+          return;
+        }
+
+        // Multi-word English query preview
+        const orderedWords = extractOrderedEnglishWords(trimmed);
+        const uniqueLetters = Array.from(new Set(uniqueWords.map((w) => w[0])));
+        const shards = await Promise.all(uniqueLetters.map((l) => fetchEnShard(l)));
+        if (cancelled) return;
+        const shardMap = new Map<string, Record<string, EnShardEntry>>();
+        uniqueLetters.forEach((l, i) => shardMap.set(l, shards[i]));
+        const unwrapped = uniqueWords.map((w) => unwrapEnHits((shardMap.get(w[0]) ?? {})[w]));
+        if (unwrapped.every((u) => u.hits.length > 0)) {
+          const intersected = intersectHits(unwrapped.map((u) => u.hits));
+          if (intersected.length > 0) {
+            setItems([
+              {
+                id: `phrase:${orderedWords.join(' ')}`,
+                kind: 'english',
+                englishWord: orderedWords.join(' '),
+                occurrenceCount: intersected.length,
+                verseCount: intersected.length,
+                bookCount: countUniqueBooks(intersected, null),
+                language: 'English',
+                queryToRun: trimmed,
+                modeToRun: 'all',
+              },
+            ]);
+            setLoading(false);
+            return;
+          }
+        }
+        setItems([]);
+        setLoading(false);
+      } catch {
+        if (!cancelled) {
+          setItems([]);
+          setLoading(false);
+        }
+      }
+    }, 80);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [rawQuery, enabled]);
+
+  return { items, loading };
+}
+

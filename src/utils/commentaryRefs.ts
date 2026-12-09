@@ -12,7 +12,7 @@ export type CommentaryTextSegment =
   | { type: 'text'; text: string }
   | { type: 'ref'; text: string; ref: ParsedScriptureRef };
 
-const BOOK_ALIAS_TO_ID: Record<string, string> = {
+export const BOOK_ALIAS_TO_ID: Record<string, string> = {
   // Genesis
   genesis: 'genesis',
   gen: 'genesis',
