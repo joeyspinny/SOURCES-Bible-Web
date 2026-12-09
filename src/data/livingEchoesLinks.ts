@@ -1,4 +1,5 @@
 import type { LivingEchoLink } from './curatedWitnesses';
+import { getPreacherAndScholarLinksForPassage } from './preacherArchiveLinks';
 
 interface BookLinkMeta {
   name: string;
@@ -829,6 +830,11 @@ export function getLivingEchoesForPassage(
     for (const item of curatedEchoes) {
       pushUnique(item);
     }
+  }
+
+  const preacherLinks = getPreacherAndScholarLinksForPassage(bookId, chapter);
+  for (const item of preacherLinks) {
+    pushUnique(item);
   }
 
   const tk = getTimKellerLinkForPassage(bookId, chapter);

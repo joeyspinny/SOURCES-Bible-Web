@@ -2,7 +2,7 @@ import { getBookApiMeta } from '../data/translationCatalog';
 
 const HELLOAO_COMMENTARY_API_BASE = 'https://bible.helloao.org/api/c';
 
-export type CommentaryEra = 'Reformation' | 'Puritan / Revival';
+export type CommentaryEra = 'Medieval' | 'Reformation' | 'Puritan / Revival';
 
 export interface HelloAoCommentarySourceMeta {
   id:
@@ -11,7 +11,11 @@ export interface HelloAoCommentarySourceMeta {
     | 'jamieson-fausset-brown'
     | 'adam-clarke'
     | 'john-gill'
-    | 'keil-delitzsch';
+    | 'keil-delitzsch'
+    | 'catena'
+    | 'luther'
+    | 'geneva'
+    | 'barnes';
   author: string;
   monogram: string;
   title: string;
@@ -21,19 +25,33 @@ export interface HelloAoCommentarySourceMeta {
   license: string;
   sourceUrl: string;
   otOnly?: boolean;
+  ntOnly?: boolean;
+  gospelsOnly?: boolean;
 }
 
 export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
   {
-    id: 'matthew-henry',
-    author: 'Matthew Henry',
-    monogram: 'MH',
-    title: 'Complete Commentary on the Whole Bible (1706)',
-    dates: '1662–1714',
-    era: 'Puritan / Revival',
-    traditionTag: 'English Puritan',
-    license: 'Public Domain (CC0 / PDM)',
-    sourceUrl: 'https://en.wikipedia.org/wiki/Matthew_Henry',
+    id: 'catena',
+    author: 'Thomas Aquinas (Catena Aurea)',
+    monogram: 'TA',
+    title: 'Catena Aurea — Patristic Golden Chain on the Gospels (1263)',
+    dates: '1225–1274',
+    era: 'Medieval',
+    traditionTag: 'Medieval / Patristic Synthesis',
+    license: 'Public Domain',
+    sourceUrl: 'https://www.ccel.org/ccel/aquinas/catena1.html',
+    gospelsOnly: true,
+  },
+  {
+    id: 'luther',
+    author: 'Martin Luther',
+    monogram: 'ML',
+    title: "Luther's Commentary on Selected Passages (1519–1546)",
+    dates: '1483–1546',
+    era: 'Reformation',
+    traditionTag: 'Reformation · Wittenberg',
+    license: 'Public Domain',
+    sourceUrl: 'https://www.ccel.org/ccel/luther',
   },
   {
     id: 'john-calvin',
@@ -47,15 +65,37 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     sourceUrl: 'https://www.ccel.org/ccel/calvin/commentaries.html',
   },
   {
-    id: 'jamieson-fausset-brown',
-    author: 'Jamieson, Fausset & Brown',
-    monogram: 'JFB',
-    title: 'Commentary Critical and Explanatory on the Whole Bible (1871)',
-    dates: '1871',
+    id: 'geneva',
+    author: 'Geneva Bible Notes (1599)',
+    monogram: 'GB',
+    title: 'Geneva Bible Margin & Translation Notes (1560–1599)',
+    dates: '1560–1599',
+    era: 'Reformation',
+    traditionTag: 'English Reformation',
+    license: 'Public Domain',
+    sourceUrl: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Geneva',
+  },
+  {
+    id: 'matthew-henry',
+    author: 'Matthew Henry',
+    monogram: 'MH',
+    title: 'Complete Commentary on the Whole Bible (1706)',
+    dates: '1662–1714',
     era: 'Puritan / Revival',
-    traditionTag: '19th-c. Evangelical Critical',
+    traditionTag: 'English Puritan',
+    license: 'Public Domain (CC0 / PDM)',
+    sourceUrl: 'https://en.wikipedia.org/wiki/Matthew_Henry',
+  },
+  {
+    id: 'john-gill',
+    author: 'John Gill',
+    monogram: 'JG',
+    title: 'Exposition of the Entire Bible (1746–1766)',
+    dates: '1697–1771',
+    era: 'Puritan / Revival',
+    traditionTag: 'Particular Baptist / Hebraist',
     license: 'Public Domain (PDM 1.0)',
-    sourceUrl: 'https://en.wikipedia.org/wiki/Jamieson-Fausset-Brown_Bible_Commentary',
+    sourceUrl: 'https://en.wikipedia.org/wiki/John_Gill_(theologian)',
   },
   {
     id: 'adam-clarke',
@@ -69,15 +109,27 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     sourceUrl: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Clarke',
   },
   {
-    id: 'john-gill',
-    author: 'John Gill',
-    monogram: 'JG',
-    title: 'Exposition of the Entire Bible (1746–1766)',
-    dates: '1697–1771',
+    id: 'barnes',
+    author: 'Albert Barnes',
+    monogram: 'AB',
+    title: "Barnes' Notes on the New Testament (1832–1851)",
+    dates: '1798–1870',
     era: 'Puritan / Revival',
-    traditionTag: 'Particular Baptist / Hebraist',
+    traditionTag: '19th-c. Presbyterian Exegete',
+    license: 'Public Domain',
+    sourceUrl: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Barnes',
+    ntOnly: true,
+  },
+  {
+    id: 'jamieson-fausset-brown',
+    author: 'Jamieson, Fausset & Brown',
+    monogram: 'JFB',
+    title: 'Commentary Critical and Explanatory on the Whole Bible (1871)',
+    dates: '1871',
+    era: 'Puritan / Revival',
+    traditionTag: '19th-c. Evangelical Critical',
     license: 'Public Domain (PDM 1.0)',
-    sourceUrl: 'https://en.wikipedia.org/wiki/John_Gill_(theologian)',
+    sourceUrl: 'https://en.wikipedia.org/wiki/Jamieson-Fausset-Brown_Bible_Commentary',
   },
   {
     id: 'keil-delitzsch',
@@ -140,9 +192,58 @@ export interface LiveVerseCommentariesResult {
   unavailableCount: number;
 }
 
-// Ephemeral session-only memory cache — ZERO localStorage persistence, ZERO repo bloat.
+// Ephemeral session-only memory cache.
 const commentaryChapterCache = new Map<string, ParsedChapterCommentary | null>();
 const commentaryChapterInFlight = new Map<string, Promise<ParsedChapterCommentary | null>>();
+const commentaryBooksCache = new Map<string, Map<string, { first: number; last: number }>>();
+const commentaryBooksInFlight = new Map<string, Promise<Map<string, { first: number; last: number }>>>();
+
+const GOSPEL_USFM_IDS = new Set(['MAT', 'MRK', 'LUK', 'JHN']);
+
+async function getCommentaryBookCoverage(
+  sourceId: string,
+): Promise<Map<string, { first: number; last: number }>> {
+  const cached = commentaryBooksCache.get(sourceId);
+  if (cached) return cached;
+
+  const inflight = commentaryBooksInFlight.get(sourceId);
+  if (inflight) return inflight;
+
+  const promise = (async () => {
+    const map = new Map<string, { first: number; last: number }>();
+    try {
+      const res = await fetch(`${HELLOAO_COMMENTARY_API_BASE}/${encodeURIComponent(sourceId)}/books.json`);
+      if (res.ok) {
+        const data = (await res.json()) as {
+          books?: Array<{
+            id?: string;
+            firstChapterNumber?: number;
+            lastChapterNumber?: number;
+          }>;
+        };
+        if (Array.isArray(data.books)) {
+          for (const b of data.books) {
+            if (b.id) {
+              map.set(b.id, {
+                first: typeof b.firstChapterNumber === 'number' ? b.firstChapterNumber : 1,
+                last: typeof b.lastChapterNumber === 'number' ? b.lastChapterNumber : 999,
+              });
+            }
+          }
+        }
+      }
+    } catch {
+      // Leave empty on network failure; caller will treat as unknown if needed
+    }
+    commentaryBooksCache.set(sourceId, map);
+    return map;
+  })().finally(() => {
+    commentaryBooksInFlight.delete(sourceId);
+  });
+
+  commentaryBooksInFlight.set(sourceId, promise);
+  return promise;
+}
 
 function flattenContentItems(
   content: Array<string | { text?: string; noteId?: number }> | undefined,
@@ -222,6 +323,12 @@ async function fetchCommentaryChapter(
   if (source.otOnly && meta.testament !== 'OT') {
     return null;
   }
+  if (source.ntOnly && meta.testament !== 'NT') {
+    return null;
+  }
+  if (source.gospelsOnly && !GOSPEL_USFM_IDS.has(meta.usfm)) {
+    return null;
+  }
 
   const safeChapter = Math.max(1, Math.floor(chapter));
   const key = `${source.id}:${meta.usfm}:${safeChapter}`;
@@ -236,6 +343,15 @@ async function fetchCommentaryChapter(
   const url = `${HELLOAO_COMMENTARY_API_BASE}/${encodeURIComponent(source.id)}/${encodeURIComponent(meta.usfm)}/${safeChapter}.json`;
 
   const promise = (async (): Promise<ParsedChapterCommentary | null> => {
+    const coverage = await getCommentaryBookCoverage(source.id);
+    if (coverage.size > 0) {
+      const bookRange = coverage.get(meta.usfm);
+      if (!bookRange || safeChapter < bookRange.first || safeChapter > bookRange.last) {
+        commentaryChapterCache.set(key, null);
+        return null;
+      }
+    }
+
     let res: Response;
     try {
       res = await fetch(url);
@@ -252,7 +368,7 @@ async function fetchCommentaryChapter(
     const rawText = await res.text();
     const trimmed = rawText.trim();
 
-    // Guard against HelloAO VuePress SPA HTML 200 fallback on uncovered books
+    // Guard against HelloAO SPA HTML 200 fallback on uncovered books
     if (
       !trimmed ||
       trimmed.startsWith('<!doctype') ||
@@ -346,7 +462,10 @@ export async function fetchLiveCommentariesForVerse(
   }
 
   const applicableSources = HELLOAO_COMMENTARY_SOURCES.filter(
-    (s) => !(s.otOnly && meta.testament !== 'OT'),
+    (s) =>
+      !(s.otOnly && meta.testament !== 'OT') &&
+      !(s.ntOnly && meta.testament !== 'NT') &&
+      !(s.gospelsOnly && !GOSPEL_USFM_IDS.has(meta.usfm)),
   );
 
   const settled = await Promise.all(

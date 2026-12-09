@@ -422,11 +422,11 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         )}
       </section>
 
-      {/* 5. Living Echoes */}
-      <section className="cow-card" aria-label="Living Echoes" data-testid="cow-living-echoes">
+      {/* 5. Further Listening & Reading */}
+      <section className="cow-card" aria-label="Further Listening and Reading" data-testid="cow-living-echoes">
         <div>
-          <div className="cow-card-kicker">Living Echoes</div>
-          <h4 className="cow-card-heading">Modern Sermons &amp; Videos</h4>
+          <div className="cow-card-kicker">Further Listening &amp; Reading</div>
+          <h4 className="cow-card-heading">Preachers, Sermons &amp; Modern Voices</h4>
         </div>
 
         <div className="cow-echoes-grid">
@@ -441,13 +441,19 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             >
               <div>
                 <div className="cow-echo-top">
-                  <span>{echo.ministryLabel}</span>
-                  <ExternalLink size={12} aria-hidden="true" />
+                  <div className="cow-echo-top-left">
+                    <span className="cow-echo-tag">{echo.speakerOrMinistry}</span>
+                    <span>{echo.ministryLabel}</span>
+                  </div>
+                  <ExternalLink size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
                 </div>
                 <h5 className="cow-echo-title">{echo.title}</h5>
+                {echo.contextNote && (
+                  <p className="cow-echo-note">{echo.contextNote}</p>
+                )}
               </div>
               <div className="cow-echo-meta">
-                {echo.speakerOrMinistry} · {echo.format} · {echo.year}
+                {echo.format} · {echo.year}
               </div>
             </a>
           ))}

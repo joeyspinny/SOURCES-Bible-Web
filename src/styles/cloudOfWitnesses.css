@@ -291,7 +291,7 @@
   color: var(--ink-secondary);
 }
 
-/* Live HelloAO Commentaries Accordion */
+/* Classical Commentaries Accordion */
 .cow-live-accordion {
   display: flex;
   flex-direction: column;
@@ -417,7 +417,7 @@
   text-decoration: underline;
 }
 
-/* Living Echoes (TOS-Clean Outbound Links) */
+/* Further Listening & Reading */
 .cow-echoes-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -454,13 +454,43 @@
   color: #8b4a2b;
 }
 
+.cow-echo-top-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cow-echo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(158, 108, 20, 0.13);
+  border: 1px solid rgba(158, 108, 20, 0.28);
+  color: #7a520c;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
 .cow-echo-title {
-  margin: 0;
+  margin: 5px 0 0;
   font-family: var(--font-serif);
   font-size: 1.06rem;
   font-weight: 600;
   color: var(--ink-primary);
   line-height: 1.3;
+}
+
+.cow-echo-note {
+  margin: 5px 0 0;
+  font-size: 0.79rem;
+  line-height: 1.44;
+  color: var(--ink-secondary);
 }
 
 .cow-echo-meta {

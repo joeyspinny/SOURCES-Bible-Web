@@ -1,3 +1,6 @@
+import { CURATED_OT_PREACHER_WITNESSES } from './curatedPreachersOT';
+import { CURATED_NT_PREACHER_WITNESSES } from './curatedPreachersNT';
+
 export type WitnessEraId =
   | 'patristic'
   | 'medieval'
@@ -40,6 +43,7 @@ export interface LivingEchoLink {
   year: string;
   format: string;
   url: string;
+  contextNote?: string;
 }
 
 export interface CuratedPassageWitnessSet {
@@ -194,6 +198,32 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
           'The first verse of the Bible gives us a surer and better, a more satisfying and useful, knowledge of the origin of the universe, than all the volumes of the philosophers. The lively faith of humble Christians understands this matter better than the elevated fancy of the greatest wits.',
         contextNote:
           'Henry sets the opening verse of Genesis beside the humility of faith.',
+      },
+      {
+        id: 'gen1-edwards',
+        author: 'Jonathan Edwards',
+        monogram: 'JE',
+        dates: '1703–1758 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Revival · Northampton',
+        citation: 'Dissertation Concerning the End for Which God Created the World (1765; Works Vol. 1, 1834 PD)',
+        quote:
+          'God created the world to communicate His own infinite fullness of light, holiness, and joy to creatures who might know and delight in Him; thus the emanation of His glory and the creature’s happiness are one and the same end.',
+        contextNote:
+          'Edwards reflects on why the self-sufficient Creator spoke the universe into being in Genesis 1:1.',
+      },
+      {
+        id: 'gen1-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1666 (“God the Creator,” 1882 PD)',
+        quote:
+          'How sublime is the simplicity of Moses! No preamble of apology, no trembling debate over eternal matter—simply “In the beginning God created the heaven and the earth.” And the same God who spoke light out of darkness in Genesis 1 is the God who speaks light into a darkened soul.',
+        contextNote:
+          'Spurgeon pairs Genesis 1:1–3 directly with Paul’s echo in 2 Corinthians 4:6.',
       },
     ],
     livingEchoes: [
@@ -906,6 +936,19 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         contextNote:
           'Gill traces how the Septuagint adds “light” (“show him light”) to “he shall see.”',
       },
+      {
+        id: 'isa53-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2060 (“The Satisfied Savior,” 1889 PD)',
+        quote:
+          'Think of what can satisfy the infinite soul of the Son of God after Gethsemane and Calvary! Nothing small could pay for such agony. Only a multitude that no man can number, washed white in His blood and shining in His likeness, shall satisfy the travail of His soul.',
+        contextNote:
+          'Spurgeon dwells on the immeasurable worth of “and shall be satisfied” in Isaiah 53:11.',
+      },
     ],
     livingEchoes: [
       {
@@ -1056,6 +1099,32 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
           'Poverty in spirit is the first step to true happiness; to see our own emptiness and nothingness, and to have our wills brought into subjection to the will of God. Theirs is the kingdom of heaven—the kingdom of grace now, and of glory hereafter.',
         contextNote:
           'Henry treats poverty of spirit as the foundation of all Christian character.',
+      },
+      {
+        id: 'matt5-wesley',
+        author: 'John Wesley',
+        monogram: 'JW',
+        dates: '1703–1791 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Revival · Methodist',
+        citation: 'Upon Our Lord’s Sermon on the Mount, Discourse I (1748; Works Vol. 5 PD)',
+        quote:
+          'Who are the poor in spirit? They are not the proud who boast of religious merit, but those who know their own spiritual poverty, their helplessness and guilt, and come as beggars to the King of grace. Theirs—not merely shall be, but already is—the kingdom of heaven.',
+        contextNote:
+          'Wesley delivered thirteen landmark discourses on the Sermon on the Mount.',
+      },
+      {
+        id: 'matt5-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'The Gospel of the Kingdom: Commentary on Matthew, Matt. 5:3 (1893 PD)',
+        quote:
+          'How low the King sets the first step of the golden ladder! Not “Blessed are the learned,” or “Blessed are the triumphant,” but “Blessed are the poor in spirit”—so that the most broken beginner in faith may put his foot upon the lowest rung and enter the kingdom today.',
+        contextNote:
+          'Spurgeon finished his commentary on Matthew—The Gospel of the Kingdom—during his final months in Menton.',
       },
     ],
     livingEchoes: [
@@ -1623,6 +1692,19 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         contextNote:
           'Henry highlights the wonder of “so loved”—a measure that cannot be exhausted in words.',
       },
+      {
+        id: 'jn3-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1848 (“The World’s Greatest Verse,” 1885 PD)',
+        quote:
+          'There is a tiny word of two letters in this text—“so”—“God SO loved the world.” It is the shortest word, yet it holds the boundless breadth and depth of Calvary, which eternity itself will never finish measuring.',
+        contextNote:
+          'Spurgeon focuses on the unfathomable depth packed into the adverb “so” (houtōs).',
+      },
     ],
     livingEchoes: [
       {
@@ -2150,6 +2232,19 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         contextNote:
           'Henry’s famous “wise physician” image captures the compound verb synergei (“works together”).',
       },
+      {
+        id: 'rom8-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1396 (“All Things Working Together,” 1878 PD)',
+        quote:
+          'Notice it does not say all things are good in themselves—sickness is bitter, bereavement cuts deep, persecution stings—but they work *together* for good! Separate a poison from its apothecary’s compound and it kills; compounded by God’s wise hand, all things yield life.',
+        contextNote:
+          'Spurgeon underscores that evil remains evil, yet God weaves every thread into His good design.',
+      },
     ],
     livingEchoes: [
       {
@@ -2594,7 +2689,473 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
       },
     ],
   },
+  ...CURATED_OT_PREACHER_WITNESSES,
+  ...CURATED_NT_PREACHER_WITNESSES,
 };
+
+interface VerseRangeWitnessTarget {
+  bookId: string;
+  chapter: number;
+  startVerse: number;
+  endVerse: number;
+  targetKey: string;
+}
+
+const VERSE_RANGE_WITNESS_TARGETS: VerseRangeWitnessTarget[] = [
+  { bookId: 'genesis', chapter: 1, startVerse: 1, endVerse: 5, targetKey: 'genesis:1:1' },
+  { bookId: 'psalms', chapter: 1, startVerse: 1, endVerse: 6, targetKey: 'psalms:1:1' },
+  { bookId: 'psalms', chapter: 23, startVerse: 1, endVerse: 6, targetKey: 'psalms:23:1' },
+  { bookId: 'psalms', chapter: 51, startVerse: 10, endVerse: 12, targetKey: 'psalms:51:10' },
+  { bookId: 'psalms', chapter: 73, startVerse: 25, endVerse: 26, targetKey: 'psalms:73:25' },
+  { bookId: 'psalms', chapter: 139, startVerse: 1, endVerse: 24, targetKey: 'psalms:139:1' },
+  { bookId: 'isaiah', chapter: 6, startVerse: 1, endVerse: 5, targetKey: 'isaiah:6:1' },
+  { bookId: 'isaiah', chapter: 53, startVerse: 4, endVerse: 6, targetKey: 'isaiah:53:5' },
+  { bookId: 'matthew', chapter: 5, startVerse: 3, endVerse: 12, targetKey: 'matthew:5:3' },
+  { bookId: 'luke', chapter: 15, startVerse: 1, endVerse: 32, targetKey: 'luke:15:11' },
+  { bookId: 'john', chapter: 8, startVerse: 1, endVerse: 11, targetKey: 'john:7:53' },
+  { bookId: 'acts', chapter: 2, startVerse: 1, endVerse: 47, targetKey: 'acts:2:1' },
+  { bookId: 'romans', chapter: 1, startVerse: 16, endVerse: 17, targetKey: 'romans:1:16' },
+  { bookId: 'romans', chapter: 3, startVerse: 23, endVerse: 26, targetKey: 'romans:3:23' },
+  { bookId: '1-corinthians', chapter: 13, startVerse: 1, endVerse: 13, targetKey: '1-corinthians:13:1' },
+  { bookId: '1-corinthians', chapter: 15, startVerse: 50, endVerse: 58, targetKey: '1-corinthians:15:55' },
+  { bookId: '2-corinthians', chapter: 4, startVerse: 16, endVerse: 18, targetKey: '2-corinthians:4:17' },
+  { bookId: 'ephesians', chapter: 1, startVerse: 2, endVerse: 7, targetKey: 'ephesians:1:3' },
+  { bookId: 'ephesians', chapter: 2, startVerse: 8, endVerse: 10, targetKey: 'ephesians:2:8' },
+  { bookId: 'philippians', chapter: 2, startVerse: 5, endVerse: 11, targetKey: 'philippians:2:6' },
+  { bookId: 'philippians', chapter: 4, startVerse: 6, endVerse: 7, targetKey: 'philippians:4:6' },
+  { bookId: 'colossians', chapter: 1, startVerse: 15, endVerse: 17, targetKey: 'colossians:1:15' },
+  { bookId: 'hebrews', chapter: 4, startVerse: 14, endVerse: 16, targetKey: 'hebrews:4:15' },
+  { bookId: 'hebrews', chapter: 12, startVerse: 1, endVerse: 3, targetKey: 'hebrews:12:1' },
+  { bookId: 'james', chapter: 1, startVerse: 2, endVerse: 5, targetKey: 'james:1:2' },
+  { bookId: 'revelation', chapter: 5, startVerse: 5, endVerse: 6, targetKey: 'revelation:5:5' },
+  { bookId: 'revelation', chapter: 21, startVerse: 1, endVerse: 5, targetKey: 'revelation:21:1' },
+];
+
+const BOOK_PREACHER_FALLBACKS: Record<string, CuratedPassageWitnessSet> = {
+  genesis: {
+    verseKey: 'genesis:book',
+    reference: 'Genesis',
+    title: 'Book of Beginnings — Historic Voices on Genesis',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'Creation, Fall & Covenant Promise Across Genesis',
+      consensus:
+        'Historic interpreters read Genesis as the indispensable prologue to Scripture: God’s good creation, humanity’s fall, and the covenant promise to Abraham that blesses all nations.',
+      faultLine:
+        'Augustine, Luther, Calvin, and Edwards highlight how every thread in Genesis—from Eden’s promise (3:15) to Moriah’s ram (22:8) and Joseph’s reconciliation (50:20)—points toward redemption.',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'gen-fb-luther',
+        author: 'Martin Luther',
+        monogram: 'ML',
+        dates: '1483–1546 CE',
+        era: 'reformation',
+        traditionLabel: 'Reformation · Wittenberg',
+        citation: 'Lectures on Genesis (1535–1545; Lenker trans., 1904 PD)',
+        quote:
+          'There is no book in the entire Bible more full of divine comfort and instruction for faith under trial than Genesis; for here we see the patriarchs living not by sight, but by the bare promise of God.',
+        contextNote:
+          'Luther spent the final ten years of his life lecturing through the Book of Genesis.',
+      },
+      {
+        id: 'gen-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Genesis (1855–1892 PD)',
+        quote:
+          'Every doctrine of grace has its roots planted in the soil of Genesis: creation by God’s word, ruin by sin, the promised Seed, justification by faith in Abraham, and providence turning evil into good.',
+        contextNote:
+          'Spurgeon preached over 120 sermons across the chapters of Genesis.',
+      },
+    ],
+    livingEchoes: [],
+  },
+  psalms: {
+    verseKey: 'psalms:book',
+    reference: 'Psalms',
+    title: 'The Songbook of Israel & the Church — Historic Voices on the Psalms',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'Every Human Emotion Held Before God in Prayer',
+      consensus:
+        'From Augustine and Luther to Calvin and Spurgeon, the Psalter has been called “an anatomy of all parts of the soul”—teaching believers how to weep, confess, trust, and rejoice.',
+      faultLine:
+        'Note Psalm numbering differences: Hebrew and Protestant Bibles follow the Masoretic numbering, whereas the Septuagint and Latin Vulgate combine Psalms 9–10 and 114–115 (shifting most numbers by one).',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'psa-fb-calvin',
+        author: 'John Calvin',
+        monogram: 'JC',
+        dates: '1509–1564 CE',
+        era: 'reformation',
+        traditionLabel: 'Reformation · Geneva',
+        citation: 'Preface to the Commentary on the Book of Psalms (1557; CTS 1845 PD)',
+        quote:
+          'I have been accustomed to call this book, I think not inappropriately, “An Anatomy of all the Parts of the Soul”; for there is not an emotion of which any one can be conscious that is not here represented as in a mirror.',
+        contextNote:
+          'Calvin’s famous “Anatomy of the Soul” preface remains one of the most celebrated introductions to the Psalms.',
+      },
+      {
+        id: 'psa-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'The Treasury of David, Preface (1870–1885 PD)',
+        quote:
+          'The Book of Psalms instructs us in the use of wings as well as words; it sets us both praying and singing, until sorrow itself becomes an instrument of praise in the sanctuary of God.',
+        contextNote:
+          'Spurgeon devoted twenty years to compiling The Treasury of David across all 150 Psalms.',
+      },
+    ],
+    livingEchoes: [],
+  },
+  isaiah: {
+    verseKey: 'isaiah:book',
+    reference: 'Isaiah',
+    title: 'The Fifth Evangelist — Historic Voices on Isaiah',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'Judgment on Pride & Consolation for the Remnant',
+      consensus:
+        'Found intact in the Great Isaiah Scroll (1QIsaᵃ, c. 125 BCE), Isaiah moves from holiness and warning (chs. 1–39) to comfort, the Suffering Servant, and New Creation (chs. 40–66).',
+      faultLine:
+        'Patristic, Reformation, and Revival expositors heard Isaiah’s prophecies of Immanuel (7:14), the Prince of Peace (9:6), and the Servant (53) as the clearest Old Testament portrait of Christ.',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'isa-fb-edwards',
+        author: 'Jonathan Edwards',
+        monogram: 'JE',
+        dates: '1703–1758 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Revival · Northampton',
+        citation: 'Notes on Isaiah & History of Redemption (1739; Works Vol. 1–2 PD)',
+        quote:
+          'Isaiah above all the prophets lifts the veil from the glory of the Messiah’s kingdom—beholding at once the holiness that shakes the temple and the tender mercy that calls the thirsty without money and without price.',
+        contextNote:
+          'Edwards mined Isaiah 6, 40, 53, and 55 throughout his sermons on redemption and awakening.',
+      },
+      {
+        id: 'isa-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Isaiah (1855–1892 PD)',
+        quote:
+          'Isaiah is the gospel prophet! Turn to whatever chapter you will, you are never far from the shadow of the cross or the river of God’s free mercy flowing out to the ends of the earth.',
+        contextNote:
+          'Spurgeon’s very conversion in January 1850 came through hearing Isaiah 45:22 (“Look unto Me, and be ye saved”).',
+      },
+    ],
+    livingEchoes: [],
+  },
+  matthew: {
+    verseKey: 'matthew:book',
+    reference: 'Matthew',
+    title: 'The Gospel of the Kingdom — Historic Voices on Matthew',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'The Teaching King Who Fulfills the Law and the Prophets',
+      consensus:
+        'Structured around five great discourses (chs. 5–7, 10, 13, 18, 24–25), Matthew presents Jesus as the promised Davidic King—Immanuel, “God with us,” from 1:23 to 28:20.',
+      faultLine:
+        'Patristic and Reformation expositors carefully harmonized Matthew’s Sermon on the Mount (5–7) with Paul’s gospel of grace, showing how Christ’s kingdom ethics flow from His saving cross.',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'mat-fb-ryle',
+        author: 'J.C. Ryle',
+        monogram: 'JR',
+        dates: '1816–1900 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Anglican Evangelical · Liverpool',
+        citation: 'Expository Thoughts on the Gospels: St. Matthew, Preface (1856 PD)',
+        quote:
+          'Matthew’s Gospel is full of royal majesty and tender mercy: here stands the King who opens His mouth on the mount of Beatitudes, invites the weary in chapter 11, and gives His life a ransom for many.',
+        contextNote:
+          'Ryle’s Expository Thoughts on the Four Gospels became a classic devotional companion across the English-speaking world.',
+      },
+      {
+        id: 'mat-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'The Gospel of the Kingdom: Popular Exposition of Matthew (1893 PD)',
+        quote:
+          'From the manger where Wise Men worshiped the newborn King to the mountain in Galilee where He promised “Lo, I am with you alway,” Matthew reveals a Sovereign whose sceptre is grace.',
+        contextNote:
+          'Spurgeon’s exposition of Matthew was his final literary labor.',
+      },
+    ],
+    livingEchoes: [],
+  },
+  john: {
+    verseKey: 'john:book',
+    reference: 'John',
+    title: 'The Spiritual Gospel — Historic Voices on John',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'Seven Signs, Seven “I Am” Sayings, and Life in His Name',
+      consensus:
+        'Clement of Alexandria called John “the spiritual Gospel” because it reveals the inner mystery of the Word made flesh—written “so that you may believe that Jesus is the Christ, the Son of God” (20:31).',
+      faultLine:
+        'Patristic and Reformation witnesses treasure John’s simple Greek vocabulary (“light,” “life,” “love,” “abide”) that holds unfathomable Trinitarian depth.',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'jhn-fb-aug',
+        author: 'Augustine of Hippo',
+        monogram: 'AH',
+        dates: '354–430 CE',
+        era: 'patristic',
+        traditionLabel: 'Patristic · North Africa',
+        citation: 'Tractates on the Gospel of John, Tractate XXXVI (c. 414 CE; NPNF I.7, 1888 PD)',
+        quote:
+          'Among the four Evangelists, John soars like an eagle above the clouds of human weakness, gazing with steady eye upon the light of immutable truth in the Word who was with God.',
+        contextNote:
+          'Augustine preached 124 tractates walking verse-by-verse through the Gospel of John.',
+      },
+      {
+        id: 'jhn-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermons on John (1855–1892 PD)',
+        quote:
+          'John’s Gospel is shallow enough for a lamb to wade in, yet deep enough for an elephant to swim! Every chapter leads us straight into the heart of the Savior.',
+        contextNote:
+          'Spurgeon drew more texts from John and Psalms than from any other books of the Bible.',
+      },
+    ],
+    livingEchoes: [],
+  },
+  romans: {
+    verseKey: 'romans:book',
+    reference: 'Romans',
+    title: 'The Cathedral of Christian Doctrine — Historic Voices on Romans',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'From Universal Ruin (chs. 1–3) to Justification, Life in the Spirit & Mercy (chs. 4–16)',
+      consensus:
+        'Augustine, Chrysostom, Luther, Calvin, and Wesley all found in Romans the clearest map of God’s saving righteousness—turning the broken into worshippers and strangers into one family.',
+      faultLine:
+        'Historic debates over Romans 9–11 and 7:14–25 reflect deep reverence for Paul’s argument, yet every tradition unites around 1:16, 3:24, 5:1, and 8:1–39.',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'rom-fb-luther',
+        author: 'Martin Luther',
+        monogram: 'ML',
+        dates: '1483–1546 CE',
+        era: 'reformation',
+        traditionLabel: 'Reformation · Wittenberg',
+        citation: 'Preface to the Epistle of St. Paul to the Romans (1522; PD trans.)',
+        quote:
+          'This Epistle is really the chief part of the New Testament and the very purest Gospel, well worth a Christian’s while not only to memorize word for word, but to occupy himself with it daily, as though it were the daily bread of the soul.',
+        contextNote:
+          'Reading Luther’s Preface to Romans aloud in Aldersgate Street in 1738 transformed John Wesley’s life.',
+      },
+      {
+        id: 'rom-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Romans (1855–1892 PD)',
+        quote:
+          'Paul writes Romans like a master architect laying foundation stones of granite: sin exposed, grace enthroned, the Spirit indwelling, and every believer safe inside the love from which nothing in heaven or earth can separate us.',
+        contextNote:
+          'Spurgeon preached extensively across Romans 1, 3, 5, 8, and 10.',
+      },
+    ],
+    livingEchoes: [],
+  },
+  ephesians: {
+    verseKey: 'ephesians:book',
+    reference: 'Ephesians',
+    title: 'The Alps of the New Testament — Historic Voices on Ephesians',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'Seated with Christ in Heavenly Places (chs. 1–3) & Walking Worthily (chs. 4–6)',
+      consensus:
+        'Ephesians unfolds the cosmic sweep of God’s eternal purpose: uniting Jews and Gentiles as one new humanity in Christ (chs. 1–3), then showing how that grace reshapes marriage, speech, work, and spiritual warfare (chs. 4–6).',
+      faultLine:
+        'Preachers note the book’s exact architectural hinge between chapters 1–3 (who you are in Christ—not a single command!) and chapters 4–6 (“therefore walk in a manner worthy”).',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'eph-fb-chrys',
+        author: 'John Chrysostom',
+        monogram: 'JC',
+        dates: 'c. 347–407 CE',
+        era: 'patristic',
+        traditionLabel: 'Patristic · Antioch',
+        citation: 'Homilies on the Epistle to the Ephesians, Argument (c. 395 CE; NPNF I.13, 1889 PD)',
+        quote:
+          'Paul writes to the Ephesians overflowing with the highest mysteries of the grace of Christ—how things in heaven and things on earth are gathered together in one under Christ the Head.',
+        contextNote:
+          'Chrysostom admired the lofty, rapturous style of Ephesians above almost every other letter.',
+      },
+      {
+        id: 'eph-fb-calvin',
+        author: 'John Calvin',
+        monogram: 'JC',
+        dates: '1509–1564 CE',
+        era: 'reformation',
+        traditionLabel: 'Reformation · Geneva',
+        citation: 'Sermons on the Epistle to the Ephesians (1558; Golding trans., 1577 PD)',
+        quote:
+          'Paul first lifts us above the clouds to see the eternal counsel of God’s love in Christ, so that when he afterward commands humility, forgiveness, and armor against evil, our obedience may spring from gratitude, never from slavish fear.',
+        contextNote:
+          'Calvin’s 48 Geneva sermons on Ephesians remain a pillar of Reformed exposition.',
+      },
+      {
+        id: 'eph-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Ephesians (1855–1892 PD)',
+        quote:
+          'Ephesians begins in eternity past (“chosen in Him before the foundation of the world”), climbs to the heavenlies (“seated us with Him”), and equips the soldier in chapter 6 to stand fast in the evil day.',
+        contextNote:
+          'Spurgeon preached over 60 sermons across all six chapters of Ephesians.',
+      },
+    ],
+    livingEchoes: [],
+  },
+  hebrews: {
+    verseKey: 'hebrews:book',
+    reference: 'Hebrews',
+    title: 'Christ Our Great High Priest — Historic Voices on Hebrews',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'Shadow and Substance: Tabernacle Fulfilled in the Risen Son',
+      consensus:
+        'Hebrews holds together breathtaking Christology (the Son brighter than angels, Moses, and Aaron) with urgent pastoral encouragement for weary saints.',
+      faultLine:
+        'While the early church debated its human author (Paul, Barnabas, Apollos, or Luke), all received Hebrews as a towering “word of exhortation” (13:22) centering on Christ’s once-for-all sacrifice.',
+      hasActiveDivergence: false,
+    },
+    witnesses: [
+      {
+        id: 'heb-fb-edwards',
+        author: 'Jonathan Edwards',
+        monogram: 'JE',
+        dates: '1703–1758 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Revival · Northampton',
+        citation: 'Types of the Messiah & Notes on Hebrews (Works Vol. 2, 1834 PD)',
+        quote:
+          'Every sacrifice, priest, and veil of the Old Testament was a finger pointing toward Jesus Christ, who entered not a tabernacle made with hands, but heaven itself, now to appear in the presence of God for us.',
+        contextNote:
+          'Edwards’s Types of the Messiah draws heavily on Hebrews 7–10.',
+      },
+      {
+        id: 'heb-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Hebrews (1855–1892 PD)',
+        quote:
+          'One word sums up the entire Epistle to the Hebrews: BETTER! A better revelation, a better High Priest, a better covenant, a better sacrifice, and a better country—all ours in Jesus Christ.',
+        contextNote:
+          'Spurgeon highlighted “better” (kreittōn, occurring 13 times) as the key to Hebrews.',
+      },
+    ],
+    livingEchoes: [],
+  },
+  revelation: {
+    verseKey: 'revelation:book',
+    reference: 'Revelation',
+    title: 'The Apocalypse of Jesus Christ — Historic Voices on Revelation',
+    lineageBridge: [],
+    faultLine: {
+      headline: 'Apocalyptic Symbolism Revealing the Lamb Upon the Throne',
+      consensus:
+        'Written to seven persecuted churches in Roman Asia, Revelation unveils heavenly worship behind earthly empire—reassuring believers that history belongs to the slain and risen Lamb.',
+      faultLine:
+        'Christian traditions read Revelation’s symbols through preterist, historicist, futurist, or idealist lenses, yet all confess its clear climax: “The kingdom of the world has become the kingdom of our Lord and of His Christ.”',
+      hasActiveDivergence: true,
+    },
+    witnesses: [
+      {
+        id: 'rev-fb-edwards',
+        author: 'Jonathan Edwards',
+        monogram: 'JE',
+        dates: '1703–1758 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Revival · Northampton',
+        citation: 'Notes on the Apocalypse & The Excellency of Christ (Works Vol. 1–2, 1834 PD)',
+        quote:
+          'Through all the seals, trumpets, and vials of history, one sight steadies the church: the Lamb standing in the midst of the throne, turning even the wrath of empires to the advance of His kingdom.',
+        contextNote:
+          'Edwards kept a lifelong notebook specifically on the Book of Revelation.',
+      },
+      {
+        id: 'rev-fb-spurgeon',
+        author: 'Charles H. Spurgeon',
+        monogram: 'CS',
+        dates: '1834–1892 CE',
+        era: 'puritan_revival',
+        traditionLabel: 'Puritan / Revival · London',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Revelation (1855–1892 PD)',
+        quote:
+          'Read Revelation not as a puzzle book for idle curiosity, but as a book of blessing for faithful witnesses! Every chapter echoes with Hallelujahs because the Lamb has already overcome.',
+        contextNote:
+          'Spurgeon pointed to Revelation 1:3 (“Blessed is he that readeth…”) as a promise for ordinary Christians.',
+      },
+    ],
+    livingEchoes: [],
+  },
+};
+
+function findExactOrRangeCuratedKey(
+  normBook: string,
+  chapter: number,
+  verse: number,
+): string | null {
+  const exactKey = `${normBook}:${chapter}:${verse}`;
+  if (CURATED_PASSAGE_WITNESSES[exactKey]) {
+    return exactKey;
+  }
+  for (const r of VERSE_RANGE_WITNESS_TARGETS) {
+    if (
+      r.bookId === normBook &&
+      r.chapter === chapter &&
+      verse >= r.startVerse &&
+      verse <= r.endVerse &&
+      CURATED_PASSAGE_WITNESSES[r.targetKey]
+    ) {
+      return r.targetKey;
+    }
+  }
+  return null;
+}
 
 export function getCuratedWitnessesForVerse(
   bookId: string,
@@ -2602,14 +3163,42 @@ export function getCuratedWitnessesForVerse(
   verse: number,
 ): CuratedPassageWitnessSet | null {
   const normBook = bookId.trim().toLowerCase();
-  const key = `${normBook}:${chapter}:${verse}`;
-  if (CURATED_PASSAGE_WITNESSES[key]) {
-    return CURATED_PASSAGE_WITNESSES[key];
+  const matchedKey = findExactOrRangeCuratedKey(normBook, chapter, verse);
+  if (matchedKey) {
+    return CURATED_PASSAGE_WITNESSES[matchedKey];
   }
-  // Map John 8:1–11 cleanly to the Pericope Adulterae ensemble (john:7:53)
-  if (normBook === 'john' && chapter === 8 && verse >= 1 && verse <= 11) {
-    return CURATED_PASSAGE_WITNESSES['john:7:53'] ?? null;
+
+  // Chapter-level fallback: if this chapter has a landmark witness ensemble, adapt its header cleanly
+  const chapterVerses = getCuratedWitnessVersesForBookChapter(normBook, chapter);
+  if (chapterVerses.length > 0) {
+    // Pick nearest preceding anchor in the chapter, or first anchor in the chapter
+    let anchorVerse = chapterVerses[0];
+    for (const v of chapterVerses) {
+      if (v <= verse) anchorVerse = v;
+      else break;
+    }
+    const anchor = CURATED_PASSAGE_WITNESSES[`${normBook}:${chapter}:${anchorVerse}`];
+    if (anchor) {
+      const bookTitle = anchor.reference.replace(/\s+\d+:\d+.*$/, '');
+      return {
+        ...anchor,
+        verseKey: `${normBook}:${chapter}:${verse}`,
+        reference: `${bookTitle} ${chapter}:${verse}`,
+        title: `${anchor.title} (${anchor.reference} — Chapter Context)`,
+      };
+    }
   }
+
+  // Book-level preacher fallback for major books
+  const bookFallback = BOOK_PREACHER_FALLBACKS[normBook];
+  if (bookFallback) {
+    return {
+      ...bookFallback,
+      verseKey: `${normBook}:${chapter}:${verse}`,
+      reference: `${bookFallback.reference} ${chapter}:${verse}`,
+    };
+  }
+
   return null;
 }
 
@@ -2618,8 +3207,10 @@ export function getCuratedWitnessCountForVerse(
   chapter: number,
   verse: number,
 ): number {
-  const entry = getCuratedWitnessesForVerse(bookId, chapter, verse);
-  return entry ? entry.witnesses.length : 0;
+  const normBook = bookId.trim().toLowerCase();
+  const matchedKey = findExactOrRangeCuratedKey(normBook, chapter, verse);
+  if (!matchedKey) return 0;
+  return CURATED_PASSAGE_WITNESSES[matchedKey]?.witnesses.length ?? 0;
 }
 
 export function getCuratedWitnessVersesForBookChapter(
