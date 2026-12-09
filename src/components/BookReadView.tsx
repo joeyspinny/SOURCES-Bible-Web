@@ -13,7 +13,6 @@ import {
   Search,
   Share2,
   Sparkles,
-  Users,
 } from 'lucide-react';
 import type {
   BookAnalysis,
@@ -38,10 +37,6 @@ import {
   EXACT_FOLIO_HIGHLIGHTS,
   getExactFolioHighlightsForVerse,
 } from '../data/scrollHighlights';
-import {
-  getCuratedWitnessCountForVerse,
-  getCuratedWitnessVersesForBookChapter,
-} from '../data/curatedWitnesses';
 import {
   VerseScrollFlowInspector,
   type VerseInspectSnapshot,
@@ -360,18 +355,6 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
     onSelectVerse(verseNum, tabOverride);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const chapterCuratedWitnessVerses = useMemo(
-    () => getCuratedWitnessVersesForBookChapter(book.id, chapter),
-    [book.id, chapter],
-  );
-
-  const defaultWitnessTargetVerse = useMemo(() => {
-    if (chapterCuratedWitnessVerses.length > 0) {
-      return chapterCuratedWitnessVerses[0];
-    }
-    return activeChapterVerses[0]?.verse ?? 1;
-  }, [chapterCuratedWitnessVerses, activeChapterVerses]);
 
   const renderFallbackNoticePill = () => {
     if (!fallbackNotice) return null;
@@ -739,17 +722,6 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           <button
             type="button"
             className="btn-archival"
-            onClick={() => handleOpenVerse(defaultWitnessTargetVerse, chapter, 'witnesses')}
-            data-testid="read-cloud-of-witnesses-btn"
-            title={`Explore historical commentaries & Cloud of Witnesses for ${book.name} ${chapter}:${defaultWitnessTargetVerse}`}
-          >
-            <Users size={14} />
-            <span>Cloud of Witnesses</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn-archival"
             onClick={onSwitchToOverview}
             data-testid="read-back-overview-btn"
           >
@@ -967,7 +939,6 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   verse <= (vp.verseEnd ?? vp.verse)
               );
               const hasAssumption = Boolean(curated?.hasTextualAssumption);
-              const witnessCount = getCuratedWitnessCountForVerse(book.id, chapter, verse);
 
               return (
                 <button
@@ -980,7 +951,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   <span className="cbs-verse-num font-mono">{verse}</span>
                   <span className="cbs-verse-content">
                     <span className="cbs-verse-text cbs-verse-text-preline font-serif">{text}</span>
-                    {(hasScrollLetters || hasAssumption || witnessCount > 0) && (
+                    {(hasScrollLetters || hasAssumption) && (
                       <span className="cbs-verse-badges">
                         {hasScrollLetters && (
                           <span className="cbs-badge cbs-badge-scroll">
@@ -992,12 +963,6 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                           <span className="cbs-badge cbs-badge-note">
                             <Sparkles size={11} />
                             <span>Textual Note</span>
-                          </span>
-                        )}
-                        {witnessCount > 0 && (
-                          <span className="cbs-badge cbs-badge-note">
-                            <Users size={11} />
-                            <span>Witnesses · {witnessCount}</span>
                           </span>
                         )}
                       </span>
