@@ -46,7 +46,7 @@ import {
   getBookReadableOverview,
 } from './data/bookOverviews';
 import { assetUrl } from './utils/assetUrl';
-import { parseDeepLink, syncDeepLinkUrl } from './utils/deepLink';
+import { parseDeepLink, syncDeepLinkUrl, type VerseInspectorTab } from './utils/deepLink';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
@@ -136,7 +136,7 @@ export function App(): React.ReactElement {
     initialDeepLink.storyExampleId ?? null
   );
   const [exploreMode, setExploreMode] = useState<ExploreMode>('visual');
-  const [translationId, setTranslationId] = useState<string>(initialDeepLink.t ?? 'bsb');
+  const [translationId, setTranslationId] = useState<string>(initialDeepLink.t ?? 'esv');
   const [testamentFilter, setTestamentFilter] = useState<'ALL' | 'OT' | 'NT'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [traditionFilter, setTraditionFilter] = useState<ManuscriptTradition | 'ALL'>('ALL');
@@ -159,6 +159,9 @@ export function App(): React.ReactElement {
   const [selectedChapter, setSelectedChapter] = useState<number>(initialDeepLink.ch ?? 1);
   const [readVerse, setReadVerse] = useState<number | null>(
     initialValidBookId && initialDeepLink.v !== undefined ? initialDeepLink.v : null
+  );
+  const [verseInspectorTab, setVerseInspectorTab] = useState<VerseInspectorTab>(
+    initialDeepLink.tab ?? 'scroll'
   );
   // One-time initial deep-link seeds (never overwritten by outgoing inspect callbacks to prevent ping-pong loops)
   const [initialDeepLinkWord, setInitialDeepLinkWord] = useState<string | null>(
@@ -217,6 +220,7 @@ export function App(): React.ReactElement {
       ms: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWitnessId : null,
       source: activeManuscriptId,
       t: translationId,
+      tab: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseInspectorTab : null,
     });
   }, [
     zoomedBookId,
@@ -229,6 +233,7 @@ export function App(): React.ReactElement {
     verseWitnessId,
     activeManuscriptId,
     translationId,
+    verseInspectorTab,
   ]);
 
   const selectedBook: BookAnalysis | null = selectedBookId ? booksById[selectedBookId] ?? null : null;
@@ -407,6 +412,7 @@ export function App(): React.ReactElement {
   const handleTourOpenVerse = useCallback((ch: number, v: number) => {
     setSelectedChapter(ch);
     setReadVerse(v);
+    setVerseInspectorTab('scroll');
     setInitialDeepLinkWord(null);
     setInitialDeepLinkWitness(null);
     setVerseWordParam(null);
@@ -429,6 +435,7 @@ export function App(): React.ReactElement {
       setBookMode('overview');
       setSelectedChapter(1);
       setReadVerse(null);
+      setVerseInspectorTab('scroll');
       setXrayBookSession(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -460,6 +467,7 @@ export function App(): React.ReactElement {
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
+    setVerseInspectorTab('scroll');
     setXrayBookSession(null);
     setPageTurn(null);
     setSelectedBookId(null);
@@ -515,6 +523,7 @@ export function App(): React.ReactElement {
     if (!pageTurn) return;
     setBookMode(pageTurn.targetMode);
     setReadVerse(null);
+    setVerseInspectorTab('scroll');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pageTurn]);
 
@@ -528,6 +537,7 @@ export function App(): React.ReactElement {
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
+    setVerseInspectorTab('scroll');
     setXrayBookSession(null);
     setStoryExampleId(section === 'story' ? exampleId : null);
     setTopSection(section);
@@ -555,6 +565,7 @@ export function App(): React.ReactElement {
       setBookMode('read');
       setSelectedChapter(chapter);
       setReadVerse(verse);
+      setVerseInspectorTab('scroll');
       setInitialDeepLinkWord(wordParam ?? null);
       setInitialDeepLinkWitness(manuscriptId);
       setVerseWordParam(wordParam ?? null);
@@ -611,6 +622,7 @@ export function App(): React.ReactElement {
       setBookMode('read');
       setSelectedChapter(target.chapter);
       setReadVerse(target.verse);
+      setVerseInspectorTab('scroll');
       setInitialDeepLinkWord(wordToken);
       setInitialDeepLinkWitness(null);
       setVerseWordParam(wordToken);
@@ -1055,6 +1067,7 @@ export function App(): React.ReactElement {
                     curatedVerses={versesByBookId[zoomedBook.id] ?? []}
                     chapter={selectedChapter}
                     activeVerse={readVerse}
+                    activeInspectorTab={verseInspectorTab}
                     translationId={translationId}
                     initialWordParam={initialDeepLinkWord}
                     initialWitnessId={initialDeepLinkWitness}
@@ -1071,20 +1084,27 @@ export function App(): React.ReactElement {
                         : null
                     }
                     onVerseInspectChange={handleVerseInspectChange}
+                    onChangeInspectorTab={setVerseInspectorTab}
                     onOpenShareCard={(payload) => setShareCardPayload(payload)}
                     onChangeTranslation={setTranslationId}
                     onSelectChapter={(ch) => {
                       setSelectedChapter(ch);
                       setReadVerse(null);
+                      setVerseInspectorTab('scroll');
                       setXrayBookSession(null);
                       setInitialDeepLinkWord(null);
                       setInitialDeepLinkWitness(null);
                       setVerseWordParam(null);
                       setVerseWitnessId(null);
                     }}
-                    onSelectVerse={(v) => {
+                    onSelectVerse={(v, tabOverride) => {
                       setReadVerse(v);
-                      if (v === null) setXrayBookSession(null);
+                      if (v === null) {
+                        setXrayBookSession(null);
+                        setVerseInspectorTab('scroll');
+                      } else if (tabOverride) {
+                        setVerseInspectorTab(tabOverride);
+                      }
                       setInitialDeepLinkWord(null);
                       setInitialDeepLinkWitness(null);
                       setVerseWordParam(null);

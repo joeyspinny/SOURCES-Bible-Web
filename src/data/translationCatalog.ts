@@ -127,6 +127,23 @@ export const ESV_CATALOG_COPYRIGHT =
 
 const BASE_TRANSLATION_CATALOG: TranslationCatalogEntry[] = [
   {
+    id: 'esv',
+    name: 'English Standard Version (ESV)',
+    shortName: 'ESV',
+    provider: 'esv_server',
+    upstreamId: 'ESV',
+    license: 'Crossway Non-Commercial Live',
+    description:
+      'Fetched live on demand via /api/esv (zero persistent scripture caching; ≤500 verses, ≤50% per book).',
+    fullText: true,
+    category: 'Primary',
+    attributionRequired: true,
+    attributionText: ESV_CATALOG_COPYRIGHT,
+    licenseUrl: 'https://www.esv.org',
+    nonCommercialOnly: true,
+    year: 2001,
+  },
+  {
     id: 'bsb',
     name: 'Berean Standard Bible (BSB)',
     shortName: 'BSB',
@@ -176,23 +193,6 @@ const BASE_TRANSLATION_CATALOG: TranslationCatalogEntry[] = [
       "Young's Literal Translation (1898) · Public Domain · Live via HelloAO Free Use Bible API.",
     licenseUrl: 'https://ebible.org/Scriptures/details.php?id=engylt',
     year: 1898,
-  },
-  {
-    id: 'esv',
-    name: 'English Standard Version (ESV)',
-    shortName: 'ESV',
-    provider: 'esv_server',
-    upstreamId: 'ESV',
-    license: 'Crossway Non-Commercial Live',
-    description:
-      'Fetched live on demand via /api/esv (zero persistent scripture caching; ≤500 verses, ≤50% per book).',
-    fullText: true,
-    category: 'Primary',
-    attributionRequired: true,
-    attributionText: ESV_CATALOG_COPYRIGHT,
-    licenseUrl: 'https://www.esv.org',
-    nonCommercialOnly: true,
-    year: 2001,
   },
   {
     id: 'lsv',
@@ -342,7 +342,7 @@ export const BUILTIN_TRANSLATIONS: TranslationCatalogEntry[] = BASE_TRANSLATION_
   (t) => t.id !== 'net' || NET_NONCOMMERCIAL_ENABLED,
 );
 
-export const PRIMARY_PILL_IDS = ['bsb', 'web', 'ylt', 'esv'] as const;
+export const PRIMARY_PILL_IDS = ['esv', 'bsb', 'web', 'ylt'] as const;
 
 export const VALID_TRANSLATION_IDS = new Set<string>([
   ...BUILTIN_TRANSLATIONS.map((t) => t.id),
@@ -350,7 +350,7 @@ export const VALID_TRANSLATION_IDS = new Set<string>([
 ]);
 
 export function normalizeTranslationId(id: string | null | undefined): string {
-  const norm = (id || 'bsb').trim().toLowerCase();
+  const norm = (id || 'esv').trim().toLowerCase();
   if (norm === 'lxx') return 'lxxsa';
   return norm;
 }

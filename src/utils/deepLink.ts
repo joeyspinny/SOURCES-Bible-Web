@@ -1,5 +1,7 @@
 import { VALID_TRANSLATION_IDS, normalizeTranslationId } from '../data/translationCatalog';
 
+export type VerseInspectorTab = 'scroll' | 'witnesses';
+
 export interface DeepLinkState {
   book?: string;
   mode?: 'overview' | 'read';
@@ -11,6 +13,7 @@ export interface DeepLinkState {
   ms?: string;
   source?: string;
   t?: string;
+  tab?: VerseInspectorTab;
   hasDeepLink: boolean;
 }
 
@@ -25,6 +28,7 @@ export interface BuildDeepLinkParams {
   ms?: string | null;
   source?: string | null;
   t?: string | null;
+  tab?: VerseInspectorTab | null;
 }
 
 function normalizeBookSlug(raw: string): string {
@@ -55,6 +59,10 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
 
   const rawT = params.get('t')?.trim().toLowerCase();
   const t = rawT && VALID_TRANSLATION_IDS.has(rawT) ? normalizeTranslationId(rawT) : undefined;
+
+  const rawTab = (params.get('tab') ?? params.get('view'))?.trim().toLowerCase();
+  const tab: VerseInspectorTab | undefined =
+    rawTab === 'witnesses' ? 'witnesses' : rawTab === 'scroll' ? 'scroll' : undefined;
 
   const rawSection = params.get('section')?.trim().toLowerCase();
   let section: 'explore' | 'sources' | 'story' | undefined =
@@ -111,6 +119,7 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     ms,
     source,
     t,
+    tab,
     hasDeepLink,
   };
 }
@@ -139,7 +148,10 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
       if (params.ms) {
         q.set('ms', params.ms);
       }
-      if (params.t && params.t !== 'bsb') {
+      if (params.tab === 'witnesses') {
+        q.set('tab', 'witnesses');
+      }
+      if (params.t && params.t !== 'esv') {
         q.set('t', params.t);
       }
     } else if (params.mode === 'read') {
@@ -147,7 +159,7 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
       if (params.ch != null && params.ch > 1) {
         q.set('ch', String(params.ch));
       }
-      if (params.t && params.t !== 'bsb') {
+      if (params.t && params.t !== 'esv') {
         q.set('t', params.t);
       }
     } else {

@@ -39,15 +39,15 @@ function parsePassageQuery(raw) {
     return { error: 'Only a single chapter or verse range may be requested at once.' };
   }
 
-  // Match e.g. "Isaiah 53", "1 Corinthians 13", "Song of Solomon 2:1-12", "Obadiah 1"
+  // Match e.g. "Isaiah 53", "1 Corinthians 13", "Song of Solomon 2:1-12", "Obadiah 1", "1-john 1"
   const m = cleaned.match(
-    /^([1-3]?\s*[A-Za-z][A-Za-z\s]{1,40}?)(?:\s+(\d{1,3})(?::(\d{1,3})(?:-(\d{1,3}))?)?)?$/,
+    /^([1-3]?[\s-]*[A-Za-z][A-Za-z\s-]{1,40}?)(?:\s+(\d{1,3})(?::(\d{1,3})(?:-(\d{1,3}))?)?)?$/,
   );
   if (!m) {
     return { error: 'Query must be a single chapter or verse reference (e.g. "Isaiah 53").' };
   }
 
-  const bookName = m[1].replace(/\s+/g, ' ').trim();
+  const bookName = m[1].replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
   const chapter = m[2] ? Number.parseInt(m[2], 10) : 1;
   const vStart = m[3] ? Number.parseInt(m[3], 10) : null;
   const vEnd = m[4] ? Number.parseInt(m[4], 10) : null;
@@ -129,6 +129,18 @@ export async function onRequestOptions() {
     headers: {
       ...CORS_HEADERS,
       'Access-Control-Max-Age': '86400',
+    },
+  });
+}
+
+export async function onRequestHead() {
+  return new Response(null, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      Pragma: 'no-cache',
+      ...CORS_HEADERS,
     },
   });
 }

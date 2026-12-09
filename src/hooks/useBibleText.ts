@@ -97,7 +97,7 @@ function getBaseBibleTextUrl(): string {
 
 function normalizeManifest(raw: Partial<BibleManifest>): BibleManifest {
   return {
-    defaultTranslation: 'bsb',
+    defaultTranslation: 'esv',
     translations: getAllAvailableTranslations(),
     books: raw.books ?? {},
   };
@@ -268,9 +268,11 @@ export function useBibleManifest(): {
 
 export interface UseBookTextResult {
   chapters: Record<string, Record<string, string>> | null;
+  effectiveTranslationId: string;
   subtitle: string | null;
   dynamicAttribution: string | null;
   partialNotice: string | null;
+  fallbackNotice: string | null;
   otOnlyUnavailable: boolean;
   loading: boolean;
   error: string | null;
@@ -299,9 +301,11 @@ export function useBookText(
 
   const readSyncCache = (): {
     verses: Record<string, string>;
+    effectiveId: string;
     subtitle: string | null;
     attribution: string | null;
     partialNotice: string | null;
+    fallbackNotice: string | null;
   } | null => {
     if (!bookId || isOtOnlyOnNt) return null;
     if (normTrans === 'esv') {
@@ -309,22 +313,38 @@ export function useBookText(
       return hit
         ? {
             verses: hit.verses,
+            effectiveId: 'esv',
             subtitle: null,
             attribution: hit.copyright,
             partialNotice: hit.partialNotice ?? null,
+            fallbackNotice: null,
           }
         : null;
     }
     if (builtinMeta?.provider === 'labs_bible') {
       const hit = getCachedLiveChapter('net', bookId, targetChapter);
       return hit
-        ? { verses: hit.verses, subtitle: hit.subtitle, attribution: null, partialNotice: null }
+        ? {
+            verses: hit.verses,
+            effectiveId: normTrans,
+            subtitle: hit.subtitle,
+            attribution: null,
+            partialNotice: null,
+            fallbackNotice: null,
+          }
         : null;
     }
     const upstream = builtinMeta?.upstreamId ?? 'BSB';
     const hit = getCachedLiveChapter(`helloao:${upstream}`, bookId, targetChapter);
     return hit
-      ? { verses: hit.verses, subtitle: hit.subtitle, attribution: null, partialNotice: null }
+      ? {
+          verses: hit.verses,
+          effectiveId: normTrans,
+          subtitle: hit.subtitle,
+          attribution: null,
+          partialNotice: null,
+          fallbackNotice: null,
+        }
       : null;
   };
 
@@ -333,12 +353,18 @@ export function useBookText(
   const [chapters, setChapters] = useState<Record<string, Record<string, string>> | null>(() =>
     initialHit ? { [String(targetChapter)]: initialHit.verses } : null,
   );
+  const [effectiveTranslationId, setEffectiveTranslationId] = useState<string>(
+    () => initialHit?.effectiveId ?? normTrans,
+  );
   const [subtitle, setSubtitle] = useState<string | null>(() => initialHit?.subtitle ?? null);
   const [dynamicAttribution, setDynamicAttribution] = useState<string | null>(
     () => initialHit?.attribution ?? null,
   );
   const [partialNotice, setPartialNotice] = useState<string | null>(
     () => initialHit?.partialNotice ?? null,
+  );
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(
+    () => initialHit?.fallbackNotice ?? null,
   );
   const [loading, setLoading] = useState<boolean>(
     () => Boolean(bookId && !isOtOnlyOnNt && !initialHit),
@@ -348,9 +374,11 @@ export function useBookText(
   useEffect(() => {
     if (!bookId) {
       setChapters(null);
+      setEffectiveTranslationId(normTrans);
       setSubtitle(null);
       setDynamicAttribution(null);
       setPartialNotice(null);
+      setFallbackNotice(null);
       setLoading(false);
       setError(null);
       return;
@@ -358,12 +386,14 @@ export function useBookText(
 
     if (isOtOnlyOnNt) {
       setChapters(null);
+      setEffectiveTranslationId(normTrans);
       setSubtitle(null);
       setDynamicAttribution(null);
       setPartialNotice(null);
+      setFallbackNotice(null);
       setLoading(false);
       setError(
-        'LXX2012 (Septuagint) covers the 39 Old Testament books. Switch to Berean Standard Bible (BSB) or another NT translation to read this New Testament book.',
+        'LXX2012 (Septuagint) covers the 39 Old Testament books. Switch to ESV, Berean Standard Bible (BSB), or another NT translation to read this New Testament book.',
       );
       return;
     }
@@ -371,9 +401,11 @@ export function useBookText(
     const syncHit = readSyncCache();
     if (syncHit) {
       setChapters({ [String(targetChapter)]: syncHit.verses });
+      setEffectiveTranslationId(syncHit.effectiveId);
       setSubtitle(syncHit.subtitle);
       setDynamicAttribution(syncHit.attribution);
       setPartialNotice(syncHit.partialNotice);
+      setFallbackNotice(syncHit.fallbackNotice);
       setLoading(false);
       setError(null);
       return;
@@ -381,28 +413,50 @@ export function useBookText(
 
     let cancelled = false;
     setChapters(null);
+    setEffectiveTranslationId(normTrans);
     setSubtitle(null);
     setDynamicAttribution(null);
     setPartialNotice(null);
+    setFallbackNotice(null);
     setLoading(true);
     setError(null);
 
     const run = async () => {
       if (normTrans === 'esv') {
-        const res = await fetchEsvChapter(bookId, targetChapter);
-        if (!cancelled) {
-          setChapters({ [String(targetChapter)]: res.verses });
-          setDynamicAttribution(res.copyright);
-          setPartialNotice(res.partialNotice ?? null);
-          setLoading(false);
+        try {
+          const res = await fetchEsvChapter(bookId, targetChapter);
+          if (!cancelled) {
+            setChapters({ [String(targetChapter)]: res.verses });
+            setEffectiveTranslationId('esv');
+            setDynamicAttribution(res.copyright);
+            setPartialNotice(res.partialNotice ?? null);
+            setFallbackNotice(null);
+            setLoading(false);
+          }
+          return;
+        } catch {
+          // Graceful fallback: if /api/esv is unreachable (offline or local preview without Pages Functions),
+          // smoothly load HelloAO Berean Standard Bible (BSB) so reading never breaks.
+          const bsbRes = await fetchHelloAoChapter('BSB', bookId, targetChapter);
+          if (!cancelled) {
+            const bsbMeta = getBuiltinTranslationMeta('bsb');
+            setChapters({ [String(targetChapter)]: bsbRes.verses });
+            setEffectiveTranslationId('bsb');
+            setSubtitle(bsbRes.subtitle);
+            setDynamicAttribution(bsbMeta?.attributionText ?? null);
+            setPartialNotice(null);
+            setFallbackNotice('ESV live endpoint unavailable here — showing Berean Standard Bible (BSB)');
+            setLoading(false);
+          }
+          return;
         }
-        return;
       }
 
       if (builtinMeta?.provider === 'labs_bible') {
         const res = await fetchNetBibleChapter(bookId, targetChapter);
         if (!cancelled) {
           setChapters({ [String(targetChapter)]: res.verses });
+          setEffectiveTranslationId(normTrans);
           setSubtitle(res.subtitle);
           setLoading(false);
         }
@@ -413,6 +467,7 @@ export function useBookText(
       const res = await fetchHelloAoChapter(upstreamId, bookId, targetChapter);
       if (!cancelled) {
         setChapters({ [String(targetChapter)]: res.verses });
+        setEffectiveTranslationId(normTrans);
         setSubtitle(res.subtitle);
         setLoading(false);
       }
@@ -433,9 +488,11 @@ export function useBookText(
 
   return {
     chapters,
+    effectiveTranslationId,
     subtitle,
     dynamicAttribution,
     partialNotice,
+    fallbackNotice,
     otOnlyUnavailable: isOtOnlyOnNt,
     loading,
     error,

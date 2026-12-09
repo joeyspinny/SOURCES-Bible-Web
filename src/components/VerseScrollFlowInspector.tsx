@@ -22,9 +22,11 @@ import {
   Maximize2,
   Move,
   RotateCcw,
+  ScrollText,
   Search,
   Send,
   Sparkles,
+  Users,
   X,
   ZoomIn,
 } from 'lucide-react';
@@ -35,6 +37,7 @@ import type {
   VerseProvenance,
 } from '../types/bible';
 import type { OriginalVerseData } from '../hooks/useBibleText';
+import { getBuiltinTranslationMeta } from '../data/translationCatalog';
 import {
   useFolioIndex,
   resolveHebrewFolioForVerse,
@@ -69,6 +72,7 @@ import {
   type IntermediarySourceBook,
 } from '../data/intermediarySources';
 import { getTextualCriticismInsight } from '../data/textualCriticismInsights';
+import { getCuratedWitnessCountForVerse } from '../data/curatedWitnesses';
 import {
   extractQumranCaveBadge,
   formatAgeAdvantageLabel,
@@ -83,7 +87,7 @@ import {
   sortExactHighlightsOldestFirst,
   sortPixelWitnessesOldestFirst,
 } from '../utils/sourcePriority';
-import { buildDeepLinkUrl } from '../utils/deepLink';
+import { buildDeepLinkUrl, type VerseInspectorTab } from '../utils/deepLink';
 import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import {
   buildAnnotatedBboxCropDataUrl,
@@ -94,6 +98,7 @@ import {
   type BboxRectPct,
 } from '../utils/bboxFixClient';
 import { submitBoxFlag } from '../utils/boxFlagsApi';
+import { CloudOfWitnessesPanel } from './CloudOfWitnessesPanel';
 import '../styles/verseScrollFlow.css';
 
 export interface VerseInspectSnapshot {
@@ -109,6 +114,8 @@ export interface VerseScrollFlowInspectorProps {
   englishText: string | null;
   translationLabel: string;
   translationId?: string;
+  activeTab?: VerseInspectorTab;
+  onChangeTab?: (tab: VerseInspectorTab) => void;
   originalVerse: OriginalVerseData | null;
   curatedProvenance: VerseProvenance | null;
   manuscripts: Manuscript[];
@@ -1057,7 +1064,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   verse,
   englishText,
   translationLabel,
-  translationId = 'bsb',
+  translationId = 'esv',
+  activeTab,
+  onChangeTab,
   originalVerse,
   curatedProvenance,
   manuscripts,
@@ -1069,6 +1078,16 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onSelectTradition,
   onXRayStrongs,
 }) => {
+  const [internalTab, setInternalTab] = useState<VerseInspectorTab>('scroll');
+  const currentTab: VerseInspectorTab = activeTab ?? internalTab;
+  const setInspectorTab = (next: VerseInspectorTab) => {
+    setInternalTab(next);
+    onChangeTab?.(next);
+  };
+  const curatedWitnessCount = useMemo(
+    () => getCuratedWitnessCountForVerse(book.id, chapter, verse),
+    [book.id, chapter, verse],
+  );
   const isOT = book.testament === 'OT';
   const { index: folioIndex, loading: folioLoading } = useFolioIndex();
   const {
@@ -4367,8 +4386,74 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           curatedProvenance.esvResult?.renderingNote)),
   );
 
+  const activeTransYear =
+    getBuiltinTranslationMeta(translationId)?.year ??
+    (activeEnglishLabel.toUpperCase().includes('WEB') ? 2000 : 2023);
+
+  const renderArchivalModeToggle = () => (
+    <div
+      className="vsf-inspector-mode-bar"
+      role="region"
+      aria-label="Verse Inspection Mode"
+      data-testid="vsf-mode-toggle-bar"
+    >
+      <div className="vsf-inspector-mode-tabs" role="tablist" aria-label="Inspector Views">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={currentTab === 'scroll'}
+          className={`vsf-inspector-mode-tab ${currentTab === 'scroll' ? 'is-active' : ''}`}
+          onClick={() => setInspectorTab('scroll')}
+          data-testid="vsf-tab-manuscript-scroll"
+        >
+          <ScrollText size={14} aria-hidden="true" />
+          <span>Manuscript Scroll</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={currentTab === 'witnesses'}
+          className={`vsf-inspector-mode-tab ${currentTab === 'witnesses' ? 'is-active' : ''}`}
+          onClick={() => setInspectorTab('witnesses')}
+          data-testid="vsf-tab-cloud-of-witnesses"
+        >
+          <Users size={14} aria-hidden="true" />
+          <span>Cloud of Witnesses</span>
+          <span className="vsf-witness-count-pill">
+            {curatedWitnessCount > 0 ? curatedWitnessCount : 'Live'}
+          </span>
+        </button>
+      </div>
+      <span className="vsf-inspector-mode-hint">
+        {currentTab === 'witnesses'
+          ? '100% verbatim primary sources · Patristic to Revival + live HelloAO commentaries'
+          : 'Original Hebrew/Greek script, folio photography & word-by-word stroke loupe'}
+      </span>
+    </div>
+  );
+
+  if (currentTab === 'witnesses') {
+    const oldestMs = earliestAttestingManuscripts[0] ?? null;
+    return (
+      <div className="vsf-root vsf-linear-root">
+        {renderArchivalModeToggle()}
+        <CloudOfWitnessesPanel
+          book={book}
+          chapter={chapter}
+          verse={verse}
+          englishText={displayedEnglishText}
+          translationLabel={activeEnglishLabel}
+          oldestManuscript={oldestMs}
+          onSelectManuscript={onSelectManuscript}
+        />
+        {renderSourceModal()}
+      </div>
+    );
+  }
+
   return (
     <div className="vsf-root vsf-linear-root">
+      {renderArchivalModeToggle()}
       {/* Section 1 (Above the Fold): Slim English Verse + Slim Root-Language Word Chips */}
       <section className="vsf-linear-section vsf-above-fold-verse-strip" aria-label="Verse and Key Original Words">
         {displayedEnglishText ? (
@@ -4681,7 +4766,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               );
             })}
 
-            {curatedProvenance?.esvText && (
+            {curatedProvenance?.esvText && translationId !== 'esv' && (
               <article className="vsf-hist-linear-row" data-testid="vsf-hist-card-esv">
                 <div className="vsf-hist-linear-head">
                   <span className="vsf-hist-linear-year">2001</span>
@@ -4705,9 +4790,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 data-testid="vsf-hist-card-modern"
               >
                 <div className="vsf-hist-linear-head">
-                  <span className="vsf-hist-linear-year">
-                    {activeEnglishLabel.toUpperCase().includes('WEB') ? '2000' : '2023'}
-                  </span>
+                  <span className="vsf-hist-linear-year">{activeTransYear}</span>
                   <span className="vsf-hist-name">{activeEnglishLabel} (Active)</span>
                 </div>
                 <blockquote className="vsf-hist-quote">
@@ -4719,9 +4802,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   &rdquo;
                 </blockquote>
                 <p className="vsf-hist-note">
-                  {isOT
-                    ? 'Modern critical Hebrew edition integrating Dead Sea Scrolls & Leningrad Codex B19A.'
-                    : 'Modern critical Greek edition anchored on early Egyptian papyri & 4th-century uncial codices.'}
+                  {translationId === 'esv' && curatedProvenance?.esvResult?.renderingNote
+                    ? curatedProvenance.esvResult.renderingNote
+                    : isOT
+                      ? 'Modern critical Hebrew edition integrating Dead Sea Scrolls & Leningrad Codex B19A.'
+                      : 'Modern critical Greek edition anchored on early Egyptian papyri & 4th-century uncial codices.'}
                 </p>
               </article>
             )}

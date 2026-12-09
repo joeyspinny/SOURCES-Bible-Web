@@ -13,6 +13,7 @@ import {
   Search,
   Share2,
   Sparkles,
+  Users,
 } from 'lucide-react';
 import type {
   BookAnalysis,
@@ -38,11 +39,19 @@ import {
   getExactFolioHighlightsForVerse,
 } from '../data/scrollHighlights';
 import {
+  getCuratedWitnessCountForVerse,
+  getCuratedWitnessVersesForBookChapter,
+} from '../data/curatedWitnesses';
+import {
   VerseScrollFlowInspector,
   type VerseInspectSnapshot,
 } from './VerseScrollFlowInspector';
 import { VerseTranslationFlowPipeline } from './VerseTranslationFlowPipeline';
-import { buildDeepLinkUrl, copyTextToClipboard } from '../utils/deepLink';
+import {
+  buildDeepLinkUrl,
+  copyTextToClipboard,
+  type VerseInspectorTab,
+} from '../utils/deepLink';
 import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import '../styles/continuousStage.css';
 
@@ -62,15 +71,17 @@ export interface BookReadViewProps {
   curatedVerses: VerseProvenance[];
   chapter: number;
   activeVerse: number | null;
+  activeInspectorTab?: VerseInspectorTab;
   translationId: string;
   initialWordParam?: string | null;
   initialWitnessId?: string | null;
   xrayMatchContext?: XRayMatchContext | null;
   onVerseInspectChange?: (wordParam: string | null, witnessId: string | null) => void;
+  onChangeInspectorTab?: (tab: VerseInspectorTab) => void;
   onOpenShareCard?: (payload: VerseShareCardPayload) => void;
   onChangeTranslation: (id: string) => void;
   onSelectChapter: (chapter: number) => void;
-  onSelectVerse: (verse: number | null) => void;
+  onSelectVerse: (verse: number | null, tabOverride?: VerseInspectorTab) => void;
   onSwitchToOverview: () => void;
   onBackToCanon: () => void;
   onSelectManuscript: (manuscriptId: string) => void;
@@ -120,11 +131,13 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   curatedVerses,
   chapter,
   activeVerse,
+  activeInspectorTab = 'scroll',
   translationId,
   initialWordParam,
   initialWitnessId,
   xrayMatchContext = null,
   onVerseInspectChange,
+  onChangeInspectorTab,
   onOpenShareCard,
   onChangeTranslation,
   onSelectChapter,
@@ -137,7 +150,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 }) => {
   const { manifest } = useBibleManifest();
   const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
-  const activeTranslationId = normalizeTranslationId(translationId);
+  const requestedTranslationId = normalizeTranslationId(translationId);
   const [latestSnapshot, setLatestSnapshot] = useState<VerseInspectSnapshot | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -151,14 +164,18 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 
   const {
     chapters: bookChapters,
+    effectiveTranslationId,
     subtitle: chapterSubtitle,
     dynamicAttribution,
     partialNotice,
+    fallbackNotice,
     otOnlyUnavailable,
     loading: bookTextLoading,
     error: bookTextError,
     reload: reloadBookText,
-  } = useBookText(book.id, activeTranslationId, chapter);
+  } = useBookText(book.id, requestedTranslationId, chapter);
+
+  const activeTranslationId = normalizeTranslationId(effectiveTranslationId || requestedTranslationId);
 
   const { chapters: originalChapters } = useOriginalBookText(
     activeVerse !== null ? book.id : null,
@@ -315,12 +332,50 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   const canGoNextVerse =
     currentVerseIndex >= 0 && currentVerseIndex < activeChapterVerses.length - 1;
 
-  const handleOpenVerse = (verseNum: number, targetChapter?: number) => {
+  const handleOpenVerse = (
+    verseNum: number,
+    targetChapter?: number,
+    tabOverride: VerseInspectorTab = 'scroll',
+  ) => {
     if (targetChapter && targetChapter !== chapter) {
       onSelectChapter(targetChapter);
     }
-    onSelectVerse(verseNum);
+    onSelectVerse(verseNum, tabOverride);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const chapterCuratedWitnessVerses = useMemo(
+    () => getCuratedWitnessVersesForBookChapter(book.id, chapter),
+    [book.id, chapter],
+  );
+
+  const defaultWitnessTargetVerse = useMemo(() => {
+    if (chapterCuratedWitnessVerses.length > 0) {
+      return chapterCuratedWitnessVerses[0];
+    }
+    return activeChapterVerses[0]?.verse ?? 1;
+  }, [chapterCuratedWitnessVerses, activeChapterVerses]);
+
+  const renderFallbackNoticePill = () => {
+    if (!fallbackNotice) return null;
+    return (
+      <div
+        className="cbs-psalm-numbering-note"
+        role="status"
+        data-testid="esv-fallback-notice"
+      >
+        <AlertCircle size={13} />
+        <span>{fallbackNotice}</span>
+        <button
+          type="button"
+          className="vsf-inline-text-btn"
+          style={{ marginLeft: 'auto' }}
+          onClick={reloadBookText}
+        >
+          Retry ESV
+        </button>
+      </div>
+    );
   };
 
   const renderTranslationPills = (prefix: 'read' | 'verse', slim = false) => (
@@ -394,13 +449,22 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   if (activeVerse !== null) {
     const handleCopyVerseDeepLink = async () => {
       const url =
-        latestSnapshot?.sharePayload.shareUrl ||
-        buildDeepLinkUrl({
-          book: book.id,
-          ch: chapter,
-          v: activeVerse,
-          t: activeTranslationId,
-        });
+        activeInspectorTab === 'witnesses'
+          ? buildDeepLinkUrl({
+              book: book.id,
+              ch: chapter,
+              v: activeVerse,
+              tab: 'witnesses',
+              t: activeTranslationId,
+            })
+          : latestSnapshot?.sharePayload.shareUrl ||
+            buildDeepLinkUrl({
+              book: book.id,
+              ch: chapter,
+              v: activeVerse,
+              tab: activeInspectorTab,
+              t: activeTranslationId,
+            });
       const ok = await copyTextToClipboard(url);
       if (ok) {
         setCopiedLink(true);
@@ -545,6 +609,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           </div>
         )}
 
+        {renderFallbackNoticePill()}
+
         {partialNotice && (
           <div className="cbs-psalm-numbering-note" role="note">
             <Sparkles size={13} />
@@ -583,6 +649,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             englishText={currentVerseText}
             translationLabel={translationLabel}
             translationId={activeTranslationId}
+            activeTab={activeInspectorTab}
+            onChangeTab={onChangeInspectorTab}
             originalVerse={currentOriginalVerse}
             curatedProvenance={matchingCuratedProvenance}
             manuscripts={manuscripts}
@@ -596,18 +664,20 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           />
         </div>
 
-        <div className="cbs-verse-inspector-wrap">
-          <VerseTranslationFlowPipeline
-            book={book}
-            chapter={chapter}
-            verse={activeVerse}
-            englishText={currentVerseText}
-            translationLabel={translationLabel}
-            curatedVerse={matchingCuratedProvenance}
-            manuscriptsById={manuscriptsById}
-            onOpenManuscript={onSelectManuscript}
-          />
-        </div>
+        {activeInspectorTab !== 'witnesses' && (
+          <div className="cbs-verse-inspector-wrap">
+            <VerseTranslationFlowPipeline
+              book={book}
+              chapter={chapter}
+              verse={activeVerse}
+              englishText={currentVerseText}
+              translationLabel={translationLabel}
+              curatedVerse={matchingCuratedProvenance}
+              manuscriptsById={manuscriptsById}
+              onOpenManuscript={onSelectManuscript}
+            />
+          </div>
+        )}
 
         {renderTranslationFooter()}
       </div>
@@ -636,10 +706,21 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         </div>
 
         <div className="cbs-reader-actions">
-          {/* Bible Version Switcher: BSB | WEB | YLT | ESV | More ▾ */}
+          {/* Bible Version Switcher: ESV | BSB | WEB | YLT | More ▾ */}
           <div className="cbs-version-group">
             {renderTranslationPills('read')}
           </div>
+
+          <button
+            type="button"
+            className="btn-archival"
+            onClick={() => handleOpenVerse(defaultWitnessTargetVerse, chapter, 'witnesses')}
+            data-testid="read-cloud-of-witnesses-btn"
+            title={`Explore historical commentaries & Cloud of Witnesses for ${book.name} ${chapter}:${defaultWitnessTargetVerse}`}
+          >
+            <Users size={14} />
+            <span>Cloud of Witnesses</span>
+          </button>
 
           <button
             type="button"
@@ -784,6 +865,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           </div>
         </div>
 
+        {renderFallbackNoticePill()}
+
         {book.id === 'psalms' && activeTranslationMeta?.psalmNumberingNote && (
           <div className="cbs-psalm-numbering-note" role="note">
             <AlertCircle size={14} />
@@ -800,7 +883,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 
         <p className="cbs-verse-hint">
           Click any verse below to inspect its original Hebrew/Greek script, ancient manuscript
-          photos, and 4-stage translation flow.
+          photos, Cloud of Witnesses commentaries, and 4-stage translation flow.
         </p>
 
         {bookTextLoading ? (
@@ -816,9 +899,9 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             <button
               type="button"
               className="btn-archival btn-archival-primary"
-              onClick={() => onChangeTranslation('bsb')}
+              onClick={() => onChangeTranslation('esv')}
             >
-              Switch to BSB
+              Switch to ESV
             </button>
           </div>
         ) : bookTextError ? (
@@ -859,6 +942,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   verse <= (vp.verseEnd ?? vp.verse)
               );
               const hasAssumption = Boolean(curated?.hasTextualAssumption);
+              const witnessCount = getCuratedWitnessCountForVerse(book.id, chapter, verse);
 
               return (
                 <button
@@ -871,7 +955,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   <span className="cbs-verse-num font-mono">{verse}</span>
                   <span className="cbs-verse-content">
                     <span className="cbs-verse-text cbs-verse-text-preline font-serif">{text}</span>
-                    {(hasScrollLetters || hasAssumption) && (
+                    {(hasScrollLetters || hasAssumption || witnessCount > 0) && (
                       <span className="cbs-verse-badges">
                         {hasScrollLetters && (
                           <span className="cbs-badge cbs-badge-scroll">
@@ -883,6 +967,12 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                           <span className="cbs-badge cbs-badge-note">
                             <Sparkles size={11} />
                             <span>Textual Note</span>
+                          </span>
+                        )}
+                        {witnessCount > 0 && (
+                          <span className="cbs-badge cbs-badge-note">
+                            <Users size={11} />
+                            <span>Witnesses · {witnessCount}</span>
                           </span>
                         )}
                       </span>
