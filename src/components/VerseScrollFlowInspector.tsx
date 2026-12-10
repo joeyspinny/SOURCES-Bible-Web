@@ -73,7 +73,7 @@ import {
   type IntermediarySourceBook,
 } from '../data/intermediarySources';
 import { getTextualCriticismInsight } from '../data/textualCriticismInsights';
-import { getCuratedWitnessCountForVerse } from '../data/curatedWitnesses';
+import { getCuratedWitnessCountForVerse } from '../data/witnessCounts';
 import {
   extractQumranCaveBadge,
   formatAgeAdvantageLabel,
@@ -99,12 +99,13 @@ import {
   type BboxRectPct,
 } from '../utils/bboxFixClient';
 import { submitBoxFlag } from '../utils/boxFlagsApi';
-import {
-  CloudOfWitnessesPanel,
-  type CrossRefOrigin,
-} from './CloudOfWitnessesPanel';
+import type { CrossRefOrigin } from './CloudOfWitnessesPanel';
 import type { ParsedScriptureRef } from '../utils/commentaryRefs';
 import '../styles/verseScrollFlow.css';
+
+const CloudOfWitnessesPanel = React.lazy(() =>
+  import('./CloudOfWitnessesPanel').then((m) => ({ default: m.CloudOfWitnessesPanel })),
+);
 
 export interface VerseInspectSnapshot {
   wordParam: string | null;
@@ -132,6 +133,7 @@ export interface VerseScrollFlowInspectorProps {
   initialWitnessId?: string | null;
   targetCommentatorId?: string | null;
   crossRefOrigin?: CrossRefOrigin | null;
+  crossRefDepth?: number;
   onInspectStateChange?: (snapshot: VerseInspectSnapshot) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
@@ -1090,6 +1092,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   initialWitnessId,
   targetCommentatorId = null,
   crossRefOrigin = null,
+  crossRefDepth = 0,
   onInspectStateChange,
   onSelectManuscript,
   onSelectTradition,
@@ -4666,34 +4669,35 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           )}
         </button>
       </div>
-      {currentTab === 'scroll' && (
-        <span className="vsf-inspector-mode-hint">
-          Original Hebrew/Greek script, folio photography &amp; word-by-word stroke loupe
-        </span>
-      )}
+      <span className="vsf-inspector-mode-hint">
+        {currentTab === 'witnesses'
+          ? 'Primary-source witnesses, classical commentaries & clickable cross-references'
+          : 'Original Hebrew/Greek script, folio photography & word-by-word stroke loupe'}
+      </span>
     </div>
   );
 
   if (currentTab === 'witnesses') {
-    const oldestMs = earliestAttestingManuscripts[0] ?? null;
     return (
       <div className="vsf-root vsf-linear-root">
         {renderArchivalModeToggle()}
-        <CloudOfWitnessesPanel
-          book={book}
-          chapter={chapter}
-          verse={verse}
-          englishText={displayedEnglishText}
-          translationLabel={activeEnglishLabel}
-          translationId={translationId}
-          oldestManuscript={oldestMs}
-          targetCommentatorId={targetCommentatorId}
-          crossRefOrigin={crossRefOrigin}
-          onSelectManuscript={onSelectManuscript}
-          onNavigateToCrossRef={onNavigateToCrossRef}
-          onReturnFromCrossRef={onReturnFromCrossRef}
-        />
-        {renderSourceModal()}
+        <React.Suspense
+          fallback={<div className="cow-status-note">Loading Cloud of Witnesses…</div>}
+        >
+          <CloudOfWitnessesPanel
+            book={book}
+            chapter={chapter}
+            verse={verse}
+            englishText={displayedEnglishText}
+            translationLabel={activeEnglishLabel}
+            translationId={translationId}
+            targetCommentatorId={targetCommentatorId}
+            crossRefOrigin={crossRefOrigin}
+            crossRefDepth={crossRefDepth}
+            onNavigateToCrossRef={onNavigateToCrossRef}
+            onReturnFromCrossRef={onReturnFromCrossRef}
+          />
+        </React.Suspense>
       </div>
     );
   }

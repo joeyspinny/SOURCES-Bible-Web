@@ -1,17 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
+  ArrowDown,
   ArrowLeft,
   ChevronDown,
   ChevronRight,
   ExternalLink,
   Loader2,
+  RotateCcw,
   Scale,
   Users,
 } from 'lucide-react';
-import type { BookAnalysis, Manuscript } from '../types/bible';
+import type { BookAnalysis } from '../types/bible';
 import {
   WITNESS_ERA_META,
   getCuratedWitnessesForVerse,
+  type LivingEchoLink,
 } from '../data/curatedWitnesses';
 import { getLivingEchoesForPassage } from '../data/livingEchoesLinks';
 import {
@@ -19,10 +23,12 @@ import {
   type LiveCommentaryEntry,
 } from '../utils/witnessesApi';
 import {
+  formatScriptureRefDisplay,
   tokenizeCommentaryRefs,
   type ParsedScriptureRef,
 } from '../utils/commentaryRefs';
 import { buildDeepLinkUrl } from '../utils/deepLink';
+import { telemetry } from '../utils/telemetry';
 import '../styles/cloudOfWitnesses.css';
 
 export interface CrossRefOrigin {
@@ -30,6 +36,7 @@ export interface CrossRefOrigin {
   bookName: string;
   chapter: number;
   verse: number;
+  commentatorId?: string | null;
 }
 
 export interface CloudOfWitnessesPanelProps {
@@ -39,12 +46,50 @@ export interface CloudOfWitnessesPanelProps {
   englishText: string | null;
   translationLabel: string;
   translationId?: string;
-  oldestManuscript?: Manuscript | null;
   targetCommentatorId?: string | null;
   crossRefOrigin?: CrossRefOrigin | null;
-  onSelectManuscript?: (manuscriptId: string) => void;
+  crossRefDepth?: number;
   onNavigateToCrossRef?: (ref: ParsedScriptureRef, fromCommentatorId: string) => void;
   onReturnFromCrossRef?: () => void;
+  onWitnessAction?: (actionLabel: string, sourceId?: string) => void;
+}
+
+const SPECIFIC_ECHO_CAP = 6;
+
+function normalizeVerseEchoQuote(text: string): string {
+  let s = text.trim();
+  if (!s) return s;
+
+  if (s.startsWith('“')) {
+    const openCount = (s.match(/“/g) ?? []).length;
+    const closeCount = (s.match(/”/g) ?? []).length;
+    if (openCount > closeCount) {
+      s = s.slice(1).trimStart();
+    }
+  } else if (s.startsWith('"')) {
+    const straightCount = (s.match(/"/g) ?? []).length;
+    if (straightCount % 2 === 1) {
+      s = s.slice(1).trimStart();
+    }
+  }
+
+  if (s.startsWith('‘')) {
+    const openSingle = (s.match(/‘/g) ?? []).length;
+    const closeSingle = (s.match(/’/g) ?? []).length;
+    if (openSingle > closeSingle) {
+      s = s.slice(1).trimStart();
+    }
+  }
+
+  return s;
+}
+
+function normalizeWitnessAuthorName(raw: string): string {
+  return raw
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-z0-9]+/gi, ' ')
+    .trim()
+    .toLowerCase();
 }
 
 export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
@@ -56,34 +101,86 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   translationId,
   targetCommentatorId,
   crossRefOrigin,
+  crossRefDepth = 0,
   onNavigateToCrossRef,
   onReturnFromCrossRef,
+  onWitnessAction,
 }) => {
   const curated = useMemo(
     () => getCuratedWitnessesForVerse(book.id, chapter, verse),
     [book.id, chapter, verse],
   );
 
+  const normalizedEnglishText = useMemo(
+    () => (englishText ? normalizeVerseEchoQuote(englishText) : null),
+    [englishText],
+  );
+
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [liveEntries, setLiveEntries] = useState<LiveCommentaryEntry[]>([]);
+  const [liveFailedCount, setLiveFailedCount] = useState<number>(0);
   const [liveLoading, setLiveLoading] = useState<boolean>(false);
   const [liveLoadedKey, setLiveLoadedKey] = useState<string>('');
+  const [retryCounter, setRetryCounter] = useState<number>(0);
+  const lastHandledRetryRef = useRef<number>(0);
   const [expandedCommentaryIds, setExpandedCommentaryIds] = useState<Record<string, boolean>>({});
   const [expandedTextIds, setExpandedTextIds] = useState<Record<string, boolean>>({});
+  const [jumpedCommentatorId, setJumpedCommentatorId] = useState<string | null>(null);
+  const [showAllSpecificEchoes, setShowAllSpecificEchoes] = useState<boolean>(false);
+  const [showBookEchoes, setShowBookEchoes] = useState<boolean>(false);
   const commentatorItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const verseKey = `${book.id}:${chapter}:${verse}`;
 
+  const trackAction = (actionLabel: string, sourceId?: string) => {
+    telemetry.trackWitnessAction(actionLabel, book.id, chapter, verse, sourceId);
+    onWitnessAction?.(actionLabel, sourceId);
+  };
+
   useEffect(() => {
     setExpandedTextIds({});
+    setJumpedCommentatorId(null);
+    setShowAllSpecificEchoes(false);
+    setShowBookEchoes(false);
   }, [verseKey]);
+
+  // Keep sticky cross-ref return breadcrumb clear of the sticky .app-header at any viewport width
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !crossRefOrigin) return;
+
+    const updateStickyTop = () => {
+      const header = document.querySelector('.app-header') as HTMLElement | null;
+      let topPx = 8;
+      if (header) {
+        const style = window.getComputedStyle(header);
+        if (style.position === 'sticky' || style.position === 'fixed') {
+          topPx = Math.max(8, Math.round(header.getBoundingClientRect().height) + 8);
+        }
+      }
+      el.style.setProperty('--cow-sticky-top', `${topPx}px`);
+    };
+
+    updateStickyTop();
+    window.addEventListener('resize', updateStickyTop);
+    return () => window.removeEventListener('resize', updateStickyTop);
+  }, [crossRefOrigin]);
 
   useEffect(() => {
     let cancelled = false;
+    const shouldForceRetry = retryCounter > lastHandledRetryRef.current;
     setLiveLoading(true);
-    fetchLiveCommentariesForVerse(book.id, chapter, verse)
+    fetchLiveCommentariesForVerse(
+      book.id,
+      chapter,
+      verse,
+      shouldForceRetry ? { forceRetry: true } : undefined,
+    )
       .then((res) => {
         if (cancelled) return;
+        lastHandledRetryRef.current = retryCounter;
         setLiveEntries(res.entries);
+        setLiveFailedCount(res.failedCount ?? 0);
         setLiveLoadedKey(verseKey);
         setLiveLoading(false);
 
@@ -101,7 +198,9 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       })
       .catch(() => {
         if (!cancelled) {
+          lastHandledRetryRef.current = retryCounter;
           setLiveEntries([]);
+          setLiveFailedCount(1);
           setLiveLoadedKey(verseKey);
           setLiveLoading(false);
         }
@@ -110,7 +209,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [book.id, chapter, verse, verseKey, curated, targetCommentatorId]);
+  }, [book.id, chapter, verse, verseKey, curated, targetCommentatorId, retryCounter]);
 
   // Expand & smoothly scroll to target commentator when arriving via cross-reference or &commentator= deep link
   useEffect(() => {
@@ -132,17 +231,74 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     return () => window.clearTimeout(timer);
   }, [targetCommentatorId, liveLoading, liveLoadedKey, verseKey, liveEntries]);
 
+  const liveEntryByAuthor = useMemo(() => {
+    const map = new Map<string, LiveCommentaryEntry>();
+    for (const entry of liveEntries) {
+      const norm = normalizeWitnessAuthorName(entry.source.author);
+      if (norm && !map.has(norm)) {
+        map.set(norm, entry);
+      }
+    }
+    return map;
+  }, [liveEntries]);
+
+  const curatedAuthorNames = useMemo(() => {
+    const set = new Set<string>();
+    if (curated) {
+      for (const w of curated.witnesses) {
+        const norm = normalizeWitnessAuthorName(w.author);
+        if (norm) set.add(norm);
+      }
+    }
+    return set;
+  }, [curated]);
+
   const echoesList = useMemo(
     () => getLivingEchoesForPassage(book.id, chapter, curated?.livingEchoes),
     [book.id, chapter, curated?.livingEchoes],
   );
 
+  const specificEchoes = useMemo(
+    () => echoesList.filter((e) => e.specificity === 'verse' || e.specificity === 'chapter'),
+    [echoesList],
+  );
+
+  const bookEchoes = useMemo(
+    () => echoesList.filter((e) => e.specificity !== 'verse' && e.specificity !== 'chapter'),
+    [echoesList],
+  );
+
+  const visibleSpecificEchoes = showAllSpecificEchoes
+    ? specificEchoes
+    : specificEchoes.slice(0, SPECIFIC_ECHO_CAP);
+
   const toggleLiveAccordion = (id: string) => {
-    setExpandedCommentaryIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    const willOpen = !expandedCommentaryIds[id];
+    setExpandedCommentaryIds((prev) => ({ ...prev, [id]: willOpen }));
+    if (willOpen) {
+      trackAction('commentary_open', id);
+    }
   };
 
   const toggleFullText = (id: string) => {
     setExpandedTextIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const jumpToLiveExposition = (commentatorId: string) => {
+    setExpandedCommentaryIds((prev) => ({ ...prev, [commentatorId]: true }));
+    setJumpedCommentatorId(commentatorId);
+    trackAction('curated_jump_exposition', commentatorId);
+    window.setTimeout(() => {
+      const el = commentatorItemRefs.current[commentatorId];
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
+  };
+
+  const handleRetryLive = () => {
+    trackAction('live_retry');
+    setRetryCounter((c) => c + 1);
   };
 
   const renderCommentaryProse = (proseText: string, commentatorId: string) => {
@@ -151,6 +307,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       if (seg.type === 'text') {
         return <React.Fragment key={`txt-${idx}`}>{seg.text}</React.Fragment>;
       }
+      const displayRefText = formatScriptureRefDisplay(seg.text, seg.ref);
       const href =
         buildDeepLinkUrl({
           book: seg.ref.bookId,
@@ -160,15 +317,19 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
           commentator: commentatorId,
           t: translationId,
         }) ||
-        `/?book=${encodeURIComponent(seg.ref.bookId)}&ch=${seg.ref.chapter}&verse=${seg.ref.verse}&tab=witnesses&commentator=${encodeURIComponent(commentatorId)}`;
+        `/?book=${encodeURIComponent(seg.ref.bookId)}&ch=${seg.ref.chapter}&v=${seg.ref.verse}&tab=witnesses&commentator=${encodeURIComponent(commentatorId)}`;
       return (
         <a
           key={`ref-${idx}`}
           href={href}
           className="cow-crossref-link"
           data-testid={`cow-crossref-${seg.ref.bookId}-${seg.ref.chapter}-${seg.ref.verse}`}
-          title={`Jump to ${seg.ref.bookName} ${seg.ref.chapter}:${seg.ref.verse}`}
+          title={`Jump to ${displayRefText}`}
           onClick={(e) => {
+            trackAction(
+              `crossref:${seg.ref.bookId}:${seg.ref.chapter}:${seg.ref.verse}`,
+              commentatorId,
+            );
             if (
               onNavigateToCrossRef &&
               !e.metaKey &&
@@ -182,14 +343,44 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             }
           }}
         >
-          {seg.text}
+          {displayRefText}
         </a>
       );
     });
   };
 
+  const renderEchoCard = (echo: LivingEchoLink) => (
+    <a
+      key={echo.id}
+      href={echo.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="cow-echo-card"
+      data-testid={`cow-echo-link-${echo.id}`}
+      onClick={() => trackAction(`echo:${echo.id}`, echo.speakerOrMinistry)}
+    >
+      <div>
+        <div className="cow-echo-top">
+          <div className="cow-echo-top-left">
+            <span className="cow-echo-tag">{echo.speakerOrMinistry}</span>
+            <span>{echo.ministryLabel}</span>
+          </div>
+          <ExternalLink size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+        </div>
+        <h5 className="cow-echo-title">{echo.title}</h5>
+        {echo.contextNote && <p className="cow-echo-note">{echo.contextNote}</p>}
+      </div>
+      <div className="cow-echo-meta">
+        {echo.format} · {echo.year}
+      </div>
+    </a>
+  );
+
+  const showInitialSpinner =
+    liveLoading && (liveLoadedKey !== verseKey || liveEntries.length === 0);
+
   return (
-    <div className="cow-root" data-testid="cloud-of-witnesses-panel">
+    <div ref={rootRef} className="cow-root" data-testid="cloud-of-witnesses-panel">
       {crossRefOrigin && onReturnFromCrossRef && (
         <div className="cow-crossref-breadcrumb-row">
           <button
@@ -202,6 +393,14 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             <span>
               Back to {crossRefOrigin.bookName} {crossRefOrigin.chapter}:{crossRefOrigin.verse}
             </span>
+            {crossRefDepth > 1 && (
+              <span
+                className="cow-crossref-depth-badge"
+                aria-label={`Jump depth ${crossRefDepth}`}
+              >
+                {crossRefDepth}
+              </span>
+            )}
           </button>
         </div>
       )}
@@ -213,17 +412,14 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             <h3 className="cow-passage-ref">
               {curated?.reference ?? `${book.name} ${chapter}:${verse}`} — Cloud of Witnesses
             </h3>
-            <p className="cow-passage-title">
-              {curated?.title ??
-                `Two thousand years of interpretation on ${book.name} ${chapter}:${verse}.`}
-            </p>
+            {curated?.title && <p className="cow-passage-title">{curated.title}</p>}
           </div>
         </div>
 
-        {englishText && (
+        {normalizedEnglishText && (
           <blockquote className="cow-verse-echo-quote">
             <span className="cow-verse-echo-ver">{translationLabel}</span>
-            {englishText}
+            {normalizedEnglishText}
           </blockquote>
         )}
       </header>
@@ -243,7 +439,11 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             <span
               className={`cow-faultline-pill ${curated.faultLine.hasActiveDivergence ? '' : 'is-stable'}`}
             >
-              <Scale size={11} style={{ marginRight: 4, verticalAlign: '-1px' }} aria-hidden="true" />
+              <Scale
+                size={11}
+                style={{ marginRight: 4, verticalAlign: '-1px', flexShrink: 0 }}
+                aria-hidden="true"
+              />
               {curated.faultLine.hasActiveDivergence
                 ? 'Active Textual / Interpretive Fault-Line'
                 : 'Broad Historical Consensus'}
@@ -268,6 +468,9 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         <section className="cow-witness-list" aria-label="Curated Primary-Source Witnesses">
           {curated.witnesses.map((w) => {
             const meta = WITNESS_ERA_META[w.era];
+            const matchingLiveEntry = liveEntryByAuthor.get(
+              normalizeWitnessAuthorName(w.author),
+            );
             return (
               <article
                 key={w.id}
@@ -295,9 +498,8 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                           />
                           {meta.label}
                         </span>
-                        <span>{w.dates}</span>
-                        <span>·</span>
-                        <span>{w.traditionLabel}</span>
+                        <span className="cow-author-dates">{w.dates}</span>
+                        <span className="cow-author-tradition">{w.traditionLabel}</span>
                       </div>
                     </div>
                   </div>
@@ -305,11 +507,23 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
 
                 <div className="cow-citation">{w.citation}</div>
 
-                <blockquote className="cow-quote">
-                  &ldquo;{w.quote}&rdquo;
-                </blockquote>
+                <blockquote className="cow-quote">&ldquo;{w.quote}&rdquo;</blockquote>
 
                 <p className="cow-context-note">{w.contextNote}</p>
+
+                {matchingLiveEntry && (
+                  <div className="cow-witness-actions">
+                    <button
+                      type="button"
+                      className="cow-jump-exposition-btn"
+                      onClick={() => jumpToLiveExposition(matchingLiveEntry.source.id)}
+                      data-testid={`cow-jump-exposition-${w.id}`}
+                    >
+                      <span>Read full exposition</span>
+                      <ArrowDown size={12} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
               </article>
             );
           })}
@@ -317,7 +531,11 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       )}
 
       {/* 4. Classical Commentaries Accordion */}
-      <section className="cow-card" aria-label="Classical Commentaries" data-testid="cow-live-commentaries">
+      <section
+        className="cow-card"
+        aria-label="Classical Commentaries"
+        data-testid="cow-live-commentaries"
+      >
         <div>
           <div className="cow-card-kicker">Classical Commentaries</div>
           <h4 className="cow-card-heading">
@@ -325,140 +543,224 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
           </h4>
         </div>
 
-        {liveLoading && liveLoadedKey !== verseKey ? (
+        {showInitialSpinner ? (
           <div className="cow-status-note">
-            <Loader2 size={15} className="cow-spin" aria-hidden="true" />
-            <span>
-              Loading classical commentaries for {book.name} {chapter}:{verse}…
-            </span>
+            <div className="cow-status-note-body">
+              <Loader2 size={15} className="cow-spin" aria-hidden="true" />
+              <span>
+                Loading classical commentaries for {book.name} {chapter}:{verse}…
+              </span>
+            </div>
           </div>
         ) : liveEntries.length === 0 ? (
-          <div className="cow-status-note">
-            <Users size={15} aria-hidden="true" />
-            <span>
-              No classical commentary entries available for {book.name} {chapter}:{verse}.
-            </span>
-          </div>
+          liveFailedCount > 0 ? (
+            <div className="cow-status-note is-error" role="status" data-testid="cow-live-error">
+              <div className="cow-status-note-body">
+                <AlertCircle size={15} aria-hidden="true" />
+                <span>Couldn&apos;t load classical commentaries right now.</span>
+              </div>
+              <button
+                type="button"
+                className="cow-retry-btn"
+                onClick={handleRetryLive}
+                data-testid="cow-live-retry-btn"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : (
+            <div className="cow-status-note">
+              <div className="cow-status-note-body">
+                <Users size={15} aria-hidden="true" />
+                <span>
+                  No classical commentary entries available for {book.name} {chapter}:{verse}.
+                </span>
+              </div>
+            </div>
+          )
         ) : (
-          <div className="cow-live-accordion">
-            {liveEntries.map((entry) => {
-              const isOpen = Boolean(expandedCommentaryIds[entry.source.id]);
-              const isFocused = targetCommentatorId === entry.source.id;
-              const isFullText = Boolean(expandedTextIds[entry.source.id]);
-              const needsTruncate = entry.text.length > 900;
-              const visibleText =
-                needsTruncate && !isFullText
-                  ? `${entry.text.slice(0, 900).trimEnd()}…`
-                  : entry.text;
+          <>
+            <div className="cow-live-accordion">
+              {liveEntries.map((entry) => {
+                const isOpen = Boolean(expandedCommentaryIds[entry.source.id]);
+                const isFocused =
+                  targetCommentatorId === entry.source.id ||
+                  jumpedCommentatorId === entry.source.id;
+                const isFullText = Boolean(expandedTextIds[entry.source.id]);
+                const needsTruncate = entry.text.length > 900;
+                const visibleText =
+                  needsTruncate && !isFullText
+                    ? `${entry.text.slice(0, 900).trimEnd()}…`
+                    : entry.text;
+                const hasCuratedCard = curatedAuthorNames.has(
+                  normalizeWitnessAuthorName(entry.source.author),
+                );
 
-              return (
-                <div
-                  key={entry.source.id}
-                  ref={(el) => {
-                    commentatorItemRefs.current[entry.source.id] = el;
-                  }}
-                  className={`cow-live-item ${isFocused ? 'is-focused-commentator' : ''}`}
-                  data-testid={`cow-live-item-${entry.source.id}`}
-                >
-                  <button
-                    type="button"
-                    className="cow-live-trigger"
-                    aria-expanded={isOpen}
-                    onClick={() => toggleLiveAccordion(entry.source.id)}
-                    data-testid={`cow-live-toggle-${entry.source.id}`}
+                return (
+                  <div
+                    key={entry.source.id}
+                    ref={(el) => {
+                      commentatorItemRefs.current[entry.source.id] = el;
+                    }}
+                    className={`cow-live-item ${isFocused ? 'is-focused-commentator' : ''}`}
+                    data-testid={`cow-live-item-${entry.source.id}`}
                   >
-                    <div className="cow-live-trigger-left">
-                      <span className="cow-live-monogram">{entry.source.monogram}</span>
-                      <div>
-                        <div className="cow-live-author">{entry.source.author}</div>
-                        <div className="cow-live-sub">
-                          {entry.source.title} · {entry.source.traditionTag}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="cow-live-trigger-right">
-                      <span className="cow-live-range-pill">{entry.verseRangeLabel}</span>
-                      {isOpen ? (
-                        <ChevronDown size={16} aria-hidden="true" />
-                      ) : (
-                        <ChevronRight size={16} aria-hidden="true" />
-                      )}
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div className="cow-live-body">
-                      <p className="cow-live-prose">
-                        {renderCommentaryProse(visibleText, entry.source.id)}
-                      </p>
-                      {needsTruncate && (
+                    <button
+                      type="button"
+                      className="cow-live-trigger"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleLiveAccordion(entry.source.id)}
+                      data-testid={`cow-live-toggle-${entry.source.id}`}
+                    >
+                      <div className="cow-live-trigger-left">
+                        <span className="cow-live-monogram">{entry.source.monogram}</span>
                         <div>
-                          <button
-                            type="button"
-                            className="vsf-inline-text-btn"
-                            onClick={() => toggleFullText(entry.source.id)}
-                          >
-                            {isFullText ? 'Show shorter excerpt' : 'Read full commentary note →'}
-                          </button>
+                          <div className="cow-live-author-row">
+                            <div className="cow-live-author">{entry.source.author}</div>
+                            {hasCuratedCard && (
+                              <span
+                                className="cow-live-paired-badge"
+                                title="Full commentary for the curated witness quoted above"
+                              >
+                                Full exposition
+                              </span>
+                            )}
+                          </div>
+                          <div className="cow-live-sub">
+                            {entry.source.title} · {entry.source.traditionTag}
+                          </div>
                         </div>
-                      )}
-                      <div className="cow-live-footer">
-                        <span>{entry.source.dates}</span>
-                        <a
-                          href={entry.source.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <span>Reference</span>
-                          <ExternalLink size={11} aria-hidden="true" />
-                        </a>
                       </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                      <div className="cow-live-trigger-right">
+                        <span className="cow-live-range-pill">{entry.verseRangeLabel}</span>
+                        {isOpen ? (
+                          <ChevronDown size={16} aria-hidden="true" />
+                        ) : (
+                          <ChevronRight size={16} aria-hidden="true" />
+                        )}
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="cow-live-body">
+                        <p className="cow-live-prose">
+                          {renderCommentaryProse(visibleText, entry.source.id)}
+                        </p>
+                        {needsTruncate && (
+                          <div>
+                            <button
+                              type="button"
+                              className="vsf-inline-text-btn"
+                              onClick={() => toggleFullText(entry.source.id)}
+                            >
+                              {isFullText ? 'Show shorter excerpt' : 'Read full commentary note →'}
+                            </button>
+                          </div>
+                        )}
+                        <div className="cow-live-footer">
+                          <span>{entry.source.dates}</span>
+                          <a
+                            href={entry.source.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <span>Reference</span>
+                            <ExternalLink size={11} aria-hidden="true" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {liveFailedCount > 0 && (
+              <div
+                className="cow-live-partial-note"
+                role="status"
+                data-testid="cow-live-partial-error"
+              >
+                <span>
+                  {liveFailedCount} classical{' '}
+                  {liveFailedCount === 1 ? 'commentary' : 'commentaries'} could not be reached.
+                </span>
+                <button
+                  type="button"
+                  className="cow-retry-link-btn"
+                  disabled={liveLoading}
+                  onClick={handleRetryLive}
+                  data-testid="cow-live-retry-missing-btn"
+                >
+                  <RotateCcw
+                    size={12}
+                    className={liveLoading ? 'cow-spin' : undefined}
+                    aria-hidden="true"
+                  />
+                  <span>{liveLoading ? 'Retrying…' : 'Retry missing'}</span>
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
       {/* 5. Further Listening & Reading */}
-      <section className="cow-card" aria-label="Further Listening and Reading" data-testid="cow-living-echoes">
-        <div>
-          <div className="cow-card-kicker">Further Listening &amp; Reading</div>
-          <h4 className="cow-card-heading">Preachers, Sermons &amp; Modern Voices</h4>
-        </div>
+      {echoesList.length > 0 && (
+        <section
+          className="cow-card"
+          aria-label="Further Listening and Reading"
+          data-testid="cow-living-echoes"
+        >
+          <div>
+            <div className="cow-card-kicker">Further Listening &amp; Reading</div>
+            <h4 className="cow-card-heading">Preachers, Sermons &amp; Modern Voices</h4>
+          </div>
 
-        <div className="cow-echoes-grid">
-          {echoesList.map((echo) => (
-            <a
-              key={echo.id}
-              href={echo.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cow-echo-card"
-              data-testid={`cow-echo-link-${echo.id}`}
-            >
-              <div>
-                <div className="cow-echo-top">
-                  <div className="cow-echo-top-left">
-                    <span className="cow-echo-tag">{echo.speakerOrMinistry}</span>
-                    <span>{echo.ministryLabel}</span>
-                  </div>
-                  <ExternalLink size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+          {specificEchoes.length > 0 && (
+            <>
+              <div className="cow-echoes-grid">{visibleSpecificEchoes.map(renderEchoCard)}</div>
+              {specificEchoes.length > SPECIFIC_ECHO_CAP && (
+                <div className="cow-echoes-toggle-wrap">
+                  <button
+                    type="button"
+                    className="cow-echoes-toggle-btn"
+                    onClick={() => setShowAllSpecificEchoes((prev) => !prev)}
+                    data-testid="cow-echoes-show-more-btn"
+                  >
+                    {showAllSpecificEchoes
+                      ? 'Show fewer'
+                      : `Show ${specificEchoes.length - SPECIFIC_ECHO_CAP} more`}
+                  </button>
                 </div>
-                <h5 className="cow-echo-title">{echo.title}</h5>
-                {echo.contextNote && (
-                  <p className="cow-echo-note">{echo.contextNote}</p>
+              )}
+            </>
+          )}
+
+          {bookEchoes.length > 0 && (
+            <div className="cow-book-echoes-disclosure">
+              <button
+                type="button"
+                className="cow-disclosure-btn"
+                aria-expanded={showBookEchoes}
+                onClick={() => setShowBookEchoes((prev) => !prev)}
+                data-testid="cow-book-echoes-toggle"
+              >
+                {showBookEchoes ? (
+                  <ChevronDown size={14} aria-hidden="true" />
+                ) : (
+                  <ChevronRight size={14} aria-hidden="true" />
                 )}
-              </div>
-              <div className="cow-echo-meta">
-                {echo.format} · {echo.year}
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
+                <span>Book-level sermon &amp; study archives ({bookEchoes.length})</span>
+              </button>
+              {showBookEchoes && (
+                <div className="cow-echoes-grid">{bookEchoes.map(renderEchoCard)}</div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

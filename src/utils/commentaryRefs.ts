@@ -476,6 +476,98 @@ function normalizeAliasKey(raw: string): string {
     .trim();
 }
 
+function isPermittedBookAlias(rawBook: string): boolean {
+  const key = normalizeAliasKey(rawBook);
+  if (!key || !BOOK_ALIAS_TO_ID[key]) return false;
+  // Require capitalization or trailing period for 2-letter aliases so plain English words
+  // like "is 1:2", "he 3:4", or "am 10:30" never trigger false-positive scripture links.
+  if (key.length === 2 && /^[a-z]{2}$/.test(key)) {
+    const trimmed = rawBook.trim();
+    return /^[A-Z]/.test(trimmed) || trimmed.endsWith('.');
+  }
+  return true;
+}
+
+const SWORD_BOOK_DISPLAY: Record<string, string> = {
+  sa1: '1 Sam',
+  sam1: '1 Sam',
+  '1sa': '1 Sam',
+  sa2: '2 Sam',
+  sam2: '2 Sam',
+  '2sa': '2 Sam',
+  ki1: '1 Kgs',
+  kgs1: '1 Kgs',
+  '1ki': '1 Kgs',
+  ki2: '2 Kgs',
+  kgs2: '2 Kgs',
+  '2ki': '2 Kgs',
+  ch1: '1 Chr',
+  chr1: '1 Chr',
+  '1ch': '1 Chr',
+  ch2: '2 Chr',
+  chr2: '2 Chr',
+  '2ch': '2 Chr',
+  co1: '1 Cor',
+  cor1: '1 Cor',
+  '1co': '1 Cor',
+  co2: '2 Cor',
+  cor2: '2 Cor',
+  '2co': '2 Cor',
+  th1: '1 Thess',
+  thess1: '1 Thess',
+  '1th': '1 Thess',
+  th2: '2 Thess',
+  thess2: '2 Thess',
+  '2th': '2 Thess',
+  ti1: '1 Tim',
+  tim1: '1 Tim',
+  '1ti': '1 Tim',
+  ti2: '2 Tim',
+  tim2: '2 Tim',
+  '2ti': '2 Tim',
+  pe1: '1 Pet',
+  pet1: '1 Pet',
+  '1pe': '1 Pet',
+  pe2: '2 Pet',
+  pet2: '2 Pet',
+  '2pe': '2 Pet',
+  jo1: '1 John',
+  jn1: '1 John',
+  '1jo': '1 John',
+  '1jn': '1 John',
+  jo2: '2 John',
+  jn2: '2 John',
+  '2jo': '2 John',
+  '2jn': '2 John',
+  jo3: '3 John',
+  jn3: '3 John',
+  '3jo': '3 John',
+  '3jn': '3 John',
+};
+
+export function formatScriptureRefDisplay(
+  rawText: string,
+  ref: ParsedScriptureRef,
+): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return ref.endVerse
+      ? `${ref.bookName} ${ref.chapter}:${ref.verse}-${ref.endVerse}`
+      : `${ref.bookName} ${ref.chapter}:${ref.verse}`;
+  }
+
+  const m = trimmed.match(/^([a-z0-9.\s]+?)\s+(\d{1,3}:\d{1,3}(?:\s*[-–]\s*\d{1,3})?)$/i);
+  if (m) {
+    const bookKey = normalizeAliasKey(m[1]);
+    const mappedBook = SWORD_BOOK_DISPLAY[bookKey];
+    if (mappedBook) {
+      return `${mappedBook} ${m[2]}`;
+    }
+  }
+
+  return rawText;
+}
+
 export function resolveBookAlias(rawBook: string): string | null {
   const key = normalizeAliasKey(rawBook);
   return BOOK_ALIAS_TO_ID[key] ?? null;
@@ -495,6 +587,10 @@ export function tokenizeCommentaryRefs(text: string): CommentaryTextSegment[] {
     const chapterNum = Number.parseInt(match[2], 10);
     const verseNum = Number.parseInt(match[3], 10);
     const endVerseNum = match[4] ? Number.parseInt(match[4], 10) : undefined;
+
+    if (!isPermittedBookAlias(rawBook)) {
+      continue;
+    }
 
     const bookId = resolveBookAlias(rawBook);
     const meta = bookId ? BOOK_LINK_META[bookId] : undefined;

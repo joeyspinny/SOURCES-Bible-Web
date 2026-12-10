@@ -22,7 +22,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on the Gospel of St. Matthew, Homily XXXVIII (c. 390 CE; NPNF I.10, 1888 PD)',
+        citation: 'Homilies on the Gospel of St. Matthew, Homily XXXVIII (c. 390 CE; NPNF I.10, 1888)',
         quote:
           '“Come unto Me, all ye that labor and are heavy laden.” Not this man and that man only, but all who are in anxieties, in sorrows, in sins! Come, not that I may call you to account, but that I may release you from your sins and give you refreshment.',
         contextNote:
@@ -35,7 +35,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1628–1688 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · Bedford',
-        citation: 'Come and Welcome to Jesus Christ (1678; Works Vol. 1, 1853 PD)',
+        citation: 'Come and Welcome to Jesus Christ (1678; Works Vol. 1, 1853)',
         quote:
           'The man who comes to Jesus Christ brings nothing with him but his burden of sin and misery; yet Christ receives him not for what he brings, but for what he needs—and him that cometh He will in no wise cast out.',
         contextNote:
@@ -48,7 +48,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1714–1770 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · First Great Awakening',
-        citation: 'Sermon “Come to Me” / Sermons on Important Subjects (1740s; 1828 PD)',
+        citation: 'Sermon “Come to Me” / Sermons on Important Subjects (1740s; 1828)',
         quote:
           'Here is no price demanded, no long penance to be performed first! Are you weary of sin? Are you heavy-laden with guilt? Then you have the very qualification Christ asks for: come just as you are, and take His rest.',
         contextNote:
@@ -61,7 +61,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1317 (“Jesus Calling,” 1876 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1317 (“Jesus Calling,” 1876)',
         quote:
           'Notice the two words: “Come to Me”—not to a church, not to a ceremony, not even to a doctrine in the abstract, but to a living Person! And see the two rests He offers: “I will give you rest” (free pardon now), and “ye shall find rest unto your souls” (daily peace beneath His yoke).',
         contextNote:
@@ -92,7 +92,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on the Gospel of St. Matthew, Homily LIV (c. 390 CE; NPNF I.10, 1888 PD)',
+        citation: 'Homilies on the Gospel of St. Matthew, Homily LIV (c. 390 CE; NPNF I.10, 1888)',
         quote:
           'Unless the Father had revealed it to thee, thou couldest never have attained such a confession by human reasoning. For this cause He pronounces him blessed—not because Peter discovered it himself, but because the Father opened his eyes.',
         contextNote:
@@ -105,7 +105,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton, 1734',
-        citation: 'A Divine and Supernatural Light, Immediately Imparted to the Soul by the Spirit of God (1734; Works Vol. 2, 1834 PD)',
+        citation: 'A Divine and Supernatural Light, Immediately Imparted to the Soul by the Spirit of God (1734; Works Vol. 2, 1834)',
         quote:
           'There is a spiritual and divine light immediately imparted to the soul by God, of a different nature from any that is obtained by natural means… There is a difference between having a rational judgment that honey is sweet, and having a sense of its sweetness.',
         contextNote:
@@ -118,7 +118,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2016 (“Blessedness of Divine Teaching,” 1888 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2016 (“Blessedness of Divine Teaching,” 1888)',
         quote:
           'Opinion is cheap—some said John the Baptist, some Elijah, some Jeremiah. Flesh and blood can manufacture a thousand opinions about Jesus; only the Father in heaven can reveal the Son to the soul so that you cry, “Thou art the Christ!”',
         contextNote:
@@ -149,7 +149,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Questions on the Gospels, Book II, Q. 33 (c. 400 CE; NPNF / Works PD)',
+        citation: 'Questions on the Gospels, Book II, Q. 33 (c. 400 CE; NPNF / Works)',
         quote:
           '“When he came to himself…” Notice that before he returned to his father, he first returned to himself; for wandering into sin is exile from one’s own true humanity, and repentance begins when grace awakens memory of home.',
         contextNote:
@@ -162,7 +162,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1816–1900 CE',
         era: 'puritan_revival',
         traditionLabel: 'Anglican Evangelical · Liverpool',
-        citation: 'Expository Thoughts on the Gospels: St. Luke, Vol. 2 (1858 PD)',
+        citation: 'Expository Thoughts on the Gospels: St. Luke, Vol. 2 (1858)',
         quote:
           'Behold the picture of God’s readiness to receive sinners! The son only walks, the father runs; the son prepares a speech of servitude, the father interrupts it with a robe, a ring, and a kiss of reconciliation.',
         contextNote:
@@ -175,7 +175,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2219 (“The Prodigal’s Climax,” 1891 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2219 (“The Prodigal’s Climax,” 1891)',
         quote:
           'Did you ever notice that the father ran? Eastern elders never run; it was undignified! Yet love outran dignity, fell on the neck of a swineherd smelling of the far country, and kissed him before he could finish his confession.',
         contextNote:
@@ -206,7 +206,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 296–373 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Egypt',
-        citation: 'On the Incarnation of the Word, §54 (c. 318 CE; NPNF II.4, 1892 PD)',
+        citation: 'On the Incarnation of the Word, §54 (c. 318 CE; NPNF II.4, 1892)',
         quote:
           'For He was made man that we might be made god [heirs of divine life]; and He manifested Himself by a body that we might receive the idea of the unseen Father; and He endured the insolence of men that we might inherit immortality.',
         contextNote:
@@ -219,7 +219,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Sermons on the Gospel of St. John, Ch. 1 (1537; Lenker PD)',
+        citation: 'Sermons on the Gospel of St. John, Ch. 1 (1537; Lenker)',
         quote:
           'Why did the Evangelist choose the word “flesh” rather than “man”? Because “flesh” denotes our weak, mortal, despised humanity. The Majesty of God did not disdain to take our frail flesh and pitch His tent right beside our poverty.',
         contextNote:
@@ -232,7 +232,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'Notes on the Bible & Miscellanies on John 1:14 (Works Vol. 2, 1834 PD)',
+        citation: 'Notes on the Bible & Miscellanies on John 1:14 (Works Vol. 2, 1834)',
         quote:
           'Under the Old Testament, the Shekinah glory dwelt in the tabernacle behind thick curtains; now the Word Himself tabernacles in human flesh, and we behold His glory—not veiled in thunder, but shining full of grace and truth.',
         contextNote:
@@ -245,7 +245,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1691 (“The Word Made Flesh,” 1882 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1691 (“The Word Made Flesh,” 1882)',
         quote:
           '“And of His fulness have all we received, and grace for grace.” Like waves upon the shore, one wave of grace rolls up only to be followed by another wave behind it—an inexhaustible ocean in the incarnate Christ.',
         contextNote:
@@ -276,7 +276,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Tractates on the Gospel of John, Tractate XLVI (c. 414 CE; NPNF I.7, 1888 PD)',
+        citation: 'Tractates on the Gospel of John, Tractate XLVI (c. 414 CE; NPNF I.7, 1888)',
         quote:
           'Christ the Good Shepherd laid down His life for the sheep, that in His very Body and Blood He might become both the Pastor and the Pasture of His flock.',
         contextNote:
@@ -289,7 +289,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1816–1900 CE',
         era: 'puritan_revival',
         traditionLabel: 'Anglican Evangelical · Liverpool',
-        citation: 'Expository Thoughts on the Gospels: St. John, Vol. 2 (1869 PD)',
+        citation: 'Expository Thoughts on the Gospels: St. John, Vol. 2 (1869)',
         quote:
           'An earthly shepherd dies only by accident; the Good Shepherd came into the world expressly to die for His sheep. Nothing less than His own life could ransom us from the wolf of sin and death.',
         contextNote:
@@ -302,7 +302,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2331 (“The Good Shepherd,” 1893 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2331 (“The Good Shepherd,” 1893)',
         quote:
           'Note how personal His knowledge is: “I know my sheep, and am known of mine.” Not one battered lamb in the flock escapes His eye, and not one drop of His blood was shed in vain.',
         contextNote:
@@ -333,7 +333,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Tractates on the Gospel of John, Tractate LXIX (c. 414 CE; NPNF I.7, 1888 PD)',
+        citation: 'Tractates on the Gospel of John, Tractate LXIX (c. 414 CE; NPNF I.7, 1888)',
         quote:
           'Where wouldest thou go? “I am the Way.” Whither wouldest thou go? “I am the Truth.” Where wouldest thou abide? “I am the Life.” Walk by Him as Man, and thou shalt arrive at Him as God.',
         contextNote:
@@ -346,7 +346,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1225–1274 CE',
         era: 'medieval',
         traditionLabel: 'Medieval · Paris / Naples',
-        citation: 'Commentary on the Gospel of St. John, Ch. 14, Lect. 2 (1270–1272; PD trans.)',
+        citation: 'Commentary on the Gospel of St. John, Ch. 14, Lect. 2 (1270–1272; English trans.)',
         quote:
           'Because Thomas asked, “How can we know the way?” Christ answered not merely by pointing to a road outside Himself, but by declaring Himself the Way—for the end of the journey is Truth and Life, and Christ Himself is both road and goal.',
         contextNote:
@@ -359,7 +359,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 942 (“The Way, the Truth, and the Life,” 1870 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 942 (“The Way, the Truth, and the Life,” 1870)',
         quote:
           'Without the Way, there is no going; without the Truth, there is no knowing; without the Life, there is no living! Do not stand looking for a ladder up to heaven—Jesus Christ Himself is the ladder, the door, and the home.',
         contextNote:
@@ -390,7 +390,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Constantinople',
-        citation: 'Homilies on the Acts of the Apostles, Homily IV (c. 400 CE; NPNF I.11, 1889 PD)',
+        citation: 'Homilies on the Acts of the Apostles, Homily IV (c. 400 CE; NPNF I.11, 1889)',
         quote:
           'In the beginning, when men built a proud tower, God divided their tongues in judgment; now at Pentecost, He distributes tongues of fire in mercy, uniting the divided nations into one concordant choir.',
         contextNote:
@@ -403,7 +403,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, Acts 2:3–4 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, Acts 2:3–4 (1754)',
         quote:
           'Cloven tongues as of fire sat upon each of them—signifying both the light of truth and the purifying warmth of love, empowering ordinary fishermen to proclaim the wonderful works of God to every nation.',
         contextNote:
@@ -416,7 +416,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 673 (“The Descent of the Holy Spirit,” 1866 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 673 (“The Descent of the Holy Spirit,” 1866)',
         quote:
           'Notice that the fire sat upon *each* of them—not on Peter alone, not on the twelve alone, but on every waiting disciple! The church is never weak because her tasks are too great, only when she tries to work without Pentecost’s fire.',
         contextNote:
@@ -447,7 +447,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Preface to the Complete Edition of Luther’s Latin Writings (1545; PD trans.)',
+        citation: 'Preface to the Complete Edition of Luther’s Latin Writings (1545; English trans.)',
         quote:
           'I hated that word “righteousness of God”… Night and day I pondered until I saw the connection: “The righteousness of God is revealed therein, as it is written, The just shall live by faith.” Then I began to understand that this is passive righteousness, by which the merciful God justifies us by faith. Here I felt that I was altogether born again and had entered paradise itself through open gates!',
         contextNote:
@@ -460,7 +460,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Epistle to the Romans, Rom. 1:16–17 (1540; CTS trans. Owen, 1849 PD)',
+        citation: 'Commentary on the Epistle to the Romans, Rom. 1:16–17 (1540; CTS trans. Owen, 1849)',
         quote:
           '“From faith to faith”—as faith grows from its first spark to full maturity, every step of our righteousness before God comes by faith alone, never shifting midway to human works.',
         contextNote:
@@ -473,7 +473,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2070 (“Not Ashamed of the Gospel,” 1889 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2070 (“Not Ashamed of the Gospel,” 1889)',
         quote:
           'Paul did not say the gospel merely *speaks* about power—it *is* the power of God unto salvation! Philosophy advises men; the gospel raises the dead.',
         contextNote:
@@ -504,7 +504,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Lectures on Romans, Rom. 3:23–25 (1515–1516; Pauck trans. / 19th c. PD)',
+        citation: 'Lectures on Romans, Rom. 3:23–25 (1515–1516; Pauck trans. / 19th c.)',
         quote:
           'Here is the center of the whole Epistle and of all Scripture: all have sinned and have nothing of their own to boast of, and all who believe are justified freely—gratis, without cost or merit—through Christ’s blood.',
         contextNote:
@@ -517,7 +517,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'Justification by Faith Alone (1738; Works Vol. 1, 1834 PD)',
+        citation: 'Justification by Faith Alone (1738; Works Vol. 1, 1834)',
         quote:
           'We are justified only by faith in Christ, not because faith itself is a meritorious work that earns God’s favor, but because faith is the empty hand and union of the soul that receives Christ and His righteousness.',
         contextNote:
@@ -530,7 +530,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1076 (“Justified by Grace,” 1872 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1076 (“Justified by Grace,” 1872)',
         quote:
           'Look at verse 26: “That He might be just, and the justifier of him which believeth in Jesus.” How could a holy Judge pardon a guilty rebel without staining His throne? At Calvary, Justice received its full demand, and Mercy flung wide its doors.',
         contextNote:
@@ -561,7 +561,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Epistle to the Romans, Rom. 8:1 (1540; CTS trans. Owen, 1849 PD)',
+        citation: 'Commentary on the Epistle to the Romans, Rom. 8:1 (1540; CTS trans. Owen, 1849)',
         quote:
           'Though remnants of sin still dwell in the saints and wage war within them (as chapter 7 showed), yet they are completely freed from the guilt of condemnation, because they are ingrafted into Christ.',
         contextNote:
@@ -574,7 +574,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Sermon IX: “The Spirit of Bondage and of Adoption” (1746; Works Vol. 5, 1829 PD)',
+        citation: 'Sermon IX: “The Spirit of Bondage and of Adoption” (1746; Works Vol. 5, 1829)',
         quote:
           'He who was crying out in chains, “Who shall deliver me?” now looks up in the liberty of the gospel and hears: “There is therefore now no condemnation!” Not a single sentence of wrath remains against those who abide in Christ.',
         contextNote:
@@ -587,7 +587,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1871 (“No Condemnation,” 1885 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1871 (“No Condemnation,” 1885)',
         quote:
           'Note that one little word: NOW! Not merely “There shall be no condemnation when you reach heaven,” or “when you have grown perfect,” but “There is therefore NOW no condemnation to them which are in Christ Jesus.”',
         contextNote:
@@ -618,7 +618,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on First Corinthians, Homily XXXII (c. 392 CE; NPNF I.12, 1889 PD)',
+        citation: 'Homilies on First Corinthians, Homily XXXII (c. 392 CE; NPNF I.12, 1889)',
         quote:
           'Though you possess every spiritual gift, without charity you are nothing; for gifts are given for the present scaffolding of the church, whereas love is the very life of heaven that never fails.',
         contextNote:
@@ -631,7 +631,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton, 1738',
-        citation: 'Charity and Its Fruits, Lecture I & XV (“Heaven Is a World of Love,” 1738; 1852 PD)',
+        citation: 'Charity and Its Fruits, Lecture I & XV (“Heaven Is a World of Love,” 1738; 1852)',
         quote:
           'Heaven is a world of love; for God, who is the fountain of love, dwells there in full glory. All the extraordinary gifts of the Spirit—prophecy and tongues—shall cease like scaffolding when the building is finished, because love alone abides forever.',
         contextNote:
@@ -644,7 +644,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, 1 Cor. 13:1–8 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, 1 Cor. 13:1–8 (1754)',
         quote:
           'Love suffereth long, and is kind—patient toward the worst injuries, and active in doing good to all. This is the very image of God stamped anew upon the human soul.',
         contextNote:
@@ -657,7 +657,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1731 (“Faith, Hope, Love,” 1883 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1731 (“Faith, Hope, Love,” 1883)',
         quote:
           'Faith is the hand that takes from God, Hope is the eye that looks forward to God, and Love is the heart that gives to God and man; and when faith turns to sight and hope turns to possession, Love remains eternal.',
         contextNote:
@@ -688,7 +688,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Constantinople',
-        citation: 'Paschal Homily (c. 400 CE; traditional Easter liturgy PD)',
+        citation: 'Paschal Homily (c. 400 CE; traditional Easter liturgy)',
         quote:
           'Let no one fear death, for the Savior’s death has set us free! O Death, where is your sting? O Hell, where is your victory? Christ is risen, and you are overthrown! Christ is risen, and the demons are fallen! Christ is risen, and life reigns!',
         contextNote:
@@ -701,7 +701,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Commentary on 1 Corinthians 15 (1532–1533; 19th c. PD)',
+        citation: 'Commentary on 1 Corinthians 15 (1532–1533; 19th c.)',
         quote:
           'Death is like a wasp that once had a deadly sting; when Christ took the sting of sin and the law into His own flesh on the cross, He broke the stinger off forever. Now death may buzz, but it cannot harm the believer.',
         contextNote:
@@ -714,7 +714,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1775 (“Death Abolished,” 1884 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1775 (“Death Abolished,” 1884)',
         quote:
           'Therefore, my beloved brethren, be ye stedfast, unmoveable! Because Christ rose from the grave, no tear you shed, no prayer you whisper, no labor in the Lord can ever be in vain.',
         contextNote:
@@ -745,7 +745,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on Second Corinthians, Homily IX (c. 393 CE; NPNF I.12, 1889 PD)',
+        citation: 'Homilies on Second Corinthians, Homily IX (c. 393 CE; NPNF I.12, 1889)',
         quote:
           'He calls afflictions “light” not because they are painless to flesh and blood, for he himself endured prisons and stripes; he calls them light when placed in the balance opposite the eternal weight of glory.',
         contextNote:
@@ -758,7 +758,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'Notes on the Bible & Sermons on Eternal Glory (Works Vol. 2, 1834 PD)',
+        citation: 'Notes on the Bible & Sermons on Eternal Glory (Works Vol. 2, 1834)',
         quote:
           'Notice the verb: “worketh for us”—affliction is not merely followed by glory, as dark night is followed by morning; by God’s grace, present trial is actually the chisel preparing the soul for a far more exceeding weight of glory.',
         contextNote:
@@ -771,7 +771,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2201 (“Light Affliction,” 1891 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2201 (“Light Affliction,” 1891)',
         quote:
           'Paul piles hyperbole upon hyperbole—“far more exceeding and eternal weight of glory”—as if Greek words broke under the freight! Put your heaviest sorrow on one pan of the scale, and put Christ’s glory on the other, and your sorrow rises like a feather.',
         contextNote:
@@ -802,7 +802,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Enchiridion on Faith, Hope, and Love, Ch. 41 (c. 421 CE; NPNF I.3, 1887 PD)',
+        citation: 'Enchiridion on Faith, Hope, and Love, Ch. 41 (c. 421 CE; NPNF I.3, 1887)',
         quote:
           'He who knew no sin was made sin for us—that is, a sacrifice for sin, by which sin might be blotted out—so that we might be made the righteousness of God in Him, not in ourselves.',
         contextNote:
@@ -815,7 +815,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Letter to George Spenlein (April 8, 1516; PD trans.)',
+        citation: 'Letter to George Spenlein (April 8, 1516; English trans.)',
         quote:
           'Learn Christ and Him crucified. Learn to sing to Him and say: “Lord Jesus, You are my righteousness, and I am Your sin. You took what was mine, and gave me what was Yours. You became what You were not, that I might become what I was not.”',
         contextNote:
@@ -828,7 +828,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1714–1770 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · First Great Awakening',
-        citation: 'Sermon “The Lord Our Righteousness” (1742; Works PD)',
+        citation: 'Sermon “The Lord Our Righteousness” (1742; Works)',
         quote:
           'Our sins were imputed to Christ, and Christ’s spotless righteousness is imputed to every believing sinner! Here is a robe woven from top to bottom by the Son of God Himself.',
         contextNote:
@@ -841,7 +841,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2383 (“The Great Exchange,” 1894 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2383 (“The Great Exchange,” 1894)',
         quote:
           'Notice it does not merely say we become righteous, but “the righteousness of God in Him”—a righteousness so spotless that Omniscience itself finds no flaw in the believer clothed in Christ.',
         contextNote:
@@ -872,7 +872,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Commentary on St. Paul’s Epistle to the Galatians, Gal. 2:20 (1535; Middleton trans., 1830 PD)',
+        citation: 'Commentary on St. Paul’s Epistle to the Galatians, Gal. 2:20 (1535; Middleton trans., 1830)',
         quote:
           'Read these words with great emphasis: “Who loved ME, and gave Himself for ME.” Do not merely believe that Christ died for Peter or Paul; learn to apply that pronoun “ME” to your own trembling conscience by faith.',
         contextNote:
@@ -885,7 +885,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, Gal. 2:20 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, Gal. 2:20 (1754)',
         quote:
           'The whole former life of self-will is nailed to Christ’s cross; yet I live a new, spiritual, joyful life, and Christ Himself is the soul of my soul.',
         contextNote:
@@ -898,7 +898,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1699 (“The Life of Faith,” 1883 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1699 (“The Life of Faith,” 1883)',
         quote:
           'There is a singular sweetness in those last two words: “for me.” Though the ocean of Christ’s love fills heaven and earth, every single child of God may drink from it as if he were the only soul in the universe.',
         contextNote:
@@ -929,7 +929,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on the Epistle to the Ephesians, Homily I (c. 395 CE; NPNF I.13, 1889 PD)',
+        citation: 'Homilies on the Epistle to the Ephesians, Homily I (c. 395 CE; NPNF I.13, 1889)',
         quote:
           '“Blessed be the God and Father of our Lord Jesus Christ, who hath blessed us with every spiritual blessing in the heavenly places in Christ.” We are not blessed with earthly flocks and fields, but with things spiritual and heavenly, seated already with Christ in hope.',
         contextNote:
@@ -942,7 +942,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Sermons on the Epistle to the Ephesians, Sermons 1–4 (1558; Golding trans., 1577 PD)',
+        citation: 'Sermons on the Epistle to the Ephesians, Sermons 1–4 (1558; Golding trans., 1577)',
         quote:
           'Paul begins with praise, because when we taste God’s grace in Jesus Christ—grace and peace from God our Father (v. 2), adoption as children (v. 5), and free forgiveness through His blood (v. 7)—our first duty is joyful thanksgiving.',
         contextNote:
@@ -955,7 +955,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'Dissertation on the End for Which God Created the World & Notes on Eph. 1 (1765; Works Vol. 1, 1834 PD)',
+        citation: 'Dissertation on the End for Which God Created the World & Notes on Eph. 1 (1765; Works Vol. 1, 1834)',
         quote:
           'Three times in one song of praise Paul repeats the grand refrain: “To the praise of the glory of His grace” (vv. 6, 12, 14). God’s own glorious grace overflowing to unworthy sinners is at once His highest glory and our deepest bliss.',
         contextNote:
@@ -968,7 +968,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1351 (“Accepted in the Beloved,” Eph. 1:6, 1877 PD) & No. 2358 (“Redemption Through Blood,” Eph. 1:7)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1351 (“Accepted in the Beloved,” Eph. 1:6, 1877) & No. 2358 (“Redemption Through Blood,” Eph. 1:7)',
         quote:
           'Notice how Paul’s pen runs on without a period from verse 3 to verse 14! When a man begins to speak of “grace to you and peace” (v. 2), of being “accepted in the Beloved” (v. 6), and of “redemption through His blood, the forgiveness of sins, according to the riches of His grace” (v. 7), he cannot stop to take breath!',
         contextNote:
@@ -999,7 +999,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on the Epistle to the Ephesians, Homily IV (c. 395 CE; NPNF I.13, 1889 PD)',
+        citation: 'Homilies on the Epistle to the Ephesians, Homily IV (c. 395 CE; NPNF I.13, 1889)',
         quote:
           '“And that not of yourselves, it is the gift of God.” Even faith itself is not of ourselves; for if we had not been called and drawn by God, how could we have believed? Thus He shuts out all boasting, while calling us in v. 10 unto good works.',
         contextNote:
@@ -1012,7 +1012,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1714–1770 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · First Great Awakening',
-        citation: 'Sermon “Of Justification by Christ” / “Walking with God” (1740s; Works PD)',
+        citation: 'Sermon “Of Justification by Christ” / “Walking with God” (1740s; Works)',
         quote:
           'Not of works, lest any man should boast! Look back to verse 1: we were “dead in trespasses and sins.” Can a dead corpse raise itself? Only the quickening breath of “But God, who is rich in mercy” (v. 4) brings the dead to life.',
         contextNote:
@@ -1025,7 +1025,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Oxford, 1738',
-        citation: 'Sermon I: “Salvation by Faith” (Preached at St. Mary’s, Oxford, June 18, 1738; Works Vol. 5 PD)',
+        citation: 'Sermon I: “Salvation by Faith” (Preached at St. Mary’s, Oxford, June 18, 1738; Works Vol. 5)',
         quote:
           'Grace is the source, faith the condition of salvation. By grace ye are saved through faith—not barely from the guilt of past sin, but from its power, into holiness and love, that no flesh may glory in His presence.',
         contextNote:
@@ -1038,7 +1038,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2005 (“All of Grace,” 1888 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2005 (“All of Grace,” 1888)',
         quote:
           'Notice the tense: “Ye ARE saved”—not “ye may hope to be saved at death if you persevere,” but “by grace ye have been saved”! And notice the three negative strokes: not of yourselves, not of works, lest any man should boast. Grace has the whole crown.',
         contextNote:
@@ -1069,7 +1069,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Constantinople',
-        citation: 'Homilies on Philippians, Homily VII (c. 398 CE; NPNF I.13, 1889 PD)',
+        citation: 'Homilies on Philippians, Homily VII (c. 398 CE; NPNF I.13, 1889)',
         quote:
           'Being in the form of God, He did not grasp at equality as a prize to be clutched; He humbled Himself, not by losing His divine nature, but by taking upon Himself the form of a slave.',
         contextNote:
@@ -1082,7 +1082,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Sermon on Philippians 2:5–11 (1525; Lenker PD)',
+        citation: 'Sermon on Philippians 2:5–11 (1525; Lenker)',
         quote:
           'This is the highest example of love: He who was Lord of all became the servant of all, not seeking His own advantage, so that He might serve us in our lowest misery—and therefore God has exalted Him above every name.',
         contextNote:
@@ -1095,7 +1095,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2088 (“The Humiliation of Christ,” 1889 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2088 (“The Humiliation of Christ,” 1889)',
         quote:
           'Measure the staircase down which our Lord stepped! From the throne of equality with God, to human likeness, to a servant’s apron, to death—and not an honored death, but the death of a felon on a Roman cross! How can pride survive at the foot of that staircase?',
         contextNote:
@@ -1126,7 +1126,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Constantinople',
-        citation: 'Homilies on Philippians, Homily XIV (c. 398 CE; NPNF I.13, 1889 PD)',
+        citation: 'Homilies on Philippians, Homily XIV (c. 398 CE; NPNF I.13, 1889)',
         quote:
           'How can we be careful for nothing when troubles press on every side? Look at the verse right before: “The Lord is at hand” (v. 5). Because the King stands right beside you, bring every care to Him with thanksgiving, and His peace will garrison your mind.',
         contextNote:
@@ -1139,7 +1139,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Phil. 4:6–7 (1721 PD)',
+        citation: 'Exposition of the Old and New Testaments, Phil. 4:6–7 (1721)',
         quote:
           'There is a care of diligence which is our duty, and a care of diffidence and distrust which is our sin and torment. The cure for anxious care is believing prayer: spread the case before God, and leave the issue with Him.',
         contextNote:
@@ -1152,7 +1152,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1711 (“The Garrison of Peace,” 1883 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1711 (“The Garrison of Peace,” 1883)',
         quote:
           'Notice that little phrase, “with thanksgiving.” Even when you are pleading under heavy trouble, mix thankfulness with your petition! Praise opens the gate for peace to march in and keep watch at your heart’s door.',
         contextNote:
@@ -1183,7 +1183,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 296–373 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Egypt',
-        citation: 'Discourses Against the Arians, Discourse II, §62–64 (c. 340 CE; NPNF II.4, 1892 PD)',
+        citation: 'Discourses Against the Arians, Discourse II, §62–64 (c. 340 CE; NPNF II.4, 1892)',
         quote:
           'Had Paul meant that the Word was a creature, he would have said “first-created”; instead he calls Him “Firstborn,” and immediately adds: “For in Him were ALL things created”—distinguishing the Creator cleanly from every created thing.',
         contextNote:
@@ -1196,7 +1196,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on Colossians, Col. 1:15–17 (1548; CTS trans. Pringle, 1851 PD)',
+        citation: 'Commentary on Colossians, Col. 1:15–17 (1548; CTS trans. Pringle, 1851)',
         quote:
           'An invisible God would remain hidden beyond our reach, had He not manifested Himself in Christ His living Image. And in Him all things consist—meaning the whole fabric of heaven and earth would fall to ruin in a moment were it not upheld by His hand.',
         contextNote:
@@ -1209,7 +1209,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2212 (“The Preeminence of Christ,” Col. 1:18, 1891 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2212 (“The Preeminence of Christ,” Col. 1:18, 1891)',
         quote:
           'From the tallest archangel to the smallest grain of dust, all things were made *by* Him and *for* Him! In creation, in providence, and in the church, Christ must have the preeminence.',
         contextNote:
@@ -1240,7 +1240,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Constantinople',
-        citation: 'Homilies on the Epistle to the Hebrews, Homily VII (c. 403 CE; NPNF I.14, 1889 PD)',
+        citation: 'Homilies on the Epistle to the Hebrews, Homily VII (c. 403 CE; NPNF I.14, 1889)',
         quote:
           'Because He Himself suffered, He knows what suffering is—not merely as God who knows all things, but by human experience! Therefore draw near with boldness, not to a throne of terror, but to a throne of grace.',
         contextNote:
@@ -1253,7 +1253,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'Safety, Fulness, and Sweet Refreshment in Christ (Works Vol. 2, 1834 PD)',
+        citation: 'Safety, Fulness, and Sweet Refreshment in Christ (Works Vol. 2, 1834)',
         quote:
           'Christ’s heart is infinitely tender toward tempted souls; He remembers Gethsemane and the wilderness, and sits upon the throne not with a frown for the weak, but with grace to help in time of need.',
         contextNote:
@@ -1266,7 +1266,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2274 (“The Throne of Grace,” 1892 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2274 (“The Throne of Grace,” 1892)',
         quote:
           'He who gives way early in a temptation never feels its full weight; only He who never yielded felt the whole fury of the storm! Therefore our sinless High Priest understands temptation better than any fallen man.',
         contextNote:
@@ -1297,7 +1297,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Constantinople',
-        citation: 'Homilies on the Epistle to the Hebrews, Homily XXI (c. 403 CE; NPNF I.14, 1889 PD)',
+        citation: 'Homilies on the Epistle to the Hebrews, Homily XXI (c. 403 CE; NPNF I.14, 1889)',
         quote:
           'Things hoped for appear to have no subsistence yet; it is faith that gives them substance and makes the unseen resurrection as real to the soul as things touched with the hand.',
         contextNote:
@@ -1310,7 +1310,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Epistle to the Hebrews, Heb. 11:1 (1549; CTS trans. Owen, 1853 PD)',
+        citation: 'Commentary on the Epistle to the Hebrews, Heb. 11:1 (1549; CTS trans. Owen, 1853)',
         quote:
           'The Spirit here teaches that faith is not an idle opinion floating in the brain, but a sure prop and foundation upon which we lean, relying on God’s word even when everything visible contradicts it.',
         contextNote:
@@ -1323,7 +1323,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1179 (“Faith’s Substance,” 1874 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1179 (“Faith’s Substance,” 1874)',
         quote:
           'Faith is the soul’s telescope! Reason sees only what lies under your nose; faith brings distant promises close and makes tomorrow’s crown strengthen today’s tired hands.',
         contextNote:
@@ -1354,7 +1354,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1628–1688 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · Bedford',
-        citation: 'The Heavenly Footman (1698; Works Vol. 3, 1853 PD)',
+        citation: 'The Heavenly Footman (1698; Works Vol. 3, 1853)',
         quote:
           'They that will have heaven must run for it! Lay aside every weight and every entangling sin, for a runner with heavy boots and worldly burdens will soon fall behind; keep your eye on the prize and on Jesus at the finish line.',
         contextNote:
@@ -1367,7 +1367,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1816–1900 CE',
         era: 'puritan_revival',
         traditionLabel: 'Anglican Evangelical · Liverpool',
-        citation: 'Holiness: Its Nature, Hindrances, Difficulties, and Roots (1879 PD)',
+        citation: 'Holiness: Its Nature, Hindrances, Difficulties, and Roots (1879)',
         quote:
           'Look off unto Jesus! Not merely look at Him once at conversion, and then look down at your own stumbling feet—keep looking away from every distraction unto the Author and Finisher of your faith.',
         contextNote:
@@ -1380,7 +1380,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2317 (“Looking Unto Jesus,” 1893 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2317 (“Looking Unto Jesus,” 1893)',
         quote:
           'See that great cloud of witnesses—Abraham, Sarah, Moses, Rahab, David—not one of them reached the goal by ease, yet every one of them testifies that God is faithful! Now look higher than the cloud: look unto Jesus!',
         contextNote:
@@ -1411,7 +1411,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Epistle of James, Jas. 1:2–5 (1550; CTS trans. Owen, 1855 PD)',
+        citation: 'Commentary on the Epistle of James, Jas. 1:2–5 (1550; CTS trans. Owen, 1855)',
         quote:
           'James does not require us to divest ourselves of human feeling and feel no grief in calamity; he bids us consider the issue and fruit of trials, so that joy in God’s fatherly purpose overcomes present bitterness.',
         contextNote:
@@ -1424,7 +1424,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, Jas. 1:2–5 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, Jas. 1:2–5 (1754)',
         quote:
           'God giveth to all men liberally, and upbraideth not—He never reproaches a needy child for coming too often or asking too much when you ask for wisdom in the storm.',
         contextNote:
@@ -1437,7 +1437,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1720 (“The School of Trial,” 1883 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1720 (“The School of Trial,” 1883)',
         quote:
           'Notice the word “various” trials—some of poverty, some of sickness, some of slander. God sends a multi-colored curriculum because no single trial trains every grace; and whenever you lack wisdom for the lesson, His door is open.',
         contextNote:
@@ -1468,7 +1468,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Commentary on the First Epistle of St. Peter, 1 Pet. 1:3 (1523; Lenker trans., 1904 PD)',
+        citation: 'Commentary on the First Epistle of St. Peter, 1 Pet. 1:3 (1523; Lenker trans., 1904)',
         quote:
           'He calls it a “living hope” because earthly hopes die with the body and wither in trouble, whereas the hope grounded in the risen Christ outlives death itself and makes the heart bold.',
         contextNote:
@@ -1481,7 +1481,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1816–1900 CE',
         era: 'puritan_revival',
         traditionLabel: 'Anglican Evangelical · Liverpool',
-        citation: 'Practical Religion & Sermons on 1 Peter (1878 PD)',
+        citation: 'Practical Religion & Sermons on 1 Peter (1878)',
         quote:
           'Every earthly inheritance fades, stains, or changes hands; the inheritance of the saints is incorruptible, undefiled, and fadeth not away—and the risen Savior Himself holds the title deed.',
         contextNote:
@@ -1494,7 +1494,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2354 (“A Living Hope,” 1894 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2354 (“A Living Hope,” 1894)',
         quote:
           'Before Christ rose from the grave, our hope lay dead in Joseph’s tomb; when the stone rolled back on Easter morning, every believer was begotten again unto a lively, unkillable hope!',
         contextNote:
@@ -1525,7 +1525,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Homilies on the First Epistle of John, Homily VII (c. 407 CE; NPNF I.7, 1888 PD)',
+        citation: 'Homilies on the First Epistle of John, Homily VII (c. 407 CE; NPNF I.7, 1888)',
         quote:
           'Love, and do what thou wilt! If you hold your peace, out of love hold your peace; if you cry out, out of love cry out; if you correct, out of love correct; if you spare, out of love spare—let the root of love be within, for from this root nothing can spring except good.',
         contextNote:
@@ -1538,7 +1538,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, 1 John 4:8–10 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, 1 John 4:8–10 (1754)',
         quote:
           'God is love—this is His darling attribute, the very essence of His moral nature. And herein is love, not that we loved God, but that He loved us first and gave His Son.',
         contextNote:
@@ -1551,7 +1551,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2314 (“God Is Love,” 1893 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2314 (“God Is Love,” 1893)',
         quote:
           'It is nowhere written “God is justice” or “God is power”—He *has* justice and He *is* all-powerful, yet John writes, “God IS love.” And lest any dream that love ignores sin, verse 10 shows love shining brightest at the cross.',
         contextNote:
@@ -1582,7 +1582,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton, 1734',
-        citation: 'The Excellency of Christ (1734; Works Vol. 1, 1834 PD)',
+        citation: 'The Excellency of Christ (1734; Works Vol. 1, 1834)',
         quote:
           'There is an admirable conjunction of diverse excellencies in Jesus Christ. The lion and the lamb, though very diverse kinds of creatures, yet have each their peculiar excellencies. In Christ meet infinite highness and infinite condescension, infinite justice and infinite grace, infinite glory and lowest humility.',
         contextNote:
@@ -1595,7 +1595,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, Rev. 5:5–6 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, Rev. 5:5–6 (1754)',
         quote:
           'A Lamb as it had been slain—bearing the fresh marks of His passion, yet standing alive and sovereign in the midst of the throne, worthy to open the sealed scroll of history.',
         contextNote:
@@ -1608,7 +1608,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2333 (“The Lion-Lamb,” 1893 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2333 (“The Lion-Lamb,” 1893)',
         quote:
           'John heard of a Lion and looked for a Lion—and behold, a Lamb! How does the Lion of Judah conquer? Not by devouring His enemies, but by giving Himself as the Lamb to redeem men out of every kindred and tongue and people and nation.',
         contextNote:
@@ -1639,7 +1639,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'City of God, Book XX, Ch. 16–17 (c. 426 CE; NPNF I.2, 1887 PD)',
+        citation: 'City of God, Book XX, Ch. 16–17 (c. 426 CE; NPNF I.2, 1887)',
         quote:
           'By this transformation the fashion of this world passes away, not its substance; and God Himself shall dwell with His redeemed so closely that death, mourning, and crying shall be no more.',
         contextNote:
@@ -1652,7 +1652,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1628–1688 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · Bedford',
-        citation: 'The Holy City, or The New Jerusalem (1665; Works Vol. 3, 1853 PD)',
+        citation: 'The Holy City, or The New Jerusalem (1665; Works Vol. 3, 1853)',
         quote:
           'Behold, the tabernacle of God is with men! All the long pilgrimage of tears ends inside a City whose gates never shut, whose light is the Lamb, and where no enemy can ever enter again.',
         contextNote:
@@ -1665,7 +1665,7 @@ export const CURATED_NT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2350 (“No More Tears,” 1894 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2350 (“No More Tears,” 1894)',
         quote:
           '“And God shall wipe away all tears from their eyes.” Not an angel is sent with a handkerchief—God Himself stoops to wipe the last tear away! And what comfort is that: “Behold, I make all things new.”',
         contextNote:

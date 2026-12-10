@@ -44,6 +44,7 @@ export interface LivingEchoLink {
   format: string;
   url: string;
   contextNote?: string;
+  specificity?: 'verse' | 'chapter' | 'book';
 }
 
 export interface CuratedPassageWitnessSet {
@@ -141,7 +142,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Confessions, Book XII, Ch. 20 (c. 397 CE; NPNF I.1, 1886 PD)',
+        citation: 'Confessions, Book XII, Ch. 20 (c. 397 CE; NPNF I.1, 1886)',
         quote:
           'He taketh another, who saith, “In the beginning God created the heaven and the earth,”—that is, “In His Word, co-eternal with Himself, God made the intelligible and the sensible, or the spiritual and corporeal creature.”',
         contextNote:
@@ -154,7 +155,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1040–1105 CE',
         era: 'jewish_tradition',
         traditionLabel: 'Jewish Tradition · Troyes',
-        citation: 'Commentary on Genesis 1:1 (Silbermann trans., 1929 PD)',
+        citation: 'Commentary on Genesis 1:1 (Silbermann trans., 1929)',
         quote:
           'What is the reason, then, that it commences with the account of the Creation? Because of the thought expressed in the text (Psalms 111:6) “He declared to His people the strength of His works, in order that He might give them the heritage of the nations.” For should the peoples of the world say to Israel, “You are robbers”… Israel may reply to them, “All the earth belongs to the Holy One, blessed be He; He created it and gave it to whom He pleased.”',
         contextNote:
@@ -167,7 +168,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1225–1274 CE',
         era: 'medieval',
         traditionLabel: 'Medieval · Scholastic',
-        citation: 'Summa Theologiae, Part I, Q. 46, Art. 2 (1265–1274; Fathers of the English Dominican Province trans., 1912 PD)',
+        citation: 'Summa Theologiae, Part I, Q. 46, Art. 2 (1265–1274; Fathers of the English Dominican Province trans., 1912)',
         quote:
           'Gregory says that Moses prophesied of the past, saying, “In the beginning God created heaven and earth”: in which words the newness of the world is stated. Therefore the newness of the world is known only by revelation; and therefore it cannot be proved demonstratively. By faith alone do we hold… that the world did not always exist.',
         contextNote:
@@ -180,7 +181,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on Genesis, Vol. 1 (1554; CTS trans. John King, 1847 PD)',
+        citation: 'Commentary on Genesis, Vol. 1 (1554; CTS trans. John King, 1847)',
         quote:
           'To this is added the adverb “in the beginning,” which is not to be understood as if the world had existed from eternity, and had been merely reduced to order. For Moses plainly testifies that God did not merely adorn an already existing chaos, but brought into existence what had no prior being.',
         contextNote:
@@ -193,7 +194,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Vol. 1 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, Vol. 1 (1706)',
         quote:
           'The first verse of the Bible gives us a surer and better, a more satisfying and useful, knowledge of the origin of the universe, than all the volumes of the philosophers. The lively faith of humble Christians understands this matter better than the elevated fancy of the greatest wits.',
         contextNote:
@@ -206,7 +207,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'Dissertation Concerning the End for Which God Created the World (1765; Works Vol. 1, 1834 PD)',
+        citation: 'Dissertation Concerning the End for Which God Created the World (1765; Works Vol. 1, 1834)',
         quote:
           'God created the world to communicate His own infinite fullness of light, holiness, and joy to creatures who might know and delight in Him; thus the emanation of His glory and the creature’s happiness are one and the same end.',
         contextNote:
@@ -219,7 +220,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1666 (“God the Creator,” 1882 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1666 (“God the Creator,” 1882)',
         quote:
           'How sublime is the simplicity of Moses! No preamble of apology, no trembling debate over eternal matter—simply “In the beginning God created the heaven and the earth.” And the same God who spoke light out of darkness in Genesis 1 is the God who speaks light into a darkened soul.',
         contextNote:
@@ -338,7 +339,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1040–1105 CE',
         era: 'jewish_tradition',
         traditionLabel: 'Jewish Tradition · Troyes',
-        citation: 'Commentary on Deuteronomy 32:8 (Silbermann trans., 1929 PD)',
+        citation: 'Commentary on Deuteronomy 32:8 (Silbermann trans., 1929)',
         quote:
           'ACCORDING TO THE NUMBER OF THE CHILDREN OF ISRAEL — i.e. because of the number of the children of Israel that were in future to descend from Shem’s sons, and in accordance with the number of seventy souls of the children of Israel who went down to Egypt He firmly established THE NATIONS ACCORDING TO THEIR BOUNDARIES — i.e. seventy separate nations (cf. Sifrei Devarim 311:5).',
         contextNote:
@@ -351,7 +352,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Harmony of the Last Four Books of Moses (1563; CTS trans. C.W. Bingham, 1852 PD)',
+        citation: 'Harmony of the Last Four Books of Moses (1563; CTS trans. C.W. Bingham, 1852)',
         quote:
           'Moses here celebrates the singular privilege wherewith God had favoured the posterity of Abraham, in that, when He distributed the whole earth amongst the various nations, He had still respect to His chosen people, so as to assign to them a peculiar inheritance.',
         contextNote:
@@ -364,7 +365,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1697–1771 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Baptist · London',
-        citation: 'Exposition of the Entire Bible on Deut. 32:8 (1746 PD)',
+        citation: 'Exposition of the Entire Bible on Deut. 32:8 (1746)',
         quote:
           'The Septuagint version renders it, “according to the number of the angels of God”, which has led many of the ancient Christian writers into a notion of tutelar angels presiding over every nation… Yet the Hebrew text expressly has it, “according to the number of the children of Israel”.',
         contextNote:
@@ -474,7 +475,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Expositions on the Book of Psalms, Ps. XXII (NPNF I.8, 1888 PD)',
+        citation: 'Expositions on the Book of Psalms, Ps. XXII (NPNF I.8, 1888)',
         quote:
           '“The council of the malignant besieged Me. They pierced My hands and feet.” They pierced with nails My hands and feet. “They numbered distinctly all My bones,” while extended on the wood of the Cross.',
         contextNote:
@@ -487,7 +488,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Book of Psalms, Ps. 22:16 (1557; CTS trans. James Anderson, 1845 PD)',
+        citation: 'Commentary on the Book of Psalms, Ps. 22:16 (1557; CTS trans. James Anderson, 1845)',
         quote:
           'The word caari, which we have translated, “they pierced,” is variously explained. Some translate it “as a lion,” because ari signifies a lion… Yet, as the verb “to pierce” or “dig” fits the passage best, and as the difference in the Hebrew letters is merely between vau and yod, we need not hesitate to adopt this rendering.',
         contextNote:
@@ -500,7 +501,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 1, Ps. 22:16 (1870 PD)',
+        citation: 'The Treasury of David, Vol. 1, Ps. 22:16 (1870)',
         quote:
           'They pierced my hands and my feet. This can by no means refer to David, or to any one but Jesus of Nazareth, the once crucified but now exalted Son of God. Pause, dear reader, and view the wounds of thy Redeemer.',
         contextNote:
@@ -513,7 +514,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1697–1771 CE',
         era: 'jewish_tradition',
         traditionLabel: 'Jewish & Hebraic Tradition',
-        citation: 'Exposition of the Entire Bible on Ps. 22:16 (1746 PD)',
+        citation: 'Exposition of the Entire Bible on Ps. 22:16 (1746)',
         quote:
           'The Chaldee paraphrase renders it, “the wicked who are like to many dogs”… and some Jewish commentators read it “as a lion,” comparing it to Hezekiah’s complaint in Isaiah 38:13 (“like a lion, so will he break all my bones”), while the Masorah notes that the word occurs in two different senses.',
         contextNote:
@@ -631,7 +632,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Expositions on the Book of Psalms, Ps. XXIII (NPNF I.8, 1888 PD)',
+        citation: 'Expositions on the Book of Psalms, Ps. XXIII (NPNF I.8, 1888)',
         quote:
           'The Church speaks to Christ: “The Lord feedeth me, and I shall lack nothing.” The Lord Jesus Christ is my Shepherd, “and I shall lack nothing.” Yea, though I walk in the midst of this life, which is the shadow of death, I will fear no evil, for Thou dwellest in my heart by faith.',
         contextNote:
@@ -644,7 +645,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Book of Psalms, Ps. 23:1 (1557; CTS trans. James Anderson, 1845 PD)',
+        citation: 'Commentary on the Book of Psalms, Ps. 23:1 (1557; CTS trans. James Anderson, 1845)',
         quote:
           'Although God, by the various benefits which he bestows upon us, declares himself to be a Father to us, David, in order more fully to express the watchful care of his providence, compares himself to a sheep, and God to a shepherd. Having himself been a shepherd, he knew from experience what the office requires.',
         contextNote:
@@ -657,7 +658,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 1, Ps. 23:1 (1870 PD)',
+        citation: 'The Treasury of David, Vol. 1, Ps. 23:1 (1870)',
         quote:
           'This is the pearl of Psalms whose soft and pure radiance delights every eye. It has been said that what the nightingale is among birds, that is this divine ode among the Psalms, for it has sung sweetly in the ear of many a mourner in his night of weeping, and has bidden him hope for a morning of joy.',
         contextNote:
@@ -751,7 +752,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '2nd–4th c. CE (1871 trans.)',
         era: 'jewish_tradition',
         traditionLabel: 'Jewish Tradition · Aramaic Targum',
-        citation: 'Targum Jonathan on Isaiah 7:14 (London “Chaldee Paraphrase,” 1871 PD)',
+        citation: 'Targum Jonathan on Isaiah 7:14 (London “Chaldee Paraphrase,” 1871)',
         quote:
           'Therefore the Lord Himself shall give you a sign; Behold, a young woman shall conceive, and bear a son, and she shall call His name Immanuel.',
         contextNote:
@@ -764,7 +765,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 130–202 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Asia Minor / Gaul',
-        citation: 'Against Heresies, Book III, Ch. 21.1–4 (c. 180 CE; ANF I, 1885 PD)',
+        citation: 'Against Heresies, Book III, Ch. 21.1–4 (c. 180 CE; ANF I, 1885)',
         quote:
           'Before the Romans had established their empire, while yet the Macedonians possessed Asia, Ptolemy the son of Lagos… caused the Scriptures to be interpreted into Greek. And thus the Seventy interpreted “Behold, a virgin shall conceive, and bring forth a son”—long before the Advent of our Lord.',
         contextNote:
@@ -777,7 +778,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on Isaiah, Isa. 7:14 (1551; CTS trans. William Pringle, 1850 PD)',
+        citation: 'Commentary on Isaiah, Isa. 7:14 (1551; CTS trans. William Pringle, 1850)',
         quote:
           'What sort of sign would that be, if a young woman should conceive in the ordinary course of nature? For that takes place every day. But if a virgin shall conceive, this is a true miracle, worthy of being called a sign from heaven.',
         contextNote:
@@ -790,7 +791,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Isa. 7:14 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, Isa. 7:14 (1706)',
         quote:
           'By the blessing of his presence with them, and his grace in them, God is with them—not only God with us in our nature, but God with us in our interests, a present help in time of need.',
         contextNote:
@@ -891,7 +892,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '2nd–4th c. CE (1871 trans.)',
         era: 'jewish_tradition',
         traditionLabel: 'Jewish Tradition · Aramaic Targum',
-        citation: 'Targum Jonathan on Isaiah 53:11 (London “Chaldee Paraphrase,” 1871 PD)',
+        citation: 'Targum Jonathan on Isaiah 53:11 (London “Chaldee Paraphrase,” 1871)',
         quote:
           'He shall deliver their souls from the servitude of the nations, they shall see the vengeance upon their enemies; they shall be satisfied with the spoil of their kings. By His wisdom he shall justify the righteous, in order to make many to keep the law, and he shall pray for their sins.',
         contextNote:
@@ -904,7 +905,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on Isaiah, Isa. 53:11 (1551; CTS trans. William Pringle, 1850 PD)',
+        citation: 'Commentary on Isaiah, Isa. 53:11 (1551; CTS trans. William Pringle, 1850)',
         quote:
           'From the labor of his soul he shall see. Isaiah continues the same subject. He declares that Christ, after having suffered, shall obtain the fruit of his death in the salvation of men. When he says, “He shall see,” we must supply the words, “Fruit and Efficacy.” This is full of the sweetest consolation.',
         contextNote:
@@ -917,7 +918,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Isa. 53:11 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, Isa. 53:11 (1706)',
         quote:
           'He shall see of the travail of his soul, and shall be satisfied; he shall see the fruit of his sufferings in the conversion and salvation of precious souls, and shall think all his pains well bestowed.',
         contextNote:
@@ -930,7 +931,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1697–1771 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Baptist · London',
-        citation: 'Exposition of the Entire Bible on Isa. 53:11 (1746 PD)',
+        citation: 'Exposition of the Entire Bible on Isa. 53:11 (1746)',
         quote:
           '“The travail of his soul” is the toil and labour he endured, in working out the salvation of his people; his obedience and death, his sorrows and sufferings… Now the fruit of all this he sees with inexpressible pleasure, and which gives him an infinite satisfaction; namely, the complete redemption of his people.',
         contextNote:
@@ -943,7 +944,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2060 (“The Satisfied Savior,” 1889 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2060 (“The Satisfied Savior,” 1889)',
         quote:
           'Think of what can satisfy the infinite soul of the Son of God after Gethsemane and Calvary! Nothing small could pay for such agony. Only a multitude that no man can number, washed white in His blood and shining in His likeness, shall satisfy the travail of His soul.',
         contextNote:
@@ -1055,7 +1056,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch / Constantinople',
-        citation: 'Homilies on the Gospel of St. Matthew, Homily XV (c. 390 CE; NPNF I.10, 1888 PD)',
+        citation: 'Homilies on the Gospel of St. Matthew, Homily XV (c. 390 CE; NPNF I.10, 1888)',
         quote:
           'What is meant by “the poor in spirit?” The humble and contrite in mind. For by “spirit” He hath here designated the soul, and the faculty of choice. That is, since many are humble not willingly, but compelled by stress of circumstances; letting these pass, He blesses them first, who by choice humble and contract themselves.',
         contextNote:
@@ -1068,7 +1069,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1225–1274 CE',
         era: 'medieval',
         traditionLabel: 'Medieval · Golden Chain',
-        citation: 'Catena Aurea on St. Matthew, Ch. 5 (1263; 1841 Oxford PD trans.)',
+        citation: 'Catena Aurea on St. Matthew, Ch. 5 (1263; 1841 Oxford trans.)',
         quote:
           'Aug. de Cons. Evan., ii, 19: He may be thought to have sought to shun the thickest crowd, and to have ascended the mountain that He might speak to His disciples alone. Pseudo-Chrys.: So the Lord seeing a great congregation of people was stirred to teach them… “Blessed are the poor in spirit: for theirs is the kingdom of heaven.”',
         contextNote:
@@ -1081,7 +1082,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on a Harmony of the Evangelists, Matt. 5:3 (1555; CTS trans. Pringle, 1845 PD)',
+        citation: 'Commentary on a Harmony of the Evangelists, Matt. 5:3 (1555; CTS trans. Pringle, 1845)',
         quote:
           'He only who is reduced to nothing in himself, and relies on the mercy of God, is poor in spirit. Those who are swollen with confidence in their own virtue, and think themselves rich, have no room for the grace of Christ.',
         contextNote:
@@ -1094,7 +1095,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Matt. 5:3 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, Matt. 5:3 (1706)',
         quote:
           'Poverty in spirit is the first step to true happiness; to see our own emptiness and nothingness, and to have our wills brought into subjection to the will of God. Theirs is the kingdom of heaven—the kingdom of grace now, and of glory hereafter.',
         contextNote:
@@ -1107,7 +1108,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Upon Our Lord’s Sermon on the Mount, Discourse I (1748; Works Vol. 5 PD)',
+        citation: 'Upon Our Lord’s Sermon on the Mount, Discourse I (1748; Works Vol. 5)',
         quote:
           'Who are the poor in spirit? They are not the proud who boast of religious merit, but those who know their own spiritual poverty, their helplessness and guilt, and come as beggars to the King of grace. Theirs—not merely shall be, but already is—the kingdom of heaven.',
         contextNote:
@@ -1120,7 +1121,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Gospel of the Kingdom: Commentary on Matthew, Matt. 5:3 (1893 PD)',
+        citation: 'The Gospel of the Kingdom: Commentary on Matthew, Matt. 5:3 (1893)',
         quote:
           'How low the King sets the first step of the golden ladder! Not “Blessed are the learned,” or “Blessed are the triumphant,” but “Blessed are the poor in spirit”—so that the most broken beginner in faith may put his foot upon the lowest rung and enter the kingdom today.',
         contextNote:
@@ -1232,7 +1233,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 347–420 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Bethlehem',
-        citation: 'Epistle CXX (To Hedibia), Q. 3 (c. 407 CE; NPNF II.6 / Vallarsi PD)',
+        citation: 'Epistle CXX (To Hedibia), Q. 3 (c. 407 CE; NPNF II.6 / Vallarsi)',
         quote:
           'In nearly all Greek manuscripts this closing section [Mark 16:9–20] is wanting, and especially because it appears to tell different and contrary things to the other Evangelists.',
         contextNote:
@@ -1245,7 +1246,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1225–1274 CE',
         era: 'medieval',
         traditionLabel: 'Medieval · Golden Chain',
-        citation: 'Catena Aurea on St. Mark, Ch. 16 (1263; 1842 Oxford PD trans.)',
+        citation: 'Catena Aurea on St. Mark, Ch. 16 (1263; 1842 Oxford trans.)',
         quote:
           'Gloss: Fear and astonishment had taken hold of them, so that they said nothing to anyone as they fled from the sepulchre; yet Bede notes that their silence lasted only until they reached the disciples to whom the angel had sent them.',
         contextNote:
@@ -1258,7 +1259,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Mark 16:8 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, Mark 16:8 (1706)',
         quote:
           'They went out quickly, and fled from the sepulchre; for they trembled, and were amazed. Good news may sometimes be so surprising as to strike a terror at first, before we have time to recollect ourselves.',
         contextNote:
@@ -1361,7 +1362,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 130–202 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Asia Minor / Gaul',
-        citation: 'Against Heresies, Book III, Ch. 18.5 (c. 180 CE; ANF I, 1885 PD)',
+        citation: 'Against Heresies, Book III, Ch. 18.5 (c. 180 CE; ANF I, 1885)',
         quote:
           'When He was suffering, He prayed for His murderers, saying, “Father, forgive them, for they know not what they do.” Thus He showed that both the command to love our enemies and His own example come from one and the same Father.',
         contextNote:
@@ -1374,7 +1375,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Harmony of the Evangelists, Luke 23:34 (1555; CTS trans. Pringle, 1845 PD)',
+        citation: 'Harmony of the Evangelists, Luke 23:34 (1555; CTS trans. Pringle, 1845)',
         quote:
           'Thus was fulfilled the prophecy of Isaiah, that he made intercession for the transgressors (Isa. 53:12). Although he suffered the most cruel tortures from wicked men, he forgot his own pain and prayed for their pardon.',
         contextNote:
@@ -1387,7 +1388,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1697–1771 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Baptist · London',
-        citation: 'Exposition of the Entire Bible on Luke 23:34 (1746 PD)',
+        citation: 'Exposition of the Entire Bible on Luke 23:34 (1746)',
         quote:
           'When he was crucified between the two thieves, and as he hung upon the cross, and while insulted and abused by all sorts of men, and put to the greatest pain and torture, he addressed himself to God his Father… partly to express his faith of relation to him, and partly to set an example of forgiving enemies.',
         contextNote:
@@ -1496,7 +1497,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Tractates on the Gospel of John, Tractate I (c. 414 CE; NPNF I.7, 1888 PD)',
+        citation: 'Tractates on the Gospel of John, Tractate I (c. 414 CE; NPNF I.7, 1888)',
         quote:
           'I am in great difficulty how, as the Lord shall grant, I may be able to express, or in my small measure to explain, what has been read from the Gospel, “In the beginning was the Word, and the Word was with God, and the Word was God;” for this the natural man does not perceive.',
         contextNote:
@@ -1509,7 +1510,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on the Gospel of St. John, Homily III (c. 391 CE; NPNF I.14, 1889 PD)',
+        citation: 'Homilies on the Gospel of St. John, Homily III (c. 391 CE; NPNF I.14, 1889)',
         quote:
           'Moses begins from below, saying, “In the beginning God created the heaven and the earth”; John begins from above, saying, “In the beginning was the Word.” The former relates things made, the latter declares the Maker who was before all creation.',
         contextNote:
@@ -1522,7 +1523,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1225–1274 CE',
         era: 'medieval',
         traditionLabel: 'Medieval · Scholastic',
-        citation: 'Summa Theologiae, Part I, Q. 34, Art. 1 (1265–1274; Dominican trans., 1912 PD)',
+        citation: 'Summa Theologiae, Part I, Q. 34, Art. 1 (1265–1274; Dominican trans., 1912)',
         quote:
           'The concept itself of the heart has of its own nature to proceed from something other than itself—namely, from the knowledge of the one conceiving. Hence “Word,” according as we use the term strictly of God, signifies something proceeding from another.',
         contextNote:
@@ -1535,7 +1536,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Gospel of John, John 1:1 (1553; CTS trans. William Pringle, 1847 PD)',
+        citation: 'Commentary on the Gospel of John, John 1:1 (1553; CTS trans. William Pringle, 1847)',
         quote:
           'In the beginning was the Speech, and the Speech was with God, and the Speech was God. Before any thing was created, the Word already existed; so that, when time began, He was already eternal with the Father.',
         contextNote:
@@ -1548,7 +1549,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, John 1:1 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, John 1:1 (1706)',
         quote:
           'Austin says (de Civitate Dei, lib. 10, cap. 29) that his friend Simplicius told him he had heard a Platonic philosopher say that these first verses of St. John’s gospel were worthy to be written in letters of gold.',
         contextNote:
@@ -1660,7 +1661,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 296–373 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Egypt',
-        citation: 'On the Incarnation of the Word, §9 (c. 318 CE; NPNF II.4, 1892 PD)',
+        citation: 'On the Incarnation of the Word, §9 (c. 318 CE; NPNF II.4, 1892)',
         quote:
           'It was impossible for the Word to suffer death, being immortal, and Son of the Father; to this end He takes to Himself a body capable of death, that it, by partaking of the Word Who is above all, might be worthy to die in the stead of all.',
         contextNote:
@@ -1673,7 +1674,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Gospel of John, John 3:16 (1553; CTS trans. William Pringle, 1847 PD)',
+        citation: 'Commentary on the Gospel of John, John 3:16 (1553; CTS trans. William Pringle, 1847)',
         quote:
           'Christ has here employed the general term “whosoever,” both to invite all indiscriminately to partake of life, and to cut off every excuse from unbelievers. Such is also the import of the term “World,” which he formerly used; for though nothing will be found in the world that is worthy of the favor of God, yet he shows himself to be reconciled to the whole world.',
         contextNote:
@@ -1686,7 +1687,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, John 3:16 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, John 3:16 (1706)',
         quote:
           'Here is gospel indeed, good news, the best news that ever came from heaven to earth. God so loved the world—so really, so richly. And his love is the fountain from which all our salvation flows.',
         contextNote:
@@ -1699,7 +1700,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1848 (“The World’s Greatest Verse,” 1885 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1848 (“The World’s Greatest Verse,” 1885)',
         quote:
           'There is a tiny word of two letters in this text—“so”—“God SO loved the world.” It is the shortest word, yet it holds the boundless breadth and depth of Calvary, which eternity itself will never finish measuring.',
         contextNote:
@@ -1812,7 +1813,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Tractates on the Gospel of John, Tractate XXXIII (c. 414 CE; NPNF I.7, 1888 PD)',
+        citation: 'Tractates on the Gospel of John, Tractate XXXIII (c. 414 CE; NPNF I.7, 1888)',
         quote:
           'And the scribes and Pharisees brought to Him a woman just taken in adultery… Why accuse Him? Had they detected Himself in any misdeed?… They sought to trap Him between the severity of Moses’ law and His own renowned gentleness.',
         contextNote:
@@ -1825,7 +1826,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Gospel of John, John 8:1–11 (1553; CTS trans. Pringle, 1847 PD)',
+        citation: 'Commentary on the Gospel of John, John 8:1–11 (1553; CTS trans. Pringle, 1847)',
         quote:
           'This narrative is wanting in some Greek copies… yet as it has always been received by the Latin churches, and is found in many old Greek manuscripts, and contains nothing unworthy of an Apostolic Spirit, there is no reason why we should refuse to apply it to our advantage.',
         contextNote:
@@ -1838,7 +1839,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, John 8:1–11 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, John 8:1–11 (1706)',
         quote:
           'He that is without sin among you, let him first cast a stone at her. Those who are most forward to condemn others are often least acquainted with their own hearts. Christ neither excuses the sin nor usurps the magistrate’s sword.',
         contextNote:
@@ -1941,7 +1942,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Tractates on the Gospel of John, Tractate XXXIV (c. 414 CE; NPNF I.7, 1888 PD)',
+        citation: 'Tractates on the Gospel of John, Tractate XXXIV (c. 414 CE; NPNF I.7, 1888)',
         quote:
           'I think that what the Lord says, “I am the light of the world,” is clear to those that have eyes, by which they are made partakers of this light: but they who have not eyes except in the flesh alone, wonder at what is said by the Lord Jesus Christ.',
         contextNote:
@@ -1954,7 +1955,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Gospel of John, John 8:12 (1553; CTS trans. Pringle, 1847 PD)',
+        citation: 'Commentary on the Gospel of John, John 8:12 (1553; CTS trans. Pringle, 1847)',
         quote:
           'Those who walk in darkness wander uncertainly until death; but he who follows Christ is not merely shown the road from afar, but receives the living light of eternal life within himself.',
         contextNote:
@@ -1967,7 +1968,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, John 8:12 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, John 8:12 (1706)',
         quote:
           'Christ is the Sun of righteousness; one sun enlightens the whole world, so does one Christ, and there needs no more. If we follow him, we shall not walk in darkness, neither the darkness of ignorance nor the darkness of sin.',
         contextNote:
@@ -2070,7 +2071,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Preface to the Epistle of St. Paul to the Romans (1522; trans. 19th/early 20th c. PD)',
+        citation: 'Preface to the Epistle of St. Paul to the Romans (1522; trans. 19th/early 20th c.)',
         quote:
           'Faith is a living, unshakeable confidence in God’s grace; it is so certain, that someone would die a thousand times for it. This kind of trust in and knowledge of God’s grace makes a person joyful, confident, and happy with regard to God and all creatures.',
         contextNote:
@@ -2083,7 +2084,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Epistle to the Romans, Rom. 5:1 (1540; CTS trans. John Owen, 1849 PD)',
+        citation: 'Commentary on the Epistle to the Romans, Rom. 5:1 (1540; CTS trans. John Owen, 1849)',
         quote:
           'The Apostle begins to illustrate by the effects, what he has hitherto said of the righteousness of faith… Peace with God means that our consciences are quieted, knowing that God is no longer an angry Judge but a reconciled Father.',
         contextNote:
@@ -2096,7 +2097,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, Rom. 5:1–5 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, Rom. 5:1–5 (1754)',
         quote:
           'We glory in this our hope, because the love of God is shed abroad in our hearts—the divine conviction of God’s love to us, and that love to God which is both the earnest and the beginning of heaven.',
         contextNote:
@@ -2200,7 +2201,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on the Epistle to the Romans, Homily XV (c. 391 CE; NPNF I.11, 1889 PD)',
+        citation: 'Homilies on the Epistle to the Romans, Homily XV (c. 391 CE; NPNF I.11, 1889)',
         quote:
           '“And we know that all things work together for good to them that love God.” Here he seems to me to have mooted this whole topic with a view to those who were in danger… For he instructs them not to choose just what they may think, themselves, to be useful, but what the Spirit may suggest.',
         contextNote:
@@ -2213,7 +2214,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Epistle to the Romans, Rom. 8:28 (1540; CTS trans. John Owen, 1849 PD)',
+        citation: 'Commentary on the Epistle to the Romans, Rom. 8:28 (1540; CTS trans. John Owen, 1849)',
         quote:
           'Though the elect and the reprobate are indiscriminately exposed to the same evils, yet there is a great difference between them; for God trains up the faithful by afflictions and thereby promotes their salvation.',
         contextNote:
@@ -2226,7 +2227,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Rom. 8:28 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, Rom. 8:28 (1706)',
         quote:
           'All the providences of God—both mercies and afflictions—are working together for the spiritual and eternal good of all true lovers of God, like several ingredients compounded by a wise physician.',
         contextNote:
@@ -2239,7 +2240,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1396 (“All Things Working Together,” 1878 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1396 (“All Things Working Together,” 1878)',
         quote:
           'Notice it does not say all things are good in themselves—sickness is bitter, bereavement cuts deep, persecution stings—but they work *together* for good! Separate a poison from its apothecary’s compound and it kills; compounded by God’s wise hand, all things yield life.',
         contextNote:
@@ -2342,7 +2343,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Constantinople',
-        citation: 'Homilies on First Timothy, Homily XI (c. 397 CE; NPNF I.13, 1889 PD)',
+        citation: 'Homilies on First Timothy, Homily XI (c. 397 CE; NPNF I.13, 1889)',
         quote:
           'Great indeed was the mystery: God became Man, and Man became God; a man was seen without sin, was received up, was preached in the world, and with us Angels saw Him. This indeed is a mystery!',
         contextNote:
@@ -2355,7 +2356,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on First Timothy, 1 Tim. 3:16 (1548; CTS trans. William Pringle, 1856 PD)',
+        citation: 'Commentary on First Timothy, 1 Tim. 3:16 (1548; CTS trans. William Pringle, 1856)',
         quote:
           'He calls it “the mystery of godliness,” not because it is uncertain, but because it surpasses human comprehension… First he asserts that Christ was manifested in the flesh, and next that he was justified in the Spirit—that is, his divine majesty shone forth through his humble flesh.',
         contextNote:
@@ -2368,7 +2369,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1153 (“The Matchless Mystery,” Jan. 1874 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1153 (“The Matchless Mystery,” Jan. 1874)',
         quote:
           'It is a text to be treated as the manna was that fell from Heaven, namely, to be tasted, to be eaten, to be digested and to be lived upon from day to day! It is a text for the quietude of your meditation, when you can sit still and turn it over and, like Mary, ponder it in your hearts. Long and loving should be your gaze upon the facets of this diamond of Truth, this diamond of Revelation.',
         contextNote:
@@ -2469,7 +2470,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 296–373 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Egypt',
-        citation: 'On the Incarnation of the Word, §9 (c. 318 CE; NPNF II.4, 1892 PD)',
+        citation: 'On the Incarnation of the Word, §9 (c. 318 CE; NPNF II.4, 1892)',
         quote:
           'Whence, by offering unto death the body He Himself had taken, as an offering and sacrifice free from any stain, straightway He put away death from all His peers by the offering of an equivalent.',
         contextNote:
@@ -2482,7 +2483,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Epistle to the Hebrews, Heb. 10:5 (1549; CTS trans. John Owen, 1853 PD)',
+        citation: 'Commentary on the Epistle to the Hebrews, Heb. 10:5 (1549; CTS trans. John Owen, 1853)',
         quote:
           'The Apostle quotes the Greek version as it was commonly received… In Psalm 40 David literally says, “Mine ears hast thou opened,” meaning, thou hast framed me to obedience; and the Greek translators rendered it “a body hast thou prepared for me,” which the Apostle aptly applies to Christ’s incarnation.',
         contextNote:
@@ -2495,7 +2496,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the New Testament, Heb. 10:5 (1754 PD)',
+        citation: 'Explanatory Notes Upon the New Testament, Heb. 10:5 (1754)',
         quote:
           'When he cometh into the world—in the fortieth Psalm the Messiah’s coming into the world is represented. It is said, into the world, not into the tabernacle, chap. ix. 1; because all the world is interested in his sacrifice. A body hast thou prepared for me—that I may offer up myself.',
         contextNote:
@@ -2608,7 +2609,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: 'c. 130–202 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Asia Minor / Gaul',
-        citation: 'Against Heresies, Book V, Ch. 30.1 (c. 180 CE; ANF I, 1885 PD)',
+        citation: 'Against Heresies, Book V, Ch. 30.1 (c. 180 CE; ANF I, 1885)',
         quote:
           'Such, then, being the state of the case, and this number [666] being found in all the most approved and ancient copies, and those men who saw John face to face bearing their testimony to it… I do not know how it is that some have erred following the ordinary mode of speech, and have vitiated the middle number in the name, deducting the amount of fifty from it, so that instead of six decads they will have it that there is but one [616].',
         contextNote:
@@ -2621,7 +2622,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Rev. 13:18 (1706 PD)',
+        citation: 'Exposition of the Old and New Testaments, Rev. 13:18 (1706)',
         quote:
           'Here is wisdom—it calls for spiritual discernment to understand the character and marks of tyrannical power, and patience to endure rather than receive its mark. God has left enough obscurity to exercise our humility and enough light to warn his church.',
         contextNote:
@@ -2634,7 +2635,7 @@ export const CURATED_PASSAGE_WITNESSES: Record<string, CuratedPassageWitnessSet>
         dates: '1697–1771 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Baptist · London',
-        citation: 'Exposition of the Entire Bible on Rev. 13:18 (1748 PD)',
+        citation: 'Exposition of the Entire Bible on Rev. 13:18 (1748)',
         quote:
           '“Here is wisdom”—it requires much in men, and serves greatly to exercise all intellectual powers to discern it; and Irenaeus long ago observed both the common number 666 and the ancient reading 616, counselling believers not to rush into rash guesses.',
         contextNote:
@@ -2701,7 +2702,7 @@ interface VerseRangeWitnessTarget {
   targetKey: string;
 }
 
-const VERSE_RANGE_WITNESS_TARGETS: VerseRangeWitnessTarget[] = [
+export const VERSE_RANGE_WITNESS_TARGETS: VerseRangeWitnessTarget[] = [
   { bookId: 'genesis', chapter: 1, startVerse: 1, endVerse: 5, targetKey: 'genesis:1:1' },
   { bookId: 'psalms', chapter: 1, startVerse: 1, endVerse: 6, targetKey: 'psalms:1:1' },
   { bookId: 'psalms', chapter: 23, startVerse: 1, endVerse: 6, targetKey: 'psalms:23:1' },
@@ -2731,408 +2732,6 @@ const VERSE_RANGE_WITNESS_TARGETS: VerseRangeWitnessTarget[] = [
   { bookId: 'revelation', chapter: 21, startVerse: 1, endVerse: 5, targetKey: 'revelation:21:1' },
 ];
 
-const BOOK_PREACHER_FALLBACKS: Record<string, CuratedPassageWitnessSet> = {
-  genesis: {
-    verseKey: 'genesis:book',
-    reference: 'Genesis',
-    title: 'Book of Beginnings — Historic Voices on Genesis',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'Creation, Fall & Covenant Promise Across Genesis',
-      consensus:
-        'Historic interpreters read Genesis as the indispensable prologue to Scripture: God’s good creation, humanity’s fall, and the covenant promise to Abraham that blesses all nations.',
-      faultLine:
-        'Augustine, Luther, Calvin, and Edwards highlight how every thread in Genesis—from Eden’s promise (3:15) to Moriah’s ram (22:8) and Joseph’s reconciliation (50:20)—points toward redemption.',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'gen-fb-luther',
-        author: 'Martin Luther',
-        monogram: 'ML',
-        dates: '1483–1546 CE',
-        era: 'reformation',
-        traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Lectures on Genesis (1535–1545; Lenker trans., 1904 PD)',
-        quote:
-          'There is no book in the entire Bible more full of divine comfort and instruction for faith under trial than Genesis; for here we see the patriarchs living not by sight, but by the bare promise of God.',
-        contextNote:
-          'Luther spent the final ten years of his life lecturing through the Book of Genesis.',
-      },
-      {
-        id: 'gen-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Genesis (1855–1892 PD)',
-        quote:
-          'Every doctrine of grace has its roots planted in the soil of Genesis: creation by God’s word, ruin by sin, the promised Seed, justification by faith in Abraham, and providence turning evil into good.',
-        contextNote:
-          'Spurgeon preached over 120 sermons across the chapters of Genesis.',
-      },
-    ],
-    livingEchoes: [],
-  },
-  psalms: {
-    verseKey: 'psalms:book',
-    reference: 'Psalms',
-    title: 'The Songbook of Israel & the Church — Historic Voices on the Psalms',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'Every Human Emotion Held Before God in Prayer',
-      consensus:
-        'From Augustine and Luther to Calvin and Spurgeon, the Psalter has been called “an anatomy of all parts of the soul”—teaching believers how to weep, confess, trust, and rejoice.',
-      faultLine:
-        'Note Psalm numbering differences: Hebrew and Protestant Bibles follow the Masoretic numbering, whereas the Septuagint and Latin Vulgate combine Psalms 9–10 and 114–115 (shifting most numbers by one).',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'psa-fb-calvin',
-        author: 'John Calvin',
-        monogram: 'JC',
-        dates: '1509–1564 CE',
-        era: 'reformation',
-        traditionLabel: 'Reformation · Geneva',
-        citation: 'Preface to the Commentary on the Book of Psalms (1557; CTS 1845 PD)',
-        quote:
-          'I have been accustomed to call this book, I think not inappropriately, “An Anatomy of all the Parts of the Soul”; for there is not an emotion of which any one can be conscious that is not here represented as in a mirror.',
-        contextNote:
-          'Calvin’s famous “Anatomy of the Soul” preface remains one of the most celebrated introductions to the Psalms.',
-      },
-      {
-        id: 'psa-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Preface (1870–1885 PD)',
-        quote:
-          'The Book of Psalms instructs us in the use of wings as well as words; it sets us both praying and singing, until sorrow itself becomes an instrument of praise in the sanctuary of God.',
-        contextNote:
-          'Spurgeon devoted twenty years to compiling The Treasury of David across all 150 Psalms.',
-      },
-    ],
-    livingEchoes: [],
-  },
-  isaiah: {
-    verseKey: 'isaiah:book',
-    reference: 'Isaiah',
-    title: 'The Fifth Evangelist — Historic Voices on Isaiah',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'Judgment on Pride & Consolation for the Remnant',
-      consensus:
-        'Found intact in the Great Isaiah Scroll (1QIsaᵃ, c. 125 BCE), Isaiah moves from holiness and warning (chs. 1–39) to comfort, the Suffering Servant, and New Creation (chs. 40–66).',
-      faultLine:
-        'Patristic, Reformation, and Revival expositors heard Isaiah’s prophecies of Immanuel (7:14), the Prince of Peace (9:6), and the Servant (53) as the clearest Old Testament portrait of Christ.',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'isa-fb-edwards',
-        author: 'Jonathan Edwards',
-        monogram: 'JE',
-        dates: '1703–1758 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Revival · Northampton',
-        citation: 'Notes on Isaiah & History of Redemption (1739; Works Vol. 1–2 PD)',
-        quote:
-          'Isaiah above all the prophets lifts the veil from the glory of the Messiah’s kingdom—beholding at once the holiness that shakes the temple and the tender mercy that calls the thirsty without money and without price.',
-        contextNote:
-          'Edwards mined Isaiah 6, 40, 53, and 55 throughout his sermons on redemption and awakening.',
-      },
-      {
-        id: 'isa-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Isaiah (1855–1892 PD)',
-        quote:
-          'Isaiah is the gospel prophet! Turn to whatever chapter you will, you are never far from the shadow of the cross or the river of God’s free mercy flowing out to the ends of the earth.',
-        contextNote:
-          'Spurgeon’s very conversion in January 1850 came through hearing Isaiah 45:22 (“Look unto Me, and be ye saved”).',
-      },
-    ],
-    livingEchoes: [],
-  },
-  matthew: {
-    verseKey: 'matthew:book',
-    reference: 'Matthew',
-    title: 'The Gospel of the Kingdom — Historic Voices on Matthew',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'The Teaching King Who Fulfills the Law and the Prophets',
-      consensus:
-        'Structured around five great discourses (chs. 5–7, 10, 13, 18, 24–25), Matthew presents Jesus as the promised Davidic King—Immanuel, “God with us,” from 1:23 to 28:20.',
-      faultLine:
-        'Patristic and Reformation expositors carefully harmonized Matthew’s Sermon on the Mount (5–7) with Paul’s gospel of grace, showing how Christ’s kingdom ethics flow from His saving cross.',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'mat-fb-ryle',
-        author: 'J.C. Ryle',
-        monogram: 'JR',
-        dates: '1816–1900 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Anglican Evangelical · Liverpool',
-        citation: 'Expository Thoughts on the Gospels: St. Matthew, Preface (1856 PD)',
-        quote:
-          'Matthew’s Gospel is full of royal majesty and tender mercy: here stands the King who opens His mouth on the mount of Beatitudes, invites the weary in chapter 11, and gives His life a ransom for many.',
-        contextNote:
-          'Ryle’s Expository Thoughts on the Four Gospels became a classic devotional companion across the English-speaking world.',
-      },
-      {
-        id: 'mat-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Gospel of the Kingdom: Popular Exposition of Matthew (1893 PD)',
-        quote:
-          'From the manger where Wise Men worshiped the newborn King to the mountain in Galilee where He promised “Lo, I am with you alway,” Matthew reveals a Sovereign whose sceptre is grace.',
-        contextNote:
-          'Spurgeon’s exposition of Matthew was his final literary labor.',
-      },
-    ],
-    livingEchoes: [],
-  },
-  john: {
-    verseKey: 'john:book',
-    reference: 'John',
-    title: 'The Spiritual Gospel — Historic Voices on John',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'Seven Signs, Seven “I Am” Sayings, and Life in His Name',
-      consensus:
-        'Clement of Alexandria called John “the spiritual Gospel” because it reveals the inner mystery of the Word made flesh—written “so that you may believe that Jesus is the Christ, the Son of God” (20:31).',
-      faultLine:
-        'Patristic and Reformation witnesses treasure John’s simple Greek vocabulary (“light,” “life,” “love,” “abide”) that holds unfathomable Trinitarian depth.',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'jhn-fb-aug',
-        author: 'Augustine of Hippo',
-        monogram: 'AH',
-        dates: '354–430 CE',
-        era: 'patristic',
-        traditionLabel: 'Patristic · North Africa',
-        citation: 'Tractates on the Gospel of John, Tractate XXXVI (c. 414 CE; NPNF I.7, 1888 PD)',
-        quote:
-          'Among the four Evangelists, John soars like an eagle above the clouds of human weakness, gazing with steady eye upon the light of immutable truth in the Word who was with God.',
-        contextNote:
-          'Augustine preached 124 tractates walking verse-by-verse through the Gospel of John.',
-      },
-      {
-        id: 'jhn-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermons on John (1855–1892 PD)',
-        quote:
-          'John’s Gospel is shallow enough for a lamb to wade in, yet deep enough for an elephant to swim! Every chapter leads us straight into the heart of the Savior.',
-        contextNote:
-          'Spurgeon drew more texts from John and Psalms than from any other books of the Bible.',
-      },
-    ],
-    livingEchoes: [],
-  },
-  romans: {
-    verseKey: 'romans:book',
-    reference: 'Romans',
-    title: 'The Cathedral of Christian Doctrine — Historic Voices on Romans',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'From Universal Ruin (chs. 1–3) to Justification, Life in the Spirit & Mercy (chs. 4–16)',
-      consensus:
-        'Augustine, Chrysostom, Luther, Calvin, and Wesley all found in Romans the clearest map of God’s saving righteousness—turning the broken into worshippers and strangers into one family.',
-      faultLine:
-        'Historic debates over Romans 9–11 and 7:14–25 reflect deep reverence for Paul’s argument, yet every tradition unites around 1:16, 3:24, 5:1, and 8:1–39.',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'rom-fb-luther',
-        author: 'Martin Luther',
-        monogram: 'ML',
-        dates: '1483–1546 CE',
-        era: 'reformation',
-        traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Preface to the Epistle of St. Paul to the Romans (1522; PD trans.)',
-        quote:
-          'This Epistle is really the chief part of the New Testament and the very purest Gospel, well worth a Christian’s while not only to memorize word for word, but to occupy himself with it daily, as though it were the daily bread of the soul.',
-        contextNote:
-          'Reading Luther’s Preface to Romans aloud in Aldersgate Street in 1738 transformed John Wesley’s life.',
-      },
-      {
-        id: 'rom-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Romans (1855–1892 PD)',
-        quote:
-          'Paul writes Romans like a master architect laying foundation stones of granite: sin exposed, grace enthroned, the Spirit indwelling, and every believer safe inside the love from which nothing in heaven or earth can separate us.',
-        contextNote:
-          'Spurgeon preached extensively across Romans 1, 3, 5, 8, and 10.',
-      },
-    ],
-    livingEchoes: [],
-  },
-  ephesians: {
-    verseKey: 'ephesians:book',
-    reference: 'Ephesians',
-    title: 'The Alps of the New Testament — Historic Voices on Ephesians',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'Seated with Christ in Heavenly Places (chs. 1–3) & Walking Worthily (chs. 4–6)',
-      consensus:
-        'Ephesians unfolds the cosmic sweep of God’s eternal purpose: uniting Jews and Gentiles as one new humanity in Christ (chs. 1–3), then showing how that grace reshapes marriage, speech, work, and spiritual warfare (chs. 4–6).',
-      faultLine:
-        'Preachers note the book’s exact architectural hinge between chapters 1–3 (who you are in Christ—not a single command!) and chapters 4–6 (“therefore walk in a manner worthy”).',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'eph-fb-chrys',
-        author: 'John Chrysostom',
-        monogram: 'JC',
-        dates: 'c. 347–407 CE',
-        era: 'patristic',
-        traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on the Epistle to the Ephesians, Argument (c. 395 CE; NPNF I.13, 1889 PD)',
-        quote:
-          'Paul writes to the Ephesians overflowing with the highest mysteries of the grace of Christ—how things in heaven and things on earth are gathered together in one under Christ the Head.',
-        contextNote:
-          'Chrysostom admired the lofty, rapturous style of Ephesians above almost every other letter.',
-      },
-      {
-        id: 'eph-fb-calvin',
-        author: 'John Calvin',
-        monogram: 'JC',
-        dates: '1509–1564 CE',
-        era: 'reformation',
-        traditionLabel: 'Reformation · Geneva',
-        citation: 'Sermons on the Epistle to the Ephesians (1558; Golding trans., 1577 PD)',
-        quote:
-          'Paul first lifts us above the clouds to see the eternal counsel of God’s love in Christ, so that when he afterward commands humility, forgiveness, and armor against evil, our obedience may spring from gratitude, never from slavish fear.',
-        contextNote:
-          'Calvin’s 48 Geneva sermons on Ephesians remain a pillar of Reformed exposition.',
-      },
-      {
-        id: 'eph-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Ephesians (1855–1892 PD)',
-        quote:
-          'Ephesians begins in eternity past (“chosen in Him before the foundation of the world”), climbs to the heavenlies (“seated us with Him”), and equips the soldier in chapter 6 to stand fast in the evil day.',
-        contextNote:
-          'Spurgeon preached over 60 sermons across all six chapters of Ephesians.',
-      },
-    ],
-    livingEchoes: [],
-  },
-  hebrews: {
-    verseKey: 'hebrews:book',
-    reference: 'Hebrews',
-    title: 'Christ Our Great High Priest — Historic Voices on Hebrews',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'Shadow and Substance: Tabernacle Fulfilled in the Risen Son',
-      consensus:
-        'Hebrews holds together breathtaking Christology (the Son brighter than angels, Moses, and Aaron) with urgent pastoral encouragement for weary saints.',
-      faultLine:
-        'While the early church debated its human author (Paul, Barnabas, Apollos, or Luke), all received Hebrews as a towering “word of exhortation” (13:22) centering on Christ’s once-for-all sacrifice.',
-      hasActiveDivergence: false,
-    },
-    witnesses: [
-      {
-        id: 'heb-fb-edwards',
-        author: 'Jonathan Edwards',
-        monogram: 'JE',
-        dates: '1703–1758 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Revival · Northampton',
-        citation: 'Types of the Messiah & Notes on Hebrews (Works Vol. 2, 1834 PD)',
-        quote:
-          'Every sacrifice, priest, and veil of the Old Testament was a finger pointing toward Jesus Christ, who entered not a tabernacle made with hands, but heaven itself, now to appear in the presence of God for us.',
-        contextNote:
-          'Edwards’s Types of the Messiah draws heavily on Hebrews 7–10.',
-      },
-      {
-        id: 'heb-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Hebrews (1855–1892 PD)',
-        quote:
-          'One word sums up the entire Epistle to the Hebrews: BETTER! A better revelation, a better High Priest, a better covenant, a better sacrifice, and a better country—all ours in Jesus Christ.',
-        contextNote:
-          'Spurgeon highlighted “better” (kreittōn, occurring 13 times) as the key to Hebrews.',
-      },
-    ],
-    livingEchoes: [],
-  },
-  revelation: {
-    verseKey: 'revelation:book',
-    reference: 'Revelation',
-    title: 'The Apocalypse of Jesus Christ — Historic Voices on Revelation',
-    lineageBridge: [],
-    faultLine: {
-      headline: 'Apocalyptic Symbolism Revealing the Lamb Upon the Throne',
-      consensus:
-        'Written to seven persecuted churches in Roman Asia, Revelation unveils heavenly worship behind earthly empire—reassuring believers that history belongs to the slain and risen Lamb.',
-      faultLine:
-        'Christian traditions read Revelation’s symbols through preterist, historicist, futurist, or idealist lenses, yet all confess its clear climax: “The kingdom of the world has become the kingdom of our Lord and of His Christ.”',
-      hasActiveDivergence: true,
-    },
-    witnesses: [
-      {
-        id: 'rev-fb-edwards',
-        author: 'Jonathan Edwards',
-        monogram: 'JE',
-        dates: '1703–1758 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Revival · Northampton',
-        citation: 'Notes on the Apocalypse & The Excellency of Christ (Works Vol. 1–2, 1834 PD)',
-        quote:
-          'Through all the seals, trumpets, and vials of history, one sight steadies the church: the Lamb standing in the midst of the throne, turning even the wrath of empires to the advance of His kingdom.',
-        contextNote:
-          'Edwards kept a lifelong notebook specifically on the Book of Revelation.',
-      },
-      {
-        id: 'rev-fb-spurgeon',
-        author: 'Charles H. Spurgeon',
-        monogram: 'CS',
-        dates: '1834–1892 CE',
-        era: 'puritan_revival',
-        traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermons on Revelation (1855–1892 PD)',
-        quote:
-          'Read Revelation not as a puzzle book for idle curiosity, but as a book of blessing for faithful witnesses! Every chapter echoes with Hallelujahs because the Lamb has already overcome.',
-        contextNote:
-          'Spurgeon pointed to Revelation 1:3 (“Blessed is he that readeth…”) as a promise for ordinary Christians.',
-      },
-    ],
-    livingEchoes: [],
-  },
-};
 
 function findExactOrRangeCuratedKey(
   normBook: string,
@@ -3167,38 +2766,6 @@ export function getCuratedWitnessesForVerse(
   if (matchedKey) {
     return CURATED_PASSAGE_WITNESSES[matchedKey];
   }
-
-  // Chapter-level fallback: if this chapter has a landmark witness ensemble, adapt its header cleanly
-  const chapterVerses = getCuratedWitnessVersesForBookChapter(normBook, chapter);
-  if (chapterVerses.length > 0) {
-    // Pick nearest preceding anchor in the chapter, or first anchor in the chapter
-    let anchorVerse = chapterVerses[0];
-    for (const v of chapterVerses) {
-      if (v <= verse) anchorVerse = v;
-      else break;
-    }
-    const anchor = CURATED_PASSAGE_WITNESSES[`${normBook}:${chapter}:${anchorVerse}`];
-    if (anchor) {
-      const bookTitle = anchor.reference.replace(/\s+\d+:\d+.*$/, '');
-      return {
-        ...anchor,
-        verseKey: `${normBook}:${chapter}:${verse}`,
-        reference: `${bookTitle} ${chapter}:${verse}`,
-        title: `${anchor.title} (${anchor.reference} — Chapter Context)`,
-      };
-    }
-  }
-
-  // Book-level preacher fallback for major books
-  const bookFallback = BOOK_PREACHER_FALLBACKS[normBook];
-  if (bookFallback) {
-    return {
-      ...bookFallback,
-      verseKey: `${normBook}:${chapter}:${verse}`,
-      reference: `${bookFallback.reference} ${chapter}:${verse}`,
-    };
-  }
-
   return null;
 }
 

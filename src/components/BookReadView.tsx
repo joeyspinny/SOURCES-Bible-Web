@@ -78,6 +78,7 @@ export interface BookReadViewProps {
   initialWitnessId?: string | null;
   targetCommentatorId?: string | null;
   crossRefOrigin?: CrossRefOrigin | null;
+  crossRefDepth?: number;
   xrayMatchContext?: XRayMatchContext | null;
   onVerseInspectChange?: (wordParam: string | null, witnessId: string | null) => void;
   onChangeInspectorTab?: (tab: VerseInspectorTab) => void;
@@ -145,6 +146,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   initialWitnessId,
   targetCommentatorId = null,
   crossRefOrigin = null,
+  crossRefDepth = 0,
   xrayMatchContext = null,
   onVerseInspectChange,
   onChangeInspectorTab,
@@ -200,7 +202,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
     return map;
   }, [manuscripts]);
 
-  // Escape steps cleanly from Verse -> Chapter -> Overview (unless a modal/drawer is open)
+  // Escape steps cleanly from Cross-Ref -> Verse -> Chapter -> Overview (unless a modal/drawer is open)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -208,7 +210,14 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         return;
       }
       e.preventDefault();
-      if (activeVerse !== null) {
+      if (
+        activeVerse !== null &&
+        activeInspectorTab === 'witnesses' &&
+        crossRefOrigin &&
+        onReturnFromCrossRef
+      ) {
+        onReturnFromCrossRef();
+      } else if (activeVerse !== null) {
         onSelectVerse(null);
       } else {
         onSwitchToOverview();
@@ -216,7 +225,14 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeVerse, onSelectVerse, onSwitchToOverview]);
+  }, [
+    activeInspectorTab,
+    activeVerse,
+    crossRefOrigin,
+    onReturnFromCrossRef,
+    onSelectVerse,
+    onSwitchToOverview,
+  ]);
 
   const bookExactHighlights = useMemo(() => {
     const chapters = new Set<number>();
@@ -547,13 +563,17 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               className="cbs-slim-btn"
               onClick={handleCopyVerseDeepLink}
               data-testid="verse-copy-link-btn"
-              title="Copy direct link to this exact verse, word, and manuscript"
+              title={
+                activeInspectorTab === 'witnesses'
+                  ? 'Copy direct link to this verse in Cloud of Witnesses'
+                  : 'Copy direct link to this exact verse, word, and manuscript'
+              }
             >
               {copiedLink ? <Check size={13} /> : <Link2 size={13} />}
               <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
             </button>
 
-            {onOpenShareCard && latestSnapshot && (
+            {activeInspectorTab !== 'witnesses' && onOpenShareCard && latestSnapshot && (
               <button
                 type="button"
                 className="cbs-slim-btn is-accent"
@@ -663,6 +683,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             initialWitnessId={initialWitnessId}
             targetCommentatorId={targetCommentatorId}
             crossRefOrigin={crossRefOrigin}
+            crossRefDepth={crossRefDepth}
             onInspectStateChange={handleInspectStateChange}
             onSelectManuscript={onSelectManuscript}
             onSelectTradition={onSelectTradition}

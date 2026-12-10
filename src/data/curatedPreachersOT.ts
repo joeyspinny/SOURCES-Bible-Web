@@ -22,7 +22,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 130–202 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Asia Minor / Gaul',
-        citation: 'Against Heresies, Book V, Ch. 21.1 (c. 180 CE; ANF I, 1885 PD)',
+        citation: 'Against Heresies, Book V, Ch. 21.1 (c. 180 CE; ANF I, 1885)',
         quote:
           'He therefore summed up in Himself the ancient enmity against the serpent, fulfilling the promise made to Eve, that the seed of the woman should tread down the head of him who had deceived humanity.',
         contextNote:
@@ -35,7 +35,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Lectures on Genesis, Gen. 3:15 (1535; Lenker trans., 1904 PD)',
+        citation: 'Lectures on Genesis, Gen. 3:15 (1535; Lenker trans., 1904)',
         quote:
           'This text embraces and comprehends within itself everything noble and glorious that is to be found anywhere in the Scriptures. Here Adam and Eve are lifted up from the very jaws of death by the promise of the Seed who shall crush the serpent’s power.',
         contextNote:
@@ -48,7 +48,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'A History of the Work of Redemption, Period I (1739; Works Vol. 1, 1834 PD)',
+        citation: 'A History of the Work of Redemption, Period I (1739; Works Vol. 1, 1834)',
         quote:
           'As soon as man fell, Christ entered on his mediatorial work; and this was the first intimation of it—the dawning of the gospel day, shining like a light in a dark place immediately after the fall.',
         contextNote:
@@ -61,7 +61,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1324 (“Christ the Conqueror of Satan,” 1876 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1324 (“Christ the Conqueror of Satan,” 1876)',
         quote:
           'Here is the first gospel sermon that was ever delivered upon the surface of this earth! And notice that it was spoken not to Adam first, nor to Eve first, but in the teeth of the serpent himself: the Lord Himself preached the first gospel.',
         contextNote:
@@ -92,7 +92,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1040–1105 CE',
         era: 'jewish_tradition',
         traditionLabel: 'Jewish Tradition · Troyes',
-        citation: 'Commentary on Genesis 22:8 (Silbermann trans., 1929 PD)',
+        citation: 'Commentary on Genesis 22:8 (Silbermann trans., 1929)',
         quote:
           'God will provide for Himself the lamb—and if there be no lamb, my son, you shall be the burnt offering. Even though Isaac understood, they walked both of them together with one heart.',
         contextNote:
@@ -105,7 +105,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Lectures on Genesis, Gen. 22:8 (1535–1545; Lenker PD)',
+        citation: 'Lectures on Genesis, Gen. 22:8 (1535–1545; Lenker)',
         quote:
           'What a wonderful faith! Abraham does not lie to his son, nor does he despair; he casts the entire perplexity upon the goodness and truth of God, saying, “God will see to it.”',
         contextNote:
@@ -118,7 +118,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 858 (“Jehovah-Jireh,” 1869 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 858 (“Jehovah-Jireh,” 1869)',
         quote:
           'This was faith’s prophecy! Abraham knew not all that his own words meant, yet the Spirit of God put into his mouth the golden sentence of the gospel: “God will provide Himself a lamb.”',
         contextNote:
@@ -149,7 +149,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'On the Trinity, Book V, Ch. 2 (c. 416 CE; NPNF I.3, 1887 PD)',
+        citation: 'On the Trinity, Book V, Ch. 2 (c. 416 CE; NPNF I.3, 1887)',
         quote:
           'He alone is unchangeably, and therefore is truly said to be; for that which changes does not retain its own being, and that which can be changed, even though it be not changed, can cease to be what it was.',
         contextNote:
@@ -162,7 +162,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1225–1274 CE',
         era: 'medieval',
         traditionLabel: 'Medieval · Scholastic',
-        citation: 'Summa Theologiae, Part I, Q. 13, Art. 11 (1265–1274; Dominican trans., 1912 PD)',
+        citation: 'Summa Theologiae, Part I, Q. 13, Art. 11 (1265–1274; Dominican trans., 1912)',
         quote:
           'This name “HE WHO IS” is the most proper name of God, first because of its signification—for it does not signify form, but simply existence itself—and secondly because of its universality and timelessness.',
         contextNote:
@@ -175,7 +175,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'New Park Street Pulpit, Sermon No. 285 (“The Burning Bush,” 1859 PD)',
+        citation: 'New Park Street Pulpit, Sermon No. 285 (“The Burning Bush,” 1859)',
         quote:
           '“I AM” is a blank check upon the infinite faithfulness of God! Whatever Moses needed in Egypt—wisdom, courage, deliverance, daily bread—it is all enclosed in that present tense: I AM.',
         contextNote:
@@ -206,7 +206,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on First Corinthians, Homily XV (c. 392 CE; NPNF I.12, 1889 PD)',
+        citation: 'Homilies on First Corinthians, Homily XV (c. 392 CE; NPNF I.12, 1889)',
         quote:
           'The blood was smeared upon the doors in Egypt to ward off the destroyer; how much more does the blood of our true Passover guard the threshold of the soul!',
         contextNote:
@@ -219,7 +219,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'New Park Street Pulpit, Sermon No. 228 (“The Blood,” 1858 PD)',
+        citation: 'New Park Street Pulpit, Sermon No. 228 (“The Blood,” 1858)',
         quote:
           'Notice what the text says: “When I see the blood,” not when you see it! Your eye of faith may be dim and weeping in the dark house, but God’s eye sees the blood on the lintel, and you are safe.',
         contextNote:
@@ -232,7 +232,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1714–1770 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · First Great Awakening',
-        citation: 'Sermons on Important Subjects (1740s; 1828 PD)',
+        citation: 'Sermons on Important Subjects (1740s; 1828)',
         quote:
           'An unapplied remedy heals no wound; the lamb slain in the fold saved no house unless its blood was struck upon the doorposts. Look not to your own righteousness, but shelter beneath the sprinkled blood.',
         contextNote:
@@ -263,7 +263,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Enfield, 1741',
-        citation: 'Sinners in the Hands of an Angry God (July 8, 1741; Works Vol. 2, 1834 PD)',
+        citation: 'Sinners in the Hands of an Angry God (July 8, 1741; Works Vol. 2, 1834)',
         quote:
           'Their foot shall slide in due time. There is nothing that keeps wicked men at any one moment out of hell, but the mere pleasure of God… It is nothing but his hand that holds you from falling into the fire every moment; and yet Christ stands ready with wide arms of mercy for all who flee to him.',
         contextNote:
@@ -276,7 +276,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Harmony of the Last Four Books of Moses, Deut. 32:35 (1563; CTS 1852 PD)',
+        citation: 'Harmony of the Last Four Books of Moses, Deut. 32:35 (1563; CTS 1852)',
         quote:
           '“To me belongeth vengeance.” God bids his people wait quietly and leave judgment in his hand; though the wicked walk proudly for a season, their footing is already on slippery places.',
         contextNote:
@@ -289,7 +289,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2351 (1894 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2351 (1894)',
         quote:
           'Notice the verse that immediately follows: “For the LORD shall judge his people, and repent himself for his servants, when he seeth that their power is gone.” Man’s extremity of helplessness is ever God’s opportunity of mercy.',
         contextNote:
@@ -320,7 +320,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Table Talk & Sermons on Job (1540s; 1857 Hazlitt PD)',
+        citation: 'Table Talk & Sermons on Job (1540s; 1857 Hazlitt)',
         quote:
           'I know that my Redeemer liveth. Job lifts his head above all his boils and mocking friends, and clings with a desperate faith to the living Mediator who will stand on the earth at the last day.',
         contextNote:
@@ -333,7 +333,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Sermons on the Book of Job, Sermon 73 (1554; Golding trans., 1574 PD)',
+        citation: 'Sermons on the Book of Job, Sermon 73 (1554; Golding trans., 1574)',
         quote:
           'Even when skin and body waste away, faith looks beyond the grave. Job knows he has a Redeemer who does not perish with him, and therefore he will not let his hope be buried in the dust.',
         contextNote:
@@ -346,7 +346,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 504 (“The Redeemer’s Living,” 1863 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 504 (“The Redeemer’s Living,” 1863)',
         quote:
           '“I know”—not I hope, not I surmise, not I wish—but “I know that my Redeemer liveth.” He who says “my Redeemer” has grasped the marrow of all divinity in two short words.',
         contextNote:
@@ -377,7 +377,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Expositions on the Book of Psalms, Ps. I (NPNF I.8, 1888 PD)',
+        citation: 'Expositions on the Book of Psalms, Ps. I (NPNF I.8, 1888)',
         quote:
           '“Blessed is the man that hath not walked in the counsel of the ungodly.” This is to be understood of our Lord Jesus Christ, the Lord Man. First he walked not, then he stood not, then he sat not—for sin begins in thought, settles in habit, and reigns in pride.',
         contextNote:
@@ -390,7 +390,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Operationes in Psalmos, Ps. 1 (1519; Cole trans., 1826 PD)',
+        citation: 'Operationes in Psalmos, Ps. 1 (1519; Cole trans., 1826)',
         quote:
           'Observe the threefold degree of ungodliness: counsel, way, and seat. First a man listens to evil counsel; next he walks in the way of sinners; at last he sits down in the seat of the scornful.',
         contextNote:
@@ -403,7 +403,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 1, Ps. 1:1 (1870 PD)',
+        citation: 'The Treasury of David, Vol. 1, Ps. 1:1 (1870)',
         quote:
           'Notice the plural: “Blessednesses” are his! God gives not one solitary blessing, but a cluster of mercies. And see how the godly man is known first by what he avoids, and next by what he loves—his delight is in the law of the LORD.',
         contextNote:
@@ -434,7 +434,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Preface & Hymn “Ein feste Burg ist unser Gott” (c. 1529; Winkworth trans. PD)',
+        citation: 'Preface & Hymn “Ein feste Burg ist unser Gott” (c. 1529; Winkworth trans.)',
         quote:
           'Come, let us sing the forty-sixth Psalm and let the devil do his worst! A mighty fortress is our God, a bulwark never failing; our helper He amid the flood of mortal ills prevailing.',
         contextNote:
@@ -447,7 +447,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Expositions on the Book of Psalms, Ps. XLVI (NPNF I.8, 1888 PD)',
+        citation: 'Expositions on the Book of Psalms, Ps. XLVI (NPNF I.8, 1888)',
         quote:
           'Let the nations rage, let kingdoms be moved; the City of God has a river whose streams make glad—the grace of the Holy Spirit flowing quietly beneath the storm.',
         contextNote:
@@ -460,7 +460,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 2, Ps. 46:1 (1870 PD)',
+        citation: 'The Treasury of David, Vol. 2, Ps. 46:1 (1870)',
         quote:
           'A very present help—nearer than the trouble itself! Friends may be far away when calamity breaks, or helpless when they arrive; but God is both present and omnipotent in the hour of straits.',
         contextNote:
@@ -491,7 +491,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Expositions on the Book of Psalms, Ps. LI (NPNF I.8, 1888 PD)',
+        citation: 'Expositions on the Book of Psalms, Ps. LI (NPNF I.8, 1888)',
         quote:
           'He says not, “Repair in me,” as if a man could patch his own soul, but “Create in me a clean heart, O God”—acknowledging that only He who first made the heart can make it new.',
         contextNote:
@@ -504,7 +504,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Book of Psalms, Ps. 51:10 (1557; CTS trans. Anderson, 1845 PD)',
+        citation: 'Commentary on the Book of Psalms, Ps. 51:10 (1557; CTS trans. Anderson, 1845)',
         quote:
           'By employing the word “create,” David shows how deeply corrupted our nature is, and that we cannot form ourselves anew by our own free will; it is wholly the work of the Spirit of God.',
         contextNote:
@@ -517,7 +517,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the Old Testament, Ps. 51:10 (1765 PD)',
+        citation: 'Explanatory Notes Upon the Old Testament, Ps. 51:10 (1765)',
         quote:
           'A clean heart—free from the stain and love of sin. A right spirit—constant, firm, and fixed in the ways of God, no longer wavering into folly.',
         contextNote:
@@ -530,7 +530,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 2, Ps. 51:10 (1870 PD)',
+        citation: 'The Treasury of David, Vol. 2, Ps. 51:10 (1870)',
         quote:
           'I cannot sweep this foul chamber clean by my own hands; Lord, create a new one! None but the Almighty Creator can take a heart of stone and call forth purity out of ruin.',
         contextNote:
@@ -561,7 +561,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'The Portion of the Righteous (Works Vol. 2, Sermon VIII, 1834 PD)',
+        citation: 'The Portion of the Righteous (Works Vol. 2, Sermon VIII, 1834)',
         quote:
           'The godly man has God for his portion; he has nothing in heaven or earth comparable to him. Heaven itself would not satisfy the true saint if God were not there; God’s own beauty and presence are the very substance of his eternal joy.',
         contextNote:
@@ -574,7 +574,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Expositions on the Book of Psalms, Ps. LXXIII (NPNF I.8, 1888 PD)',
+        citation: 'Expositions on the Book of Psalms, Ps. LXXIII (NPNF I.8, 1888)',
         quote:
           'What have I in heaven? And what besides Thee have I desired upon earth? Not gold, not kingdoms, not even the angels apart from Thee; Thou alone art the reward of the soul that seeks Thee freely.',
         contextNote:
@@ -587,7 +587,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 3, Ps. 73:25 (1872 PD)',
+        citation: 'The Treasury of David, Vol. 3, Ps. 73:25 (1872)',
         quote:
           'When Asaph entered the sanctuary, his envy died at the sight of eternity. Now he rises on eagles’ wings: “Whom have I in heaven but thee?” Not all the harps of angels could content a soul without its Lord.',
         contextNote:
@@ -618,7 +618,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'Expositions on the Book of Psalms, Ps. CXIX, Nun (NPNF I.8, 1888 PD)',
+        citation: 'Expositions on the Book of Psalms, Ps. CXIX, Nun (NPNF I.8, 1888)',
         quote:
           'Thy word is a lantern unto my feet. Because we walk through the night of this world, we need a lamp that cannot be blown out by earthly winds until the daystar arises.',
         contextNote:
@@ -631,7 +631,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 6, Ps. 119:105 (1882 PD)',
+        citation: 'The Treasury of David, Vol. 6, Ps. 119:105 (1882)',
         quote:
           'We are walkers through a dark city; we need a lamp for our feet lest we stumble over present snares, and a light for our path lest we lose the distant road. Scripture gives both immediate step-by-step guidance and far-reaching clarity.',
         contextNote:
@@ -644,7 +644,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1837–1899 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Chicago / Northfield',
-        citation: 'Notes from My Bible, Ps. 119:105 (1895 PD)',
+        citation: 'Notes from My Bible, Ps. 119:105 (1895)',
         quote:
           'This book will keep you from sin, or sin will keep you from this book. A lamp does no good locked in a chest; carry it in your hand down the dark street.',
         contextNote:
@@ -675,7 +675,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on the Book of Psalms, Ps. 139:1 (1557; CTS trans. Anderson, 1849 PD)',
+        citation: 'Commentary on the Book of Psalms, Ps. 139:1 (1557; CTS trans. Anderson, 1849)',
         quote:
           'David does not speak of God’s knowledge coldly, as philosophers dispute of it in the schools; he sets himself directly under the eye of God, so that hypocrisy is stripped bare and sincere faith takes courage.',
         contextNote:
@@ -688,7 +688,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the Old Testament, Ps. 139:1–7 (1765 PD)',
+        citation: 'Explanatory Notes Upon the Old Testament, Ps. 139:1–7 (1765)',
         quote:
           'Even the darkness hideth not from Thee; what would terrify a hypocrite is the greatest comfort to an upright soul—that our Father knows our frame and our hidden sighs.',
         contextNote:
@@ -701,7 +701,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'The Treasury of David, Vol. 7, Ps. 139:1 (1885 PD)',
+        citation: 'The Treasury of David, Vol. 7, Ps. 139:1 (1885)',
         quote:
           'Thou hast searched me thoroughly, as miners dig for ore or officers search a house from cellar to garret. Yet the psalmist does not run from that eye—at the close he opens every door and cries, “Search me, O God!”',
         contextNote:
@@ -732,7 +732,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1662–1714 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan · English Nonconformist',
-        citation: 'Exposition of the Old and New Testaments, Prov. 3:5–6 (1710 PD)',
+        citation: 'Exposition of the Old and New Testaments, Prov. 3:5–6 (1710)',
         quote:
           'Those who know themselves best will trust themselves least. We must not lean on our own understanding as a broken reed, but acknowledge God in all our ways—taking him along with us in every enterprise.',
         contextNote:
@@ -745,7 +745,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2036 (“Faith Versus Sight,” 1888 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2036 (“Faith Versus Sight,” 1888)',
         quote:
           'Leaning on your own understanding is leaning on a crutch that snaps under weight. Trust in the LORD with all your heart—leave no corner of the soul reserved for anxiety’s second plan.',
         contextNote:
@@ -776,7 +776,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: 'c. 347–407 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · Antioch',
-        citation: 'Homilies on Isaiah VI (c. 387 CE; cf. Homilies on John LXVIII, NPNF I.14, 1889 PD)',
+        citation: 'Homilies on Isaiah VI (c. 387 CE; cf. Homilies on John LXVIII, NPNF I.14, 1889)',
         quote:
           'Even the seraphim cover their faces with their wings before the unapproachable brightness; how then does the prophet survive? Because the live coal from the altar touches his lips and takes away his iniquity.',
         contextNote:
@@ -789,7 +789,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on Isaiah, Isa. 6:1–5 (1551; CTS trans. Pringle, 1850 PD)',
+        citation: 'Commentary on Isaiah, Isa. 6:1–5 (1551; CTS trans. Pringle, 1850)',
         quote:
           'When earthly kings die and kingdoms totter, the prophet is lifted up to behold the eternal King sitting upon a throne that cannot be shaken. Moreover, John testifies (John 12:41) that Isaiah saw the glory of Christ.',
         contextNote:
@@ -802,7 +802,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1714–1770 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · First Great Awakening',
-        citation: 'Sermon “The Method of Grace” & Revival Discourses (1740s; 1828 PD)',
+        citation: 'Sermon “The Method of Grace” & Revival Discourses (1740s; 1828)',
         quote:
           'Until a man has seen something of the holiness of God with Isaiah, he will never cry, “Woe is me, for I am undone!” Conviction of sin is the vestibule to the altar of forgiveness.',
         contextNote:
@@ -815,7 +815,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1802 (“Isaiah’s Vision,” 1884 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1802 (“Isaiah’s Vision,” 1884)',
         quote:
           'Uzziah was dead, and Israel mourned; but the true King was still upon his throne! Whenever your earthly Uzziah dies—your health, your comfort, your earthly helper—look up and see the Lord high and lifted up.',
         contextNote:
@@ -846,7 +846,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Lectures on Isaiah, Ch. 9 (1527–1530; 1912 PD)',
+        citation: 'Lectures on Isaiah, Ch. 9 (1527–1530; 1912)',
         quote:
           'Look at the sweet paradox: “Unto us a child is born, unto us a son is given”—little and wrapped in swaddling clothes, yet upon His shoulder rests the government of heaven and earth, and His name is Mighty God.',
         contextNote:
@@ -859,7 +859,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'New Park Street Pulpit, Sermon No. 214 (“His Name—The Mighty God,” 1858 PD)',
+        citation: 'New Park Street Pulpit, Sermon No. 214 (“His Name—The Mighty God,” 1858)',
         quote:
           'He is a Child born as to his humanity, and a Son given as to his divinity! Notice those words: “Unto us”—not to angels, not to another race, but unto us sinners is this royal Child given.',
         contextNote:
@@ -890,7 +890,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentary on Isaiah, Isa. 40:31 (1551; CTS trans. Pringle, 1852 PD)',
+        citation: 'Commentary on Isaiah, Isa. 40:31 (1551; CTS trans. Pringle, 1852)',
         quote:
           'Those who trust in their own vigor faint in the middle of the race; but those who patiently wait for the LORD exchange their weakness for a strength that comes continually from above.',
         contextNote:
@@ -903,7 +903,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1791 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Methodist',
-        citation: 'Explanatory Notes Upon the Old Testament, Isa. 40:31 (1765 PD)',
+        citation: 'Explanatory Notes Upon the Old Testament, Isa. 40:31 (1765)',
         quote:
           'They that wait upon the Lord—in humble faith, prayer, and obedience—shall renew their strength, mounting upward in contemplation and going forward steadily in daily duty.',
         contextNote:
@@ -916,7 +916,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2324 (“Waiting on the Lord,” 1893 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2324 (“Waiting on the Lord,” 1893)',
         quote:
           'Why does the prophet put walking last, after mounting up with wings and running? Because it takes more grace to walk steadily through Monday’s ordinary duties without fainting than to soar in a moment of ecstasy!',
         contextNote:
@@ -947,7 +947,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'City of God, Book XVIII, Ch. 29 (c. 426 CE; NPNF I.2, 1887 PD)',
+        citation: 'City of God, Book XVIII, Ch. 29 (c. 426 CE; NPNF I.2, 1887)',
         quote:
           'So plainly did Isaiah prophesy of Christ’s passion that he seemed not to foretell the future, but to write a Gospel history of what had already come to pass.',
         contextNote:
@@ -960,7 +960,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1483–1546 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Wittenberg',
-        citation: 'Lectures on Isaiah, Ch. 53 (1528; 1912 PD)',
+        citation: 'Lectures on Isaiah, Ch. 53 (1528; 1912)',
         quote:
           'He was wounded for our transgressions. Note the pronouns: “He” and “our.” All our sins are laid on his back, and by his stripes we are healed—not by our own bruises, but by his.',
         contextNote:
@@ -973,7 +973,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1703–1758 CE',
         era: 'puritan_revival',
         traditionLabel: 'Revival · Northampton',
-        citation: 'Notes on the Bible & History of Redemption (1739; Works Vol. 2, 1834 PD)',
+        citation: 'Notes on the Bible & History of Redemption (1739; Works Vol. 2, 1834)',
         quote:
           'In the chastisement of our peace upon him, justice and mercy met in a single stroke: the holiness of God was magnified in the bruising of the Son, and the peace of sinners was purchased by his blood.',
         contextNote:
@@ -986,7 +986,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1766 (“The Chariots of Salvation,” 1884 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1766 (“The Chariots of Salvation,” 1884)',
         quote:
           'Look at the two words: “our” and “His.” Our transgressions, His wounds; our iniquities, His bruises; our peace, His chastisement; our healing, His stripes! That is the whole substitutionary gospel in four lines.',
         contextNote:
@@ -1017,7 +1017,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '354–430 CE',
         era: 'patristic',
         traditionLabel: 'Patristic · North Africa',
-        citation: 'On the Spirit and the Letter, Ch. 19–24 (c. 412 CE; NPNF I.5, 1887 PD)',
+        citation: 'On the Spirit and the Letter, Ch. 19–24 (c. 412 CE; NPNF I.5, 1887)',
         quote:
           'What is the difference between the Old Covenant and the New? In the Old, the law was written outwardly on stone to command; in the New, the Spirit writes love inwardly upon the heart so that we delight to obey.',
         contextNote:
@@ -1030,7 +1030,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentaries on Jeremiah, Jer. 31:31–34 (1563; CTS trans. Owen, 1854 PD)',
+        citation: 'Commentaries on Jeremiah, Jer. 31:31–34 (1563; CTS trans. Owen, 1854)',
         quote:
           'God does not abolish his moral law under the New Covenant; rather, he takes the very same law out of cold tables of stone and engraves it by his Spirit upon living hearts of flesh.',
         contextNote:
@@ -1043,7 +1043,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2306 (“The New Covenant,” 1893 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 2306 (“The New Covenant,” 1893)',
         quote:
           'Look at the “I wills” of God in this covenant: “I will put my law in their inward parts, I will write it in their hearts, I will be their God, and I will remember their sin no more.” There is not a single precarious “if” to wreck the vessel!',
         contextNote:
@@ -1074,7 +1074,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1509–1564 CE',
         era: 'reformation',
         traditionLabel: 'Reformation · Geneva',
-        citation: 'Commentaries on the Minor Prophets, Hab. 2:4 (1559; CTS trans. Owen, 1848 PD)',
+        citation: 'Commentaries on the Minor Prophets, Hab. 2:4 (1559; CTS trans. Owen, 1848)',
         quote:
           'Though the proud soul is puffed up and cannot stand upright, the righteous man lives by faith—because he strips himself of all earthly confidence and relies solely upon God’s promise.',
         contextNote:
@@ -1087,7 +1087,7 @@ export const CURATED_OT_PREACHER_WITNESSES: Record<string, CuratedPassageWitness
         dates: '1834–1892 CE',
         era: 'puritan_revival',
         traditionLabel: 'Puritan / Revival · London',
-        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1471 (“Life by Faith,” 1879 PD)',
+        citation: 'Metropolitan Tabernacle Pulpit, Sermon No. 1471 (“Life by Faith,” 1879)',
         quote:
           '“The just shall live by his faith.” Notice he does not merely start by faith and then go on by works; he lives by faith—breathes by it, fights by it, endures darkness by it, and enters glory by it.',
         contextNote:

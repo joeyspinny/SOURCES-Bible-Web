@@ -1,6 +1,8 @@
 import { getBookApiMeta } from '../data/translationCatalog';
+import { assetUrl } from './assetUrl';
 
 const HELLOAO_COMMENTARY_API_BASE = 'https://bible.helloao.org/api/c';
+const FETCH_TIMEOUT_MS = 12000;
 
 export type CommentaryEra = 'Medieval' | 'Reformation' | 'Puritan / Revival';
 
@@ -27,6 +29,7 @@ export interface HelloAoCommentarySourceMeta {
   otOnly?: boolean;
   ntOnly?: boolean;
   gospelsOnly?: boolean;
+  pericopeGrouped?: boolean;
 }
 
 export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
@@ -41,6 +44,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     license: 'Public Domain',
     sourceUrl: 'https://www.ccel.org/ccel/aquinas/catena1.html',
     gospelsOnly: true,
+    pericopeGrouped: true,
   },
   {
     id: 'luther',
@@ -52,6 +56,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     traditionTag: 'Reformation · Wittenberg',
     license: 'Public Domain',
     sourceUrl: 'https://www.ccel.org/ccel/luther',
+    pericopeGrouped: true,
   },
   {
     id: 'john-calvin',
@@ -63,6 +68,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     traditionTag: 'Reformed',
     license: 'Public Domain (PDM 1.0)',
     sourceUrl: 'https://www.ccel.org/ccel/calvin/commentaries.html',
+    pericopeGrouped: true,
   },
   {
     id: 'geneva',
@@ -74,6 +80,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     traditionTag: 'English Reformation',
     license: 'Public Domain',
     sourceUrl: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Geneva',
+    pericopeGrouped: false,
   },
   {
     id: 'matthew-henry',
@@ -85,6 +92,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     traditionTag: 'English Puritan',
     license: 'Public Domain (CC0 / PDM)',
     sourceUrl: 'https://en.wikipedia.org/wiki/Matthew_Henry',
+    pericopeGrouped: true,
   },
   {
     id: 'john-gill',
@@ -96,6 +104,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     traditionTag: 'Particular Baptist / Hebraist',
     license: 'Public Domain (PDM 1.0)',
     sourceUrl: 'https://en.wikipedia.org/wiki/John_Gill_(theologian)',
+    pericopeGrouped: false,
   },
   {
     id: 'adam-clarke',
@@ -107,6 +116,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     traditionTag: 'Wesleyan / Methodist',
     license: 'Public Domain',
     sourceUrl: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Clarke',
+    pericopeGrouped: false,
   },
   {
     id: 'barnes',
@@ -119,6 +129,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     license: 'Public Domain',
     sourceUrl: 'https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Barnes',
     ntOnly: true,
+    pericopeGrouped: false,
   },
   {
     id: 'jamieson-fausset-brown',
@@ -130,6 +141,7 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     traditionTag: '19th-c. Evangelical Critical',
     license: 'Public Domain (PDM 1.0)',
     sourceUrl: 'https://en.wikipedia.org/wiki/Jamieson-Fausset-Brown_Bible_Commentary',
+    pericopeGrouped: false,
   },
   {
     id: 'keil-delitzsch',
@@ -142,16 +154,17 @@ export const HELLOAO_COMMENTARY_SOURCES: HelloAoCommentarySourceMeta[] = [
     license: 'Public Domain (PDM 1.0)',
     sourceUrl: 'https://worthy.bible/commentaries/keil-delitzsch-commentary',
     otOnly: true,
+    pericopeGrouped: true,
   },
 ];
 
-interface HelloAoCommentaryVerseItem {
+export interface HelloAoCommentaryVerseItem {
   type?: string;
   number?: number;
   content?: Array<string | { text?: string; noteId?: number }>;
 }
 
-interface HelloAoCommentaryChapterResponse {
+export interface HelloAoCommentaryChapterResponse {
   commentary?: {
     id?: string;
     name?: string;
@@ -168,7 +181,7 @@ interface HelloAoCommentaryChapterResponse {
   };
 }
 
-interface ParsedChapterCommentary {
+export interface ParsedChapterCommentary {
   introduction: string | null;
   entries: Array<{
     startVerse: number;
@@ -190,59 +203,171 @@ export interface LiveVerseCommentariesResult {
   verse: number;
   entries: LiveCommentaryEntry[];
   unavailableCount: number;
+  failedCount: number;
 }
 
-// Ephemeral session-only memory cache.
+type ChapterRange = [number, number];
+type SourceCoverageMap = Map<string, ChapterRange[]>;
+type ChapterFetchOutcome =
+  | { status: 'ok'; data: ParsedChapterCommentary }
+  | { status: 'absent' }
+  | { status: 'error' };
+
+// Ephemeral session-only memory cache (never caches transient network/429/5xx failures).
 const commentaryChapterCache = new Map<string, ParsedChapterCommentary | null>();
-const commentaryChapterInFlight = new Map<string, Promise<ParsedChapterCommentary | null>>();
-const commentaryBooksCache = new Map<string, Map<string, { first: number; last: number }>>();
-const commentaryBooksInFlight = new Map<string, Promise<Map<string, { first: number; last: number }>>>();
+const commentaryChapterInFlight = new Map<string, Promise<ChapterFetchOutcome>>();
+const commentaryBooksCache = new Map<string, SourceCoverageMap>();
+const commentaryBooksInFlight = new Map<string, Promise<SourceCoverageMap | null>>();
+let coverageManifestLoaded = false;
+let coverageManifestUnavailable = false;
+let coverageManifestInFlight: Promise<boolean> | null = null;
 
 const GOSPEL_USFM_IDS = new Set(['MAT', 'MRK', 'LUK', 'JHN']);
 
+async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function ensureCoverageManifestLoaded(forceRetry = false): Promise<boolean> {
+  if (coverageManifestLoaded) return true;
+  if (coverageManifestUnavailable && !forceRetry) return false;
+  if (coverageManifestInFlight) return coverageManifestInFlight;
+
+  const promise = (async () => {
+    try {
+      const manifestUrl = assetUrl('commentary-coverage.json');
+      if (!manifestUrl) {
+        coverageManifestUnavailable = true;
+        return false;
+      }
+      const res = await fetchWithTimeout(manifestUrl);
+      if (res.status === 404) {
+        coverageManifestUnavailable = true;
+        return false;
+      }
+      if (!res.ok) {
+        return false;
+      }
+      const raw = (await res.text()).trim();
+      if (!raw || raw.startsWith('<!') || raw.startsWith('<html')) {
+        coverageManifestUnavailable = true;
+        return false;
+      }
+      const data = JSON.parse(raw) as {
+        sources?: Record<string, Record<string, ChapterRange[]>>;
+      };
+      if (!data || typeof data.sources !== 'object' || !data.sources) {
+        coverageManifestUnavailable = true;
+        return false;
+      }
+      for (const [sourceId, booksObj] of Object.entries(data.sources)) {
+        const map: SourceCoverageMap = new Map();
+        if (booksObj && typeof booksObj === 'object') {
+          for (const [bookUsfm, ranges] of Object.entries(booksObj)) {
+            if (Array.isArray(ranges) && ranges.length > 0) {
+              map.set(bookUsfm, ranges);
+            }
+          }
+        }
+        commentaryBooksCache.set(sourceId, map);
+      }
+      coverageManifestLoaded = true;
+      coverageManifestUnavailable = false;
+      return true;
+    } catch {
+      return false;
+    }
+  })().finally(() => {
+    coverageManifestInFlight = null;
+  });
+
+  coverageManifestInFlight = promise;
+  return promise;
+}
+
 async function getCommentaryBookCoverage(
   sourceId: string,
-): Promise<Map<string, { first: number; last: number }>> {
+  forceRetry = false,
+): Promise<SourceCoverageMap | null> {
+  await ensureCoverageManifestLoaded(forceRetry);
+
   const cached = commentaryBooksCache.get(sourceId);
   if (cached) return cached;
 
   const inflight = commentaryBooksInFlight.get(sourceId);
   if (inflight) return inflight;
 
-  const promise = (async () => {
-    const map = new Map<string, { first: number; last: number }>();
+  const promise = (async (): Promise<SourceCoverageMap | null> => {
     try {
-      const res = await fetch(`${HELLOAO_COMMENTARY_API_BASE}/${encodeURIComponent(sourceId)}/books.json`);
-      if (res.ok) {
-        const data = (await res.json()) as {
-          books?: Array<{
-            id?: string;
-            firstChapterNumber?: number;
-            lastChapterNumber?: number;
-          }>;
-        };
-        if (Array.isArray(data.books)) {
-          for (const b of data.books) {
-            if (b.id) {
-              map.set(b.id, {
-                first: typeof b.firstChapterNumber === 'number' ? b.firstChapterNumber : 1,
-                last: typeof b.lastChapterNumber === 'number' ? b.lastChapterNumber : 999,
-              });
-            }
-          }
+      const res = await fetchWithTimeout(
+        `${HELLOAO_COMMENTARY_API_BASE}/${encodeURIComponent(sourceId)}/books.json`,
+      );
+      if (!res.ok) {
+        return null;
+      }
+      const raw = (await res.text()).trim();
+      if (!raw || raw.startsWith('<!') || raw.startsWith('<html')) {
+        return null;
+      }
+      const data = JSON.parse(raw) as {
+        books?: Array<{
+          id?: string;
+          numberOfChapters?: number;
+          firstChapterNumber?: number | null;
+          lastChapterNumber?: number | null;
+        }>;
+      };
+      if (!Array.isArray(data.books)) {
+        return null;
+      }
+      const map: SourceCoverageMap = new Map();
+      for (const b of data.books) {
+        if (
+          b.id &&
+          typeof b.firstChapterNumber === 'number' &&
+          typeof b.lastChapterNumber === 'number' &&
+          (typeof b.numberOfChapters !== 'number' || b.numberOfChapters > 0)
+        ) {
+          map.set(b.id, [[b.firstChapterNumber, b.lastChapterNumber]]);
         }
       }
+      commentaryBooksCache.set(sourceId, map);
+      return map;
     } catch {
-      // Leave empty on network failure; caller will treat as unknown if needed
+      return null;
     }
-    commentaryBooksCache.set(sourceId, map);
-    return map;
   })().finally(() => {
     commentaryBooksInFlight.delete(sourceId);
   });
 
   commentaryBooksInFlight.set(sourceId, promise);
   return promise;
+}
+
+function isChapterCovered(
+  coverage: SourceCoverageMap,
+  usfm: string,
+  chapter: number,
+): boolean {
+  const ranges = coverage.get(usfm);
+  if (!ranges) return false;
+  return ranges.some(([start, end]) => chapter >= start && chapter <= end);
+}
+
+function sanitizeCommentaryProse(text: string): string {
+  return text
+    .replace(/\[\[[\s\S]*?\]\]/g, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function flattenContentItems(
@@ -257,27 +382,54 @@ function flattenContentItems(
       parts.push(item.text);
     }
   }
-  return parts
-    .join('\n')
-    .replace(/\r\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  return sanitizeCommentaryProse(parts.join('\n'));
 }
 
-function inferRangeEndFromHeader(text: string, fallbackEnd: number): number {
-  // e.g. "Psalm 22:12-16" or "(Heb.: 22:4-6)"
+function inferRangeEndFromHeader(
+  text: string,
+  entryNumber: number,
+  fallbackEnd: number,
+): number {
   const head = text.slice(0, 80);
-  const m = head.match(/\b\d{1,3}:(\d{1,3})\s*[-–]\s*(\d{1,3})\b/);
-  if (m) {
-    const end = Number.parseInt(m[2], 10);
-    if (Number.isFinite(end) && end >= fallbackEnd) return end;
-    if (Number.isFinite(end)) return end;
+
+  // e.g. "Psalm 22:12-16" or "22:12-16" where header start matches entryNumber
+  const colonMatch = head.match(/\b\d{1,3}:(\d{1,3})\s*[-–]\s*(\d{1,3})\b/);
+  if (colonMatch) {
+    const start = Number.parseInt(colonMatch[1], 10);
+    const end = Number.parseInt(colonMatch[2], 10);
+    if (
+      Number.isFinite(start) &&
+      Number.isFinite(end) &&
+      start === entryNumber &&
+      end >= entryNumber
+    ) {
+      return Math.max(fallbackEnd, end);
+    }
   }
+
+  // e.g. "V.24-27." or "vv. 12-16" at the start of the entry
+  const verseHeaderMatch = head
+    .trimStart()
+    .match(/^(?:vv?\.?)\s*(\d{1,3})\s*[-–]\s*(\d{1,3})\b/i);
+  if (verseHeaderMatch) {
+    const start = Number.parseInt(verseHeaderMatch[1], 10);
+    const end = Number.parseInt(verseHeaderMatch[2], 10);
+    if (
+      Number.isFinite(start) &&
+      Number.isFinite(end) &&
+      start === entryNumber &&
+      end >= entryNumber
+    ) {
+      return Math.max(fallbackEnd, end);
+    }
+  }
+
   return fallbackEnd;
 }
 
-function parseHelloAoCommentaryChapter(
+export function parseHelloAoCommentaryChapter(
   data: HelloAoCommentaryChapterResponse,
+  sourceMeta?: Pick<HelloAoCommentarySourceMeta, 'pericopeGrouped'>,
 ): ParsedChapterCommentary {
   const rawItems = Array.isArray(data.chapter?.content) ? data.chapter!.content! : [];
   const rawEntries: Array<{ number: number; text: string }> = [];
@@ -294,10 +446,15 @@ function parseHelloAoCommentaryChapter(
 
   rawEntries.sort((a, b) => a.number - b.number);
 
+  const isPericopeGrouped = sourceMeta?.pericopeGrouped === true;
   const entries = rawEntries.map((entry, idx) => {
     const nextNum = idx + 1 < rawEntries.length ? rawEntries[idx + 1].number : entry.number;
-    const defaultEnd = nextNum > entry.number + 1 ? nextNum - 1 : entry.number;
-    const endVerse = Math.max(entry.number, inferRangeEndFromHeader(entry.text, defaultEnd));
+    const defaultEnd =
+      isPericopeGrouped && nextNum > entry.number + 1 ? nextNum - 1 : entry.number;
+    const endVerse = Math.max(
+      entry.number,
+      inferRangeEndFromHeader(entry.text, entry.number, defaultEnd),
+    );
     return {
       startVerse: entry.number,
       endVerse,
@@ -305,10 +462,11 @@ function parseHelloAoCommentaryChapter(
     };
   });
 
-  const introduction =
-    typeof data.chapter?.introduction === 'string' && data.chapter.introduction.trim()
-      ? data.chapter.introduction.trim()
-      : null;
+  const rawIntro =
+    typeof data.chapter?.introduction === 'string'
+      ? sanitizeCommentaryProse(data.chapter.introduction)
+      : '';
+  const introduction = rawIntro || null;
 
   return { introduction, entries };
 }
@@ -317,24 +475,26 @@ async function fetchCommentaryChapter(
   source: HelloAoCommentarySourceMeta,
   bookId: string,
   chapter: number,
-): Promise<ParsedChapterCommentary | null> {
+  forceRetry = false,
+): Promise<ChapterFetchOutcome> {
   const meta = getBookApiMeta(bookId);
-  if (!meta) return null;
+  if (!meta) return { status: 'absent' };
   if (source.otOnly && meta.testament !== 'OT') {
-    return null;
+    return { status: 'absent' };
   }
   if (source.ntOnly && meta.testament !== 'NT') {
-    return null;
+    return { status: 'absent' };
   }
   if (source.gospelsOnly && !GOSPEL_USFM_IDS.has(meta.usfm)) {
-    return null;
+    return { status: 'absent' };
   }
 
   const safeChapter = Math.max(1, Math.floor(chapter));
   const key = `${source.id}:${meta.usfm}:${safeChapter}`;
 
   if (commentaryChapterCache.has(key)) {
-    return commentaryChapterCache.get(key) ?? null;
+    const cached = commentaryChapterCache.get(key) ?? null;
+    return cached ? { status: 'ok', data: cached } : { status: 'absent' };
   }
 
   const existing = commentaryChapterInFlight.get(key);
@@ -342,30 +502,38 @@ async function fetchCommentaryChapter(
 
   const url = `${HELLOAO_COMMENTARY_API_BASE}/${encodeURIComponent(source.id)}/${encodeURIComponent(meta.usfm)}/${safeChapter}.json`;
 
-  const promise = (async (): Promise<ParsedChapterCommentary | null> => {
-    const coverage = await getCommentaryBookCoverage(source.id);
-    if (coverage.size > 0) {
-      const bookRange = coverage.get(meta.usfm);
-      if (!bookRange || safeChapter < bookRange.first || safeChapter > bookRange.last) {
+  const promise = (async (): Promise<ChapterFetchOutcome> => {
+    const coverage = await getCommentaryBookCoverage(source.id, forceRetry);
+    if (coverage && coverage.size > 0) {
+      if (!isChapterCovered(coverage, meta.usfm, safeChapter)) {
         commentaryChapterCache.set(key, null);
-        return null;
+        return { status: 'absent' };
       }
     }
 
     let res: Response;
     try {
-      res = await fetch(url);
+      res = await fetchWithTimeout(url);
     } catch {
-      return null;
+      return { status: 'error' };
+    }
+
+    if (res.status === 404) {
+      commentaryChapterCache.set(key, null);
+      return { status: 'absent' };
     }
 
     if (!res.ok) {
-      commentaryChapterCache.set(key, null);
-      return null;
+      return { status: 'error' };
     }
 
     const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
-    const rawText = await res.text();
+    let rawText: string;
+    try {
+      rawText = await res.text();
+    } catch {
+      return { status: 'error' };
+    }
     const trimmed = rawText.trim();
 
     // Guard against HelloAO SPA HTML 200 fallback on uncovered books
@@ -377,19 +545,19 @@ async function fetchCommentaryChapter(
       (contentType && !contentType.includes('json') && trimmed.startsWith('<'))
     ) {
       commentaryChapterCache.set(key, null);
-      return null;
+      return { status: 'absent' };
     }
 
     let parsed: HelloAoCommentaryChapterResponse;
     try {
       parsed = JSON.parse(trimmed) as HelloAoCommentaryChapterResponse;
     } catch {
-      return null;
+      return { status: 'error' };
     }
 
-    const result = parseHelloAoCommentaryChapter(parsed);
+    const result = parseHelloAoCommentaryChapter(parsed, source);
     commentaryChapterCache.set(key, result);
-    return result;
+    return { status: 'ok', data: result };
   })().finally(() => {
     commentaryChapterInFlight.delete(key);
   });
@@ -398,7 +566,7 @@ async function fetchCommentaryChapter(
   return promise;
 }
 
-function pickVerseCommentary(
+export function pickVerseCommentary(
   parsed: ParsedChapterCommentary,
   targetVerse: number,
 ): { verseRangeLabel: string; isExactVerse: boolean; text: string } | null {
@@ -417,7 +585,7 @@ function pickVerseCommentary(
     };
   }
 
-  // Some commentaries (Matthew Henry, John Calvin, Keil & Delitzsch) group verses into pericope sections.
+  // Some commentaries (Matthew Henry, John Calvin, Keil & Delitzsch, Catena Aurea, Luther) group verses into pericope sections.
   let bestPreceding: ParsedChapterCommentary['entries'][number] | null = null;
   for (const entry of parsed.entries) {
     if (entry.startVerse <= targetVerse) {
@@ -429,11 +597,15 @@ function pickVerseCommentary(
 
   if (!bestPreceding) return null;
 
-  // Only treat as covering targetVerse if targetVerse is within its inferred range or there is no later entry before targetVerse
+  // Enforce strict range coverage: never attribute an earlier verse's commentary to a later uncovered verse.
+  if (targetVerse < bestPreceding.startVerse || targetVerse > bestPreceding.endVerse) {
+    return null;
+  }
+
   const label =
     bestPreceding.endVerse > bestPreceding.startVerse
       ? `vv. ${bestPreceding.startVerse}–${bestPreceding.endVerse}`
-      : `from v. ${bestPreceding.startVerse}`;
+      : `v. ${bestPreceding.startVerse}`;
 
   return {
     verseRangeLabel: label,
@@ -446,10 +618,12 @@ export async function fetchLiveCommentariesForVerse(
   bookId: string,
   chapter: number,
   verse: number,
+  options?: { forceRetry?: boolean },
 ): Promise<LiveVerseCommentariesResult> {
   const meta = getBookApiMeta(bookId);
   const safeChapter = Math.max(1, Math.floor(chapter));
   const safeVerse = Math.max(1, Math.floor(verse));
+  const forceRetry = options?.forceRetry === true;
 
   if (!meta) {
     return {
@@ -458,6 +632,7 @@ export async function fetchLiveCommentariesForVerse(
       verse: safeVerse,
       entries: [],
       unavailableCount: HELLOAO_COMMENTARY_SOURCES.length,
+      failedCount: 0,
     };
   }
 
@@ -468,11 +643,18 @@ export async function fetchLiveCommentariesForVerse(
       !(s.gospelsOnly && !GOSPEL_USFM_IDS.has(meta.usfm)),
   );
 
+  let failedCount = 0;
   const settled = await Promise.all(
     applicableSources.map(async (source) => {
-      const parsed = await fetchCommentaryChapter(source, bookId, safeChapter);
-      if (!parsed) return null;
-      const match = pickVerseCommentary(parsed, safeVerse);
+      const outcome = await fetchCommentaryChapter(source, bookId, safeChapter, forceRetry);
+      if (outcome.status === 'error') {
+        failedCount += 1;
+        return null;
+      }
+      if (outcome.status !== 'ok') {
+        return null;
+      }
+      const match = pickVerseCommentary(outcome.data, safeVerse);
       if (!match) return null;
       return {
         source,
@@ -490,5 +672,6 @@ export async function fetchLiveCommentariesForVerse(
     verse: safeVerse,
     entries,
     unavailableCount: applicableSources.length - entries.length,
+    failedCount,
   };
 }

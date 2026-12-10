@@ -301,6 +301,7 @@ interface BpVideoEntry {
   title: string;
   seriesLabel: string;
   format?: string;
+  specificity?: 'chapter' | 'book';
 }
 
 const BP_SINGLE_BOOK_MAP: Record<string, BpVideoEntry> = {
@@ -366,46 +367,48 @@ function getBibleProjectOverviewForBookChapter(bookId: string, chapter: number):
   switch (bookId) {
     case 'genesis':
       return chapter <= 11
-        ? { slug: 'genesis-1-11', title: 'Genesis 1–11 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'genesis-12-50', title: 'Genesis 12–50 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'genesis-1-11', title: 'Genesis 1–11 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'genesis-12-50', title: 'Genesis 12–50 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'exodus':
       return chapter <= 18
-        ? { slug: 'exodus-1-18', title: 'Exodus 1–18 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'exodus-19-40', title: 'Exodus 19–40 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'exodus-1-18', title: 'Exodus 1–18 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'exodus-19-40', title: 'Exodus 19–40 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'isaiah':
       return chapter <= 39
-        ? { slug: 'isaiah-1-39', title: 'Isaiah 1–39 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'isaiah-40-66', title: 'Isaiah 40–66 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'isaiah-1-39', title: 'Isaiah 1–39 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'isaiah-40-66', title: 'Isaiah 40–66 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'ezekiel':
       return chapter <= 33
-        ? { slug: 'ezekiel-1-33', title: 'Ezekiel 1–33 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'ezekiel-34-48', title: 'Ezekiel 34–48 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'ezekiel-1-33', title: 'Ezekiel 1–33 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'ezekiel-34-48', title: 'Ezekiel 34–48 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'matthew':
       return chapter <= 13
-        ? { slug: 'matthew-1-13', title: 'Matthew 1–13 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'matthew-14-28', title: 'Matthew 14–28 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'matthew-1-13', title: 'Matthew 1–13 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'matthew-14-28', title: 'Matthew 14–28 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'luke':
       return chapter <= 9
-        ? { slug: 'luke-1-9', title: 'Luke 1–9 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'luke-10-24', title: 'Luke 10–24 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'luke-1-9', title: 'Luke 1–9 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'luke-10-24', title: 'Luke 10–24 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'john':
       return chapter <= 12
-        ? { slug: 'john-1-12', title: 'John 1–12 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'john-13-21', title: 'John 13–21 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'john-1-12', title: 'John 1–12 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'john-13-21', title: 'John 13–21 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'acts':
       return chapter <= 12
-        ? { slug: 'acts-1-12', title: 'Acts 1–12 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'acts-13-28', title: 'Acts 13–28 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'acts-1-12', title: 'Acts 1–12 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'acts-13-28', title: 'Acts 13–28 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'romans':
       return chapter <= 4
-        ? { slug: 'romans-1-4', title: 'Romans 1–4 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'romans-5-16', title: 'Romans 5–16 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
+        ? { slug: 'romans-1-4', title: 'Romans 1–4 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'romans-5-16', title: 'Romans 5–16 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
     case 'revelation':
       return chapter <= 11
-        ? { slug: 'revelation-1-11', title: 'Revelation 1–11 Book Overview', seriesLabel: 'BibleProject · Book Overview' }
-        : { slug: 'revelation-12-22', title: 'Revelation 12–22 Book Overview', seriesLabel: 'BibleProject · Book Overview' };
-    default:
-      return BP_SINGLE_BOOK_MAP[bookId] ?? null;
+        ? { slug: 'revelation-1-11', title: 'Revelation 1–11 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' }
+        : { slug: 'revelation-12-22', title: 'Revelation 12–22 Book Overview', seriesLabel: 'BibleProject · Book Overview', specificity: 'book' };
+    default: {
+      const single = BP_SINGLE_BOOK_MAP[bookId];
+      return single ? { ...single, specificity: 'book' } : null;
+    }
   }
 }
 
@@ -418,12 +421,14 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Genesis 1 Visual Commentary',
       seriesLabel: 'BibleProject · Creation Series',
       format: 'Video Commentary',
+      specificity: 'chapter',
     });
     extras.push({
       slug: 'heaven-and-earth',
       title: 'Heaven & Earth Biblical Theme',
       seriesLabel: 'BibleProject · Biblical Themes',
       format: 'Thematic Video',
+      specificity: 'chapter',
     });
   } else if (bookId === 'genesis' && (chapter === 2 || chapter === 3)) {
     extras.push({
@@ -431,6 +436,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Tree of Life Biblical Theme',
       seriesLabel: 'BibleProject · Biblical Themes',
       format: 'Thematic Video',
+      specificity: 'chapter',
     });
   } else if (bookId === 'exodus' && chapter === 12) {
     extras.push({
@@ -438,6 +444,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'What Is Passover?',
       seriesLabel: 'BibleProject · Exodus Series',
       format: 'Video Study',
+      specificity: 'chapter',
     });
   } else if (bookId === 'exodus' && (chapter === 19 || chapter === 20)) {
     extras.push({
@@ -445,6 +452,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'The 10 Commandments as Wisdom',
       seriesLabel: 'BibleProject · Ten Commandments',
       format: 'Video Study',
+      specificity: 'chapter',
     });
   } else if (bookId === 'exodus' && (chapter === 33 || chapter === 34)) {
     extras.push({
@@ -452,6 +460,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Compassion — Character of God',
       seriesLabel: 'BibleProject · Character of God',
       format: 'Word & Theme Video',
+      specificity: 'chapter',
     });
   } else if (bookId === 'deuteronomy' && chapter === 6) {
     extras.push({
@@ -459,6 +468,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Shema / Listen Word Study',
       seriesLabel: 'BibleProject · Shema Series',
       format: 'Word Study Video',
+      specificity: 'chapter',
     });
   } else if (bookId === 'deuteronomy' && chapter === 32) {
     extras.push({
@@ -466,12 +476,14 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'The Divine Council & Sons of God',
       seriesLabel: 'BibleProject · Spiritual Beings',
       format: 'Thematic Video',
+      specificity: 'chapter',
     });
     extras.push({
       slug: 'elohim',
       title: 'Elohim — Spiritual Beings Word Study',
       seriesLabel: 'BibleProject · Spiritual Beings',
       format: 'Word Study Video',
+      specificity: 'chapter',
     });
   } else if (bookId === 'psalms') {
     if (chapter === 1) {
@@ -480,6 +492,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'Psalm 1 Visual Commentary',
         seriesLabel: 'BibleProject · Visual Commentary',
         format: 'Video Commentary',
+        specificity: 'chapter',
       });
     } else if (chapter === 8) {
       extras.push({
@@ -487,6 +500,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'Psalm 8 Visual Commentary',
         seriesLabel: 'BibleProject · Visual Commentary',
         format: 'Video Commentary',
+        specificity: 'chapter',
       });
     } else if (chapter === 148) {
       extras.push({
@@ -494,6 +508,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'Psalm 148 Visual Commentary',
         seriesLabel: 'BibleProject · Visual Commentary',
         format: 'Video Commentary',
+        specificity: 'chapter',
       });
     }
     extras.push({
@@ -501,6 +516,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'How to Read Biblical Poetry',
       seriesLabel: 'BibleProject · How to Read the Bible',
       format: 'Literary Guide Video',
+      specificity: 'book',
     });
   } else if (bookId === 'proverbs' && chapter === 8) {
     extras.push({
@@ -508,6 +524,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Proverbs 8 Visual Commentary',
       seriesLabel: 'BibleProject · Visual Commentary',
       format: 'Video Commentary',
+      specificity: 'chapter',
     });
   } else if (bookId === 'isaiah' && (chapter === 52 || chapter === 53)) {
     extras.push({
@@ -515,12 +532,14 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Sacrifice & Atonement Biblical Theme',
       seriesLabel: 'BibleProject · Biblical Themes',
       format: 'Thematic Video',
+      specificity: 'chapter',
     });
     extras.push({
       slug: 'messiah',
       title: 'The Messiah Biblical Theme',
       seriesLabel: 'BibleProject · Biblical Themes',
       format: 'Thematic Video',
+      specificity: 'chapter',
     });
   } else if (bookId === 'isaiah' && chapter === 61) {
     extras.push({
@@ -528,6 +547,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Isaiah 61 Visual Commentary',
       seriesLabel: 'BibleProject · Visual Commentary',
       format: 'Video Commentary',
+      specificity: 'chapter',
     });
   } else if (bookId === 'matthew' && chapter === 5) {
     extras.push({
@@ -535,12 +555,14 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Matthew 5:3–16: The Beatitudes',
       seriesLabel: 'BibleProject · Sermon on the Mount',
       format: 'Video Commentary',
+      specificity: 'chapter',
     });
     extras.push({
       slug: 'intro-to-sermon-on-the-mount',
       title: 'Intro to the Sermon on the Mount',
       seriesLabel: 'BibleProject · Sermon on the Mount',
       format: 'Video Overview',
+      specificity: 'chapter',
     });
   } else if (bookId === 'matthew' && chapter === 6) {
     extras.push({
@@ -548,6 +570,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Matthew 6:9–13: The Prayer of Jesus',
       seriesLabel: 'BibleProject · Sermon on the Mount',
       format: 'Video Commentary',
+      specificity: 'chapter',
     });
   } else if (bookId === 'matthew' && chapter === 7) {
     extras.push({
@@ -555,6 +578,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Matthew 7:24–27: The Two Houses',
       seriesLabel: 'BibleProject · Sermon on the Mount',
       format: 'Video Commentary',
+      specificity: 'chapter',
     });
   } else if (bookId === 'luke') {
     if (chapter <= 2) {
@@ -563,6 +587,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'The Birth of Jesus (Luke 1–2)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     } else if (chapter <= 8) {
       extras.push({
@@ -570,6 +595,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'The Baptism of Jesus (Luke 3–9)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     } else if (chapter <= 18) {
       extras.push({
@@ -577,6 +603,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'The Prodigal Son (Luke 9–19)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     } else if (chapter <= 23) {
       extras.push({
@@ -584,6 +611,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'The Crucifixion of Jesus (Luke 19–23)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     } else {
       extras.push({
@@ -591,6 +619,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'The Resurrection of Jesus (Luke 24)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     }
   } else if (bookId === 'john' && chapter === 1) {
@@ -599,6 +628,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'John 1 Visual Bible Commentary',
       seriesLabel: 'BibleProject · Creation Series',
       format: 'Video Commentary',
+      specificity: 'chapter',
     });
   } else if (bookId === 'acts') {
     if (chapter <= 7) {
@@ -607,6 +637,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'Pentecost (Acts 1–7)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     } else if (chapter <= 12) {
       extras.push({
@@ -614,6 +645,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'The Apostle Paul (Acts 8–12)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     } else if (chapter <= 20) {
       extras.push({
@@ -621,6 +653,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: "Paul's Missionary Journeys (Acts 13–20)",
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     } else {
       extras.push({
@@ -628,6 +661,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
         title: 'Bound for Rome (Acts 21–28)',
         seriesLabel: 'BibleProject · Luke–Acts Series',
         format: 'Series Video',
+        specificity: 'chapter',
       });
     }
   } else if (
@@ -650,6 +684,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'How to Read New Testament Letters',
       seriesLabel: 'BibleProject · How to Read the Bible',
       format: 'Literary Guide Video',
+      specificity: 'book',
     });
   } else if (bookId === 'hebrews' && (chapter === 9 || chapter === 10)) {
     extras.push({
@@ -657,12 +692,14 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'Jesus the Royal Priest',
       seriesLabel: 'BibleProject · Royal Priest Theme',
       format: 'Thematic Video',
+      specificity: 'chapter',
     });
     extras.push({
       slug: 'sacrifice-and-atonement',
       title: 'Sacrifice & Atonement Biblical Theme',
       seriesLabel: 'BibleProject · Biblical Themes',
       format: 'Thematic Video',
+      specificity: 'chapter',
     });
   } else if (bookId === 'revelation') {
     extras.push({
@@ -670,6 +707,7 @@ function getBibleProjectDeepVideosForPassage(bookId: string, chapter: number): B
       title: 'How to Read Apocalyptic Literature',
       seriesLabel: 'BibleProject · How to Read the Bible',
       format: 'Literary Guide Video',
+      specificity: 'book',
     });
   }
 
@@ -702,6 +740,7 @@ export function getBibleProjectVideosForPassage(
     year: '2016–2025',
     format: entry.format ?? 'Video Overview',
     url: `https://bibleproject.com/videos/${entry.slug}/`,
+    specificity: entry.specificity ?? 'book',
   }));
 }
 
@@ -725,6 +764,7 @@ export function getTimKellerLinkForPassage(
       year: '1989–2023',
       format: 'Audio Sermon Archive',
       url: `https://gospelinlife.com/sermons/?ep_filter_speaker=tim-keller&ep_filter_book-of-the-bible=${chapterSlug}`,
+      specificity: 'chapter',
     };
   }
 
@@ -737,6 +777,7 @@ export function getTimKellerLinkForPassage(
       year: '1989–2023',
       format: 'Audio Sermon Archive',
       url: `https://gospelinlife.com/sermons/?ep_filter_speaker=tim-keller&ep_filter_book-of-the-bible=${normBook}`,
+      specificity: 'book',
     };
   }
 
@@ -763,6 +804,7 @@ export function getDesiringGodLinkForPassage(
       year: '1980–2025',
       format: 'Sermon Archive',
       url: `https://www.desiringgod.org/scripture/${normBook}/${safeCh}/messages`,
+      specificity: 'chapter',
     };
   }
 
@@ -776,6 +818,7 @@ export function getDesiringGodLinkForPassage(
       year: '1980–2025',
       format: 'Study Archive',
       url: `https://www.desiringgod.org/scripture/${normBook}/${safeCh}`,
+      specificity: 'chapter',
     };
   }
 
@@ -788,6 +831,7 @@ export function getDesiringGodLinkForPassage(
       year: '1980–2025',
       format: 'Sermon Archive',
       url: `https://www.desiringgod.org/scripture/${normBook}/messages`,
+      specificity: 'book',
     };
   }
 
@@ -800,6 +844,7 @@ export function getDesiringGodLinkForPassage(
       year: '1980–2025',
       format: 'Study Archive',
       url: `https://www.desiringgod.org/scripture/${normBook}`,
+      specificity: 'book',
     };
   }
 
@@ -828,7 +873,7 @@ export function getLivingEchoesForPassage(
 
   if (curatedEchoes) {
     for (const item of curatedEchoes) {
-      pushUnique(item);
+      pushUnique({ ...item, specificity: item.specificity ?? 'verse' });
     }
   }
 

@@ -134,6 +134,7 @@ export function getSpurgeonLinksForPassage(
       url: 'https://www.spurgeon.org/sermons/scripture',
       contextNote:
         'Browse Charles Spurgeon’s Metropolitan Tabernacle Pulpit archive indexed across Scripture.',
+      specificity: 'book',
     });
   } else {
     links.push({
@@ -145,6 +146,7 @@ export function getSpurgeonLinksForPassage(
       format: 'Sermon Archive',
       url: `https://www.spurgeon.org/sermons/scripture/${normBook}`,
       contextNote: `Chapter-by-chapter index of Charles Spurgeon’s sermons preached across ${bookName}.`,
+      specificity: 'book',
     });
   }
 
@@ -159,6 +161,7 @@ export function getSpurgeonLinksForPassage(
       url: 'https://www.ccel.org/ccel/spurgeon/treasury-series/treasury-series',
       contextNote:
         'Spurgeon’s monumental seven-volume devotional and historical treasury on all 150 Psalms.',
+      specificity: 'book',
     });
   } else if (normBook === 'ephesians' && (chapter === 1 || chapter === 2)) {
     links.push({
@@ -171,6 +174,7 @@ export function getSpurgeonLinksForPassage(
       url: 'https://www.spurgeon.org/resource-library/sermons/dei-gratia/',
       contextNote:
         'Spurgeon’s classic exposition of sovereign grace, echoing Ephesians 1–2 and 1 Corinthians 15:10.',
+      specificity: 'chapter',
     });
   } else if (normBook === '1-timothy' && chapter === 3) {
     links.push({
@@ -183,6 +187,7 @@ export function getSpurgeonLinksForPassage(
       url: 'https://www.blueletterbible.org/comm/spurgeon_charles/sermons/1153.cfm',
       contextNote:
         'Spurgeon’s January 1874 sermon meditating on the six-line Incarnation hymn of 1 Timothy 3:16.',
+      specificity: 'chapter',
     });
   }
 
@@ -209,6 +214,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/sermons.sinners.html',
       contextNote:
         'Jonathan Edwards’s historic 1741 First Great Awakening sermon warning of the urgency of mercy on Deuteronomy 32:35.',
+      specificity: 'chapter',
     });
   } else if (normBook === 'matthew' && chapter === 16) {
     links.push({
@@ -221,6 +227,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/sermons.supernatural_light.html',
       contextNote:
         'Edwards’s classic 1734 discourse on Peter’s revelation in Matthew 16:17—distinguishing knowing about honey from tasting its sweetness.',
+      specificity: 'chapter',
     });
   } else if (normBook === '1-corinthians' && chapter === 13) {
     links.push({
@@ -233,6 +240,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://archive.org/details/charityitsfruits00edwa',
       contextNote:
         'Edwards’s fifteen sermons walking verse-by-verse through 1 Corinthians 13, culminating in “Heaven Is a World of Love.”',
+      specificity: 'chapter',
     });
   } else if (normBook === 'revelation' && chapter === 5) {
     links.push({
@@ -245,6 +253,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/sermons.excellency.html',
       contextNote:
         'Edwards contemplates how Lion-like majesty and Lamb-like meekness meet in Christ on Revelation 5:5–6.',
+      specificity: 'chapter',
     });
   } else if (normBook === 'psalms' && chapter === 73) {
     links.push({
@@ -257,6 +266,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/works2/works2.xv.viii.html',
       contextNote:
         'Edwards’s penetrating exposition of Psalm 73:25 on loving God Himself above every created gift.',
+      specificity: 'chapter',
     });
   } else if (normBook === 'romans' && (chapter === 3 || chapter === 4 || chapter === 5)) {
     links.push({
@@ -269,6 +279,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/works1/works1.xiii.ii.html',
       contextNote:
         'Edwards’s sustained theological defense of Paul’s teaching in Romans 3–5 that faith receives Christ rather than earning merit.',
+      specificity: 'chapter',
     });
   } else if (
     (normBook === 'genesis' && chapter === 1) ||
@@ -285,6 +296,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/works1/works1.iv.html',
       contextNote:
         'Edwards unites Genesis 1, Ephesians 1, and Colossians 1 around God’s self-communicating glory and human joy.',
+      specificity: 'chapter',
     });
   } else if (normBook === 'genesis' && chapter === 3) {
     links.push({
@@ -297,6 +309,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/works1/works1.xii.html',
       contextNote:
         'Edwards traces God’s redemptive plan beginning immediately at Genesis 3:15 across all of history.',
+      specificity: 'chapter',
     });
   } else if (normBook === '1-corinthians' && chapter === 1) {
     links.push({
@@ -309,6 +322,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/sermons.dependence.html',
       contextNote:
         'Edwards’s first published sermon, arguing from 1 Corinthians 1:29–31 that all salvation leaves humanity boasting only in the Lord.',
+      specificity: 'chapter',
     });
   } else if (normBook === 'luke' && chapter === 22) {
     links.push({
@@ -321,6 +335,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/sermons.agony.html',
       contextNote:
         'Edwards meditates on the spiritual weight Christ bore in Gethsemane on Luke 22:44.',
+      specificity: 'chapter',
     });
   } else if ((normBook === 'john' && chapter === 14) || (normBook === 'revelation' && chapter === 21)) {
     links.push({
@@ -333,6 +348,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/sermons.mansions.html',
       contextNote:
         'Edwards expounds Christ’s promise of the eternal home prepared for believers.',
+      specificity: 'chapter',
     });
   } else if (normBook === '1-peter' && chapter === 1) {
     links.push({
@@ -345,6 +361,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/affections/affections.toc.html',
       contextNote:
         'Edwards’s masterwork on spiritual discernment, built directly on 1 Peter 1:8 (“Whom having not seen, ye love”).',
+      specificity: 'chapter',
     });
   } else if (normBook === 'ruth') {
     links.push({
@@ -357,6 +374,7 @@ export function getEdwardsLinksForPassage(
       url: 'https://www.ccel.org/ccel/edwards/works1/works1.xiii.v.html',
       contextNote:
         'Edwards’s searching discourse on Ruth’s steadfast resolve (“Your people shall be my people, and your God my God”).',
+      specificity: chapter === 1 ? 'chapter' : 'book',
     });
   }
 
@@ -371,6 +389,7 @@ export function getEdwardsLinksForPassage(
       format: 'Study Notes',
       url: `https://www.ccel.org/ccel/edwards/works2/works2.xiv.${sectionRoman}.html`,
       contextNote: `Edwards’s personal exegetical and typological notes compiled across ${bookName}.`,
+      specificity: 'book',
     });
   }
 
@@ -398,6 +417,7 @@ export function getLloydJonesLinkForPassage(
       url: 'https://www.mljtrust.org/blog/sermon-on-the-mount-lloyd-jones/',
       contextNote:
         'Dr. Martyn Lloyd-Jones’s celebrated sixty-sermon exposition walking phrase-by-phrase through Matthew 5–7 at Westminster Chapel.',
+      specificity: 'chapter',
     };
   }
 
@@ -412,6 +432,7 @@ export function getLloydJonesLinkForPassage(
       url: 'https://www.mljtrust.org/topic/sermons-on-the-cross/',
       contextNote:
         'Collected audio sermons by Martyn Lloyd-Jones expounding Christ’s substitutionary suffering and the atonement.',
+      specificity: 'chapter',
     };
   }
 
@@ -426,6 +447,7 @@ export function getLloydJonesLinkForPassage(
       format: 'Audio Sermon Archive',
       url: `https://www.mljtrust.org/scripture/${normBook}/${safeCh}/`,
       contextNote: `Free Westminster Chapel audio sermons by Dr. Martyn Lloyd-Jones preaching through ${chLabel}.`,
+      specificity: 'chapter',
     };
   }
 
@@ -439,6 +461,7 @@ export function getLloydJonesLinkForPassage(
       format: 'Audio Sermon Archive',
       url: `https://www.mljtrust.org/scripture/${normBook}/`,
       contextNote: `Expository audio sermons by Dr. Martyn Lloyd-Jones on ${bookName} from Westminster Chapel, London.`,
+      specificity: 'book',
     };
   }
 
@@ -464,6 +487,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/reflections-march-2014/',
       contextNote:
         'In Reflections on the Psalms (1958), C.S. Lewis explores delight, judgment, and praise across the Psalter as poetry meant to be sung.',
+      specificity: 'book',
     });
     if (safeCh === 22 || safeCh === 42 || safeCh === 51 || safeCh === 88) {
       links.push({
@@ -476,6 +500,7 @@ export function getCSLewisLinksForPassage(
         url: 'https://www.cslewisinstitute.org/resources/a-grief-observed/',
         contextNote:
           'Written after his wife Joy Davidman’s death, Lewis’s A Grief Observed echoes the raw lament of Psalms 22 and 88.',
+        specificity: 'chapter',
       });
     }
   } else if (normBook === 'lamentations') {
@@ -489,6 +514,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/a-grief-observed/',
       contextNote:
         'C.S. Lewis’s A Grief Observed traces honest grief toward quiet trust in God’s unchanging faithfulness.',
+      specificity: 'book',
     });
   } else if (normBook === 'ephesians' && safeCh === 1) {
     links.push({
@@ -501,6 +527,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/the-weight-of-glory-and-the-fullness-of-time-where-paul-and-c-s-lewis-meet/',
       contextNote:
         'Explores how C.S. Lewis’s Oxford sermon The Weight of Glory resonates with Paul’s vision of cosmic renewal in Ephesians 1.',
+      specificity: 'chapter',
     });
   } else if (
     (normBook === '2-corinthians' && safeCh === 4) ||
@@ -517,6 +544,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/bearing-the-weight-of-glory/',
       contextNote:
         'Lewis’s celebrated 1941 Oxford sermon draws on 2 Corinthians 4:17 and Revelation 2:17 to show every neighbor as an everlasting splendor.',
+      specificity: 'chapter',
     });
   } else if (
     (normBook === '1-corinthians' && safeCh === 13) ||
@@ -533,6 +561,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/c-s-lewis-on-love/',
       contextNote:
         'In The Four Loves (1960), C.S. Lewis distinguishes natural affection, friendship, and romance from divine Charity (agapē).',
+      specificity: 'chapter',
     });
   } else if (
     normBook === 'job' ||
@@ -551,6 +580,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/the-problem-of-pain-bill-kynes/',
       contextNote:
         'C.S. Lewis’s The Problem of Pain (1940) addresses divine goodness, human freedom, and redemptive suffering.',
+      specificity: normBook === 'job' ? 'book' : 'chapter',
     });
   } else if (
     (normBook === 'ephesians' && safeCh === 6) ||
@@ -567,6 +597,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/the-screwtape-letters-background/',
       contextNote:
         'In The Screwtape Letters (1942), Lewis uses satirical epistles to expose everyday spiritual temptation and pride.',
+      specificity: 'chapter',
     });
   } else if (
     normBook === 'matthew' ||
@@ -586,6 +617,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/resources/c-s-lewis-on-miracles-why-they-are-possible-and-significant/',
       contextNote:
         'In Miracles (1947), Lewis argues that the Incarnation and Resurrection are the Grand Miracle illuminating all Gospel signs.',
+      specificity: normBook === '1-corinthians' ? 'chapter' : 'book',
     });
   }
 
@@ -605,6 +637,7 @@ export function getCSLewisLinksForPassage(
       url: 'https://www.cslewisinstitute.org/mere-christianity/',
       contextNote:
         'C.S. Lewis’s BBC broadcast talks in Mere Christianity explore moral law, forgiveness, humility, and new life in Christ.',
+      specificity: normBook === 'romans' ? 'book' : 'chapter',
     });
   }
 
@@ -630,6 +663,7 @@ export function getBonhoefferLinksForPassage(
       url: 'https://archive.org/stream/creationandtemptation/Creation%20and%20Temptation%20-%20Dietrich%20Bonhoeffer_djvu.txt',
       contextNote:
         'Dietrich Bonhoeffer’s 1932–33 Berlin university lectures expounding Genesis 1–3 as the church’s book of beginnings.',
+      specificity: 'chapter',
     });
   } else if (normBook === 'psalms') {
     links.push({
@@ -642,6 +676,7 @@ export function getBonhoefferLinksForPassage(
       url: 'https://www.thegospelcoalition.org/article/every-psalm-belongs-jesus/',
       contextNote:
         'In his 1940 book Psalms: The Prayer Book of the Bible, Bonhoeffer shows how Christ prays the Psalter with and for His church.',
+      specificity: 'book',
     });
   } else if (
     (normBook === 'matthew' && safeCh >= 5 && safeCh <= 7) ||
@@ -660,6 +695,7 @@ export function getBonhoefferLinksForPassage(
       url: 'https://www.thegospelcoalition.org/article/great-books-friday-bonhoeffer-cost-of-discipleship/',
       contextNote:
         'In The Cost of Discipleship (1937), Bonhoeffer contrasts “cheap grace” with “costly grace” across the Sermon on the Mount and Romans.',
+      specificity: 'chapter',
     });
   } else if (
     (normBook === 'ephesians' && safeCh === 4) ||
@@ -677,6 +713,7 @@ export function getBonhoefferLinksForPassage(
       url: 'https://au.thegospelcoalition.org/book-review/review-d-bonhoeffer-life-together/',
       contextNote:
         'Bonhoeffer’s 1939 classic Life Together reflects on shared Scripture, confession, and service from his underground seminary.',
+      specificity: 'chapter',
     });
   } else if (
     (normBook === 'isaiah' && (safeCh === 6 || safeCh === 53)) ||
@@ -694,6 +731,7 @@ export function getBonhoefferLinksForPassage(
       url: 'https://www.thegospelcoalition.org/themelios/article/bonhoeffer-as-bible-scholar/',
       contextNote:
         'Examines Bonhoeffer’s Christological reading of Isaiah, the Gospels, and Paul from Finkenwalde through Letters and Papers from Prison.',
+      specificity: 'chapter',
     });
   }
 

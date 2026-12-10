@@ -12,6 +12,7 @@ export type TelemetryScreen =
   | 'exploded'
   | 'scroll'
   | 'provenance'
+  | 'witnesses'
   | 'codex'
   | 'journey'
   | 'search'
@@ -389,6 +390,28 @@ class TelemetryClient {
       screen: this.context.screen,
       query: cleaned,
       label: cleaned,
+      ts: Date.now(),
+    });
+  }
+
+  public trackWitnessAction(
+    actionLabel: string,
+    bookId?: string,
+    chapter?: number,
+    verse?: number,
+    sourceId?: string,
+  ): void {
+    const cleaned = actionLabel.trim().slice(0, 64);
+    if (!cleaned) return;
+    this.enqueue({
+      type: 'click',
+      screen: 'witnesses',
+      bookId: bookId ?? this.context.bookId ?? undefined,
+      chapter: chapter ?? this.context.chapter ?? undefined,
+      verse: verse ?? this.context.verse ?? undefined,
+      sourceId: sourceId ?? 'witnesses',
+      label: cleaned,
+      testId: 'witness_action',
       ts: Date.now(),
     });
   }

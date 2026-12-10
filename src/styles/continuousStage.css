@@ -1265,3 +1265,190 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* ==========================================================================
+   Mobile (<768px) Responsive & Zero-Overflow Layout Fixes
+   ========================================================================== */
+@media (max-width: 767px) {
+  .app-header {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .app-header .header-controls {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+  }
+
+  .app-header .unified-search-wrap,
+  .app-header .unified-search-field {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .app-header .unified-search-input {
+    width: min(200px, 54vw);
+    max-width: 100%;
+  }
+
+  .app-header .header-orient-group {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .book-detail-page {
+    padding: 10px 8px 36px 8px;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .book-detail-page .book-folio-hardcover {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px;
+    border-radius: var(--radius-lg);
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .book-detail-page .book-folio-left-spread {
+    display: none;
+  }
+
+  .book-detail-page .book-folio-page {
+    padding: 14px 12px 20px;
+    border-left: 1px solid rgba(176, 146, 94, 0.38);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-subtle);
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .book-detail-page .book-folio-page.is-verse-active {
+    padding: 12px 10px 18px;
+  }
+
+  .cbs-reader-shell {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .cbs-reader-topbar,
+  .cbs-verse-topbar {
+    padding: 14px 12px;
+    gap: 10px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .cbs-reader-title-block,
+  .cbs-reader-actions,
+  .cbs-version-group {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .cbs-reader-actions {
+    width: 100%;
+  }
+
+  .cbs-verse-slim-nav {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 8px;
+    padding: 4px 0 10px;
+  }
+
+  .cbs-verse-slim-left,
+  .cbs-verse-slim-right {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cbs-slim-divider {
+    display: none;
+  }
+
+  .cbs-verse-slim-ref {
+    font-size: 1.15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cbs-slim-steppers {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .cbs-version-pills,
+  .cbs-version-pills.is-slim {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .cbs-version-more-select {
+    max-width: 104px;
+  }
+
+  .cbs-chapter-bar,
+  .cbs-scripture-panel,
+  .cbs-verse-inspector-wrap {
+    padding: 12px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .cbs-verse-inspector-wrap.is-compact {
+    padding: 0;
+  }
+
+  .cbs-xray-match-bar {
+    max-width: 100%;
+    border-radius: var(--radius-md);
+  }
+
+  .vsf-inspector-mode-bar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .vsf-inspector-mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .vsf-inspector-mode-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    gap: 4px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .vsf-inspector-mode-hint {
+    width: 100%;
+    min-width: 0;
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+}
+
