@@ -20,7 +20,6 @@ import {
   Loader2,
   MapPin,
   Maximize2,
-  Move,
   RotateCcw,
   ScrollText,
   Search,
@@ -91,14 +90,23 @@ import {
 import { buildDeepLinkUrl, type VerseInspectorTab } from '../utils/deepLink';
 import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import {
-  buildAnnotatedBboxCropDataUrl,
   getLocalBboxOverrideKey,
   loadLocalBboxOverrides,
-  saveLocalBboxOverride,
-  submitBboxFix,
   type BboxRectPct,
 } from '../utils/bboxFixClient';
-import { submitBoxFlag } from '../utils/boxFlagsApi';
+import {
+  clampValidationBoxPct,
+  fetchVerseWordValidations,
+  formatManuscriptWordScript,
+  getOrCreateVoterUid,
+  loadLocalUserVotes,
+  resolveWordBoxValidation,
+  saveLocalUserVote,
+  submitWordValidationVote,
+  type LocalUserWordVote,
+  type UserVoteVerdict,
+  type WordValidationRecord,
+} from '../utils/wordValidationApi';
 import type { CrossRefOrigin } from './CloudOfWitnessesPanel';
 import type { ParsedScriptureRef } from '../utils/commentaryRefs';
 import '../styles/verseScrollFlow.css';
@@ -1115,7 +1123,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const {
     witnesses: rawPixelWitnesses,
     omittedInWitnesses,
-    chapterData,
     loading: pixelsLoading,
   } = useVersePixels(book.id, chapter, verse);
   const { examples: historicalExamples, loading: historicalLoading } = useHistoricalVerseExamples(
@@ -1394,20 +1401,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const [activeBookshelfSourceId, setActiveBookshelfSourceId] = useState<string | null>(null);
   const [enlargedQumranManuscript, setEnlargedQumranManuscript] = useState<Manuscript | null>(null);
 
-  // Interactive Bounding-Box Fixer state (contributor drag/resize + Gemini Vision verification)
+  // Interactive Bounding-Box Fixer + 4-State Word Validation state
   const [isEditingBox, setIsEditingBox] = useState(false);
   const [draftBoxPct, setDraftBoxPct] = useState<BboxRectPct | null>(null);
-  const [localBoxOverrides, setLocalBoxOverrides] = useState<
+  const [editStartBoxPct, setEditStartBoxPct] = useState<BboxRectPct | null>(null);
+  const [localBoxOverrides] = useState<
     Record<string, { pct: BboxRectPct; px: { x: number; y: number; w: number; h: number } }>
   >(() => loadLocalBboxOverrides());
-  const [fixEmail, setFixEmail] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem('sources_contributor_email') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [checkNeighbors, setCheckNeighbors] = useState<boolean>(true);
+  const [voterUid] = useState<string>(() => getOrCreateVoterUid());
+  const [validationByKey, setValidationByKey] = useState<Record<string, WordValidationRecord>>({});
+  const [localUserVotes, setLocalUserVotes] = useState<Record<string, LocalUserWordVote>>(() =>
+    loadLocalUserVotes(),
+  );
+  const [submittingVoteKey, setSubmittingVoteKey] = useState<string | null>(null);
   const [fixSubmitting, setFixSubmitting] = useState(false);
   const [fixSubmitError, setFixSubmitError] = useState<string | null>(null);
   const [fixJustSubmittedNote, setFixJustSubmittedNote] = useState<string | null>(null);
@@ -1416,6 +1422,20 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const appliedWitnessKeyRef = useRef<string>('');
   const prevWitnessSelectionRef = useRef<string>('primary:0');
   const [deepLinkAppliedKey, setDeepLinkAppliedKey] = useState<string>('');
+
+  // Fetch live 4-state validation status for every word in this verse (graceful silent fallback offline)
+  useEffect(() => {
+    if (!book?.id || !chapter || !verse) return;
+    const controller = new AbortController();
+    fetchVerseWordValidations(book.id, chapter, verse, voterUid, controller.signal)
+      .then((byKey) => {
+        setValidationByKey(byKey);
+      })
+      .catch(() => {
+        // Silent offline fallback
+      });
+    return () => controller.abort();
+  }, [book?.id, chapter, verse, voterUid]);
 
   useEffect(() => {
     setWitnessMode('primary');
@@ -1432,6 +1452,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setEnlargedQumranManuscript(null);
     setIsEditingBox(false);
     setDraftBoxPct(null);
+    setEditStartBoxPct(null);
+    setSubmittingVoteKey(null);
     setFixSubmitError(null);
     setFixJustSubmittedNote(null);
     appliedDeepLinkKeyRef.current = '';
@@ -1455,20 +1477,25 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   }, [witnessMode, selectedWitnessIdx]);
 
   useEffect(() => {
-    if (!activeBookshelfSourceId && !enlargedQumranManuscript) return;
+    if (!activeBookshelfSourceId && !enlargedQumranManuscript && !isEditingBox) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         if (enlargedQumranManuscript) {
           setEnlargedQumranManuscript(null);
-        } else {
+        } else if (activeBookshelfSourceId) {
           setActiveBookshelfSourceId(null);
+        } else if (isEditingBox) {
+          setIsEditingBox(false);
+          setDraftBoxPct(null);
+          setEditStartBoxPct(null);
+          setFixSubmitError(null);
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeBookshelfSourceId, enlargedQumranManuscript]);
+  }, [activeBookshelfSourceId, enlargedQumranManuscript, isEditingBox]);
 
   const basePixelWitness: PixelWitnessEntry | null = useMemo(() => {
     if (witnessMode === 'secondary-lxx') {
@@ -2452,7 +2479,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   useEffect(() => {
     setIsEditingBox(false);
     setDraftBoxPct(null);
+    setEditStartBoxPct(null);
     setFixSubmitError(null);
+    setFixJustSubmittedNote(null);
   }, [activeWordIndex, selectedWitnessIdx, witnessMode, selectedColumnIdx]);
 
   // Emit live deep-link & Share Card payload whenever active verse/word/witness/lexicon updates
@@ -2527,6 +2556,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         const pxIdx = activePixelWordIndices[i];
         const wd = activePixelWitness.words[pxIdx];
         if (!wd) continue;
+        const canonicalIdx = wd.idx ?? pxIdx;
+        const wKey = `${activePixelWitness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
         const ovKey = getLocalBboxOverrideKey(
           book.id,
           chapter,
@@ -2534,10 +2565,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           activePixelWitness.manuscriptId,
           pxIdx,
         );
-        const effBox =
-          (i === 0 && isEditingBox && draftBoxPct) ||
-          localBoxOverrides[ovKey]?.pct ||
-          wd.pct;
+        const fallbackPct = localBoxOverrides[ovKey]?.pct || wd.pct;
+        const resolved = resolveWordBoxValidation(
+          validationByKey[wKey],
+          localUserVotes[wKey],
+          fallbackPct,
+        );
+        const effBox = i === 0 && isEditingBox && draftBoxPct ? draftBoxPct : resolved.box;
         if (effBox && effBox.w > 0 && effBox.h > 0) {
           wordBoxesList.push({ x: effBox.x, y: effBox.y, width: effBox.w, height: effBox.h });
         }
@@ -2699,6 +2733,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     isEditingBox,
     draftBoxPct,
     localBoxOverrides,
+    validationByKey,
+    localUserVotes,
     isResolvingWordTarget,
     pixelsLoading,
     initialWordParam,
@@ -2779,114 +2815,112 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     window.addEventListener('pointerup', onPointerUp);
   };
 
-  const handleSubmitBboxFix = async (
-    witness: PixelWitnessEntry,
-    wordIdx: number,
-    wd: PixelWordEntry,
-    oldBoxPct: BboxRectPct,
-    newBoxPct: BboxRectPct,
-    neighborWordCount: number,
-  ) => {
-    setFixSubmitting(true);
-    setFixSubmitError(null);
-    setFixJustSubmittedNote(null);
+  const handleVoteWordBox = async (params: {
+    witness: PixelWitnessEntry;
+    wordIdx: number;
+    wd: PixelWordEntry;
+    baseBoxPct: BboxRectPct;
+    verdict: UserVoteVerdict;
+    proposedBoxPct?: BboxRectPct;
+  }) => {
+    const { witness, wordIdx, wd, baseBoxPct, verdict, proposedBoxPct } = params;
+    const wordKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${wordIdx}`;
+    const clampedProposed =
+      verdict === 'fix' && proposedBoxPct ? clampValidationBoxPct(proposedBoxPct) : undefined;
 
-    try {
-      const trimmedEmail = fixEmail.trim();
-      if (trimmedEmail) {
-        try {
-          window.localStorage.setItem('sources_contributor_email', trimmedEmail);
-        } catch {
-          // ignore storage errors
-        }
-      }
+    setSubmittingVoteKey(wordKey);
+    if (verdict === 'fix') {
+      setFixSubmitting(true);
+      setFixSubmitError(null);
+    }
 
-      const imgW = witness.imageWidth || 1000;
-      const imgH = witness.imageHeight || 1000;
-      const oldBoxPx = {
-        x: Math.round((oldBoxPct.x / 100) * imgW),
-        y: Math.round((oldBoxPct.y / 100) * imgH),
-        w: Math.round((oldBoxPct.w / 100) * imgW),
-        h: Math.round((oldBoxPct.h / 100) * imgH),
-      };
-      const newBoxPx = {
-        x: Math.round((newBoxPct.x / 100) * imgW),
-        y: Math.round((newBoxPct.y / 100) * imgH),
-        w: Math.round((newBoxPct.w / 100) * imgW),
-        h: Math.round((newBoxPct.h / 100) * imgH),
-      };
+    const optimisticVote: LocalUserWordVote = {
+      verdict,
+      ...(clampedProposed ? { proposedBoxPct: clampedProposed, boxPct: clampedProposed } : {}),
+      ts: Date.now(),
+    };
+    setLocalUserVotes(saveLocalUserVote(wordKey, optimisticVote));
 
-      const annotatedCropDataUrl = await buildAnnotatedBboxCropDataUrl(
-        assetUrl(witness.imagePath),
-        newBoxPct,
-        oldBoxPct,
-      );
-
-      const shareUrl = buildDeepLinkUrl({
-        book: book.id,
-        ch: chapter,
-        v: verse,
-        w: columnWordStartOffset + activeWordIndex,
-        ms: witness.manuscriptId,
-        t: translationId,
-      });
-
-      await submitBboxFix({
-        bookId: book.id,
-        bookName: book.name,
-        chapter,
-        verse,
-        manuscriptId: witness.manuscriptId,
-        manuscriptName: witness.manuscriptName,
-        folio: witness.folio,
-        column: witness.column,
-        wordIdx,
-        ancientLetters: wd.fullAncient || wd.ancient,
-        originalWord: wd.orig,
-        gloss: wd.gloss,
-        oldBoxPct,
-        newBoxPct,
-        oldBoxPx,
-        newBoxPx,
-        annotatedCropDataUrl,
-        reporterEmail: trimmedEmail || undefined,
-        shareUrl,
-      });
-
-      if (checkNeighbors) {
-        void submitBoxFlag({
-          manuscriptId: witness.manuscriptId,
-          book: book.id,
-          chapter,
-          verse,
-          wordIndex: wordIdx,
-          wordText: wd.fullAncient || wd.ancient || wd.orig,
-          folioImage: witness.imagePath,
-          oldBoxPct,
-          proposedBoxPct: newBoxPct,
-          affectedCount: Math.max(1, neighborWordCount),
-          note: `Regional column check requested around ${witness.folio} col. ${witness.column} (~${Math.max(1, neighborWordCount)} neighboring words within ±12% band).`,
-          app: 'web',
-        }).catch(() => {
-          // Non-blocking regional batch flag
-        });
-      }
-
-      // Immediately reflect the contributor's adjusted box locally while Gemini verifies in the background
-      const overrideKey = getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, wordIdx);
-      saveLocalBboxOverride(overrideKey, newBoxPct, newBoxPx);
-      setLocalBoxOverrides(loadLocalBboxOverrides());
+    if (verdict === 'fix') {
       setIsEditingBox(false);
       setDraftBoxPct(null);
-      setFixJustSubmittedNote(
-        checkNeighbors
-          ? `Sent to Gemini Vision to verify + queued regional check for ~${Math.max(1, neighborWordCount)} neighboring words (~3–5 min live).`
-          : 'Sent to Gemini Vision to verify! We’ll notify you once confirmed (~3–5 min to go live for all readers).',
-      );
-    } catch (err) {
-      setFixSubmitError(err instanceof Error ? err.message : 'Unable to submit box fix right now.');
+      setEditStartBoxPct(null);
+      setFixJustSubmittedNote('Suggested box saved and queued for verification.');
+    } else {
+      setFixJustSubmittedNote(null);
+    }
+
+    try {
+      const res = await submitWordValidationVote({
+        wordKey,
+        verdict,
+        proposedBoxPct: clampedProposed,
+        voterUid,
+        wordMeta: {
+          wordKey,
+          manuscriptId: witness.manuscriptId,
+          manuscriptName: witness.manuscriptName,
+          siglum: witness.siglum || '',
+          dateDisplay: witness.dateDisplay || '',
+          language: witness.language || scriptLanguage,
+          folio: witness.folio || '',
+          imagePath: witness.imagePath,
+          imageWidth: witness.imageWidth || 1200,
+          imageHeight: witness.imageHeight || 800,
+          bookId: book.id,
+          bookName: book.name,
+          chapter,
+          verse,
+          wordIdx,
+          origWord: wd.orig || `${book.name} ${chapter}:${verse}`,
+          ancientWord: wd.fullAncient || wd.ancient || wd.orig || '',
+          translit: wd.translit || '',
+          gloss: wd.gloss || '',
+          fullVerseEn: displayedEnglishText || '',
+          englishPhrase: wd.englishPhraseMatch || '',
+          precisionSource: witness.precision || 'ai',
+          aiBoxPct: baseBoxPct,
+        },
+      });
+
+      if (res?.ok) {
+        setValidationByKey((prev) => {
+          const existing = prev[wordKey];
+          return {
+            ...prev,
+            [wordKey]: {
+              wordKey,
+              manuscriptId: witness.manuscriptId,
+              wordIdx,
+              status: res.status || existing?.status || 'pending_consensus',
+              yesVotes: res.yesVotes ?? existing?.yesVotes,
+              noVotes: res.noVotes ?? existing?.noVotes,
+              damagedVotes: res.damagedVotes ?? existing?.damagedVotes,
+              flagged:
+                typeof res.flagged === 'boolean'
+                  ? res.flagged
+                  : verdict === 'down'
+                    ? true
+                    : existing?.flagged,
+              validatedBy: res.validatedBy ?? existing?.validatedBy ?? null,
+              aiBoxPct: existing?.aiBoxPct ?? baseBoxPct,
+              validatedBoxPct: res.validatedBoxPct ?? existing?.validatedBoxPct ?? null,
+              effectiveBoxPct:
+                res.validatedBoxPct ?? clampedProposed ?? existing?.effectiveBoxPct ?? baseBoxPct,
+              userVerdict: res.userVerdict ?? verdict,
+              userProposedBoxPct:
+                res.userProposedBoxPct ?? clampedProposed ?? existing?.userProposedBoxPct ?? null,
+            },
+          };
+        });
+      }
+    } catch {
+      // Graceful offline fallback: optimistic local state remains preserved
     } finally {
-      setFixSubmitting(false);
+      setSubmittingVoteKey((curr) => (curr === wordKey ? null : curr));
+      if (verdict === 'fix') {
+        setFixSubmitting(false);
+      }
     }
   };
 
@@ -3336,36 +3370,37 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         ? witness.imageWidth / witness.imageHeight
         : 0.95);
 
-    const crop = computeZoomCropGeometry(witness, activePixelWordIndices, imgAspect);
+    // Use persisted/validated boxes for steady zoom framing (not in-flight drag box)
+    const steadyCropWitness: PixelWitnessEntry = {
+      ...witness,
+      words: witness.words.map((wd, idx) => {
+        const canonicalIdx = wd.idx ?? idx;
+        const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
+        const ovKey = getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, idx);
+        const fallbackPct = localBoxOverrides[ovKey]?.pct || wd.pct;
+        const resolved = resolveWordBoxValidation(
+          validationByKey[wKey],
+          localUserVotes[wKey],
+          fallbackPct,
+        );
+        return resolved.box === wd.pct ? wd : { ...wd, pct: resolved.box };
+      }),
+    };
+    const crop = computeZoomCropGeometry(steadyCropWitness, activePixelWordIndices, imgAspect);
 
     const firstActiveIdx = activePixelWordIndices[0];
     const primaryWd = activePixelWord;
+    const primaryWordIdx =
+      primaryWd && firstActiveIdx !== undefined ? (primaryWd.idx ?? firstActiveIdx) : undefined;
+    const primaryWordKey =
+      primaryWordIdx !== undefined
+        ? `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${primaryWordIdx}`
+        : null;
     const primaryOverrideKey =
       firstActiveIdx !== undefined
         ? getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, firstActiveIdx)
         : '';
     const savedLocalOverride = primaryOverrideKey ? localBoxOverrides[primaryOverrideKey]?.pct : undefined;
-
-    // Collect active boxes (applying local contributor override or live drag draft)
-    const activeBoxList: Array<{ wordIdx: number; word: PixelWordEntry; pct: PixelBox }> = [];
-    for (const idx of activePixelWordIndices) {
-      const wd = witness.words[idx];
-      if (!wd) continue;
-      const ovKey = getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, idx);
-      const ovPct = localBoxOverrides[ovKey]?.pct;
-      const segs = getWordEntryBoxes(wd);
-      segs.forEach((seg, sIdx) => {
-        const effPct =
-          idx === firstActiveIdx && sIdx === 0 && isEditingBox && draftBoxPct
-            ? draftBoxPct
-            : sIdx === 0 && ovPct
-              ? ovPct
-              : seg.pct;
-        if (effPct && effPct.w > 0 && effPct.h > 0) {
-          activeBoxList.push({ wordIdx: idx, word: wd, pct: effPct });
-        }
-      });
-    }
 
     const primaryOriginalBox: BboxRectPct | null = primaryWd
       ? (() => {
@@ -3374,8 +3409,48 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         })()
       : null;
 
+    const primaryResolvedValidation =
+      primaryOriginalBox && primaryWordKey
+        ? resolveWordBoxValidation(
+            validationByKey[primaryWordKey],
+            localUserVotes[primaryWordKey],
+            savedLocalOverride || primaryOriginalBox,
+          )
+        : null;
+
+    // Collect active boxes (applying 4-state validated/proposed box or live drag draft)
+    const activeBoxList: Array<{ wordIdx: number; word: PixelWordEntry; pct: PixelBox }> = [];
+    for (const idx of activePixelWordIndices) {
+      const wd = witness.words[idx];
+      if (!wd) continue;
+      const canonicalIdx = wd.idx ?? idx;
+      const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
+      const ovKey = getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, idx);
+      const ovPct = localBoxOverrides[ovKey]?.pct;
+      const segs = getWordEntryBoxes(wd);
+      segs.forEach((seg, sIdx) => {
+        const fallbackSegPct = sIdx === 0 && ovPct ? ovPct : seg.pct;
+        const resolvedSeg =
+          sIdx === 0
+            ? resolveWordBoxValidation(validationByKey[wKey], localUserVotes[wKey], fallbackSegPct)
+            : null;
+        const effPct =
+          idx === firstActiveIdx && sIdx === 0 && isEditingBox && draftBoxPct
+            ? draftBoxPct
+            : resolvedSeg
+              ? resolvedSeg.box
+              : fallbackSegPct;
+        if (effPct && effPct.w > 0 && effPct.h > 0) {
+          activeBoxList.push({ wordIdx: idx, word: wd, pct: effPct });
+        }
+      });
+    }
+
     const activeEditableBox: BboxRectPct | null =
-      (isEditingBox && draftBoxPct) || savedLocalOverride || primaryOriginalBox;
+      (isEditingBox && draftBoxPct) ||
+      primaryResolvedValidation?.box ||
+      savedLocalOverride ||
+      primaryOriginalBox;
 
     const widestActiveBox =
       activeBoxList.length > 0
@@ -3421,22 +3496,29 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         primaryWd.ancient
       : activeWord?.ancient || '';
 
-    const displayTagLabel = primaryWd
-      ? `${primaryWd.fullAncient || primaryWd.ancient}${primaryWd.strongs ? ` · ${primaryWd.strongs}` : ''}`
-      : '';
-
-    const canEditActiveBox = Boolean(
-      viewMode === 'zoomed' && primaryWd && firstActiveIdx !== undefined && activeEditableBox,
+    const formattedAncient = formatManuscriptWordScript(
+      displayAncient,
+      witness.manuscriptId,
+      witness.language,
     );
 
+    const displayTagLabel = primaryWd
+      ? `${formatManuscriptWordScript(
+          primaryWd.fullAncient || primaryWd.ancient,
+          witness.manuscriptId,
+          witness.language,
+        )}${primaryWd.strongs ? ` · ${primaryWd.strongs}` : ''}`
+      : '';
+
+    const baselineEditBox = editStartBoxPct ?? primaryOriginalBox;
     const hasDraftChanges = Boolean(
       isEditingBox &&
         draftBoxPct &&
-        primaryOriginalBox &&
-        (Math.abs(draftBoxPct.x - primaryOriginalBox.x) > 0.08 ||
-          Math.abs(draftBoxPct.y - primaryOriginalBox.y) > 0.08 ||
-          Math.abs(draftBoxPct.w - primaryOriginalBox.w) > 0.08 ||
-          Math.abs(draftBoxPct.h - primaryOriginalBox.h) > 0.08),
+        baselineEditBox &&
+        (Math.abs(draftBoxPct.x - baselineEditBox.x) > 0.05 ||
+          Math.abs(draftBoxPct.y - baselineEditBox.y) > 0.05 ||
+          Math.abs(draftBoxPct.w - baselineEditBox.w) > 0.05 ||
+          Math.abs(draftBoxPct.h - baselineEditBox.h) > 0.05),
     );
 
     const loupeNoteText = primaryWd?.letterGuide
@@ -3571,30 +3653,6 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 </div>
               )}
 
-              {canEditActiveBox && (
-                <button
-                  type="button"
-                  className={`vsf-fix-box-btn ${isEditingBox ? 'is-active' : ''}`}
-                  data-testid="vsf-fix-box-toggle"
-                  onClick={() => {
-                    if (isEditingBox) {
-                      setIsEditingBox(false);
-                      setDraftBoxPct(null);
-                      setFixSubmitError(null);
-                    } else if (activeEditableBox) {
-                      setIsEditingBox(true);
-                      setDraftBoxPct({ ...activeEditableBox });
-                      setFixSubmitError(null);
-                      setFixJustSubmittedNote(null);
-                    }
-                  }}
-                  title="Drag or stretch the highlight box to improve word alignment (verified by Gemini)"
-                >
-                  <Move size={12} />
-                  <span>{isEditingBox ? 'Cancel Box Edit' : 'Fix Box'}</span>
-                </button>
-              )}
-
               {isSplitAcrossLines && (
                 <span className="vsf-linear-inline-meta">
                   Lines {splitLines.join(' → ')} linked
@@ -3661,6 +3719,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     {witness.words.map((wd, wIdx) => {
                       const isActive = activeSet.has(wIdx);
                       const isFirstActive = isActive && firstActiveIdx === wIdx;
+                      const canonicalIdx = wd.idx ?? wIdx;
+                      const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
                       const ovKey = getLocalBboxOverrideKey(
                         book.id,
                         chapter,
@@ -3670,13 +3730,24 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       );
                       const ovPct = localBoxOverrides[ovKey]?.pct;
                       const segments = getWordEntryBoxes(wd);
+                      const wordScriptDisplay = formatManuscriptWordScript(
+                        wd.fullAncient || wd.ancient,
+                        witness.manuscriptId,
+                        witness.language,
+                      );
 
                       return segments.map((seg, sIdx) => {
+                        const fallbackSegPct = sIdx === 0 && ovPct ? ovPct : seg.pct;
+                        const boxResolved = resolveWordBoxValidation(
+                          validationByKey[wKey],
+                          localUserVotes[wKey],
+                          fallbackSegPct,
+                        );
                         const isEditableTarget = isEditingBox && isFirstActive && sIdx === 0 && draftBoxPct;
                         const box = isEditableTarget
                           ? draftBoxPct
-                          : sIdx === 0 && ovPct
-                            ? ovPct
+                          : sIdx === 0
+                            ? boxResolved.box
                             : seg.pct;
 
                         if (isEditableTarget) {
@@ -3724,7 +3795,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                           <button
                             key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
                             type="button"
-                            className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
+                            className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''}`}
+                            data-testid={isFirstActive && sIdx === 0 ? 'vsf-active-word-box' : undefined}
+                            data-validation-state={boxResolved.state}
+                            data-active-word={isActive ? 'true' : 'false'}
                             style={{
                               left: `${box.x}%`,
                               top: `${box.y}%`,
@@ -3732,11 +3806,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                               height: `${box.h}%`,
                             }}
                             onClick={() => handleSelectPixelWord(witness, wIdx)}
-                            aria-label={`${wd.orig} (${wd.ancient}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
-                            title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
+                            aria-label={`${wd.orig} (${wordScriptDisplay}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
+                            title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
                           >
                             {isFirstActive && sIdx === 0 && displayTagLabel && (
-                              <span className="vsf-pixel-word-tag">{displayTagLabel}</span>
+                              <span className={`vsf-pixel-word-tag ${boxResolved.cssClass}`}>
+                                {displayTagLabel}
+                              </span>
                             )}
                           </button>
                         );
@@ -3784,86 +3860,199 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
                     {witness.words.map((wd, wIdx) => {
                       const isActive = activeSet.has(wIdx);
+                      const isFirstActive = isActive && firstActiveIdx === wIdx;
+                      const canonicalIdx = wd.idx ?? wIdx;
+                      const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
                       const segments = getWordEntryBoxes(wd);
-                      return segments.map((seg, sIdx) => (
-                        <button
-                          key={`fullbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
-                          type="button"
-                          className={`vsf-pixel-word-box ${isActive ? 'is-active' : ''}`}
-                          style={{
-                            left: `${seg.pct.x}%`,
-                            top: `${seg.pct.y}%`,
-                            width: `${seg.pct.w}%`,
-                            height: `${seg.pct.h}%`,
-                          }}
-                          onClick={() => handleSelectPixelWord(witness, wIdx)}
-                          title={`${wd.orig} · ${wd.ancient} — “${wd.gloss}”`}
-                        />
-                      ));
+                      const wordScriptDisplay = formatManuscriptWordScript(
+                        wd.fullAncient || wd.ancient,
+                        witness.manuscriptId,
+                        witness.language,
+                      );
+                      return segments.map((seg, sIdx) => {
+                        const boxResolved = resolveWordBoxValidation(
+                          validationByKey[wKey],
+                          localUserVotes[wKey],
+                          seg.pct,
+                        );
+                        const box = sIdx === 0 ? boxResolved.box : seg.pct;
+                        return (
+                          <button
+                            key={`fullbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
+                            type="button"
+                            className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''}`}
+                            data-testid={isFirstActive && sIdx === 0 ? 'vsf-active-word-box' : undefined}
+                            data-validation-state={boxResolved.state}
+                            data-active-word={isActive ? 'true' : 'false'}
+                            style={{
+                              left: `${box.x}%`,
+                              top: `${box.y}%`,
+                              width: `${box.w}%`,
+                              height: `${box.h}%`,
+                            }}
+                            onClick={() => handleSelectPixelWord(witness, wIdx)}
+                            title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”`}
+                          />
+                        );
+                      });
                     })}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Inline Contributor Box-Fix Bar when dragging/stretching the highlight box */}
-            {isEditingBox && primaryWd && firstActiveIdx !== undefined && draftBoxPct && primaryOriginalBox && (() => {
-              let neighborWordCount = 0;
-              const targetY = primaryOriginalBox.y;
-              if (chapterData?.verses) {
-                for (const [vKey, entries] of Object.entries(chapterData.verses)) {
-                  for (const entry of entries || []) {
-                    if (
-                      entry.manuscriptId !== witness.manuscriptId ||
-                      entry.folio !== witness.folio ||
-                      entry.column !== witness.column
-                    ) {
-                      continue;
-                    }
-                    for (let wIdx = 0; wIdx < (entry.words?.length ?? 0); wIdx += 1) {
-                      if (vKey === String(verse) && wIdx === firstActiveIdx) continue;
-                      const wPct = entry.words[wIdx]?.pct;
-                      if (wPct && Math.abs(wPct.y - targetY) <= 12) {
-                        neighborWordCount += 1;
-                      }
-                    }
-                  }
-                }
-              }
-              if (neighborWordCount === 0) {
-                neighborWordCount = Math.max(1, witness.words.length - 1);
-              }
-              return (
+            {/* Primary 4-State Validation Bar (👍 / 👎 / ✎ Suggest Fix) */}
+            {primaryWd && primaryOriginalBox && primaryWordKey && primaryResolvedValidation && (
+              <div
+                className={`vsf-web-validation-bar ${primaryResolvedValidation.cssClass}`}
+                data-testid="web-validation-bar"
+                data-validation-state={primaryResolvedValidation.state}
+              >
+                <div className="vsf-val-main-row">
+                  <div className="vsf-val-status-group">
+                    <span
+                      className={`vsf-val-badge ${primaryResolvedValidation.cssClass}`}
+                      data-testid="web-validation-status-badge"
+                    >
+                      <span className="vsf-val-dot" aria-hidden="true" />
+                      <span>{primaryResolvedValidation.badgeLabel}</span>
+                    </span>
+                    {formattedAncient && (
+                      <span
+                        className={`vsf-val-word-chip ${witnessIsGreek ? 'is-greek' : 'is-hebrew'}`}
+                        data-testid="web-validation-word-label"
+                      >
+                        {formattedAncient}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="vsf-val-actions">
+                    <button
+                      type="button"
+                      className={`vsf-val-btn is-up ${
+                        primaryResolvedValidation.userVerdict === 'yes' ? 'is-selected' : ''
+                      }`}
+                      data-testid="web-thumbs-up-btn"
+                      aria-label="Thumbs up — word box is accurate"
+                      aria-pressed={primaryResolvedValidation.userVerdict === 'yes'}
+                      title="Looks right — confirm word box"
+                      disabled={submittingVoteKey === primaryWordKey || isEditingBox}
+                      onClick={() => {
+                        if (primaryWordIdx === undefined) return;
+                        void handleVoteWordBox({
+                          witness,
+                          wordIdx: primaryWordIdx,
+                          wd: primaryWd,
+                          baseBoxPct: primaryOriginalBox,
+                          verdict: 'yes',
+                        });
+                      }}
+                    >
+                      <span aria-hidden="true">👍</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`vsf-val-btn is-down ${
+                        primaryResolvedValidation.userVerdict === 'down' ? 'is-selected' : ''
+                      }`}
+                      data-testid="web-thumbs-down-btn"
+                      aria-label="Thumbs down — flag misplaced word box"
+                      aria-pressed={primaryResolvedValidation.userVerdict === 'down'}
+                      title="Box looks off — flag for review"
+                      disabled={submittingVoteKey === primaryWordKey || isEditingBox}
+                      onClick={() => {
+                        if (primaryWordIdx === undefined) return;
+                        void handleVoteWordBox({
+                          witness,
+                          wordIdx: primaryWordIdx,
+                          wd: primaryWd,
+                          baseBoxPct: primaryOriginalBox,
+                          verdict: 'down',
+                        });
+                      }}
+                    >
+                      <span aria-hidden="true">👎</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`vsf-val-btn is-fix ${isEditingBox ? 'is-active' : ''} ${
+                        primaryResolvedValidation.state === 'flagged' && !isEditingBox
+                          ? 'is-nudge'
+                          : ''
+                      }`}
+                      data-testid="web-suggest-fix-btn"
+                      aria-pressed={isEditingBox}
+                      disabled={submittingVoteKey === primaryWordKey}
+                      onClick={() => {
+                        if (isEditingBox) {
+                          setIsEditingBox(false);
+                          setDraftBoxPct(null);
+                          setEditStartBoxPct(null);
+                          setFixSubmitError(null);
+                        } else if (activeEditableBox) {
+                          if (viewMode !== 'zoomed') {
+                            setViewMode('zoomed');
+                          }
+                          const startBox = { ...activeEditableBox };
+                          setIsEditingBox(true);
+                          setDraftBoxPct(startBox);
+                          setEditStartBoxPct(startBox);
+                          setFixSubmitError(null);
+                          setFixJustSubmittedNote(null);
+                        }
+                      }}
+                    >
+                      <span>{isEditingBox ? 'Cancel Fix' : '✎ Suggest Fix'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {primaryResolvedValidation.state === 'flagged' && !isEditingBox && (
+                  <div className="vsf-val-nudge-row" data-testid="web-flagged-nudge">
+                    <span>Flagged — want to drag the box to the right spot?</span>
+                  </div>
+                )}
+
+                <div className="vsf-val-legend" aria-label="Word box status key">
+                  <span className="vsf-val-legend-item">
+                    <span className="vsf-val-dot is-box-confirmed" aria-hidden="true" />
+                    <span>Confirmed</span>
+                  </span>
+                  <span className="vsf-val-legend-item">
+                    <span className="vsf-val-dot is-box-user-validated" aria-hidden="true" />
+                    <span>Yours</span>
+                  </span>
+                  <span className="vsf-val-legend-item">
+                    <span className="vsf-val-dot is-box-ai" aria-hidden="true" />
+                    <span>Gemini</span>
+                  </span>
+                  <span className="vsf-val-legend-item">
+                    <span className="vsf-val-dot is-box-flagged" aria-hidden="true" />
+                    <span>Flagged</span>
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Inline Box-Fix Editor Bar when dragging/stretching the highlight box */}
+            {isEditingBox &&
+              primaryWd &&
+              primaryWordIdx !== undefined &&
+              draftBoxPct &&
+              primaryOriginalBox && (
                 <div className="vsf-bbox-editor-bar" data-testid="vsf-bbox-editor-bar">
                   <div className="vsf-bbox-editor-instructions">
                     <Sparkles size={13} />
                     <span>
-                      Drag or stretch the gold box around <strong>{displayAncient}</strong> ({primaryWd.orig}).
-                      Gemini Vision will verify it and auto-submit for all readers (~3–5 min live).
+                      Drag or stretch the box around{' '}
+                      <strong>{formattedAncient || displayAncient}</strong> ({primaryWd.orig}), then
+                      submit your suggested position.
                     </span>
                   </div>
-                  <label className="vsf-bbox-neighbor-check" data-testid="vsf-bbox-neighbor-check">
-                    <input
-                      type="checkbox"
-                      checked={checkNeighbors}
-                      onChange={(e) => setCheckNeighbors(e.target.checked)}
-                    />
-                    <span className="vsf-bbox-neighbor-copy">
-                      <strong>Check ~{neighborWordCount} neighboring words in this column area</strong>
-                      <span className="vsf-bbox-neighbor-hint">
-                        Also queues a batched Gemini regional check for nearby words that may have shifted.
-                      </span>
-                    </span>
-                  </label>
                   <div className="vsf-bbox-editor-controls">
-                    <input
-                      type="email"
-                      value={fixEmail}
-                      onChange={(e) => setFixEmail(e.target.value)}
-                      placeholder="Optional email to notify when Gemini confirms…"
-                      className="vsf-bbox-email-input"
-                      aria-label="Optional email for Gemini confirmation alert"
-                    />
                     <button
                       type="button"
                       className="btn-archival vsf-bbox-btn-sm"
@@ -3875,28 +4064,41 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     </button>
                     <button
                       type="button"
+                      className="btn-archival vsf-bbox-btn-sm"
+                      data-testid="vsf-bbox-cancel-btn"
+                      onClick={() => {
+                        setIsEditingBox(false);
+                        setDraftBoxPct(null);
+                        setEditStartBoxPct(null);
+                        setFixSubmitError(null);
+                      }}
+                      disabled={fixSubmitting}
+                    >
+                      <span>Cancel</span>
+                    </button>
+                    <button
+                      type="button"
                       className="btn-archival is-primary vsf-bbox-btn-sm"
                       data-testid="vsf-bbox-submit-btn"
                       disabled={fixSubmitting || !hasDraftChanges}
-                      onClick={() =>
-                        handleSubmitBboxFix(
+                      onClick={() => {
+                        void handleVoteWordBox({
                           witness,
-                          firstActiveIdx,
-                          primaryWd,
-                          primaryOriginalBox,
-                          draftBoxPct,
-                          neighborWordCount,
-                        )
-                      }
+                          wordIdx: primaryWordIdx,
+                          wd: primaryWd,
+                          baseBoxPct: primaryOriginalBox,
+                          verdict: 'fix',
+                          proposedBoxPct: draftBoxPct,
+                        });
+                      }}
                     >
                       {fixSubmitting ? <Loader2 size={12} className="bbox-spin" /> : <Send size={12} />}
-                      <span>{fixSubmitting ? 'Submitting…' : 'Verify with Gemini & Submit'}</span>
+                      <span>{fixSubmitting ? 'Saving…' : 'Submit Fix'}</span>
                     </button>
                   </div>
                   {fixSubmitError && <p className="vsf-bbox-error">{fixSubmitError}</p>}
                 </div>
-              );
-            })()}
+              )}
 
             {fixJustSubmittedNote && !isEditingBox && (
               <div className="vsf-bbox-submitted-pill" role="status">
@@ -3975,7 +4177,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             </div>
 
             {renderLoupeWordStudy({
-              scrollLetters: displayAncient,
+              scrollLetters: formattedAncient,
               originalForm: primaryWd?.orig || activeWord?.orig || '',
               gloss: primaryWd?.gloss || activeWord?.gloss || '',
               isGreek: witnessIsGreek,
