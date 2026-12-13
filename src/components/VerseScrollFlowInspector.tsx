@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
 import {
@@ -73,6 +73,7 @@ import {
 } from '../data/intermediarySources';
 import { getTextualCriticismInsight } from '../data/textualCriticismInsights';
 import { getCuratedWitnessCountForVerse } from '../data/witnessCounts';
+import { getWordInsights } from '../data/wordInsights';
 import {
   extractQumranCaveBadge,
   formatAgeAdvantageLabel,
@@ -1418,10 +1419,317 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const [fixSubmitError, setFixSubmitError] = useState<string | null>(null);
   const [fixJustSubmittedNote, setFixJustSubmittedNote] = useState<string | null>(null);
   const zoomStageRef = useRef<HTMLDivElement | null>(null);
+  const folioViewportRef = useRef<HTMLDivElement | null>(null);
+  const [folioZoom, setFolioZoom] = useState(1);
+  const [folioPan, setFolioPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isFolioPanning, setIsFolioPanning] = useState(false);
+  const folioZoomRef = useRef(1);
+  const folioPanRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStateRef = useRef<{
+    initialDist: number;
+    initialZoom: number;
+    initialPan: { x: number; y: number };
+    initialMid: { x: number; y: number };
+  } | null>(null);
+  const panStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    initialPan: { x: number; y: number };
+    didDrag: boolean;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const suppressClickTimerRef = useRef<number | null>(null);
+  const activeBboxDragRef = useRef<{ cancel: (restoreSnapshot: boolean) => void } | null>(null);
+  const bboxPreDragSnapshotRef = useRef<BboxRectPct | null>(null);
   const appliedDeepLinkKeyRef = useRef<string>('');
   const appliedWitnessKeyRef = useRef<string>('');
   const prevWitnessSelectionRef = useRef<string>('primary:0');
   const [deepLinkAppliedKey, setDeepLinkAppliedKey] = useState<string>('');
+
+  const clampFolioZoom = useCallback((z: number) => Math.max(1, Math.min(5, z)), []);
+
+  const applyZoomAndPan = useCallback(
+    (nextZoomRaw: number, nextPanRaw: { x: number; y: number }, rectOverride?: DOMRect) => {
+      const clampedZoom = clampFolioZoom(nextZoomRaw);
+      if (clampedZoom <= 1.005) {
+        folioZoomRef.current = 1;
+        folioPanRef.current = { x: 0, y: 0 };
+        setFolioZoom(1);
+        setFolioPan({ x: 0, y: 0 });
+        return;
+      }
+
+      const rect = rectOverride ?? folioViewportRef.current?.getBoundingClientRect();
+      let clampedX = nextPanRaw.x;
+      let clampedY = nextPanRaw.y;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        const minX = rect.width * (1 - clampedZoom);
+        const minY = rect.height * (1 - clampedZoom);
+        clampedX = Math.max(minX, Math.min(0, clampedX));
+        clampedY = Math.max(minY, Math.min(0, clampedY));
+      }
+
+      const roundedZoom = Math.round(clampedZoom * 1000) / 1000;
+      const nextPan = {
+        x: Math.round(clampedX * 100) / 100,
+        y: Math.round(clampedY * 100) / 100,
+      };
+      folioZoomRef.current = roundedZoom;
+      folioPanRef.current = nextPan;
+      setFolioZoom(roundedZoom);
+      setFolioPan(nextPan);
+    },
+    [clampFolioZoom],
+  );
+
+  const zoomAroundClientPoint = useCallback(
+    (nextZoomRaw: number, clientX: number, clientY: number, rectOverride?: DOMRect) => {
+      const rect = rectOverride ?? folioViewportRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) {
+        applyZoomAndPan(nextZoomRaw, { x: 0, y: 0 });
+        return;
+      }
+      const curZoom = folioZoomRef.current;
+      const curPan = folioPanRef.current;
+      const nextZoom = clampFolioZoom(nextZoomRaw);
+      const localX = (clientX - rect.left - curPan.x) / curZoom;
+      const localY = (clientY - rect.top - curPan.y) / curZoom;
+      const rawPanX = clientX - rect.left - localX * nextZoom;
+      const rawPanY = clientY - rect.top - localY * nextZoom;
+      applyZoomAndPan(nextZoom, { x: rawPanX, y: rawPanY }, rect);
+    },
+    [applyZoomAndPan, clampFolioZoom],
+  );
+
+  const stepFolioZoom = useCallback(
+    (delta: number) => {
+      const rect = folioViewportRef.current?.getBoundingClientRect();
+      const nextZoom = clampFolioZoom(Math.round((folioZoomRef.current + delta) * 10) / 10);
+      if (rect && rect.width > 0 && rect.height > 0) {
+        zoomAroundClientPoint(nextZoom, rect.left + rect.width / 2, rect.top + rect.height / 2, rect);
+      } else {
+        applyZoomAndPan(nextZoom, { x: 0, y: 0 });
+      }
+    },
+    [applyZoomAndPan, clampFolioZoom, zoomAroundClientPoint],
+  );
+
+  const resetFolioZoom = useCallback(() => {
+    activePointersRef.current.clear();
+    pinchStateRef.current = null;
+    panStateRef.current = null;
+    setIsFolioPanning(false);
+    folioZoomRef.current = 1;
+    folioPanRef.current = { x: 0, y: 0 };
+    setFolioZoom(1);
+    setFolioPan({ x: 0, y: 0 });
+  }, []);
+
+  const wheelCleanupRef = useRef<(() => void) | null>(null);
+  const attachFolioViewportRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (wheelCleanupRef.current) {
+        wheelCleanupRef.current();
+        wheelCleanupRef.current = null;
+      }
+      folioViewportRef.current = el;
+      if (!el) return;
+
+      const onWheel = (e: WheelEvent) => {
+        const rawDeltaY =
+          e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+        if (rawDeltaY === 0) return;
+
+        const currentZoom = folioZoomRef.current;
+        const isTrackpadPinch = e.ctrlKey || e.metaKey;
+        if (!isTrackpadPinch && currentZoom <= 1.005 && rawDeltaY > 0) {
+          return;
+        }
+
+        e.preventDefault();
+        const sensitivity = isTrackpadPinch ? 0.01 : 0.0028;
+        const nextZoom = clampFolioZoom(currentZoom * Math.exp(-rawDeltaY * sensitivity));
+        const rect = el.getBoundingClientRect();
+        zoomAroundClientPoint(nextZoom, e.clientX, e.clientY, rect);
+      };
+
+      el.addEventListener('wheel', onWheel, { passive: false });
+      wheelCleanupRef.current = () => {
+        el.removeEventListener('wheel', onWheel);
+      };
+    },
+    [clampFolioZoom, zoomAroundClientPoint],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (wheelCleanupRef.current) {
+        wheelCleanupRef.current();
+        wheelCleanupRef.current = null;
+      }
+      if (suppressClickTimerRef.current !== null) {
+        window.clearTimeout(suppressClickTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const onWindowPointerMove = (ev: PointerEvent) => {
+      if (!activePointersRef.current.has(ev.pointerId)) return;
+      activePointersRef.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+      if (activePointersRef.current.size >= 2 && pinchStateRef.current) {
+        const pts = Array.from(activePointersRef.current.values());
+        const p1 = pts[0];
+        const p2 = pts[1];
+        const dist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+        const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+        const vpEl = folioViewportRef.current;
+        if (!vpEl) return;
+        const rect = vpEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const ps = pinchStateRef.current;
+        const nextZoom = clampFolioZoom(ps.initialZoom * (dist / ps.initialDist));
+        const localX = (ps.initialMid.x - rect.left - ps.initialPan.x) / ps.initialZoom;
+        const localY = (ps.initialMid.y - rect.top - ps.initialPan.y) / ps.initialZoom;
+        const rawPanX = mid.x - rect.left - localX * nextZoom;
+        const rawPanY = mid.y - rect.top - localY * nextZoom;
+
+        applyZoomAndPan(nextZoom, { x: rawPanX, y: rawPanY }, rect);
+        setIsFolioPanning(true);
+        suppressNextClickRef.current = true;
+        return;
+      }
+
+      const panState = panStateRef.current;
+      if (panState && panState.pointerId === ev.pointerId) {
+        const dx = ev.clientX - panState.startX;
+        const dy = ev.clientY - panState.startY;
+        if (!panState.didDrag && Math.hypot(dx, dy) >= 5) {
+          panState.didDrag = true;
+          setIsFolioPanning(true);
+          suppressNextClickRef.current = true;
+        }
+        if (panState.didDrag) {
+          const rect = folioViewportRef.current?.getBoundingClientRect();
+          applyZoomAndPan(
+            folioZoomRef.current,
+            { x: panState.initialPan.x + dx, y: panState.initialPan.y + dy },
+            rect,
+          );
+        }
+      }
+    };
+
+    const onWindowPointerEnd = (ev: PointerEvent) => {
+      if (!activePointersRef.current.has(ev.pointerId)) return;
+      activePointersRef.current.delete(ev.pointerId);
+
+      if (activePointersRef.current.size < 2 && pinchStateRef.current) {
+        pinchStateRef.current = null;
+        if (activePointersRef.current.size === 1 && folioZoomRef.current > 1.02) {
+          const [remId, remPos] = Array.from(activePointersRef.current.entries())[0];
+          panStateRef.current = {
+            pointerId: remId,
+            startX: remPos.x,
+            startY: remPos.y,
+            initialPan: { ...folioPanRef.current },
+            didDrag: true,
+          };
+        } else {
+          panStateRef.current = null;
+          setIsFolioPanning(false);
+        }
+      } else if (panStateRef.current?.pointerId === ev.pointerId) {
+        panStateRef.current = null;
+        setIsFolioPanning(false);
+      }
+
+      if (activePointersRef.current.size === 0) {
+        pinchStateRef.current = null;
+        panStateRef.current = null;
+        setIsFolioPanning(false);
+        if (suppressNextClickRef.current) {
+          if (suppressClickTimerRef.current !== null) {
+            window.clearTimeout(suppressClickTimerRef.current);
+          }
+          suppressClickTimerRef.current = window.setTimeout(() => {
+            suppressNextClickRef.current = false;
+            suppressClickTimerRef.current = null;
+          }, 80);
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', onWindowPointerMove);
+    window.addEventListener('pointerup', onWindowPointerEnd);
+    window.addEventListener('pointercancel', onWindowPointerEnd);
+    return () => {
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerup', onWindowPointerEnd);
+      window.removeEventListener('pointercancel', onWindowPointerEnd);
+    };
+  }, [applyZoomAndPan, clampFolioZoom]);
+
+  const handleViewportPointerDownCapture = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest('[data-testid="web-zoom-controls"]')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointersRef.current.size >= 2) {
+        if (activeBboxDragRef.current) {
+          activeBboxDragRef.current.cancel(true);
+        }
+        panStateRef.current = null;
+        const pts = Array.from(activePointersRef.current.values());
+        const p1 = pts[0];
+        const p2 = pts[1];
+        const dist = Math.max(1, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+        const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+        pinchStateRef.current = {
+          initialDist: dist,
+          initialZoom: folioZoomRef.current,
+          initialPan: { ...folioPanRef.current },
+          initialMid: mid,
+        };
+        suppressNextClickRef.current = true;
+        setIsFolioPanning(true);
+        return;
+      }
+
+      const inEditableBox = Boolean(targetEl?.closest('[data-testid="vsf-editable-bbox"]'));
+      if (!inEditableBox && folioZoomRef.current > 1.02) {
+        panStateRef.current = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          initialPan: { ...folioPanRef.current },
+          didDrag: false,
+        };
+      }
+    },
+    [],
+  );
+
+  const handleViewportClickCapture = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const targetEl = e.target as HTMLElement | null;
+    if (targetEl?.closest('[data-testid="web-zoom-controls"]')) return;
+    if (suppressNextClickRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressNextClickRef.current = false;
+      if (suppressClickTimerRef.current !== null) {
+        window.clearTimeout(suppressClickTimerRef.current);
+        suppressClickTimerRef.current = null;
+      }
+    }
+  }, []);
 
   // Fetch live 4-state validation status for every word in this verse (graceful silent fallback offline)
   useEffect(() => {
@@ -1456,10 +1764,15 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setSubmittingVoteKey(null);
     setFixSubmitError(null);
     setFixJustSubmittedNote(null);
+    resetFolioZoom();
     appliedDeepLinkKeyRef.current = '';
     appliedWitnessKeyRef.current = '';
     setDeepLinkAppliedKey('');
-  }, [book.id, chapter, verse]);
+  }, [book.id, chapter, verse, resetFolioZoom]);
+
+  useEffect(() => {
+    resetFolioZoom();
+  }, [witnessMode, selectedWitnessIdx, selectedColumnIdx, viewMode, resetFolioZoom]);
 
   useEffect(() => {
     if (wordTargetNonce > 0) {
@@ -2754,21 +3067,35 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     handle: BboxDragHandle,
     initialBox: BboxRectPct,
   ) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (activePointersRef.current.size >= 2 || pinchStateRef.current) {
+      return;
+    }
+
     e.preventDefault();
     e.stopPropagation();
     const stageEl = zoomStageRef.current;
     if (!stageEl) return;
 
-    const stageRect = stageEl.getBoundingClientRect();
-    if (stageRect.width <= 0 || stageRect.height <= 0) return;
+    const initialRect = stageEl.getBoundingClientRect();
+    if (initialRect.width <= 0 || initialRect.height <= 0) return;
 
     const startClientX = e.clientX;
     const startClientY = e.clientY;
     const start = { ...initialBox };
+    bboxPreDragSnapshotRef.current = start;
     const minW = 1.2;
     const minH = 1.2;
+    let cancelled = false;
 
     const onPointerMove = (ev: PointerEvent) => {
+      if (cancelled) return;
+      if (activePointersRef.current.size >= 2 || pinchStateRef.current) return;
+      const liveStageEl = zoomStageRef.current;
+      if (!liveStageEl) return;
+      const stageRect = liveStageEl.getBoundingClientRect();
+      if (stageRect.width <= 0 || stageRect.height <= 0) return;
+
       const dxPct = ((ev.clientX - startClientX) / stageRect.width) * 100;
       const dyPct = ((ev.clientY - startClientY) / stageRect.height) * 100;
 
@@ -2806,14 +3133,99 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       });
     };
 
-    const onPointerUp = () => {
+    const cleanup = () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      if (activeBboxDragRef.current === dragController) {
+        activeBboxDragRef.current = null;
+      }
     };
+
+    const onPointerUp = () => {
+      cleanup();
+    };
+
+    const dragController = {
+      cancel: (restoreSnapshot: boolean) => {
+        if (cancelled) return;
+        cancelled = true;
+        cleanup();
+        if (restoreSnapshot && bboxPreDragSnapshotRef.current) {
+          setDraftBoxPct({ ...bboxPreDragSnapshotRef.current });
+        }
+      },
+    };
+    activeBboxDragRef.current = dragController;
 
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
   };
+
+  const renderZoomControlPill = () => (
+    <div
+      className="vsf-web-zoom-controls"
+      data-testid="web-zoom-controls"
+      title="Pinch or scroll to zoom · Drag to pan"
+      role="group"
+      aria-label="Manuscript zoom controls"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        className="vsf-web-zoom-btn"
+        data-testid="web-zoom-out-btn"
+        onClick={() => stepFolioZoom(-0.5)}
+        disabled={folioZoom <= 1.01}
+        aria-label="Zoom out manuscript"
+        title="Zoom out"
+      >
+        −
+      </button>
+      <span className="vsf-web-zoom-sep" aria-hidden="true">
+        |
+      </span>
+      <span
+        className="vsf-web-zoom-readout"
+        data-testid="web-zoom-level"
+        title="Pinch or scroll to zoom · Drag to pan"
+      >
+        {folioZoom.toFixed(1)}×
+      </span>
+      <span className="vsf-web-zoom-sep" aria-hidden="true">
+        |
+      </span>
+      <button
+        type="button"
+        className="vsf-web-zoom-btn"
+        data-testid="web-zoom-in-btn"
+        onClick={() => stepFolioZoom(0.5)}
+        disabled={folioZoom >= 4.99}
+        aria-label="Zoom in manuscript"
+        title="Zoom in"
+      >
+        +
+      </button>
+      <span className="vsf-web-zoom-sep" aria-hidden="true">
+        |
+      </span>
+      <button
+        type="button"
+        className="vsf-web-zoom-btn is-reset"
+        data-testid="web-zoom-reset-btn"
+        onClick={resetFolioZoom}
+        disabled={
+          folioZoom <= 1.01 && Math.abs(folioPan.x) < 0.5 && Math.abs(folioPan.y) < 0.5
+        }
+        aria-label="Reset manuscript zoom"
+        title="Reset zoom to 1.0×"
+      >
+        Reset
+      </button>
+    </div>
+  );
 
   const handleVoteWordBox = async (params: {
     witness: PixelWitnessEntry;
@@ -2931,6 +3343,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     gloss: string;
     isGreek: boolean;
     noteText?: string | null;
+    manuscriptId?: string | null;
+    language?: string | null;
   }) => {
     const translit = lexiconEntry?.translit || activeWord?.translit || activePixelWord?.translit || '';
     const pronunciation = lexiconEntry?.pronunciation || '';
@@ -2938,6 +3352,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     const partOfSpeech = lexiconEntry?.partOfSpeech || '';
     const shortDef = lexiconEntry?.shortDef || '';
     const glossDisplay = opts.gloss || activeWord?.gloss || '';
+    const wordInsights = getWordInsights({
+      strongs: strongsLabel || activeStrongsCode,
+      originalWord: opts.originalForm || lexiconEntry?.lemma || null,
+      ancientWord: opts.scrollLetters || null,
+      gloss: glossDisplay || null,
+      manuscriptId: opts.manuscriptId ?? null,
+      language: opts.language ?? (opts.isGreek ? 'Greek' : 'Hebrew'),
+    });
 
     return (
       <div className="vsf-loupe-word-study" data-testid="vsf-loupe-word-study">
@@ -3027,6 +3449,106 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           )}
           {opts.noteText && <p className="vsf-loupe-guide-line">{opts.noteText}</p>}
         </div>
+
+        {wordInsights && (
+          <section
+            className="vsf-word-insights"
+            data-testid="web-word-insights"
+            aria-label="Word and Scribal Insights"
+          >
+            <div className="vsf-word-insights-header">
+              <Sparkles size={12} aria-hidden="true" />
+              <span>Word &amp; Scribal Insights</span>
+            </div>
+
+            {wordInsights.scribalNotes.length > 0 && (
+              <div className="vsf-insights-notes-list">
+                {wordInsights.scribalNotes.map((note) => (
+                  <div
+                    key={note.id}
+                    className={`vsf-insight-note-card is-${note.category}`}
+                    data-testid={`web-scribal-note-${note.id}`}
+                  >
+                    <div className="vsf-insight-note-head">
+                      <span className="vsf-insight-badge">{note.badge}</span>
+                      {note.highlightForms && note.highlightForms.length > 0 && (
+                        <div className="vsf-insight-forms">
+                          {note.highlightForms.slice(0, 4).map((form) => (
+                            <span key={form} className="vsf-insight-form-pill">
+                              {form}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <h4 className="vsf-insight-note-title">{note.title}</h4>
+                    <p className="vsf-insight-note-body">{note.body}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {wordInsights.wordFamily && (
+              <div
+                className="vsf-insight-family-card"
+                data-testid={`web-word-family-${wordInsights.wordFamily.id}`}
+              >
+                <div className="vsf-insight-family-head">
+                  <span className="vsf-insight-badge is-family">
+                    {wordInsights.wordFamily.badge}
+                  </span>
+                  <span className="vsf-insight-family-title">
+                    {wordInsights.wordFamily.title}
+                  </span>
+                </div>
+                <p className="vsf-insight-family-summary">{wordInsights.wordFamily.summary}</p>
+                <div
+                  className="vsf-related-words-row"
+                  role="group"
+                  aria-label={`Search related words in ${wordInsights.wordFamily.title}`}
+                >
+                  {wordInsights.wordFamily.relatedWords.map((rel) => {
+                    const isCurrent =
+                      Boolean(wordInsights.matchedStrongs) &&
+                      rel.strongs === wordInsights.matchedStrongs;
+                    return (
+                      <button
+                        key={rel.strongs}
+                        type="button"
+                        className={`vsf-related-word-chip${isCurrent ? ' is-current' : ''}`}
+                        data-testid="web-related-word-chip"
+                        data-strongs={rel.strongs}
+                        onClick={() => {
+                          onXRayStrongs?.(
+                            rel.searchTerm || rel.strongs,
+                            `${rel.lemma} (${rel.englishLabel})`,
+                          );
+                        }}
+                        title={`${rel.nuance} — Search ${rel.strongs} in Concordance`}
+                      >
+                        <span
+                          className={`vsf-related-chip-lemma ${
+                            rel.language === 'Hebrew' ? 'is-hebrew' : 'is-greek'
+                          }`}
+                        >
+                          {rel.lemma}
+                        </span>
+                        <span className="vsf-related-chip-text">
+                          {rel.translit} ({rel.englishLabel})
+                        </span>
+                        <Search
+                          size={11}
+                          className="vsf-related-chip-icon"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
       </div>
     );
   };
@@ -3663,166 +4185,182 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             {viewMode === 'zoomed' ? (
               <div className={`vsf-zoom-crop-frame ${isEditingBox ? 'is-editing-box' : ''}`}>
                 <div
-                  className="vsf-zoom-crop-viewport"
+                  ref={attachFolioViewportRef}
+                  className={`vsf-zoom-crop-viewport vsf-panzoom-viewport${folioZoom > 1.02 ? ' is-zoomed' : ''}${isFolioPanning ? ' is-panning' : ''}`}
+                  data-testid="web-folio-viewport"
                   style={{ aspectRatio: `${crop.cropAspect}` }}
+                  onPointerDownCapture={handleViewportPointerDownCapture}
+                  onClickCapture={handleViewportClickCapture}
                 >
                   <div
-                    ref={zoomStageRef}
-                    className="vsf-zoom-crop-stage"
-                    style={{
-                      width: `${(100 / crop.cropW) * 100}%`,
-                      height: `${(100 / crop.cropH) * 100}%`,
-                      left: `${-(crop.cropX / crop.cropW) * 100}%`,
-                      top: `${-(crop.cropY / crop.cropH) * 100}%`,
-                    }}
+                    className={`vsf-panzoom-layer${isFolioPanning ? ' is-interacting' : ''}`}
+                    style={
+                      {
+                        transform: `translate3d(${folioPan.x}px, ${folioPan.y}px, 0) scale(${folioZoom})`,
+                        '--vsf-handle-scale': Math.pow(folioZoom, 0.75),
+                      } as React.CSSProperties
+                    }
                   >
-                    <img
-                      src={assetUrl(witness.imagePath)}
-                      alt={`${witness.manuscriptName} ${witness.folio} zoomed to ${book.name} ${chapter}:${verse}`}
-                      className="vsf-zoom-crop-img"
-                      draggable={false}
-                      onLoad={(e) => handleImageLoad(witness.imagePath, e)}
-                    />
-
-                    {witness.verseBoxPct && witness.verseBoxPct.w > 0 && (
-                      <div
-                        className="vsf-verse-boundary-box"
-                        style={{
-                          left: `${witness.verseBoxPct.x}%`,
-                          top: `${witness.verseBoxPct.y}%`,
-                          width: `${witness.verseBoxPct.w}%`,
-                          height: `${witness.verseBoxPct.h}%`,
-                        }}
+                    <div
+                      ref={zoomStageRef}
+                      className="vsf-zoom-crop-stage"
+                      style={{
+                        width: `${(100 / crop.cropW) * 100}%`,
+                        height: `${(100 / crop.cropH) * 100}%`,
+                        left: `${-(crop.cropX / crop.cropW) * 100}%`,
+                        top: `${-(crop.cropY / crop.cropH) * 100}%`,
+                      }}
+                    >
+                      <img
+                        src={assetUrl(witness.imagePath)}
+                        alt={`${witness.manuscriptName} ${witness.folio} zoomed to ${book.name} ${chapter}:${verse}`}
+                        className="vsf-zoom-crop-img"
+                        draggable={false}
+                        onLoad={(e) => handleImageLoad(witness.imagePath, e)}
                       />
-                    )}
 
-                    {activeBoxList.length === 2 && !isEditingBox && (
-                      <svg
-                        className="vsf-zoom-connector-svg"
-                        viewBox="0 0 100 100"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                      >
-                        <line
-                          x1={activeBoxList[0].pct.x + activeBoxList[0].pct.w / 2}
-                          y1={activeBoxList[0].pct.y + activeBoxList[0].pct.h / 2}
-                          x2={activeBoxList[1].pct.x + activeBoxList[1].pct.w / 2}
-                          y2={activeBoxList[1].pct.y + activeBoxList[1].pct.h / 2}
-                          stroke="#ffd56b"
-                          strokeWidth="0.22"
-                          strokeDasharray="0.55 0.4"
-                          strokeOpacity="0.88"
+                      {witness.verseBoxPct && witness.verseBoxPct.w > 0 && (
+                        <div
+                          className="vsf-verse-boundary-box"
+                          style={{
+                            left: `${witness.verseBoxPct.x}%`,
+                            top: `${witness.verseBoxPct.y}%`,
+                            width: `${witness.verseBoxPct.w}%`,
+                            height: `${witness.verseBoxPct.h}%`,
+                          }}
                         />
-                      </svg>
-                    )}
+                      )}
 
-                    {witness.words.map((wd, wIdx) => {
-                      const isActive = activeSet.has(wIdx);
-                      const isFirstActive = isActive && firstActiveIdx === wIdx;
-                      const canonicalIdx = wd.idx ?? wIdx;
-                      const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
-                      const ovKey = getLocalBboxOverrideKey(
-                        book.id,
-                        chapter,
-                        verse,
-                        witness.manuscriptId,
-                        wIdx,
-                      );
-                      const ovPct = localBoxOverrides[ovKey]?.pct;
-                      const segments = getWordEntryBoxes(wd);
-                      const wordScriptDisplay = formatManuscriptWordScript(
-                        wd.fullAncient || wd.ancient,
-                        witness.manuscriptId,
-                        witness.language,
-                      );
+                      {activeBoxList.length === 2 && !isEditingBox && (
+                        <svg
+                          className="vsf-zoom-connector-svg"
+                          viewBox="0 0 100 100"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <line
+                            x1={activeBoxList[0].pct.x + activeBoxList[0].pct.w / 2}
+                            y1={activeBoxList[0].pct.y + activeBoxList[0].pct.h / 2}
+                            x2={activeBoxList[1].pct.x + activeBoxList[1].pct.w / 2}
+                            y2={activeBoxList[1].pct.y + activeBoxList[1].pct.h / 2}
+                            stroke="#ffd56b"
+                            strokeWidth="0.22"
+                            strokeDasharray="0.55 0.4"
+                            strokeOpacity="0.88"
+                          />
+                        </svg>
+                      )}
 
-                      return segments.map((seg, sIdx) => {
-                        const fallbackSegPct = sIdx === 0 && ovPct ? ovPct : seg.pct;
-                        const boxResolved = resolveWordBoxValidation(
-                          validationByKey[wKey],
-                          localUserVotes[wKey],
-                          fallbackSegPct,
+                      {witness.words.map((wd, wIdx) => {
+                        const isActive = activeSet.has(wIdx);
+                        const isFirstActive = isActive && firstActiveIdx === wIdx;
+                        const canonicalIdx = wd.idx ?? wIdx;
+                        const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
+                        const ovKey = getLocalBboxOverrideKey(
+                          book.id,
+                          chapter,
+                          verse,
+                          witness.manuscriptId,
+                          wIdx,
                         );
-                        const isEditableTarget = isEditingBox && isFirstActive && sIdx === 0 && draftBoxPct;
-                        const box = isEditableTarget
-                          ? draftBoxPct
-                          : sIdx === 0
-                            ? boxResolved.box
-                            : seg.pct;
+                        const ovPct = localBoxOverrides[ovKey]?.pct;
+                        const segments = getWordEntryBoxes(wd);
+                        const wordScriptDisplay = formatManuscriptWordScript(
+                          wd.fullAncient || wd.ancient,
+                          witness.manuscriptId,
+                          witness.language,
+                        );
 
-                        if (isEditableTarget) {
-                          const handles: Array<{ id: BboxDragHandle; label: string }> = [
-                            { id: 'nw', label: 'Resize top-left' },
-                            { id: 'n', label: 'Resize top' },
-                            { id: 'ne', label: 'Resize top-right' },
-                            { id: 'e', label: 'Resize right' },
-                            { id: 'se', label: 'Resize bottom-right' },
-                            { id: 's', label: 'Resize bottom' },
-                            { id: 'sw', label: 'Resize bottom-left' },
-                            { id: 'w', label: 'Resize left' },
-                          ];
+                        return segments.map((seg, sIdx) => {
+                          const fallbackSegPct = sIdx === 0 && ovPct ? ovPct : seg.pct;
+                          const boxResolved = resolveWordBoxValidation(
+                            validationByKey[wKey],
+                            localUserVotes[wKey],
+                            fallbackSegPct,
+                          );
+                          const isEditableTarget = isEditingBox && isFirstActive && sIdx === 0 && draftBoxPct;
+                          const box = isEditableTarget
+                            ? draftBoxPct
+                            : sIdx === 0
+                              ? boxResolved.box
+                              : seg.pct;
+
+                          if (isEditableTarget) {
+                            const handles: Array<{ id: BboxDragHandle; label: string }> = [
+                              { id: 'nw', label: 'Resize top-left' },
+                              { id: 'n', label: 'Resize top' },
+                              { id: 'ne', label: 'Resize top-right' },
+                              { id: 'e', label: 'Resize right' },
+                              { id: 'se', label: 'Resize bottom-right' },
+                              { id: 's', label: 'Resize bottom' },
+                              { id: 'sw', label: 'Resize bottom-left' },
+                              { id: 'w', label: 'Resize left' },
+                            ];
+                            return (
+                              <div
+                                key={`pxedit-${witness.manuscriptId}-${wIdx}`}
+                                className="vsf-pixel-word-box is-active is-draggable"
+                                data-testid="vsf-editable-bbox"
+                                style={{
+                                  left: `${box.x}%`,
+                                  top: `${box.y}%`,
+                                  width: `${box.w}%`,
+                                  height: `${box.h}%`,
+                                }}
+                                onPointerDown={(e) => startBboxDrag(e, 'move', box)}
+                                role="application"
+                                aria-label="Drag box to move, or drag handles to stretch"
+                              >
+                                {displayTagLabel && (
+                                  <span className="vsf-pixel-word-tag">Drag / Stretch · {displayTagLabel}</span>
+                                )}
+                                {handles.map((h) => (
+                                  <span
+                                    key={h.id}
+                                    className={`vsf-bbox-handle handle-${h.id}`}
+                                    onPointerDown={(e) => startBboxDrag(e, h.id, box)}
+                                    aria-label={h.label}
+                                  />
+                                ))}
+                              </div>
+                            );
+                          }
+
                           return (
-                            <div
-                              key={`pxedit-${witness.manuscriptId}-${wIdx}`}
-                              className="vsf-pixel-word-box is-active is-draggable"
-                              data-testid="vsf-editable-bbox"
+                            <button
+                              key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
+                              type="button"
+                              className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''}`}
+                              data-testid={isFirstActive && sIdx === 0 ? 'vsf-active-word-box' : undefined}
+                              data-validation-state={boxResolved.state}
+                              data-active-word={isActive ? 'true' : 'false'}
                               style={{
                                 left: `${box.x}%`,
                                 top: `${box.y}%`,
                                 width: `${box.w}%`,
                                 height: `${box.h}%`,
                               }}
-                              onPointerDown={(e) => startBboxDrag(e, 'move', box)}
-                              role="application"
-                              aria-label="Drag box to move, or drag handles to stretch"
+                              onClick={() => handleSelectPixelWord(witness, wIdx)}
+                              aria-label={`${wd.orig} (${wordScriptDisplay}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
+                              title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
                             >
-                              {displayTagLabel && (
-                                <span className="vsf-pixel-word-tag">Drag / Stretch · {displayTagLabel}</span>
+                              {isFirstActive && sIdx === 0 && displayTagLabel && (
+                                <span className={`vsf-pixel-word-tag ${boxResolved.cssClass}`}>
+                                  {displayTagLabel}
+                                </span>
                               )}
-                              {handles.map((h) => (
-                                <span
-                                  key={h.id}
-                                  className={`vsf-bbox-handle handle-${h.id}`}
-                                  onPointerDown={(e) => startBboxDrag(e, h.id, box)}
-                                  aria-label={h.label}
-                                />
-                              ))}
-                            </div>
+                            </button>
                           );
-                        }
-
-                        return (
-                          <button
-                            key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
-                            type="button"
-                            className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''}`}
-                            data-testid={isFirstActive && sIdx === 0 ? 'vsf-active-word-box' : undefined}
-                            data-validation-state={boxResolved.state}
-                            data-active-word={isActive ? 'true' : 'false'}
-                            style={{
-                              left: `${box.x}%`,
-                              top: `${box.y}%`,
-                              width: `${box.w}%`,
-                              height: `${box.h}%`,
-                            }}
-                            onClick={() => handleSelectPixelWord(witness, wIdx)}
-                            aria-label={`${wd.orig} (${wordScriptDisplay}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
-                            title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
-                          >
-                            {isFirstActive && sIdx === 0 && displayTagLabel && (
-                              <span className={`vsf-pixel-word-tag ${boxResolved.cssClass}`}>
-                                {displayTagLabel}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      });
-                    })}
+                        });
+                      })}
+                    </div>
                   </div>
+
+                  {renderZoomControlPill()}
 
                   <div className="vsf-zoom-crop-hud">
                     <span className="vsf-zoom-crop-pill">
-                      {crop.zoomFactor.toFixed(1)}× · {witness.folio} · Col. {witness.column}
+                      {(crop.zoomFactor * folioZoom).toFixed(1)}× · {witness.folio} · Col. {witness.column}
                     </span>
                     {!hasExactPixelMatchForSelection && wordSelection.source === 'english' && (
                       <span className="vsf-zoom-crop-pill">
@@ -3834,69 +4372,86 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </div>
             ) : (
               <div className="vsf-scroll-frame">
-                <div className="vsf-scroll-canvas">
-                  <img
-                    src={assetUrl(witness.imagePath)}
-                    alt={`${witness.manuscriptName} ${witness.folio}`}
-                    className="vsf-scroll-img"
-                    onLoad={(e) => handleImageLoad(witness.imagePath, e)}
-                  />
-                  <div className="vsf-scroll-overlay">
-                    {witness.verseBoxPct && witness.verseBoxPct.w > 0 && (
-                      <div
-                        className="vsf-hebrew-locator-box"
-                        style={{
-                          left: `${witness.verseBoxPct.x}%`,
-                          top: `${witness.verseBoxPct.y}%`,
-                          width: `${witness.verseBoxPct.w}%`,
-                          height: `${witness.verseBoxPct.h}%`,
-                        }}
-                      >
-                        <span className="vsf-hebrew-locator-tag">
-                          {book.name} {chapter}:{verse} · Col. {witness.column}
-                        </span>
-                      </div>
-                    )}
-
-                    {witness.words.map((wd, wIdx) => {
-                      const isActive = activeSet.has(wIdx);
-                      const isFirstActive = isActive && firstActiveIdx === wIdx;
-                      const canonicalIdx = wd.idx ?? wIdx;
-                      const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
-                      const segments = getWordEntryBoxes(wd);
-                      const wordScriptDisplay = formatManuscriptWordScript(
-                        wd.fullAncient || wd.ancient,
-                        witness.manuscriptId,
-                        witness.language,
-                      );
-                      return segments.map((seg, sIdx) => {
-                        const boxResolved = resolveWordBoxValidation(
-                          validationByKey[wKey],
-                          localUserVotes[wKey],
-                          seg.pct,
-                        );
-                        const box = sIdx === 0 ? boxResolved.box : seg.pct;
-                        return (
-                          <button
-                            key={`fullbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
-                            type="button"
-                            className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''}`}
-                            data-testid={isFirstActive && sIdx === 0 ? 'vsf-active-word-box' : undefined}
-                            data-validation-state={boxResolved.state}
-                            data-active-word={isActive ? 'true' : 'false'}
+                <div
+                  ref={attachFolioViewportRef}
+                  className={`vsf-panzoom-viewport vsf-scroll-panzoom-viewport${folioZoom > 1.02 ? ' is-zoomed' : ''}${isFolioPanning ? ' is-panning' : ''}`}
+                  data-testid="web-folio-viewport"
+                  onPointerDownCapture={handleViewportPointerDownCapture}
+                  onClickCapture={handleViewportClickCapture}
+                >
+                  <div
+                    className={`vsf-panzoom-layer${isFolioPanning ? ' is-interacting' : ''}`}
+                    style={{
+                      transform: `translate3d(${folioPan.x}px, ${folioPan.y}px, 0) scale(${folioZoom})`,
+                    }}
+                  >
+                    <div className="vsf-scroll-canvas">
+                      <img
+                        src={assetUrl(witness.imagePath)}
+                        alt={`${witness.manuscriptName} ${witness.folio}`}
+                        className="vsf-scroll-img"
+                        draggable={false}
+                        onLoad={(e) => handleImageLoad(witness.imagePath, e)}
+                      />
+                      <div className="vsf-scroll-overlay">
+                        {witness.verseBoxPct && witness.verseBoxPct.w > 0 && (
+                          <div
+                            className="vsf-hebrew-locator-box"
                             style={{
-                              left: `${box.x}%`,
-                              top: `${box.y}%`,
-                              width: `${box.w}%`,
-                              height: `${box.h}%`,
+                              left: `${witness.verseBoxPct.x}%`,
+                              top: `${witness.verseBoxPct.y}%`,
+                              width: `${witness.verseBoxPct.w}%`,
+                              height: `${witness.verseBoxPct.h}%`,
                             }}
-                            onClick={() => handleSelectPixelWord(witness, wIdx)}
-                            title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”`}
-                          />
-                        );
-                      });
-                    })}
+                          >
+                            <span className="vsf-hebrew-locator-tag">
+                              {book.name} {chapter}:{verse} · Col. {witness.column}
+                            </span>
+                          </div>
+                        )}
+
+                        {witness.words.map((wd, wIdx) => {
+                          const isActive = activeSet.has(wIdx);
+                          const isFirstActive = isActive && firstActiveIdx === wIdx;
+                          const canonicalIdx = wd.idx ?? wIdx;
+                          const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
+                          const segments = getWordEntryBoxes(wd);
+                          const wordScriptDisplay = formatManuscriptWordScript(
+                            wd.fullAncient || wd.ancient,
+                            witness.manuscriptId,
+                            witness.language,
+                          );
+                          return segments.map((seg, sIdx) => {
+                            const boxResolved = resolveWordBoxValidation(
+                              validationByKey[wKey],
+                              localUserVotes[wKey],
+                              seg.pct,
+                            );
+                            const box = sIdx === 0 ? boxResolved.box : seg.pct;
+                            return (
+                              <button
+                                key={`fullbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
+                                type="button"
+                                className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''}`}
+                                data-testid={isFirstActive && sIdx === 0 ? 'vsf-active-word-box' : undefined}
+                                data-validation-state={boxResolved.state}
+                                data-active-word={isActive ? 'true' : 'false'}
+                                style={{
+                                  left: `${box.x}%`,
+                                  top: `${box.y}%`,
+                                  width: `${box.w}%`,
+                                  height: `${box.h}%`,
+                                }}
+                                onClick={() => handleSelectPixelWord(witness, wIdx)}
+                                title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”`}
+                              />
+                            );
+                          });
+                        })}
+                      </div>
+                    </div>
                   </div>
+                  {renderZoomControlPill()}
                 </div>
               </div>
             )}
@@ -4182,6 +4737,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               gloss: primaryWd?.gloss || activeWord?.gloss || '',
               isGreek: witnessIsGreek,
               noteText: loupeNoteText,
+              manuscriptId: witness.manuscriptId,
+              language: witness.language,
             })}
           </div>
         </div>
@@ -4249,39 +4806,56 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         <div className="vsf-viewer-grid">
           <div className="vsf-scroll-stage">
             <div className="vsf-scroll-frame">
-              <div className="vsf-scroll-canvas">
-                <img
-                  src={assetUrl(activeHighlight.imagePath)}
-                  alt={activeHighlight.folioLabel}
-                  className="vsf-scroll-img"
-                  onLoad={(e) => handleImageLoad(activeHighlight.imagePath, e)}
-                />
-                <div className="vsf-scroll-overlay">
-                  {activeHighlight.regions.map((region, idx) => {
-                    const isActive = region.id === activeRegion.id;
-                    return (
-                      <button
-                        key={region.id}
-                        type="button"
-                        className={`vsf-region-box ${isActive ? 'is-active' : ''}`}
-                        style={{
-                          left: `${region.box.x}%`,
-                          top: `${region.box.y}%`,
-                          width: `${region.box.width}%`,
-                          height: `${region.box.height}%`,
-                        }}
-                        onClick={() => {
-                          const targetItem = allKeyWordItems[idx];
-                          if (targetItem) handleSelectWordChip(targetItem);
-                        }}
-                        aria-label={`${region.label}: ${region.ancientLetters} (${region.englishGloss})`}
-                        title={`${region.label} — ${region.ancientLetters}`}
-                      >
-                        <span className="vsf-region-tag">{idx + 1}</span>
-                      </button>
-                    );
-                  })}
+              <div
+                ref={attachFolioViewportRef}
+                className={`vsf-panzoom-viewport vsf-scroll-panzoom-viewport${folioZoom > 1.02 ? ' is-zoomed' : ''}${isFolioPanning ? ' is-panning' : ''}`}
+                data-testid="web-folio-viewport"
+                onPointerDownCapture={handleViewportPointerDownCapture}
+                onClickCapture={handleViewportClickCapture}
+              >
+                <div
+                  className={`vsf-panzoom-layer${isFolioPanning ? ' is-interacting' : ''}`}
+                  style={{
+                    transform: `translate3d(${folioPan.x}px, ${folioPan.y}px, 0) scale(${folioZoom})`,
+                  }}
+                >
+                  <div className="vsf-scroll-canvas">
+                    <img
+                      src={assetUrl(activeHighlight.imagePath)}
+                      alt={activeHighlight.folioLabel}
+                      className="vsf-scroll-img"
+                      draggable={false}
+                      onLoad={(e) => handleImageLoad(activeHighlight.imagePath, e)}
+                    />
+                    <div className="vsf-scroll-overlay">
+                      {activeHighlight.regions.map((region, idx) => {
+                        const isActive = region.id === activeRegion.id;
+                        return (
+                          <button
+                            key={region.id}
+                            type="button"
+                            className={`vsf-region-box ${isActive ? 'is-active' : ''}`}
+                            style={{
+                              left: `${region.box.x}%`,
+                              top: `${region.box.y}%`,
+                              width: `${region.box.width}%`,
+                              height: `${region.box.height}%`,
+                            }}
+                            onClick={() => {
+                              const targetItem = allKeyWordItems[idx];
+                              if (targetItem) handleSelectWordChip(targetItem);
+                            }}
+                            aria-label={`${region.label}: ${region.ancientLetters} (${region.englishGloss})`}
+                            title={`${region.label} — ${region.ancientLetters}`}
+                          >
+                            <span className="vsf-region-tag">{idx + 1}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
+                {renderZoomControlPill()}
               </div>
             </div>
 
@@ -4357,6 +4931,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               gloss: activeRegion.englishGloss,
               isGreek: regionIsGreek,
               noteText: activeRegion.letterGuide,
+              manuscriptId: activeHighlight.manuscriptId,
+              language: regionIsGreek ? 'Greek' : 'Hebrew',
             })}
           </div>
         </div>
@@ -4475,32 +5051,49 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             </div>
 
             <div className="vsf-scroll-frame">
-              <div className="vsf-scroll-canvas">
-                <img
-                  src={assetUrl(resolved.imagePath)}
-                  alt={`${resolved.manuscriptName} fol. ${resolved.folio} — ${book.name} ${resolved.verseRangeLabel}`}
-                  className="vsf-scroll-img"
-                  onLoad={(e) => handleImageLoad(resolved.imagePath, e)}
-                />
-                {showColumnLocator && (
-                  <div className="vsf-scroll-overlay">
-                    <div
-                      className="vsf-hebrew-locator-box"
-                      style={{
-                        left: `${activeCol.box.x}%`,
-                        top: `${activeCol.box.y}%`,
-                        width: `${activeCol.box.width}%`,
-                        height: `${activeCol.box.height}%`,
-                      }}
-                    >
-                      <span className="vsf-hebrew-locator-tag">
-                        {columnOverride === null || columnOverride === resolved.columnIndex
-                          ? `Est. ${activeCol.label} · ${book.name} ${chapter}:${verse}`
-                          : `${activeCol.label} (panning)`}
-                      </span>
-                    </div>
+              <div
+                ref={attachFolioViewportRef}
+                className={`vsf-panzoom-viewport vsf-scroll-panzoom-viewport${folioZoom > 1.02 ? ' is-zoomed' : ''}${isFolioPanning ? ' is-panning' : ''}`}
+                data-testid="web-folio-viewport"
+                onPointerDownCapture={handleViewportPointerDownCapture}
+                onClickCapture={handleViewportClickCapture}
+              >
+                <div
+                  className={`vsf-panzoom-layer${isFolioPanning ? ' is-interacting' : ''}`}
+                  style={{
+                    transform: `translate3d(${folioPan.x}px, ${folioPan.y}px, 0) scale(${folioZoom})`,
+                  }}
+                >
+                  <div className="vsf-scroll-canvas">
+                    <img
+                      src={assetUrl(resolved.imagePath)}
+                      alt={`${resolved.manuscriptName} fol. ${resolved.folio} — ${book.name} ${resolved.verseRangeLabel}`}
+                      className="vsf-scroll-img"
+                      draggable={false}
+                      onLoad={(e) => handleImageLoad(resolved.imagePath, e)}
+                    />
+                    {showColumnLocator && (
+                      <div className="vsf-scroll-overlay">
+                        <div
+                          className="vsf-hebrew-locator-box"
+                          style={{
+                            left: `${activeCol.box.x}%`,
+                            top: `${activeCol.box.y}%`,
+                            width: `${activeCol.box.width}%`,
+                            height: `${activeCol.box.height}%`,
+                          }}
+                        >
+                          <span className="vsf-hebrew-locator-tag">
+                            {columnOverride === null || columnOverride === resolved.columnIndex
+                              ? `Est. ${activeCol.label} · ${book.name} ${chapter}:${verse}`
+                              : `${activeCol.label} (panning)`}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
+                {renderZoomControlPill()}
               </div>
             </div>
 
@@ -4558,6 +5151,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 originalForm: activeWord.orig,
                 gloss: activeWord.gloss,
                 isGreek: !isHebrewOrAramaic,
+                manuscriptId: resolved.manuscriptId,
+                language: resolved.language,
               })}
           </div>
         </div>

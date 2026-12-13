@@ -2312,3 +2312,352 @@
   font-size: 0.72rem;
   color: var(--ink-secondary);
 }
+
+/* ==========================================================================
+   Two-Touch Pinch-to-Zoom, Wheel Zoom & Pan Viewport + Control Pill
+   ========================================================================== */
+
+.vsf-panzoom-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.vsf-scroll-panzoom-viewport {
+  border-radius: 4px;
+}
+
+.vsf-panzoom-viewport.is-zoomed {
+  cursor: grab;
+}
+
+.vsf-panzoom-viewport.is-zoomed.is-panning {
+  cursor: grabbing;
+}
+
+.vsf-panzoom-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.vsf-panzoom-layer .vsf-bbox-handle {
+  width: calc(11px / var(--vsf-handle-scale, 1));
+  height: calc(11px / var(--vsf-handle-scale, 1));
+  border-width: calc(2px / var(--vsf-handle-scale, 1));
+}
+
+.vsf-panzoom-layer .vsf-bbox-handle.handle-nw {
+  top: calc(-6px / var(--vsf-handle-scale, 1));
+  left: calc(-6px / var(--vsf-handle-scale, 1));
+}
+.vsf-panzoom-layer .vsf-bbox-handle.handle-n {
+  top: calc(-6px / var(--vsf-handle-scale, 1));
+}
+.vsf-panzoom-layer .vsf-bbox-handle.handle-ne {
+  top: calc(-6px / var(--vsf-handle-scale, 1));
+  right: calc(-6px / var(--vsf-handle-scale, 1));
+}
+.vsf-panzoom-layer .vsf-bbox-handle.handle-e {
+  right: calc(-6px / var(--vsf-handle-scale, 1));
+}
+.vsf-panzoom-layer .vsf-bbox-handle.handle-se {
+  bottom: calc(-6px / var(--vsf-handle-scale, 1));
+  right: calc(-6px / var(--vsf-handle-scale, 1));
+}
+.vsf-panzoom-layer .vsf-bbox-handle.handle-s {
+  bottom: calc(-6px / var(--vsf-handle-scale, 1));
+}
+.vsf-panzoom-layer .vsf-bbox-handle.handle-sw {
+  bottom: calc(-6px / var(--vsf-handle-scale, 1));
+  left: calc(-6px / var(--vsf-handle-scale, 1));
+}
+.vsf-panzoom-layer .vsf-bbox-handle.handle-w {
+  left: calc(-6px / var(--vsf-handle-scale, 1));
+}
+
+.vsf-web-zoom-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(24, 20, 16, 0.84);
+  border: 1px solid rgba(255, 213, 107, 0.45);
+  color: #f9f3e5;
+  box-shadow: 0 4px 14px rgba(14, 10, 6, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.vsf-web-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #f9f3e5;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.vsf-web-zoom-btn:hover:not(:disabled) {
+  background: rgba(255, 213, 107, 0.22);
+  color: #fff6d6;
+}
+
+.vsf-web-zoom-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.vsf-web-zoom-btn.is-reset {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.vsf-web-zoom-sep {
+  color: rgba(255, 213, 107, 0.35);
+  font-size: 0.68rem;
+  line-height: 1;
+  user-select: none;
+}
+
+.vsf-web-zoom-readout {
+  min-width: 34px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #ffd56b;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Word & Scribal Insights + Related Word Concordance Chips
+   ========================================================================== */
+
+.vsf-word-insights {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(156, 115, 39, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vsf-word-insights-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7d5918;
+}
+
+.vsf-insights-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vsf-insight-note-card {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: linear-gradient(155deg, #fdf9f0 0%, #f7efe0 100%);
+  border: 1px solid rgba(176, 146, 94, 0.36);
+  border-left: 3px solid var(--vsf-ochre);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vsf-insight-note-card.is-tetragrammaton {
+  border-left-color: #9c7327;
+}
+
+.vsf-insight-note-card.is-nomina-sacra {
+  border-left-color: #2f4f6f;
+  background: linear-gradient(155deg, #fcfaf5 0%, #f3f5f8 100%);
+}
+
+.vsf-insight-note-card.is-manuscript-script {
+  background: #fbf7ee;
+  border-left-color: rgba(156, 115, 39, 0.55);
+}
+
+.vsf-insight-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vsf-insight-badge {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b4c12;
+}
+
+.vsf-insight-badge.is-family {
+  color: #5c3f0c;
+}
+
+.vsf-insight-forms {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.vsf-insight-form-pill {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(156, 115, 39, 0.32);
+  font-family: var(--font-greek);
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.vsf-insight-note-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-primary);
+}
+
+.vsf-insight-note-body {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.46;
+  color: var(--ink-secondary);
+}
+
+.vsf-insight-family-card {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fdf8ec;
+  border: 1px solid rgba(156, 115, 39, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vsf-insight-family-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vsf-insight-family-title {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.vsf-insight-family-summary {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.42;
+  color: var(--ink-secondary);
+}
+
+.vsf-related-words-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.vsf-related-word-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--bg-paper);
+  border: 1px solid rgba(156, 115, 39, 0.38);
+  color: var(--ink-primary);
+  font-size: 0.73rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease,
+    transform 120ms ease;
+}
+
+.vsf-related-word-chip:hover {
+  background: #f9efd9;
+  border-color: var(--vsf-ochre);
+  box-shadow: 0 2px 6px rgba(156, 115, 39, 0.16);
+}
+
+.vsf-related-word-chip.is-current {
+  background: rgba(156, 115, 39, 0.14);
+  border-color: var(--vsf-ochre);
+  font-weight: 600;
+}
+
+.vsf-related-chip-lemma {
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.vsf-related-chip-lemma.is-hebrew {
+  font-family: var(--font-hebrew);
+  font-size: 0.92rem;
+}
+
+.vsf-related-chip-lemma.is-greek {
+  font-family: var(--font-greek);
+  font-size: 0.8rem;
+}
+
+.vsf-related-chip-text {
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+
+.vsf-related-chip-icon {
+  color: #8c5a10;
+  flex-shrink: 0;
+}
+
+
