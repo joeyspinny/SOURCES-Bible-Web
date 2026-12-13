@@ -57,3 +57,17 @@ SOURCES Bible is a non-commercial educational and textual-provenance explorer. I
   Licensed under **Creative Commons Attribution-NonCommercial-ShareAlike (CC BY-NC-SA)** (`https://codexsinaiticus.org`). Used strictly for non-commercial scholarly manuscript folio inspection and textual comparison.
 - **Dead Sea Scrolls & Archival Manuscript Plates:**  
   Israel Antiquities Authority / Leon Levy Dead Sea Scrolls Digital Library, Shrine of the Book (1QIsaᵃ), National Library of Russia (Leningrad Codex B19A), Biblioteca Apostolica Vaticana (Codex Vaticanus), and British Library (Codex Sinaiticus & Alexandrinus) — referenced for non-commercial educational study.
+
+---
+
+## 3. Scripture Pixels Word-Level Manuscript Alignment (`.spix.json` v1.1.0)
+
+- **Scripture Pixels Standoff Alignment Data (`https://github.com/joeyspinny/scripture-pixels`):**  
+  Standoff polygon coordinates, reading-order indices, and community verification patches in `public/data/scripture-pixels/` are licensed under **Creative Commons Zero 1.0 Universal (`CC0-1.0`) / Creative Commons Attribution 4.0 (`CC-BY-4.0`)** without claiming rights over underlying institutional scans.
+- **Clear-Bible MACULA Hebrew OT & Greek NT Word Identifiers (`BCVWW`):**  
+  Canonical word/morpheme identifiers (`o...`, `n...`) provided by Clear-Bible MACULA (`https://github.com/Clear-Bible/macula-hebrew`, `https://github.com/Clear-Bible/macula-greek`) under **Creative Commons Attribution 4.0 International (`CC BY 4.0`)**.
+- **Codex Vaticanus (`Vat.gr.1209`, GA 03 / B):**  
+  Official IIIF Presentation/Image API manifests, canvases, and archival folio scans served by **Biblioteca Apostolica Vaticana — DigiVatLib** (`https://digi.vatlib.it/view/MSS_Vat.gr.1209`), copyright © Biblioteca Apostolica Vaticana; referenced via IIIF standoff URIs and lightweight web preview plates.
+- **Leningrad Codex (`Firkovich B 19a`):**  
+  Public domain archival folio scans of Codex Leningradensis (c. 1008–1009 CE, National Library of Russia, St. Petersburg) sourced via Wikimedia Commons / public domain digital archives.
+

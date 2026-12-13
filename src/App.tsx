@@ -5,6 +5,7 @@ import {
   BookOpen,
   Compass,
   Info,
+  Layers,
   Navigation,
   ScrollText,
   Sparkles,
@@ -26,12 +27,19 @@ import { FeedbackComposer } from './components/FeedbackComposer';
 import { ShareCardModal } from './components/ShareCardModal';
 import { BboxFixToastTray } from './components/BboxFixToastTray';
 import { ConcordanceDrawer } from './components/ConcordanceDrawer';
+import { ScripturePixelsDrawer } from './components/ScripturePixelsDrawer';
 import { UnifiedSearchBox } from './components/UnifiedSearchBox';
 import {
   useConcordanceSearch,
   type ConcordanceMode,
 } from './hooks/useConcordanceSearch';
 import type { PixelWordQuery } from './hooks/usePixelLookup';
+import type { SpixDatasetDescriptor } from './types/spix';
+import {
+  SPIX_DATASETS,
+  findSpixDatasetsForBook,
+  loadSpixManifestDatasets,
+} from './utils/spixStore';
 import { getStoryExampleForBook } from './data/storyManuscriptExamples';
 import {
   getCollectionById,
@@ -227,6 +235,42 @@ export function App(): React.ReactElement {
 
   const [sortField, setSortField] = useState<SortField>('order');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
+
+  const [spixDatasets, setSpixDatasets] = useState<SpixDatasetDescriptor[]>(SPIX_DATASETS);
+  const [spixDrawer, setSpixDrawer] = useState<{
+    isOpen: boolean;
+    datasetId: string;
+    chapter?: number;
+    verse?: number;
+  }>({
+    isOpen: false,
+    datasetId: SPIX_DATASETS[0]?.id ?? 'vaticanus-1jn',
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    loadSpixManifestDatasets().then((list) => {
+      if (!cancelled && list.length > 0) {
+        setSpixDatasets(list);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleOpenSpixDrawer = useCallback(
+    (datasetId?: string, chapter?: number, verse?: number) => {
+      const targetId = datasetId || spixDatasets[0]?.id || 'vaticanus-1jn';
+      setSpixDrawer({
+        isOpen: true,
+        datasetId: targetId,
+        chapter,
+        verse,
+      });
+    },
+    [spixDatasets],
+  );
 
   const handleVerseInspectChange = useCallback(
     (wordParam: string | null, witnessId: string | null) => {
@@ -1442,6 +1486,8 @@ export function App(): React.ReactElement {
                     onXRayStrongs={handleOpenXRayForStrongs}
                     onNavigateToCrossRef={handleNavigateToCrossRef}
                     onReturnFromCrossRef={handleReturnFromCrossRef}
+                    spixDatasets={spixDatasets}
+                    onOpenSpixDrawer={handleOpenSpixDrawer}
                   />
                 ) : (
                   <>
@@ -1634,7 +1680,8 @@ export function App(): React.ReactElement {
 
                           {(() => {
                             const storyExample = getStoryExampleForBook(zoomedBook.id);
-                            if (!storyExample) return null;
+                            const bookSpix = findSpixDatasetsForBook(zoomedBook.id, spixDatasets);
+                            if (!storyExample && bookSpix.length === 0) return null;
                             return (
                               <div
                                 className="book-overview-story-link-row"
@@ -1650,18 +1697,41 @@ export function App(): React.ReactElement {
                                 }}
                               >
                                 <span style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-                                  Featured in the Story Essay: <strong>{storyExample.reference}</strong> —{' '}
-                                  {storyExample.title}
+                                  {storyExample ? (
+                                    <>
+                                      Featured in the Story Essay: <strong>{storyExample.reference}</strong> —{' '}
+                                      {storyExample.title}
+                                    </>
+                                  ) : (
+                                    <>
+                                      Word-Level Manuscript Alignment: <strong>{bookSpix[0].witnessLabel}</strong> ({bookSpix[0].scopeLabel})
+                                    </>
+                                  )}
                                 </span>
-                                <button
-                                  type="button"
-                                  className="inline-methodology-link"
-                                  data-testid={`overview-story-link-${zoomedBook.id}`}
-                                  onClick={() => handleSwitchSection('story', storyExample.id)}
-                                >
-                                  <ScrollText size={12} />
-                                  <span>Inspect Real Manuscript Plate in Story →</span>
-                                </button>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                                  {bookSpix.length > 0 && (
+                                    <button
+                                      type="button"
+                                      className="inline-methodology-link"
+                                      data-testid={`overview-spix-link-${zoomedBook.id}`}
+                                      onClick={() => handleOpenSpixDrawer(bookSpix[0].id)}
+                                    >
+                                      <Layers size={12} />
+                                      <span>Word Ink Polygons (Scripture Pixels) →</span>
+                                    </button>
+                                  )}
+                                  {storyExample && (
+                                    <button
+                                      type="button"
+                                      className="inline-methodology-link"
+                                      data-testid={`overview-story-link-${zoomedBook.id}`}
+                                      onClick={() => handleSwitchSection('story', storyExample.id)}
+                                    >
+                                      <ScrollText size={12} />
+                                      <span>Inspect Real Manuscript Plate in Story →</span>
+                                    </button>
+                                  )}
+                                </div>
                               </div>
                             );
                           })()}
@@ -1899,6 +1969,17 @@ export function App(): React.ReactElement {
                   <option value="alexandrian_uncials">Great Uncials / Alexandrian</option>
                   <option value="byzantine_western">Byzantine &amp; Western</option>
                 </select>
+
+                <button
+                  type="button"
+                  className="btn-archival"
+                  data-testid="sources-open-spix-btn"
+                  onClick={() => handleOpenSpixDrawer()}
+                  title="Browse word-aligned manuscript folios in Scripture Pixels"
+                >
+                  <Layers size={14} />
+                  <span>Word Ink Folios</span>
+                </button>
               </div>
             </div>
 
@@ -2244,6 +2325,8 @@ export function App(): React.ReactElement {
       <ManuscriptModal
         manuscript={activeManuscript}
         booksById={booksById}
+        spixDatasets={spixDatasets}
+        onOpenSpixDrawer={(datasetId) => handleOpenSpixDrawer(datasetId)}
         onClose={() => setActiveManuscriptId(null)}
         onSelectBook={(bookId) => handleEnterBook(bookId)}
         onOpenShareCard={(payload) => setShareCardPayload(payload)}
@@ -2454,6 +2537,23 @@ export function App(): React.ReactElement {
       <ShareCardModal
         payload={shareCardPayload}
         onClose={() => setShareCardPayload(null)}
+      />
+
+      <ScripturePixelsDrawer
+        isOpen={spixDrawer.isOpen}
+        datasets={spixDatasets}
+        activeDatasetId={spixDrawer.datasetId}
+        initialChapter={spixDrawer.chapter ?? null}
+        initialVerse={spixDrawer.verse ?? null}
+        onChangeDataset={(datasetId) =>
+          setSpixDrawer((prev) => ({ ...prev, datasetId, chapter: undefined, verse: undefined }))
+        }
+        onClose={() => setSpixDrawer((prev) => ({ ...prev, isOpen: false }))}
+        onOpenVerseInStudy={(bookId, ch, v, msId, wParam) => {
+          handleOpenStoryLiveFolio(bookId, ch, v, msId, wParam);
+          setVerseInspectorTab('spix');
+        }}
+        onOpenManuscriptRecord={(msId) => setActiveManuscriptId(msId)}
       />
 
       <BboxFixToastTray />
