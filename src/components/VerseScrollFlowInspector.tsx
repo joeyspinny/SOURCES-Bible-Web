@@ -3945,6 +3945,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           localUserVotes[wKey],
           fallbackPct,
           voterUid,
+          { status: wd.status, alignerMethod: wd.alignerMethod, confidence: wd.confidence, precision: witness.precision },
         );
         return resolved.box === wd.pct ? wd : { ...wd, pct: resolved.box };
       }),
@@ -3979,8 +3980,27 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             localUserVotes[primaryWordKey],
             savedLocalOverride || primaryOriginalBox,
             voterUid,
+            primaryWd
+              ? { status: primaryWd.status, alignerMethod: primaryWd.alignerMethod, confidence: primaryWd.confidence, precision: witness.precision }
+              : undefined,
           )
         : null;
+
+    // Collect unconfirmed Kraken-flagged words in this verse for quick 1-click contextual triage
+    const needsReviewWordIndices: number[] = [];
+    witness.words.forEach((wd, wIdx) => {
+      if (wd.status !== 'needs_review') return;
+      const canonicalIdx = wd.idx ?? wIdx;
+      const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
+      const res = resolveWordBoxValidation(
+        validationByKey[wKey],
+        localUserVotes[wKey],
+        wd.pct,
+        voterUid,
+        { status: wd.status, alignerMethod: wd.alignerMethod, confidence: wd.confidence, precision: witness.precision },
+      );
+      if (res.state === 'flagged') needsReviewWordIndices.push(wIdx);
+    });
 
     // Collect active boxes (applying 5-state validated/proposed box or live drag draft)
     const activeBoxList: Array<{ wordIdx: number; word: PixelWordEntry; pct: PixelBox }> = [];
@@ -3996,7 +4016,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         const fallbackSegPct = sIdx === 0 && ovPct ? ovPct : seg.pct;
         const resolvedSeg =
           sIdx === 0
-            ? resolveWordBoxValidation(validationByKey[wKey], localUserVotes[wKey], fallbackSegPct, voterUid)
+            ? resolveWordBoxValidation(
+                validationByKey[wKey],
+                localUserVotes[wKey],
+                fallbackSegPct,
+                voterUid,
+                { status: wd.status, alignerMethod: wd.alignerMethod, confidence: wd.confidence, precision: witness.precision },
+              )
             : null;
         const effPct =
           idx === firstActiveIdx && sIdx === 0 && isEditingBox && draftBoxPct
@@ -4322,6 +4348,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                             localUserVotes[wKey],
                             fallbackSegPct,
                             voterUid,
+                            { status: wd.status, alignerMethod: wd.alignerMethod, confidence: wd.confidence, precision: witness.precision },
                           );
                           const isEditableTarget = isEditingBox && isFirstActive && sIdx === 0 && draftBoxPct;
                           const box = isEditableTarget
@@ -4472,6 +4499,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                               localUserVotes[wKey],
                               seg.pct,
                               voterUid,
+                              { status: wd.status, alignerMethod: wd.alignerMethod, confidence: wd.confidence, precision: witness.precision },
                             );
                             const box = sIdx === 0 ? boxResolved.box : seg.pct;
                             return (
@@ -4574,6 +4602,24 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       >
                         {formattedAncient}
                       </span>
+                    )}
+                    {needsReviewWordIndices.length > 0 && (
+                      <button
+                        type="button"
+                        className="vsf-inline-text-btn"
+                        data-testid="web-needs-review-jump-btn"
+                        title="Jump to the next AI-flagged word in this verse"
+                        onClick={() => {
+                          const curIdx = firstActiveIdx ?? -1;
+                          const nextIdx =
+                            needsReviewWordIndices.find((i) => i > curIdx) ?? needsReviewWordIndices[0];
+                          if (nextIdx !== undefined) handleSelectPixelWord(witness, nextIdx);
+                        }}
+                      >
+                        {needsReviewWordIndices.length === 1
+                          ? '1 to review →'
+                          : `${needsReviewWordIndices.length} to review →`}
+                      </button>
                     )}
                   </div>
 
@@ -4681,7 +4727,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   </span>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-ai" aria-hidden="true" />
-                    <span>Gemini</span>
+                    <span>Kraken / AI</span>
                   </span>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-flagged" aria-hidden="true" />

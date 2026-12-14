@@ -204,3 +204,37 @@ test('campaignApi helpers sanitize contributor names and format spix patch expor
     { x: 0, y: 96, w: 0.8, h: 4 },
   );
 });
+
+test('resolveWordBoxValidation surfaces Kraken CTC label and AI needs_review flags cleanly', () => {
+  const krakenClean = api.resolveWordBoxValidation(undefined, undefined, AI_BOX, 'viewer_me', {
+    status: 'moe_consensus',
+    alignerMethod: 'kraken_ctc_wfst_v1',
+    confidence: 0.948,
+    precision: 'kraken-ctc-verified',
+  });
+  assert.equal(krakenClean.state, 'ai');
+  assert.equal(krakenClean.badgeLabel, 'Kraken CTC');
+  assert.equal(krakenClean.neuralConfidence, 0.948);
+
+  const krakenFlagged = api.resolveWordBoxValidation(undefined, undefined, AI_BOX, 'viewer_me', {
+    status: 'needs_review',
+    alignerMethod: 'kraken_ctc_wfst_v1',
+    confidence: 0.64,
+    precision: 'kraken-ctc-verified',
+  });
+  assert.equal(krakenFlagged.state, 'flagged');
+  assert.equal(krakenFlagged.cssClass, 'is-box-flagged');
+  assert.equal(krakenFlagged.badgeLabel, 'Needs review');
+
+  // Human confirmation always overrides AI needs_review
+  const humanConfirmed = api.resolveWordBoxValidation(
+    { wordKey: 'k', manuscriptId: 'codex-vaticanus', wordIdx: 0, status: 'validated', validatedBy: 'community_consensus', validatedBoxPct: VALIDATED_BOX },
+    undefined,
+    AI_BOX,
+    'viewer_me',
+    { status: 'needs_review', alignerMethod: 'kraken_ctc_wfst_v1', confidence: 0.64 },
+  );
+  assert.equal(humanConfirmed.state, 'confirmed');
+  assert.equal(humanConfirmed.badgeLabel, 'Confirmed');
+});
+

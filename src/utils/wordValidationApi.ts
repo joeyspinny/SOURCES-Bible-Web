@@ -289,11 +289,19 @@ export interface ResolvedWordBoxValidation {
   exceptionReason: string | null;
 }
 
+export interface WordAlignmentMeta {
+  status?: string;
+  alignerMethod?: string;
+  confidence?: number;
+  precision?: string;
+}
+
 export function resolveWordBoxValidation(
   record: WordValidationRecord | undefined,
   localVote: LocalUserWordVote | undefined,
   fallbackPct: BboxRectPct,
   myVoterUid?: string,
+  wordAlignmentMeta?: WordAlignmentMeta,
 ): ResolvedWordBoxValidation {
   const isHumanConfirmed = Boolean(
     record?.status === 'validated' &&
@@ -308,6 +316,11 @@ export function resolveWordBoxValidation(
       ? (localVote?.proposedBoxPct ?? localVote?.boxPct ?? record?.userProposedBoxPct ?? null)
       : null;
 
+  const metaConfidence =
+    typeof wordAlignmentMeta?.confidence === 'number' && Number.isFinite(wordAlignmentMeta.confidence)
+      ? wordAlignmentMeta.confidence
+      : null;
+
   const sharedMeta = {
     proposedByName: record?.proposedByName ?? null,
     proposedByUid: record?.proposedByUid ?? null,
@@ -316,7 +329,7 @@ export function resolveWordBoxValidation(
     neuralConfidence:
       typeof record?.neuralConfidence === 'number' && Number.isFinite(record.neuralConfidence)
         ? record.neuralConfidence
-        : null,
+        : metaConfidence,
     moeTier: record?.moeTier ?? null,
     exceptionReason: record?.exceptionReason ?? null,
   };
@@ -396,11 +409,27 @@ export function resolveWordBoxValidation(
     };
   }
 
+  if (wordAlignmentMeta?.status === 'needs_review') {
+    return {
+      ...sharedMeta,
+      state: 'flagged',
+      cssClass: 'is-box-flagged',
+      badgeLabel: 'Needs review',
+      exceptionReason: sharedMeta.exceptionReason ?? 'ai_needs_review',
+      box: record?.displayBoxPct ?? record?.effectiveBoxPct ?? fallbackPct,
+      userVerdict,
+    };
+  }
+
+  const isKrakenCtc =
+    wordAlignmentMeta?.alignerMethod === 'kraken_ctc_wfst_v1' ||
+    wordAlignmentMeta?.precision === 'kraken-ctc-verified';
+
   return {
     ...sharedMeta,
     state: 'ai',
     cssClass: 'is-box-ai',
-    badgeLabel: 'Gemini labeled',
+    badgeLabel: isKrakenCtc ? 'Kraken CTC' : 'Gemini labeled',
     box: record?.displayBoxPct ?? record?.effectiveBoxPct ?? fallbackPct,
     userVerdict,
   };
