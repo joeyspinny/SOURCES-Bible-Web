@@ -29,6 +29,25 @@ export type SpixFlagReason =
   | 'unclear_ink'
   | 'other';
 
+export type SpixApparatusCategory =
+  | 'scribal_omission'
+  | 'corrector1_marginalia'
+  | 'scribal_error_corrected'
+  | 'known_codex_variant'
+  | 'word_order_transposition'
+  | 'corrector2_reinker'
+  | 'codex_orthography'
+  | 'physical_stain_unclear';
+
+export interface SpixTextualCriticism {
+  apparatus_category?: SpixApparatusCategory;
+  critical_base?: string | null;
+  witness_firsthand?: string | null;
+  corrector_readings?: Array<{ hand: string; text: string }>;
+  source?: string | null;
+  scholarly_note?: string | null;
+}
+
 export interface SpixProvenanceExperts {
   layout_snr?: number;
   aligner_score?: number;
@@ -39,6 +58,7 @@ export interface SpixProvenanceExperts {
   judge_verdict?: SpixJudgeVerdict | null;
   judge_rationale?: string | null;
   consensus_tier?: SpixConsensusTier;
+  paleography_resolution?: string | null;
 }
 
 export interface SpixProvenance {
@@ -79,6 +99,7 @@ export interface SpixWord {
   regions: SpixRegion[];
   provenance: SpixProvenance;
   notes?: string | null;
+  textual_criticism?: SpixTextualCriticism | null;
 }
 
 export interface SpixLayoutRegion {
@@ -110,6 +131,9 @@ export interface SpixBatchMetrics {
   moe_consensus_count?: number;
   needs_review_count?: number;
   consensus_rate?: number;
+  total_verses?: number;
+  recognized_verses?: number;
+  verse_recognition_rate?: number;
   gemini_model?: string;
   gemini_input_tokens?: number;
   gemini_output_tokens?: number;

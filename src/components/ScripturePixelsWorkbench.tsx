@@ -1534,11 +1534,59 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 </div>
               </div>
 
-              {activeWord.notes && (
-                <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                  {activeWord.notes}
-                </p>
+              {activeWord.textual_criticism && (
+                <div
+                  data-testid="spix-tc-apparatus"
+                  style={{
+                    margin: '6px 0',
+                    padding: '8px 10px',
+                    borderRadius: 6,
+                    border: '1px solid var(--border-subtle, rgba(120,90,45,0.28))',
+                    background: 'var(--bg-elevated, rgba(190,150,70,0.08))',
+                    fontSize: '0.76rem',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  <div style={{ fontWeight: 600, marginBottom: 3, color: 'var(--ink-primary)' }}>
+                    Textual Criticism Apparatus ·{' '}
+                    {activeWord.textual_criticism.apparatus_category?.replace(/_/g, ' ') || 'witness note'}
+                  </div>
+                  {activeWord.textual_criticism.critical_base && (
+                    <div>
+                      <strong>Critical base:</strong> {activeWord.textual_criticism.critical_base}
+                      {' · '}
+                      <strong>Witness B*:</strong>{' '}
+                      {activeWord.textual_criticism.witness_firsthand || '∅ (omitted)'}
+                    </div>
+                  )}
+                  {activeWord.textual_criticism.corrector_readings &&
+                    activeWord.textual_criticism.corrector_readings.length > 0 && (
+                      <div>
+                        <strong>Corrector:</strong>{' '}
+                        {activeWord.textual_criticism.corrector_readings
+                          .map((c) => `${c.hand} → ${c.text}`)
+                          .join(' · ')}
+                      </div>
+                    )}
+                  {activeWord.textual_criticism.scholarly_note && (
+                    <div style={{ marginTop: 3, color: 'var(--ink-secondary)' }}>
+                      {activeWord.textual_criticism.scholarly_note}
+                    </div>
+                  )}
+                  {activeWord.textual_criticism.source && (
+                    <div style={{ marginTop: 2, fontSize: '0.68rem', opacity: 0.78 }}>
+                      Source: {activeWord.textual_criticism.source}
+                    </div>
+                  )}
+                </div>
               )}
+
+              {activeWord.notes &&
+                activeWord.notes !== activeWord.textual_criticism?.scholarly_note && (
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
+                    {activeWord.notes}
+                  </p>
+                )}
 
               {/* Collapsible MoE Expert Audit (collapsed by default per UX P4) */}
               {activeExperts && (
@@ -1597,6 +1645,14 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                               {SPIX_JUDGE_VERDICT_LABELS[activeExperts.judge_verdict] ||
                                 activeExperts.judge_verdict}
                             </strong>
+                          </dd>
+                        </>
+                      )}
+                      {activeExperts.paleography_resolution && (
+                        <>
+                          <dt>Paleography / TC</dt>
+                          <dd>
+                            <strong>{activeExperts.paleography_resolution.replace(/_/g, ' ')}</strong>
                           </dd>
                         </>
                       )}
