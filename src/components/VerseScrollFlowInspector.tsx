@@ -4081,7 +4081,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   ? `★ ${priorityBadge.badgeText}${ageComparisonLabel ? ` · ${ageComparisonLabel}` : ''}`
                   : witness.precision === 'hand-verified-word'
                     ? '★ Hand-Verified Pixels'
-                    : 'Word-Exact Pixels'}
+                    : witness.precision === 'kraken-ctc-verified'
+                      ? '✦ Kraken Neural CTC Pixels'
+                      : 'Word-Exact Pixels'}
             </span>
             <strong className="vsf-compact-ms-name">
               {ms ? `${ms.name} (${ms.siglum})` : witness.manuscriptName}
