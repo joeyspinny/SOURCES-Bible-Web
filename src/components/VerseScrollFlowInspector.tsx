@@ -99,6 +99,7 @@ import {
   clampValidationBoxPct,
   fetchVerseWordValidations,
   formatManuscriptWordScript,
+  getEffectiveContributorName,
   getOrCreateVoterUid,
   loadLocalUserVotes,
   resolveWordBoxValidation,
@@ -2897,6 +2898,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           validationByKey[wKey],
           localUserVotes[wKey],
           fallbackPct,
+          voterUid,
         );
         const effBox = i === 0 && isEditingBox && draftBoxPct ? draftBoxPct : resolved.box;
         if (effBox && effBox.w > 0 && effBox.h > 0) {
@@ -3277,11 +3279,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     }
 
     try {
+      const contributorName = getEffectiveContributorName(voterUid);
       const res = await submitWordValidationVote({
         wordKey,
         verdict,
         proposedBoxPct: clampedProposed,
         voterUid,
+        contributorName,
         wordMeta: {
           wordKey,
           manuscriptId: witness.manuscriptId,
@@ -3312,6 +3316,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       if (res?.ok) {
         setValidationByKey((prev) => {
           const existing = prev[wordKey];
+          const nextEffectiveBox =
+            res.validatedBoxPct ??
+            res.displayBoxPct ??
+            res.effectiveBoxPct ??
+            clampedProposed ??
+            existing?.effectiveBoxPct ??
+            baseBoxPct;
           return {
             ...prev,
             [wordKey]: {
@@ -3319,6 +3330,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               manuscriptId: witness.manuscriptId,
               wordIdx,
               status: res.status || existing?.status || 'pending_consensus',
+              displayState: res.displayState ?? existing?.displayState,
               yesVotes: res.yesVotes ?? existing?.yesVotes,
               noVotes: res.noVotes ?? existing?.noVotes,
               damagedVotes: res.damagedVotes ?? existing?.damagedVotes,
@@ -3329,10 +3341,24 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     ? true
                     : existing?.flagged,
               validatedBy: res.validatedBy ?? existing?.validatedBy ?? null,
-              aiBoxPct: existing?.aiBoxPct ?? baseBoxPct,
+              aiBoxPct: res.aiBoxPct ?? existing?.aiBoxPct ?? baseBoxPct,
               validatedBoxPct: res.validatedBoxPct ?? existing?.validatedBoxPct ?? null,
-              effectiveBoxPct:
-                res.validatedBoxPct ?? clampedProposed ?? existing?.effectiveBoxPct ?? baseBoxPct,
+              latestProposalBoxPct:
+                res.latestProposalBoxPct ??
+                clampedProposed ??
+                existing?.latestProposalBoxPct ??
+                null,
+              displayBoxPct: res.displayBoxPct ?? nextEffectiveBox,
+              effectiveBoxPct: nextEffectiveBox,
+              proposedByName: res.proposedByName ?? existing?.proposedByName ?? null,
+              proposedByUid: res.proposedByUid ?? existing?.proposedByUid ?? null,
+              confirmedByNames: res.confirmedByNames ?? existing?.confirmedByNames ?? [],
+              needsSecondWitness: res.needsSecondWitness ?? existing?.needsSecondWitness ?? false,
+              neuralConfidence: res.neuralConfidence ?? existing?.neuralConfidence ?? null,
+              moeTier: res.moeTier ?? existing?.moeTier ?? null,
+              exceptionReason: res.exceptionReason ?? existing?.exceptionReason ?? null,
+              spixWordId: res.spixWordId ?? existing?.spixWordId ?? null,
+              alignerMethod: res.alignerMethod ?? existing?.alignerMethod ?? null,
               userVerdict: res.userVerdict ?? verdict,
               userProposedBoxPct:
                 res.userProposedBoxPct ?? clampedProposed ?? existing?.userProposedBoxPct ?? null,
@@ -3918,6 +3944,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           validationByKey[wKey],
           localUserVotes[wKey],
           fallbackPct,
+          voterUid,
         );
         return resolved.box === wd.pct ? wd : { ...wd, pct: resolved.box };
       }),
@@ -3951,10 +3978,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             validationByKey[primaryWordKey],
             localUserVotes[primaryWordKey],
             savedLocalOverride || primaryOriginalBox,
+            voterUid,
           )
         : null;
 
-    // Collect active boxes (applying 4-state validated/proposed box or live drag draft)
+    // Collect active boxes (applying 5-state validated/proposed box or live drag draft)
     const activeBoxList: Array<{ wordIdx: number; word: PixelWordEntry; pct: PixelBox }> = [];
     for (const idx of activePixelWordIndices) {
       const wd = witness.words[idx];
@@ -3968,7 +3996,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         const fallbackSegPct = sIdx === 0 && ovPct ? ovPct : seg.pct;
         const resolvedSeg =
           sIdx === 0
-            ? resolveWordBoxValidation(validationByKey[wKey], localUserVotes[wKey], fallbackSegPct)
+            ? resolveWordBoxValidation(validationByKey[wKey], localUserVotes[wKey], fallbackSegPct, voterUid)
             : null;
         const effPct =
           idx === firstActiveIdx && sIdx === 0 && isEditingBox && draftBoxPct
@@ -4293,6 +4321,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                             validationByKey[wKey],
                             localUserVotes[wKey],
                             fallbackSegPct,
+                            voterUid,
                           );
                           const isEditableTarget = isEditingBox && isFirstActive && sIdx === 0 && draftBoxPct;
                           const box = isEditableTarget
@@ -4442,6 +4471,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                               validationByKey[wKey],
                               localUserVotes[wKey],
                               seg.pct,
+                              voterUid,
                             );
                             const box = sIdx === 0 ? boxResolved.box : seg.pct;
                             return (
@@ -4472,13 +4502,62 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </div>
             )}
 
-            {/* Primary 4-State Validation Bar (👍 / 👎 / ✎ Suggest Fix) */}
+            {/* Primary 5-State Validation Bar (Proposed 2nd-Witness / 👍 / 👎 / ✎ Suggest Fix) */}
             {primaryWd && primaryOriginalBox && primaryWordKey && primaryResolvedValidation && (
               <div
                 className={`vsf-web-validation-bar ${primaryResolvedValidation.cssClass}`}
                 data-testid="web-validation-bar"
                 data-validation-state={primaryResolvedValidation.state}
               >
+                {primaryResolvedValidation.state === 'proposed' && !isEditingBox && (
+                  <div className="vsf-val-proposal-banner" data-testid="web-proposal-banner">
+                    <span>
+                      Proposed by {primaryResolvedValidation.proposedByName || 'a fellow steward'} ·
+                      Confirm as 2nd witness?
+                    </span>
+                    <div className="vsf-val-actions">
+                      <button
+                        type="button"
+                        className="vsf-val-btn is-confirm-proposal"
+                        data-testid="web-confirm-proposal-btn"
+                        disabled={submittingVoteKey === primaryWordKey}
+                        onClick={() => {
+                          if (primaryWordIdx === undefined) return;
+                          void handleVoteWordBox({
+                            witness,
+                            wordIdx: primaryWordIdx,
+                            wd: primaryWd,
+                            baseBoxPct: primaryOriginalBox,
+                            verdict: 'yes',
+                          });
+                        }}
+                      >
+                        <span>✓ Confirm</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="vsf-val-btn is-fix"
+                        data-testid="web-adjust-proposal-btn"
+                        disabled={submittingVoteKey === primaryWordKey}
+                        onClick={() => {
+                          if (!activeEditableBox) return;
+                          if (viewMode !== 'zoomed') {
+                            setViewMode('zoomed');
+                          }
+                          const startBox = { ...activeEditableBox };
+                          setIsEditingBox(true);
+                          setDraftBoxPct(startBox);
+                          setEditStartBoxPct(startBox);
+                          setFixSubmitError(null);
+                          setFixJustSubmittedNote(null);
+                        }}
+                      >
+                        <span>✎ Adjust</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="vsf-val-main-row">
                   <div className="vsf-val-status-group">
                     <span
@@ -4591,6 +4670,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-confirmed" aria-hidden="true" />
                     <span>Confirmed</span>
+                  </span>
+                  <span className="vsf-val-legend-item">
+                    <span className="vsf-val-dot is-box-proposed" aria-hidden="true" />
+                    <span>Proposed</span>
                   </span>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-user-validated" aria-hidden="true" />

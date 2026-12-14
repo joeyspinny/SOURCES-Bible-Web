@@ -7,6 +7,8 @@ export interface DeepLinkState {
   mode?: 'overview' | 'read';
   section?: 'explore' | 'sources' | 'story';
   storyExampleId?: string;
+  game?: string;
+  campaign?: string;
   ch?: number;
   v?: number;
   w?: string;
@@ -23,6 +25,8 @@ export interface BuildDeepLinkParams {
   mode?: 'overview' | 'read';
   section?: 'explore' | 'sources' | 'story';
   storyExampleId?: string | null;
+  game?: string | null;
+  campaign?: string | null;
   ch?: number | null;
   v?: number | null;
   w?: string | number | null;
@@ -68,6 +72,11 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
 
   const commentator = params.get('commentator')?.trim().toLowerCase() || undefined;
 
+  const rawGame = params.get('game')?.trim().toLowerCase() || undefined;
+  const rawCampaign = params.get('campaign')?.trim().toLowerCase() || undefined;
+  const game = rawGame === 'campaign' || rawCampaign ? 'campaign' : rawGame;
+  const campaign = rawCampaign;
+
   const rawSection = params.get('section')?.trim().toLowerCase();
   let section: 'explore' | 'sources' | 'story' | undefined =
     rawSection === 'story' || rawSection === 'sources' || rawSection === 'explore'
@@ -81,7 +90,7 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     .split('/')
     .filter(Boolean);
 
-  if (cleanPath.length > 0 && !rawBook && !source && !section) {
+  if (cleanPath.length > 0 && !rawBook && !source && !section && !game) {
     const first = normalizeBookSlug(cleanPath[0]);
     if (first === 'story') {
       section = 'story';
@@ -110,13 +119,17 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     }
   }
 
-  const hasDeepLink = Boolean(rawBook || source || section === 'story' || section === 'sources');
+  const hasDeepLink = Boolean(
+    rawBook || source || section === 'story' || section === 'sources' || game === 'campaign',
+  );
 
   return {
     book: rawBook,
     mode: mode ?? (ch !== undefined || v !== undefined ? 'read' : undefined),
     section,
     storyExampleId,
+    game,
+    campaign,
     ch,
     v,
     w,
@@ -142,7 +155,12 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
   if (params.source) {
     q.set('source', params.source);
   }
-  if (params.book) {
+  if (params.game === 'campaign') {
+    q.set('game', 'campaign');
+    if (params.campaign) {
+      q.set('campaign', params.campaign);
+    }
+  } else if (params.book) {
     q.set('book', params.book);
     if (params.v != null) {
       q.set('ch', String(params.ch ?? 1));

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   Compass,
   Info,
   Layers,
@@ -28,7 +29,9 @@ import { ShareCardModal } from './components/ShareCardModal';
 import { BboxFixToastTray } from './components/BboxFixToastTray';
 import { ConcordanceDrawer } from './components/ConcordanceDrawer';
 import { ScripturePixelsDrawer } from './components/ScripturePixelsDrawer';
+import { CampaignHub } from './components/CampaignHub';
 import { UnifiedSearchBox } from './components/UnifiedSearchBox';
+import { fetchCampaignsList } from './utils/campaignApi';
 import {
   useConcordanceSearch,
   type ConcordanceMode,
@@ -159,6 +162,13 @@ export function App(): React.ReactElement {
   const [topSection, setTopSection] = useState<TopSection>(
     !initialValidBookId && initialDeepLink.section ? initialDeepLink.section : 'explore'
   );
+  const [campaignHubOpen, setCampaignHubOpen] = useState<boolean>(
+    initialDeepLink.game === 'campaign'
+  );
+  const [campaignSlug, setCampaignSlug] = useState<string>(
+    initialDeepLink.campaign || 'advent-nativity'
+  );
+  const [campaignsAwaitingCount, setCampaignsAwaitingCount] = useState<number>(0);
   const [storyExampleId, setStoryExampleId] = useState<string | null>(
     initialDeepLink.storyExampleId ?? null
   );
@@ -259,6 +269,25 @@ export function App(): React.ReactElement {
     };
   }, []);
 
+  const refreshCampaignAwaitingCount = useCallback(() => {
+    fetchCampaignsList()
+      .then((res) => {
+        if (!Array.isArray(res?.campaigns)) return;
+        const totalAwaiting = res.campaigns.reduce(
+          (sum, c) => sum + Math.max(0, Number(c.awaitingSecondWitnessCount || 0)),
+          0
+        );
+        setCampaignsAwaitingCount(totalAwaiting);
+      })
+      .catch(() => {
+        // Keep quiet if offline
+      });
+  }, []);
+
+  useEffect(() => {
+    refreshCampaignAwaitingCount();
+  }, [refreshCampaignAwaitingCount]);
+
   const handleOpenSpixDrawer = useCallback(
     (datasetId?: string, chapter?: number, verse?: number) => {
       const targetId = datasetId || spixDatasets[0]?.id || 'vaticanus-1jn';
@@ -280,26 +309,30 @@ export function App(): React.ReactElement {
     []
   );
 
-  // Sync deep-link query params seamlessly as user navigates verses, words, and sources
+  // Sync deep-link query params seamlessly as user navigates verses, words, sources, and campaigns
   useEffect(() => {
     syncDeepLinkUrl({
-      book: zoomedBookId,
-      mode: zoomedBookId ? bookMode : undefined,
-      section: !zoomedBookId && topSection !== 'explore' ? topSection : undefined,
-      storyExampleId: !zoomedBookId && topSection === 'story' ? storyExampleId : null,
-      ch: zoomedBookId && bookMode === 'read' ? selectedChapter : null,
-      v: zoomedBookId && bookMode === 'read' ? readVerse : null,
-      w: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWordParam : null,
-      ms: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWitnessId : null,
+      game: campaignHubOpen ? 'campaign' : null,
+      campaign: campaignHubOpen ? campaignSlug : null,
+      book: campaignHubOpen ? null : zoomedBookId,
+      mode: !campaignHubOpen && zoomedBookId ? bookMode : undefined,
+      section: !campaignHubOpen && !zoomedBookId && topSection !== 'explore' ? topSection : undefined,
+      storyExampleId: !campaignHubOpen && !zoomedBookId && topSection === 'story' ? storyExampleId : null,
+      ch: !campaignHubOpen && zoomedBookId && bookMode === 'read' ? selectedChapter : null,
+      v: !campaignHubOpen && zoomedBookId && bookMode === 'read' ? readVerse : null,
+      w: !campaignHubOpen && zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWordParam : null,
+      ms: !campaignHubOpen && zoomedBookId && bookMode === 'read' && readVerse !== null ? verseWitnessId : null,
       source: activeManuscriptId,
       t: translationId,
-      tab: zoomedBookId && bookMode === 'read' && readVerse !== null ? verseInspectorTab : null,
+      tab: !campaignHubOpen && zoomedBookId && bookMode === 'read' && readVerse !== null ? verseInspectorTab : null,
       commentator:
-        zoomedBookId && bookMode === 'read' && readVerse !== null && verseInspectorTab === 'witnesses'
+        !campaignHubOpen && zoomedBookId && bookMode === 'read' && readVerse !== null && verseInspectorTab === 'witnesses'
           ? targetCommentatorId
           : null,
     });
   }, [
+    campaignHubOpen,
+    campaignSlug,
     zoomedBookId,
     bookMode,
     topSection,
@@ -318,6 +351,12 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseDeepLink(window.location.search, window.location.pathname);
+      if (parsed.game === 'campaign') {
+        setCampaignHubOpen(true);
+        if (parsed.campaign) setCampaignSlug(parsed.campaign);
+        return;
+      }
+      setCampaignHubOpen(false);
       const matchedBook = parsed.book ? booksById[parsed.book] : undefined;
       if (matchedBook) {
         setTopSection('explore');
@@ -427,6 +466,10 @@ export function App(): React.ReactElement {
       document.title = `${activeManuscript.name} (${activeManuscript.siglum}) | SOURCES Bible`;
       return;
     }
+    if (campaignHubOpen) {
+      document.title = 'Manuscript Validation Campaigns | SOURCES Bible';
+      return;
+    }
     if (zoomedBook) {
       if (bookMode === 'read' && readVerse !== null) {
         const viewLabel =
@@ -453,6 +496,7 @@ export function App(): React.ReactElement {
   }, [
     activeManuscript,
     bookMode,
+    campaignHubOpen,
     exploreMode,
     readVerse,
     selectedChapter,
@@ -504,13 +548,22 @@ export function App(): React.ReactElement {
   }, [searchQuery]);
 
   useEffect(() => {
-    if (!showMethodologyModal) return;
+    if (!showMethodologyModal && !concordanceOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowMethodologyModal(false);
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (showMethodologyModal) {
+        e.preventDefault();
+        setShowMethodologyModal(false);
+        return;
+      }
+      if (concordanceOpen) {
+        e.preventDefault();
+        setConcordanceOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showMethodologyModal]);
+  }, [concordanceOpen, showMethodologyModal]);
 
   const handleSelectTradition = (tradition: ManuscriptTradition | null) => {
     setSelectedTradition((prev) => {
@@ -547,6 +600,7 @@ export function App(): React.ReactElement {
 
   const handleStartGuidedTour = useCallback(() => {
     markOrientationSeen();
+    setCampaignHubOpen(false);
     setIsOrientationOpen(false);
     setBookTransition(null);
     setPageTurn(null);
@@ -596,6 +650,7 @@ export function App(): React.ReactElement {
       const book = booksById[bookId];
       if (!book) return;
       clearPendingWordTarget();
+      setCampaignHubOpen(false);
       telemetry.trackScrollOpen(bookId);
       setTopSection('explore');
       setSelectedTradition(null);
@@ -620,6 +675,7 @@ export function App(): React.ReactElement {
     (bookId: string, skipAnimation = false) => {
       const book = booksById[bookId];
       if (!book) return;
+      setCampaignHubOpen(false);
       setPageTurn(null);
       if (skipAnimation) {
         setBookTransition(null);
@@ -638,6 +694,7 @@ export function App(): React.ReactElement {
   // Immediately clear back to Canon (used at midpoint of Close Book animation & non-book Home clicks)
   const commitReturnToCanon = useCallback(() => {
     clearPendingWordTarget();
+    setCampaignHubOpen(false);
     setZoomedBookId(null);
     setBookMode('overview');
     setReadVerse(null);
@@ -711,6 +768,7 @@ export function App(): React.ReactElement {
 
   const handleSwitchSection = (section: TopSection, exampleId: string | null = null) => {
     clearPendingWordTarget();
+    setCampaignHubOpen(false);
     setBookTransition(null);
     setPageTurn(null);
     setZoomedBookId(null);
@@ -735,6 +793,7 @@ export function App(): React.ReactElement {
     ) => {
       if (!booksById[bookId]) return;
       clearPendingWordTarget();
+      setCampaignHubOpen(false);
       setBookTransition(null);
       setPageTurn(null);
       setSelectedTradition(null);
@@ -932,6 +991,7 @@ export function App(): React.ReactElement {
       const fallbackQuery = effectiveSpec ? buildPixelWordQueryFromTarget(effectiveSpec) : null;
       const reqId = ++concordanceResolveSeqRef.current;
 
+      setCampaignHubOpen(false);
       setBookTransition(null);
       setPageTurn(null);
       setSelectedTradition(null);
@@ -1054,6 +1114,7 @@ export function App(): React.ReactElement {
     (bookId: string, chapter: number, verse?: number) => {
       if (!booksById[bookId]) return;
       clearPendingWordTarget();
+      setCampaignHubOpen(false);
       setBookTransition(null);
       setPageTurn(null);
       setSelectedTradition(null);
@@ -1273,7 +1334,7 @@ export function App(): React.ReactElement {
         <nav className="view-switcher" aria-label="Primary Navigation">
           <button
             type="button"
-            className={`view-tab ${topSection === 'explore' ? 'is-active' : ''}`}
+            className={`view-tab ${!campaignHubOpen && topSection === 'explore' ? 'is-active' : ''}`}
             onClick={() => handleSwitchSection('explore')}
             data-testid="nav-explore"
           >
@@ -1282,7 +1343,7 @@ export function App(): React.ReactElement {
           </button>
           <button
             type="button"
-            className={`view-tab ${topSection === 'sources' && !zoomedBook ? 'is-active' : ''}`}
+            className={`view-tab ${!campaignHubOpen && topSection === 'sources' && !zoomedBook ? 'is-active' : ''}`}
             onClick={() => handleSwitchSection('sources')}
             data-testid="nav-sources"
           >
@@ -1291,12 +1352,35 @@ export function App(): React.ReactElement {
           </button>
           <button
             type="button"
-            className={`view-tab ${topSection === 'story' && !zoomedBook ? 'is-active' : ''}`}
+            className={`view-tab ${!campaignHubOpen && topSection === 'story' && !zoomedBook ? 'is-active' : ''}`}
             onClick={() => handleSwitchSection('story')}
             data-testid="nav-story"
           >
             <BookOpen size={14} />
             <span>Story</span>
+          </button>
+          <button
+            type="button"
+            className={`view-tab ${campaignHubOpen ? 'is-active' : ''}`}
+            onClick={() => {
+              setIsTourActive(false);
+              setIsOrientationOpen(false);
+              setActiveManuscriptId(null);
+              setCampaignHubOpen(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            data-testid="web-nav-campaigns"
+            title={
+              campaignsAwaitingCount > 0
+                ? `${campaignsAwaitingCount} proposals awaiting a 2nd human witness`
+                : 'Open Scripture Pixels Validation Campaigns'
+            }
+          >
+            <CheckCircle2 size={14} />
+            <span>Campaigns</span>
+            {campaignsAwaitingCount > 0 && (
+              <span className="view-tab-dot" aria-hidden="true" />
+            )}
           </button>
         </nav>
 
@@ -1351,7 +1435,24 @@ export function App(): React.ReactElement {
       </header>
 
       <main className="app-main">
-        {zoomedBook ? (
+        {campaignHubOpen ? (
+          <CampaignHub
+            isOpen={campaignHubOpen}
+            initialCampaignSlug={campaignSlug}
+            hasExternalModalOpen={
+              concordanceOpen ||
+              showMethodologyModal ||
+              isOrientationOpen ||
+              Boolean(activeManuscriptId) ||
+              Boolean(shareCardPayload)
+            }
+            onClose={() => setCampaignHubOpen(false)}
+            onExploreConcordance={(q) =>
+              handleOpenXRayForStrongs(q.strongs || q.originalWord || '', q.gloss)
+            }
+            onCampaignUpdated={refreshCampaignAwaitingCount}
+          />
+        ) : zoomedBook ? (
           <section
             className="book-detail-page"
             aria-label={

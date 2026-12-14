@@ -3,15 +3,18 @@ import { DEFAULT_OPS_URL, resolveOpsEndpoint } from './telemetry';
 
 export const VOTER_UID_STORAGE_KEY = 'scrollseek_voter_uid_v1';
 export const USER_VOTES_STORAGE_KEY = 'sources_word_user_votes_v1';
+export const CONTRIBUTOR_NAME_KEY = 'sources_contributor_name_v1';
+export const CONTRIBUTOR_PROMPT_SEEN_KEY = 'sources_contributor_prompt_seen_v1';
 
-export type WordBoxValidationState = 'confirmed' | 'user_validated' | 'flagged' | 'ai';
+export type WordBoxValidationState = 'confirmed' | 'user_validated' | 'proposed' | 'flagged' | 'ai';
 export type UserVoteVerdict = 'yes' | 'down' | 'fix';
 
 export interface WordValidationRecord {
   wordKey: string;
   manuscriptId: string;
   wordIdx: number;
-  status: 'unvalidated' | 'pending_consensus' | 'validated' | 'rejected' | string;
+  status: 'unvalidated' | 'pending_consensus' | 'proposed' | 'validated' | 'rejected' | string;
+  displayState?: string;
   yesVotes?: number;
   noVotes?: number;
   damagedVotes?: number;
@@ -19,7 +22,19 @@ export interface WordValidationRecord {
   validatedBy?: string | null;
   aiBoxPct?: BboxRectPct | null;
   validatedBoxPct?: BboxRectPct | null;
+  latestProposalBoxPct?: BboxRectPct | null;
+  displayBoxPct?: BboxRectPct | null;
   effectiveBoxPct?: BboxRectPct | null;
+  proposedByName?: string | null;
+  proposedByUid?: string | null;
+  proposedAt?: number | null;
+  confirmedByNames?: string[];
+  needsSecondWitness?: boolean;
+  neuralConfidence?: number | null;
+  moeTier?: string | null;
+  exceptionReason?: string | null;
+  spixWordId?: string | null;
+  alignerMethod?: string | null;
   userVerdict?: UserVoteVerdict | null;
   userProposedBoxPct?: BboxRectPct | null;
 }
@@ -36,6 +51,8 @@ export interface SubmitWordValidationVoteParams {
   verdict: UserVoteVerdict;
   proposedBoxPct?: BboxRectPct;
   voterUid: string;
+  contributorName?: string;
+  campaignSlug?: string | null;
   wordMeta: {
     wordKey: string;
     manuscriptId: string;
@@ -67,6 +84,20 @@ export interface SubmitWordValidationVoteResponse {
   ok: boolean;
   wordKey: string;
   status: string;
+  displayState?: string;
+  displayBoxPct?: BboxRectPct | null;
+  effectiveBoxPct?: BboxRectPct | null;
+  aiBoxPct?: BboxRectPct | null;
+  latestProposalBoxPct?: BboxRectPct | null;
+  proposedByName?: string | null;
+  proposedByUid?: string | null;
+  confirmedByNames?: string[];
+  needsSecondWitness?: boolean;
+  neuralConfidence?: number | null;
+  moeTier?: string | null;
+  exceptionReason?: string | null;
+  spixWordId?: string | null;
+  alignerMethod?: string | null;
   yesVotes?: number;
   noVotes?: number;
   damagedVotes?: number;
@@ -81,6 +112,41 @@ export interface SubmitWordValidationVoteResponse {
 
 function getOpsBaseUrl(): string {
   return (resolveOpsEndpoint() || DEFAULT_OPS_URL).replace(/\/$/, '');
+}
+
+export function sanitizeContributorName(raw: string): string {
+  return String(raw || '')
+    .replace(/[\r\n\t<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 32)
+    .trim();
+}
+
+export function deriveScholarHandle(voterUid: string): string {
+  const clean = String(voterUid || 'web').replace(/[^a-zA-Z0-9]/g, '');
+  let hash = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    hash = (hash * 31 + clean.charCodeAt(i)) % 900;
+  }
+  const num = 100 + Math.abs(hash);
+  return `Scribe #${num}`;
+}
+
+export function getStoredContributorName(): string | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(CONTRIBUTOR_NAME_KEY);
+    if (!raw) return null;
+    const cleaned = sanitizeContributorName(raw);
+    return cleaned.length >= 2 ? cleaned : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getEffectiveContributorName(voterUid?: string): string {
+  return getStoredContributorName() ?? deriveScholarHandle(voterUid ?? getOrCreateVoterUid());
 }
 
 export function clampValidationBoxPct(raw: BboxRectPct): BboxRectPct {
@@ -180,6 +246,9 @@ export async function submitWordValidationVote(
   params: SubmitWordValidationVoteParams,
 ): Promise<SubmitWordValidationVoteResponse | null> {
   const baseUrl = getOpsBaseUrl();
+  const contributorName = sanitizeContributorName(
+    params.contributorName ?? getEffectiveContributorName(params.voterUid),
+  );
   const body = {
     wordKey: params.wordKey,
     verdict: params.verdict,
@@ -187,6 +256,8 @@ export async function submitWordValidationVote(
       ? { proposedBoxPct: clampValidationBoxPct(params.proposedBoxPct) }
       : {}),
     voterUid: params.voterUid,
+    contributorName,
+    ...(params.campaignSlug ? { campaignSlug: params.campaignSlug } : {}),
     source: 'web_viewer',
     wordMeta: params.wordMeta,
   };
@@ -209,16 +280,26 @@ export interface ResolvedWordBoxValidation {
   badgeLabel: string;
   box: BboxRectPct;
   userVerdict: UserVoteVerdict | null;
+  proposedByName: string | null;
+  proposedByUid: string | null;
+  confirmedByNames: string[];
+  needsSecondWitness: boolean;
+  neuralConfidence: number | null;
+  moeTier: string | null;
+  exceptionReason: string | null;
 }
 
 export function resolveWordBoxValidation(
   record: WordValidationRecord | undefined,
   localVote: LocalUserWordVote | undefined,
   fallbackPct: BboxRectPct,
+  myVoterUid?: string,
 ): ResolvedWordBoxValidation {
   const isHumanConfirmed = Boolean(
     record?.status === 'validated' &&
-      (record.validatedBy === 'super_user' || record.validatedBy === 'community_consensus'),
+      (!record.validatedBy ||
+        record.validatedBy === 'super_user' ||
+        record.validatedBy === 'community_consensus'),
   );
 
   const userVerdict: UserVoteVerdict | null = localVote?.verdict ?? record?.userVerdict ?? null;
@@ -227,41 +308,100 @@ export function resolveWordBoxValidation(
       ? (localVote?.proposedBoxPct ?? localVote?.boxPct ?? record?.userProposedBoxPct ?? null)
       : null;
 
+  const sharedMeta = {
+    proposedByName: record?.proposedByName ?? null,
+    proposedByUid: record?.proposedByUid ?? null,
+    confirmedByNames: Array.isArray(record?.confirmedByNames) ? record.confirmedByNames : [],
+    needsSecondWitness: Boolean(record?.needsSecondWitness),
+    neuralConfidence:
+      typeof record?.neuralConfidence === 'number' && Number.isFinite(record.neuralConfidence)
+        ? record.neuralConfidence
+        : null,
+    moeTier: record?.moeTier ?? null,
+    exceptionReason: record?.exceptionReason ?? null,
+  };
+
   if (isHumanConfirmed) {
     return {
+      ...sharedMeta,
       state: 'confirmed',
       cssClass: 'is-box-confirmed',
       badgeLabel: 'Confirmed',
-      box: record?.validatedBoxPct ?? record?.effectiveBoxPct ?? fallbackPct,
+      box: record?.validatedBoxPct ?? record?.displayBoxPct ?? record?.effectiveBoxPct ?? fallbackPct,
       userVerdict,
+      needsSecondWitness: false,
+    };
+  }
+
+  const isOwnProposal = Boolean(
+    (myVoterUid && record?.proposedByUid && record.proposedByUid === myVoterUid) ||
+      userVerdict === 'fix',
+  );
+
+  if (record?.status === 'proposed' && userVerdict !== 'down') {
+    if (!isOwnProposal && userVerdict !== 'yes') {
+      return {
+        ...sharedMeta,
+        state: 'proposed',
+        cssClass: 'is-box-proposed',
+        badgeLabel: record.proposedByName ? `Proposed by ${record.proposedByName}` : 'Proposed fix',
+        box:
+          record.displayBoxPct ??
+          record.latestProposalBoxPct ??
+          record.effectiveBoxPct ??
+          fallbackPct,
+        userVerdict,
+        needsSecondWitness: true,
+      };
+    }
+
+    return {
+      ...sharedMeta,
+      state: 'user_validated',
+      cssClass: 'is-box-user-validated',
+      badgeLabel: 'Validated by you',
+      box:
+        userProposedBox ??
+        record.displayBoxPct ??
+        record.latestProposalBoxPct ??
+        record.effectiveBoxPct ??
+        fallbackPct,
+      userVerdict,
+      needsSecondWitness: isOwnProposal,
     };
   }
 
   if (userVerdict === 'yes' || userVerdict === 'fix') {
     return {
+      ...sharedMeta,
       state: 'user_validated',
       cssClass: 'is-box-user-validated',
       badgeLabel: 'Validated by you',
-      box: userVerdict === 'fix' && userProposedBox ? userProposedBox : (record?.effectiveBoxPct ?? fallbackPct),
+      box:
+        userVerdict === 'fix' && userProposedBox
+          ? userProposedBox
+          : (record?.displayBoxPct ?? record?.latestProposalBoxPct ?? record?.effectiveBoxPct ?? fallbackPct),
       userVerdict,
     };
   }
 
   if (userVerdict === 'down' || Boolean(record?.flagged) || (record?.noVotes ?? 0) > 0) {
     return {
+      ...sharedMeta,
       state: 'flagged',
       cssClass: 'is-box-flagged',
       badgeLabel: 'Flagged',
-      box: record?.effectiveBoxPct ?? fallbackPct,
+      box: record?.displayBoxPct ?? record?.effectiveBoxPct ?? fallbackPct,
       userVerdict,
     };
   }
 
   return {
+    ...sharedMeta,
     state: 'ai',
     cssClass: 'is-box-ai',
     badgeLabel: 'Gemini labeled',
-    box: record?.effectiveBoxPct ?? fallbackPct,
+    box: record?.displayBoxPct ?? record?.effectiveBoxPct ?? fallbackPct,
     userVerdict,
   };
 }

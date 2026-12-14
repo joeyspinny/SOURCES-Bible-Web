@@ -1163,6 +1163,12 @@
   background: rgba(168, 85, 247, 0.1);
 }
 
+.vsf-pixel-word-box.is-box-proposed {
+  border: 2px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.65);
+}
+
 .vsf-pixel-word-box.is-box-flagged {
   border: 2px dotted rgba(245, 200, 76, 0.85);
   background: rgba(245, 200, 76, 0.06);
@@ -1201,6 +1207,14 @@
   box-shadow:
     0 0 0 1.5px rgba(18, 12, 26, 0.65),
     0 0 14px rgba(168, 85, 247, 0.45);
+}
+
+.vsf-pixel-word-box.is-active.is-box-proposed {
+  border: 2px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.18);
+  box-shadow:
+    0 0 0 1.5px rgba(245, 158, 11, 0.8),
+    0 0 16px rgba(56, 189, 248, 0.48);
 }
 
 .vsf-pixel-word-box.is-active.is-box-flagged {
@@ -1248,6 +1262,12 @@
   color: #f3e8ff;
 }
 
+.vsf-pixel-word-tag.is-box-proposed {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.65), 0 2px 8px rgba(0, 0, 0, 0.5);
+  color: #e0f2fe;
+}
+
 .vsf-pixel-word-tag.is-box-flagged {
   border-color: #f5c84c;
   border-style: dotted;
@@ -1279,6 +1299,11 @@
 .vsf-web-validation-bar.is-box-user-validated {
   border-color: rgba(168, 85, 247, 0.4);
   background: rgba(168, 85, 247, 0.04);
+}
+
+.vsf-web-validation-bar.is-box-proposed {
+  border-color: rgba(14, 165, 233, 0.55);
+  background: linear-gradient(90deg, rgba(224, 242, 254, 0.65) 0%, rgba(254, 243, 199, 0.52) 100%);
 }
 
 .vsf-web-validation-bar.is-box-flagged {
@@ -1326,6 +1351,12 @@
   color: #6b21a8;
 }
 
+.vsf-val-badge.is-box-proposed {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.14) 0%, rgba(245, 158, 11, 0.16) 100%);
+  border: 1px solid rgba(14, 165, 233, 0.55);
+  color: #075985;
+}
+
 .vsf-val-badge.is-box-flagged {
   background: rgba(245, 200, 76, 0.16);
   border: 1.5px dotted #ca8a04;
@@ -1356,6 +1387,11 @@
   background: #a855f7;
 }
 
+.vsf-val-badge.is-box-proposed .vsf-val-dot,
+.vsf-val-dot.is-box-proposed {
+  background: linear-gradient(135deg, #38bdf8 0%, #f59e0b 100%);
+}
+
 .vsf-val-badge.is-box-flagged .vsf-val-dot,
 .vsf-val-dot.is-box-flagged {
   background: rgba(245, 200, 76, 0.3);
@@ -1365,6 +1401,32 @@
 .vsf-val-badge.is-box-ai .vsf-val-dot,
 .vsf-val-dot.is-box-ai {
   background: #eab308;
+}
+
+.vsf-val-proposal-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(14, 165, 233, 0.42);
+  background: rgba(252, 250, 246, 0.82);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #075985;
+}
+
+.vsf-val-btn.is-confirm-proposal {
+  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.vsf-val-btn.is-confirm-proposal:hover:not(:disabled) {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  border-color: #166534;
 }
 
 .vsf-val-word-chip {
