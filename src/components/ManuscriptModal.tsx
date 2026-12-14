@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Check, ExternalLink, Link2, MapPin, Maximize2, Minimize2, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { BookOpen, Check, ExternalLink, Layers, Link2, MapPin, Maximize2, Minimize2, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
+import type { SpixDatasetDescriptor } from '../types/spix';
 import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
 import { assetUrl } from '../utils/assetUrl';
 import { buildDeepLinkUrl, copyTextToClipboard } from '../utils/deepLink';
+import { SPIX_DATASETS, findSpixDatasetsForManuscript } from '../utils/spixStore';
 import type { SourceShareCardPayload } from '../utils/shareCardGenerator';
 
 export interface ManuscriptModalProps {
   manuscript: Manuscript | null;
   booksById: Record<string, BookAnalysis>;
+  spixDatasets?: SpixDatasetDescriptor[];
+  onOpenSpixDrawer?: (datasetId: string) => void;
   onClose: () => void;
   onSelectBook: (bookId: string) => void;
   onOpenShareCard?: (payload: SourceShareCardPayload) => void;
@@ -24,6 +28,8 @@ const COMPLETENESS_LABELS: Record<'complete' | 'substantial' | 'fragmentary', st
 export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
   manuscript,
   booksById,
+  spixDatasets,
+  onOpenSpixDrawer,
   onClose,
   onSelectBook,
   onOpenShareCard,
@@ -330,18 +336,42 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
               <dd style={{ margin: 0 }}>{manuscript.repository}</dd>
             </dl>
 
-            {manuscript.sourceUrl && (
-              <a
-                href={manuscript.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-archival btn-archival-primary"
-                style={{ alignSelf: 'flex-start', textDecoration: 'none' }}
-              >
-                <span>Inspect Official Digital Archive</span>
-                <ExternalLink size={14} />
-              </a>
-            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              {manuscript.sourceUrl && (
+                <a
+                  href={manuscript.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-archival btn-archival-primary"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <span>Inspect Official Digital Archive</span>
+                  <ExternalLink size={14} />
+                </a>
+              )}
+              {onOpenSpixDrawer &&
+                (() => {
+                  const matchingSpix = findSpixDatasetsForManuscript(
+                    manuscript.id,
+                    spixDatasets && spixDatasets.length > 0 ? spixDatasets : SPIX_DATASETS,
+                  );
+                  if (!matchingSpix.length) return null;
+                  return (
+                    <button
+                      type="button"
+                      className="btn-archival"
+                      data-testid="modal-open-spix-btn"
+                      onClick={() => {
+                        onClose();
+                        onOpenSpixDrawer(matchingSpix[0].id);
+                      }}
+                    >
+                      <Layers size={14} />
+                      <span>Word Ink Polygons ({matchingSpix.map((d) => d.bookName).join(', ')})</span>
+                    </button>
+                  );
+                })()}
+            </div>
           </div>
         </div>
 

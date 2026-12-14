@@ -205,7 +205,8 @@ export function isUltraAncientSource(
 }
 
 function getWitnessPrecisionTier(w: PixelWitnessEntry): number {
-  if (w.precision === 'hand-verified-word') return 3;
+  if (w.precision === 'hand-verified-word') return 4;
+  if (w.precision === 'kraken-ctc-verified') return 3;
   if (w.precision === 'word-exact') return 2;
   if (w.precision === 'cv-ocr-word') return 1;
   return 0;

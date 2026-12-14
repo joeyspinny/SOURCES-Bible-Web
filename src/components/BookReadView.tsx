@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ExternalLink,
   GitBranch,
+  Layers,
   Link2,
   ScrollText,
   Search,
@@ -20,6 +21,8 @@ import type {
   ManuscriptTradition,
   VerseProvenance,
 } from '../types/bible';
+import type { SpixDatasetDescriptor } from '../types/spix';
+import { SPIX_DATASETS, findSpixDatasetsForBook } from '../utils/spixStore';
 import { getTraditionColor } from '../constants/traditions';
 import {
   DEFAULT_TRANSLATIONS,
@@ -80,6 +83,8 @@ export interface BookReadViewProps {
   crossRefOrigin?: CrossRefOrigin | null;
   crossRefDepth?: number;
   xrayMatchContext?: XRayMatchContext | null;
+  spixDatasets?: SpixDatasetDescriptor[];
+  onOpenSpixDrawer?: (datasetId: string, chapter?: number, verse?: number) => void;
   onVerseInspectChange?: (wordParam: string | null, witnessId: string | null) => void;
   onChangeInspectorTab?: (tab: VerseInspectorTab) => void;
   onOpenShareCard?: (payload: VerseShareCardPayload) => void;
@@ -148,6 +153,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   crossRefOrigin = null,
   crossRefDepth = 0,
   xrayMatchContext = null,
+  spixDatasets,
+  onOpenSpixDrawer,
   onVerseInspectChange,
   onChangeInspectorTab,
   onOpenShareCard,
@@ -167,6 +174,11 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   const requestedTranslationId = normalizeTranslationId(translationId);
   const [latestSnapshot, setLatestSnapshot] = useState<VerseInspectSnapshot | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const activeSpixDatasets = spixDatasets && spixDatasets.length > 0 ? spixDatasets : SPIX_DATASETS;
+  const bookSpixDatasets = useMemo(
+    () => findSpixDatasetsForBook(book.id, activeSpixDatasets),
+    [book.id, activeSpixDatasets],
+  );
 
   const handleInspectStateChange = useCallback(
     (snapshot: VerseInspectSnapshot) => {
@@ -684,6 +696,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             targetCommentatorId={targetCommentatorId}
             crossRefOrigin={crossRefOrigin}
             crossRefDepth={crossRefDepth}
+            spixDatasets={activeSpixDatasets}
+            onOpenSpixDrawer={onOpenSpixDrawer}
             onInspectStateChange={handleInspectStateChange}
             onSelectManuscript={onSelectManuscript}
             onSelectTradition={onSelectTradition}
@@ -810,11 +824,15 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           })}
         </div>
 
-        {bookExactHighlights.spots.length > 0 && (
+        {(bookExactHighlights.spots.length > 0 || (bookSpixDatasets.length > 0 && onOpenSpixDrawer)) && (
           <div className="cbs-spotlight-jump-strip">
             <span className="cbs-jump-label">
               <Sparkles size={12} />
-              <span>Highlighted Scroll Letters in {book.name}:</span>
+              <span>
+                {bookExactHighlights.spots.length > 0
+                  ? `Highlighted Scroll Letters in ${book.name}:`
+                  : `Word-Aligned Manuscript Folios in ${book.name}:`}
+              </span>
             </span>
             <div className="cbs-jump-pills">
               {bookExactHighlights.spots.slice(0, 6).map((spot) => (
@@ -832,6 +850,19 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   <span className="font-mono cbs-jump-siglum">{spot.siglum}</span>
                 </button>
               ))}
+              {bookSpixDatasets.length > 0 && onOpenSpixDrawer && (
+                <button
+                  type="button"
+                  className="cbs-jump-pill"
+                  data-testid="cbs-open-spix-drawer-btn"
+                  onClick={() => onOpenSpixDrawer(bookSpixDatasets[0].id, chapter)}
+                  title={`Open ${bookSpixDatasets[0].witnessLabel} in Scripture Pixels Folio Explorer`}
+                >
+                  <Layers size={11} />
+                  <strong>Word Ink Folios</strong>
+                  <span className="font-mono cbs-jump-siglum">Scripture Pixels</span>
+                </button>
+              )}
             </div>
           </div>
         )}

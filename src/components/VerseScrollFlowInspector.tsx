@@ -110,6 +110,9 @@ import {
 } from '../utils/wordValidationApi';
 import type { CrossRefOrigin } from './CloudOfWitnessesPanel';
 import type { ParsedScriptureRef } from '../utils/commentaryRefs';
+import type { SpixDatasetDescriptor } from '../types/spix';
+import { SPIX_DATASETS, findSpixDatasetForPassage } from '../utils/spixStore';
+import { ScripturePixelsWorkbench } from './ScripturePixelsWorkbench';
 import '../styles/verseScrollFlow.css';
 
 const CloudOfWitnessesPanel = React.lazy(() =>
@@ -143,6 +146,8 @@ export interface VerseScrollFlowInspectorProps {
   targetCommentatorId?: string | null;
   crossRefOrigin?: CrossRefOrigin | null;
   crossRefDepth?: number;
+  spixDatasets?: SpixDatasetDescriptor[];
+  onOpenSpixDrawer?: (datasetId: string, chapter?: number, verse?: number) => void;
   onInspectStateChange?: (snapshot: VerseInspectSnapshot) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
@@ -1102,6 +1107,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   targetCommentatorId = null,
   crossRefOrigin = null,
   crossRefDepth = 0,
+  spixDatasets,
+  onOpenSpixDrawer,
   onInspectStateChange,
   onSelectManuscript,
   onSelectTradition,
@@ -1109,8 +1116,15 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onNavigateToCrossRef,
   onReturnFromCrossRef,
 }) => {
+  const activeSpixDatasets = spixDatasets && spixDatasets.length > 0 ? spixDatasets : SPIX_DATASETS;
+  const spixDataset = useMemo(
+    () => findSpixDatasetForPassage(book.id, chapter, verse, activeSpixDatasets),
+    [book.id, chapter, verse, activeSpixDatasets],
+  );
   const [internalTab, setInternalTab] = useState<VerseInspectorTab>('scroll');
-  const currentTab: VerseInspectorTab = activeTab ?? internalTab;
+  const rawTab: VerseInspectorTab = activeTab ?? internalTab;
+  const currentTab: VerseInspectorTab =
+    rawTab === 'spix' && !spixDataset ? 'scroll' : rawTab;
   const setInspectorTab = (next: VerseInspectorTab) => {
     setInternalTab(next);
     onChangeTab?.(next);
@@ -4067,7 +4081,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   ? `★ ${priorityBadge.badgeText}${ageComparisonLabel ? ` · ${ageComparisonLabel}` : ''}`
                   : witness.precision === 'hand-verified-word'
                     ? '★ Hand-Verified Pixels'
-                    : 'Word-Exact Pixels'}
+                    : witness.precision === 'kraken-ctc-verified'
+                      ? '✦ Kraken Neural CTC Pixels'
+                      : 'Word-Exact Pixels'}
             </span>
             <strong className="vsf-compact-ms-name">
               {ms ? `${ms.name} (${ms.siglum})` : witness.manuscriptName}
@@ -5451,6 +5467,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           <ScrollText size={14} aria-hidden="true" />
           <span>Manuscript Scroll</span>
         </button>
+        {spixDataset && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'spix'}
+            className={`vsf-inspector-mode-tab ${currentTab === 'spix' ? 'is-active' : ''}`}
+            onClick={() => setInspectorTab('spix')}
+            data-testid="vsf-tab-spix"
+          >
+            <Layers size={14} aria-hidden="true" />
+            <span>Word Ink Polygons</span>
+          </button>
+        )}
         <button
           type="button"
           role="tab"
@@ -5469,10 +5498,29 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       <span className="vsf-inspector-mode-hint">
         {currentTab === 'witnesses'
           ? 'Primary-source witnesses, classical commentaries & clickable cross-references'
-          : 'Original Hebrew/Greek script, folio photography & word-by-word stroke loupe'}
+          : currentTab === 'spix'
+            ? 'Scripture Pixels v1.1 · Exact ink polygons, MACULA IDs & MoE community verification'
+            : 'Original Hebrew/Greek script, folio photography & word-by-word stroke loupe'}
       </span>
     </div>
   );
+
+  if (currentTab === 'spix' && spixDataset) {
+    return (
+      <div className="vsf-root vsf-linear-root">
+        {renderArchivalModeToggle()}
+        <ScripturePixelsWorkbench
+          mode="verse"
+          datasets={activeSpixDatasets}
+          activeDatasetId={spixDataset.id}
+          filterChapter={chapter}
+          filterVerse={verse}
+          onOpenFullDrawer={onOpenSpixDrawer}
+          onOpenManuscriptRecord={onSelectManuscript}
+        />
+      </div>
+    );
+  }
 
   if (currentTab === 'witnesses') {
     return (

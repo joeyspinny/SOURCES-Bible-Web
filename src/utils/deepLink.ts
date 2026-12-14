@@ -1,6 +1,6 @@
 import { VALID_TRANSLATION_IDS, normalizeTranslationId } from '../data/translationCatalog';
 
-export type VerseInspectorTab = 'scroll' | 'witnesses';
+export type VerseInspectorTab = 'scroll' | 'spix' | 'witnesses';
 
 export interface DeepLinkState {
   book?: string;
@@ -64,7 +64,7 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
 
   const rawTab = (params.get('tab') ?? params.get('view'))?.trim().toLowerCase();
   const tab: VerseInspectorTab | undefined =
-    rawTab === 'witnesses' ? 'witnesses' : rawTab === 'scroll' ? 'scroll' : undefined;
+    rawTab === 'witnesses' ? 'witnesses' : rawTab === 'spix' ? 'spix' : rawTab === 'scroll' ? 'scroll' : undefined;
 
   const commentator = params.get('commentator')?.trim().toLowerCase() || undefined;
 
@@ -158,6 +158,8 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
         if (params.commentator) {
           q.set('commentator', params.commentator);
         }
+      } else if (params.tab === 'spix') {
+        q.set('tab', 'spix');
       }
       if (params.t && params.t !== 'esv') {
         q.set('t', params.t);

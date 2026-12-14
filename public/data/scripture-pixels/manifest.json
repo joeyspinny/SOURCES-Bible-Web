@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.1.0",
+  "repository": "https://github.com/joeyspinny/scripture-pixels",
+  "datasets": [
+    {
+      "id": "leningrad-jonah",
+      "bookId": "jonah",
+      "bookName": "Jonah",
+      "usfmBook": "JON",
+      "sourcesManuscriptId": "leningrad-codex",
+      "witnessLabel": "Leningrad Codex (Jonah 1–4)",
+      "shelfmark": "Firkovich B 19a · fols. 312v–313v",
+      "dateDisplay": "c. 1008–1009 CE",
+      "scopeLabel": "Complete OT Book · 4 ch. · 48 vv.",
+      "isCompleteBook": true,
+      "isRtl": true,
+      "chapters": [1, 2, 3, 4],
+      "jsonFile": "leningrad_jonah_complete.spix.json"
+    },
+    {
+      "id": "vaticanus-1jn",
+      "bookId": "1-john",
+      "bookName": "1 John",
+      "usfmBook": "1JN",
+      "sourcesManuscriptId": "codex-vaticanus",
+      "witnessLabel": "Codex Vaticanus (1 John 1–5)",
+      "shelfmark": "Vat.gr.1209 · pp. 1437–1442",
+      "dateDisplay": "c. 300–325 CE",
+      "scopeLabel": "Complete NT Book · 5 ch. · 105 vv.",
+      "isCompleteBook": true,
+      "isRtl": false,
+      "chapters": [1, 2, 3, 4, 5],
+      "jsonFile": "vaticanus_1jn_complete.spix.json"
+    },
+    {
+      "id": "leningrad-gen-1",
+      "bookId": "genesis",
+      "bookName": "Genesis",
+      "usfmBook": "GEN",
+      "sourcesManuscriptId": "leningrad-codex",
+      "witnessLabel": "Leningrad Codex (Gen 1:1–5)",
+      "shelfmark": "Firkovich B 19a · fol. 1v",
+      "dateDisplay": "c. 1008–1009 CE",
+      "scopeLabel": "Gen 1:1–5 · 45 words",
+      "isCompleteBook": false,
+      "isRtl": true,
+      "chapters": [1],
+      "verseRangeForChapter": { "1": { "min": 1, "max": 5 } },
+      "jsonFile": "leningrad_gen_1_1_5.spix.json"
+    },
+    {
+      "id": "vaticanus-jhn-1",
+      "bookId": "john",
+      "bookName": "John",
+      "usfmBook": "JHN",
+      "sourcesManuscriptId": "codex-vaticanus",
+      "witnessLabel": "Codex Vaticanus (John 1:1–8)",
+      "shelfmark": "Vat.gr.1209 · p. 1349",
+      "dateDisplay": "c. 300–325 CE",
+      "scopeLabel": "John 1:1–8 · 94 words",
+      "isCompleteBook": false,
+      "isRtl": false,
+      "chapters": [1],
+      "verseRangeForChapter": { "1": { "min": 1, "max": 8 } },
+      "jsonFile": "vaticanus_jhn_1_1_8.spix.json"
+    }
+  ]
+}
