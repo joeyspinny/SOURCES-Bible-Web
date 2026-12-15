@@ -68,6 +68,8 @@ type CampaignTab = 'verify' | 'verses' | 'stewards';
 type VerseFilter = 'all' | 'needs-witness' | 'unverified';
 type LeaderboardScope = 'campaign' | 'all-time';
 type BoxVisualKind = 'confirmed' | 'user-validated' | 'proposed' | 'flagged' | 'ai';
+type BoxDragMode = 'move' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w';
+type NeighborTone = 'confirmed' | 'proposed' | 'needs-eyes' | 'kraken';
 
 interface ZoomState {
   zoom: number;
@@ -231,10 +233,40 @@ function resolveBoxVisualKind(item: CampaignWordItem, voterUid: string): BoxVisu
   if (item.userVerdict === 'yes' || item.userVerdict === 'fix') {
     return 'user-validated';
   }
-  if (item.userVerdict === 'down' || item.flagged || item.noVotes > 0) {
+  if (
+    item.userVerdict === 'down' ||
+    item.userVerdict === 'unreadable' ||
+    item.flagged ||
+    item.noVotes > 0 ||
+    item.exceptionReason === 'illegible_scroll'
+  ) {
     return 'flagged';
   }
   return 'ai';
+}
+
+function resolveNeighborTone(item: CampaignWordItem, voterUid: string): NeighborTone {
+  const kind = resolveBoxVisualKind(item, voterUid);
+  if (kind === 'confirmed' || kind === 'user-validated') return 'confirmed';
+  if (kind === 'proposed') return 'proposed';
+  if (
+    kind === 'flagged' ||
+    item.moeTier === 'tier2_needs_review' ||
+    item.moeTier === 'tier3_approximate' ||
+    item.moeTier === 'dss_cv_ocr'
+  ) {
+    return 'needs-eyes';
+  }
+  return 'kraken';
+}
+
+function getNeighborStatusLabel(item: CampaignWordItem, voterUid: string): string {
+  if (item.exceptionReason === 'illegible_scroll') return 'Marked hard to read';
+  const tone = resolveNeighborTone(item, voterUid);
+  if (tone === 'confirmed') return 'Confirmed';
+  if (tone === 'proposed') return 'Proposed';
+  if (tone === 'needs-eyes') return 'Needs eyes';
+  return 'Kraken CTC';
 }
 
 function getBoxClassName(kind: BoxVisualKind): string {
@@ -410,6 +442,10 @@ function buildDiagnosticBadge(item: CampaignWordItem): {
     };
   }
 
+  if (reason === 'illegible_scroll') {
+    return { label: '🌫 Marked hard to read', tone: 'warning' };
+  }
+
   if (tier === 'dss_cv_ocr') {
     const detail = reason && !/^dead sea scroll/i.test(reason) ? ` (${reason})` : '';
     return {
@@ -480,6 +516,9 @@ function buildCompactMobileStatus(
   }
   if (item.status === 'proposed') {
     return { label: 'Your proposal · Awaiting 2nd', tone: 'proposed' };
+  }
+  if (item.exceptionReason === 'illegible_scroll') {
+    return { label: '🌫 Marked hard to read', tone: 'flagged' };
   }
   if (boxKind === 'flagged') {
     return { label: '⚠ Flagged · Needs eyes', tone: 'flagged' };
@@ -618,6 +657,10 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   const [skippedKeys, setSkippedKeys] = useState<Record<string, true>>({});
   const [compareAiBox, setCompareAiBox] = useState<boolean>(false);
   const [folioViewMode, setFolioViewMode] = useState<'zoomed' | 'full'>('zoomed');
+  const [showNeighborBoxes, setShowNeighborBoxes] = useState<boolean>(true);
+  const [peekWordKey, setPeekWordKey] = useState<string | null>(null);
+  const [flagMenuOpen, setFlagMenuOpen] = useState<boolean>(false);
+  const [flagMenuStyle, setFlagMenuStyle] = useState<React.CSSProperties | null>(null);
 
   const [isProposingFix, setIsProposingFix] = useState<boolean>(false);
   const [draftBox, setDraftBox] = useState<BoxPct | null>(null);
@@ -637,6 +680,10 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   const zoomStateRef = useRef<ZoomState>(DEFAULT_ZOOM);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const flagBtnRef = useRef<HTMLButtonElement | null>(null);
+  const flagMenuRef = useRef<HTMLDivElement | null>(null);
+  const mobileRibbonRef = useRef<HTMLDivElement | null>(null);
+  const desktopRibbonRef = useRef<HTMLDivElement | null>(null);
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number } | null>(null);
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const suppressNextClickUntilRef = useRef<number>(0);
@@ -655,7 +702,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   } | null>(null);
   const boxDragRef = useRef<{
     pointerId: number;
-    mode: 'move' | 'nw' | 'ne' | 'sw' | 'se';
+    mode: BoxDragMode;
     startX: number;
     startY: number;
     startBox: BoxPct;
@@ -756,6 +803,10 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || hasExternalModalOpen) return;
       e.preventDefault();
+      if (flagMenuOpen) {
+        setFlagMenuOpen(false);
+        return;
+      }
       if (insightOpen) {
         setInsightOpen(false);
         return;
@@ -773,19 +824,40 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         setDraftBox(null);
         return;
       }
+      if (peekWordKey) {
+        setPeekWordKey(null);
+        return;
+      }
       onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    flagMenuOpen,
     hasExternalModalOpen,
     identityOpen,
     insightOpen,
     isOpen,
     isProposingFix,
     onClose,
+    peekWordKey,
     switcherOpen,
   ]);
+
+  // Outside-click dismissal for the Flag menu
+  useEffect(() => {
+    if (!flagMenuOpen) return;
+    const onPointerDownOutside = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (flagMenuRef.current?.contains(target) || flagBtnRef.current?.contains(target)) {
+        return;
+      }
+      setFlagMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDownOutside, true);
+    return () => window.removeEventListener('pointerdown', onPointerDownOutside, true);
+  }, [flagMenuOpen]);
 
   const activeCampaign = useMemo<CampaignSummary | null>(() => {
     if (detail?.campaign) return detail.campaign;
@@ -822,11 +894,17 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   }, [allVerseWordsByKey, focusedWordKey, queueCursor, visibleQueue]);
 
   useEffect(() => {
+    setPeekWordKey(null);
+    setFlagMenuOpen(false);
+  }, [activeItem?.wordKey]);
+
+  useEffect(() => {
     updateZoomState(DEFAULT_ZOOM);
     setIsProposingFix(false);
     setDraftBox(null);
     setCompareAiBox(false);
     setInsightOpen(false);
+    setFlagMenuOpen(false);
     activePointersRef.current.clear();
     gestureRef.current = null;
     boxDragRef.current = null;
@@ -855,7 +933,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         const dyPct = (dyPx / Math.max(20, drag.stageH)) * 100;
         const sb = drag.startBox;
         let next: BoxPct = { ...sb };
-        const minSize = 1.2;
+        const minSize = 0.35;
 
         if (drag.mode === 'move') {
           next.x = clamp(sb.x + dxPct, 0, 100 - sb.w);
@@ -865,16 +943,16 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           let top = sb.y;
           let right = sb.x + sb.w;
           let bottom = sb.y + sb.h;
-          if (drag.mode === 'nw' || drag.mode === 'sw') {
+          if (drag.mode === 'nw' || drag.mode === 'sw' || drag.mode === 'w') {
             left = clamp(sb.x + dxPct, 0, right - minSize);
           }
-          if (drag.mode === 'ne' || drag.mode === 'se') {
+          if (drag.mode === 'ne' || drag.mode === 'se' || drag.mode === 'e') {
             right = clamp(sb.x + sb.w + dxPct, left + minSize, 100);
           }
-          if (drag.mode === 'nw' || drag.mode === 'ne') {
+          if (drag.mode === 'nw' || drag.mode === 'ne' || drag.mode === 'n') {
             top = clamp(sb.y + dyPct, 0, bottom - minSize);
           }
-          if (drag.mode === 'sw' || drag.mode === 'se') {
+          if (drag.mode === 'sw' || drag.mode === 'se' || drag.mode === 's') {
             bottom = clamp(sb.y + sb.h + dyPct, top + minSize, 100);
           }
           next = {
@@ -884,7 +962,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             h: bottom - top,
           };
         }
-        setDraftBox(clampBoxPct(next));
+        setDraftBox(clampBoxPct(next, 0.35));
         return;
       }
 
@@ -1003,7 +1081,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
 
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if ((e.target as HTMLElement | null)?.closest('.ch-zoom-controls, .ch-folio-toggle')) {
+    if (
+      (e.target as HTMLElement | null)?.closest(
+        '.ch-zoom-controls, .ch-folio-toggle, .ch-neighbors-toggle',
+      )
+    ) {
       return;
     }
     const ptrMap = activePointersRef.current;
@@ -1057,11 +1139,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     }
   };
 
-  const startBoxDrag = (
-    e: React.PointerEvent<HTMLElement>,
-    mode: 'move' | 'nw' | 'ne' | 'sw' | 'se',
-  ) => {
-    if (!draftBox) return;
+  const startBoxDrag = (e: React.PointerEvent<HTMLElement>, mode: BoxDragMode) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!draftBox || boxDragRef.current) return;
     if (activePointersRef.current.size >= 1) {
       return;
     }
@@ -1103,6 +1183,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
 
   const handleVote = async (verdict: CampaignVerdict, proposedBox?: BoxPct | null) => {
     if (!activeItem || submitting) return;
+    setFlagMenuOpen(false);
     setSubmitting(true);
     const targetItem = activeItem;
     const isSecondWitnessOnProposal =
@@ -1143,6 +1224,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           tone: 'flagged',
           text: `Flagged ${refLabel} (${wordScript}) for review — prioritized for community inspection.`,
         });
+      } else if (verdict === 'unreadable') {
+        setSkippedKeys((prev) => ({ ...prev, [targetItem.wordKey]: true }));
+        setToast({
+          id: Date.now(),
+          tone: 'flagged',
+          text: `Marked ${refLabel} (${wordScript}) too hard to read · Skipped to next word.`,
+        });
       } else if (res.promoted || isSecondWitnessOnProposal) {
         const partner =
           res.confirmedByNames?.find(
@@ -1163,6 +1251,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
 
       setIsProposingFix(false);
       setDraftBox(null);
+      setPeekWordKey(null);
       setFocusedWordKey(null);
       setQueueCursor(0);
       await loadCampaignData(activeSlug, { silent: true, mode: queueMode });
@@ -1267,21 +1356,104 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     return activeItem.displayBoxPct ?? activeItem.latestProposalBoxPct ?? activeItem.aiBoxPct;
   }, [activeItem]);
 
+  const verseSiblingWords = useMemo<CampaignWordItem[]>(() => {
+    if (!activeItem) return [];
+    const verses = detail?.verses ?? [];
+    const exactVerse = verses.find(
+      (v) =>
+        v.bookId === activeItem.bookId &&
+        v.chapter === activeItem.chapter &&
+        v.verse === activeItem.verse,
+    );
+    const rawWords = exactVerse?.words ?? [];
+    const sameMsWords = rawWords.filter(
+      (w) => !w.manuscriptId || w.manuscriptId === activeItem.manuscriptId,
+    );
+    const pool = sameMsWords.length > 0 ? sameMsWords : rawWords;
+    const byKey = new Map<string, CampaignWordItem>();
+    for (const w of pool) {
+      byKey.set(w.wordKey, w);
+    }
+    byKey.set(activeItem.wordKey, activeItem);
+    return Array.from(byKey.values()).sort((a, b) => a.wordIdx - b.wordIdx);
+  }, [activeItem, detail?.verses]);
+
+  const neighborOverlayWords = useMemo(() => {
+    if (!activeItem || !showNeighborBoxes) return [];
+    return verseSiblingWords.filter((w) => {
+      if (w.wordKey === activeItem.wordKey) return false;
+      if (w.imagePath !== activeItem.imagePath) return false;
+      const box =
+        w.displayBoxPct ??
+        w.effectiveBoxPct ??
+        w.latestProposalBoxPct ??
+        w.validatedBoxPct ??
+        w.aiBoxPct;
+      return Boolean(box && box.w > 0 && box.h > 0);
+    });
+  }, [activeItem, showNeighborBoxes, verseSiblingWords]);
+
+  const peekedWord = useMemo<CampaignWordItem | null>(() => {
+    if (!peekWordKey || !activeItem || peekWordKey === activeItem.wordKey) return null;
+    return verseSiblingWords.find((w) => w.wordKey === peekWordKey) ?? null;
+  }, [activeItem, peekWordKey, verseSiblingWords]);
+
+  const peekedBox = useMemo<BoxPct | null>(() => {
+    if (!peekedWord) return null;
+    return (
+      peekedWord.displayBoxPct ??
+      peekedWord.effectiveBoxPct ??
+      peekedWord.latestProposalBoxPct ??
+      peekedWord.validatedBoxPct ??
+      peekedWord.aiBoxPct ??
+      null
+    );
+  }, [peekedWord]);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'verify') return;
+    const container = isMobile ? mobileRibbonRef.current : desktopRibbonRef.current;
+    if (!container || !activeItem?.wordKey) return;
+    const targetEl = container.querySelector<HTMLElement>('[data-is-target="true"]');
+    if (!targetEl) return;
+    const cRect = container.getBoundingClientRect();
+    const tRect = targetEl.getBoundingClientRect();
+    if (cRect.width > 0 && tRect.width > 0) {
+      const delta = tRect.left + tRect.width / 2 - (cRect.left + cRect.width / 2);
+      container.scrollLeft += delta;
+    }
+  }, [activeItem?.wordKey, activeTab, isMobile, isOpen, verseSiblingWords.length]);
+
   const preferredAspect =
     isMobile && viewportSize && viewportSize.h > 0
       ? clamp(viewportSize.w / viewportSize.h, 0.72, 2.25)
       : 1.48;
+
+  const cropCompareBox = useMemo<BoxPct | null>(() => {
+    if (isProposingFix) return null;
+    const boxes: Array<BoxPct | null | undefined> = [];
+    if (compareAiBox && activeItem?.aiBoxPct) boxes.push(activeItem.aiBoxPct);
+    if (peekedBox && peekedWord?.imagePath === activeItem?.imagePath) boxes.push(peekedBox);
+    return boxes.length > 0 ? unionBoxes(boxes) : null;
+  }, [
+    activeItem?.aiBoxPct,
+    activeItem?.imagePath,
+    compareAiBox,
+    isProposingFix,
+    peekedBox,
+    peekedWord?.imagePath,
+  ]);
 
   const crop = useMemo(() => {
     if (!activeItem || !activeDisplayBox) return null;
     return computeCampaignCrop(
       activeItem,
       activeDisplayBox,
-      compareAiBox ? activeItem.aiBoxPct : null,
+      cropCompareBox,
       folioViewMode,
       preferredAspect,
     );
-  }, [activeDisplayBox, activeItem, compareAiBox, folioViewMode, preferredAspect]);
+  }, [activeDisplayBox, activeItem, cropCompareBox, folioViewMode, preferredAspect]);
 
   const aspectFrameStyle = useMemo<React.CSSProperties>(() => {
     if (!isMobile || !viewportSize || !crop || viewportSize.h <= 0) {
@@ -1318,7 +1490,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       box,
       activeItem.imageWidth,
       activeItem.imageHeight,
-      isMobile ? 56 / 44 : 138 / 58,
+      isMobile ? 44 / 24 : 138 / 58,
     );
   }, [activeDisplayBox, activeItem, draftBox, isMobile, isProposingFix]);
 
@@ -1533,6 +1705,103 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     </div>
   );
 
+  const openOrToggleFlagMenu = () => {
+    if (flagMenuOpen) {
+      setFlagMenuOpen(false);
+      return;
+    }
+    const rect = flagBtnRef.current?.getBoundingClientRect();
+    if (rect && typeof window !== 'undefined') {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const menuWidth = Math.min(310, vw - 16);
+      const left = clamp(
+        rect.left + rect.width / 2 - menuWidth / 2,
+        8,
+        Math.max(8, vw - menuWidth - 8),
+      );
+      const openAbove = rect.top >= 170;
+      setFlagMenuStyle(
+        openAbove
+          ? {
+              position: 'fixed',
+              left: `${Math.round(left)}px`,
+              bottom: `${Math.round(vh - rect.top + 8)}px`,
+              width: `${Math.round(menuWidth)}px`,
+              zIndex: 110,
+            }
+          : {
+              position: 'fixed',
+              left: `${Math.round(left)}px`,
+              top: `${Math.round(rect.bottom + 8)}px`,
+              width: `${Math.round(menuWidth)}px`,
+              zIndex: 110,
+            },
+      );
+    } else {
+      setFlagMenuStyle(null);
+    }
+    setFlagMenuOpen(true);
+  };
+
+  const renderVerseRibbon = (compact: boolean) => {
+    if (!activeItem || verseSiblingWords.length === 0) return null;
+    const isHeb = isHebrewWord(activeItem);
+    return (
+      <div
+        ref={compact ? mobileRibbonRef : desktopRibbonRef}
+        className={`ch-verse-ribbon${compact ? ' is-mobile' : ' is-desktop'}`}
+        data-testid="ch-verse-ribbon"
+        dir={isHeb ? 'rtl' : 'ltr'}
+        aria-label="Verse word sequence"
+      >
+        {verseSiblingWords.map((w) => {
+          const isTarget = w.wordKey === activeItem.wordKey;
+          const isPeeked = peekWordKey === w.wordKey && !isTarget;
+          const tone = resolveNeighborTone(w, voterUid);
+          const script = formatManuscriptWordScript(
+            w.ancientWord || w.origWord,
+            w.manuscriptId,
+            w.language,
+          );
+          return (
+            <button
+              key={w.wordKey}
+              type="button"
+              className={`ch-ribbon-pill is-${tone}${isTarget ? ' is-target' : ''}${
+                isPeeked ? ' is-peeked' : ''
+              }`}
+              data-testid="ch-ribbon-word"
+              data-is-target={isTarget ? 'true' : undefined}
+              data-word-key={w.wordKey}
+              aria-pressed={isTarget || isPeeked}
+              title={w.gloss ? `${script} — ${w.gloss}` : script}
+              onClick={() => {
+                if (isTarget) {
+                  setPeekWordKey(null);
+                  return;
+                }
+                setPeekWordKey((prev) => (prev === w.wordKey ? null : w.wordKey));
+              }}
+            >
+              <span className={`ch-ribbon-dot is-${tone}`} aria-hidden="true" />
+              {isHeb ? (
+                <bdi dir="rtl" lang="he" className="ch-ribbon-script is-hebrew">
+                  {script}
+                </bdi>
+              ) : (
+                <span className="ch-ribbon-script is-greek">{script}</span>
+              )}
+              {!compact && w.gloss && (
+                <span className="ch-ribbon-gloss">{w.gloss}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   const renderManuscriptViewport = () => {
     if (!activeItem || !crop || !activeDisplayBox) return null;
     return (
@@ -1570,6 +1839,63 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 className="ch-pixel-img"
                 draggable={false}
               />
+
+              {/* Surrounding verse words on the same folio/image (visible in both Verify and Fix Box modes) */}
+              {neighborOverlayWords.map((nw) => {
+                const nBox =
+                  nw.displayBoxPct ??
+                  nw.effectiveBoxPct ??
+                  nw.latestProposalBoxPct ??
+                  nw.validatedBoxPct ??
+                  nw.aiBoxPct;
+                if (!nBox) return null;
+                const tone = resolveNeighborTone(nw, voterUid);
+                const isPeeked = !isProposingFix && peekWordKey === nw.wordKey;
+                const nScript = formatManuscriptWordScript(
+                  nw.ancientWord || nw.origWord,
+                  nw.manuscriptId,
+                  nw.language,
+                );
+                const labelBelow = nBox.y < crop.cropY + 8;
+                return (
+                  <div
+                    key={nw.wordKey}
+                    className={`ch-neighbor-box is-${tone}${isPeeked ? ' is-peeked' : ''}${
+                      isProposingFix ? ' is-in-edit' : ''
+                    }`}
+                    data-testid="ch-neighbor-box"
+                    data-word-key={nw.wordKey}
+                    data-neighbor-tone={tone}
+                    style={{
+                      left: `${nBox.x}%`,
+                      top: `${nBox.y}%`,
+                      width: `${nBox.w}%`,
+                      height: `${nBox.h}%`,
+                    }}
+                    onClick={
+                      isProposingFix
+                        ? undefined
+                        : (e) => {
+                            e.stopPropagation();
+                            if (suppressNextClickUntilRef.current > performance.now()) return;
+                            setPeekWordKey((prev) =>
+                              prev === nw.wordKey ? null : nw.wordKey,
+                            );
+                          }
+                    }
+                  >
+                    {isPeeked && (
+                      <span
+                        className={`ch-neighbor-peek-label${labelBelow ? ' is-below' : ''}`}
+                        data-testid="ch-neighbor-peek-label"
+                      >
+                        <span>{nScript}</span>
+                        {nw.gloss && <span className="ch-neighbor-peek-gloss">· “{nw.gloss}”</span>}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
 
               {!isProposingFix && (
                 <>
@@ -1620,12 +1946,15 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                     const fullY = ((e.clientY - rect.top) / rect.height) * 100;
                     setDraftBox((prev) =>
                       prev
-                        ? clampBoxPct({
-                            x: fullX - prev.w / 2,
-                            y: fullY - prev.h / 2,
-                            w: prev.w,
-                            h: prev.h,
-                          })
+                        ? clampBoxPct(
+                            {
+                              x: fullX - prev.w / 2,
+                              y: fullY - prev.h / 2,
+                              w: prev.w,
+                              h: prev.h,
+                            },
+                            0.35,
+                          )
                         : prev,
                     );
                   }}
@@ -1640,22 +1969,55 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                       height: `${draftBox.h}%`,
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    onPointerDown={(e) => startBoxDrag(e, 'move')}
+                    onPointerDown={(e) => {
+                      if (
+                        (e.target as HTMLElement | null)?.closest(
+                          '.ch-edit-corner, .ch-edit-edge',
+                        )
+                      ) {
+                        return;
+                      }
+                      startBoxDrag(e, 'move');
+                    }}
                   >
                     <div
+                      className="ch-edit-edge is-n"
+                      data-testid="ch-edit-edge-n"
+                      onPointerDown={(e) => startBoxDrag(e, 'n')}
+                    />
+                    <div
+                      className="ch-edit-edge is-s"
+                      data-testid="ch-edit-edge-s"
+                      onPointerDown={(e) => startBoxDrag(e, 's')}
+                    />
+                    <div
+                      className="ch-edit-edge is-e"
+                      data-testid="ch-edit-edge-e"
+                      onPointerDown={(e) => startBoxDrag(e, 'e')}
+                    />
+                    <div
+                      className="ch-edit-edge is-w"
+                      data-testid="ch-edit-edge-w"
+                      onPointerDown={(e) => startBoxDrag(e, 'w')}
+                    />
+                    <div
                       className="ch-edit-corner is-nw"
+                      data-testid="ch-edit-corner-nw"
                       onPointerDown={(e) => startBoxDrag(e, 'nw')}
                     />
                     <div
                       className="ch-edit-corner is-ne"
+                      data-testid="ch-edit-corner-ne"
                       onPointerDown={(e) => startBoxDrag(e, 'ne')}
                     />
                     <div
                       className="ch-edit-corner is-sw"
+                      data-testid="ch-edit-corner-sw"
                       onPointerDown={(e) => startBoxDrag(e, 'sw')}
                     />
                     <div
                       className="ch-edit-corner is-se"
+                      data-testid="ch-edit-corner-se"
                       onPointerDown={(e) => startBoxDrag(e, 'se')}
                     />
                   </div>
@@ -1715,27 +2077,46 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          className="ch-folio-toggle"
-          data-testid="ch-folio-mode-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            setFolioViewMode((m) => (m === 'zoomed' ? 'full' : 'zoomed'));
-          }}
-        >
-          {folioViewMode === 'zoomed' ? (
-            <>
-              <Maximize2 size={11} aria-hidden="true" />
-              <span>Full Folio</span>
-            </>
-          ) : (
-            <>
-              <ZoomIn size={11} aria-hidden="true" />
-              <span>Focus</span>
-            </>
-          )}
-        </button>
+        <div className="ch-canvas-hud-right">
+          <button
+            type="button"
+            className={`ch-neighbors-toggle${showNeighborBoxes ? ' is-active' : ''}`}
+            data-testid="ch-neighbors-toggle"
+            aria-pressed={showNeighborBoxes}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowNeighborBoxes((prev) => {
+                if (prev) setPeekWordKey(null);
+                return !prev;
+              });
+            }}
+          >
+            <Eye size={11} aria-hidden="true" />
+            <span>Words</span>
+          </button>
+
+          <button
+            type="button"
+            className="ch-folio-toggle"
+            data-testid="ch-folio-mode-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setFolioViewMode((m) => (m === 'zoomed' ? 'full' : 'zoomed'));
+            }}
+          >
+            {folioViewMode === 'zoomed' ? (
+              <>
+                <Maximize2 size={11} aria-hidden="true" />
+                <span>Full Folio</span>
+              </>
+            ) : (
+              <>
+                <ZoomIn size={11} aria-hidden="true" />
+                <span>Focus</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     );
   };
@@ -1767,7 +2148,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               data-testid="ch-reset-proposal-btn"
               disabled={submitting}
               onClick={() => {
-                setDraftBox(clampBoxPct(activeDisplayBox));
+                setDraftBox(clampBoxPct(activeDisplayBox, 0.35));
                 updateZoomState(DEFAULT_ZOOM);
               }}
             >
@@ -1800,12 +2181,28 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               <span>{compactLabels ? 'Confirm 2nd' : 'Confirm as 2nd Witness'}</span>
             </button>
             <button
+              ref={flagBtnRef}
+              type="button"
+              className={`ch-dock-btn ch-dock-btn--flag${flagMenuOpen ? ' is-open' : ''}`}
+              data-testid="ch-flag-btn"
+              disabled={submitting}
+              aria-label="Flag box or scroll"
+              aria-expanded={flagMenuOpen}
+              aria-haspopup="menu"
+              onClick={openOrToggleFlagMenu}
+            >
+              <ThumbsDown size={13} aria-hidden="true" />
+              <span>Flag</span>
+            </button>
+            <button
               type="button"
               className="ch-dock-btn ch-dock-btn--fix"
               data-testid="ch-adjust-proposal-btn"
               disabled={submitting}
               onClick={() => {
-                setDraftBox(clampBoxPct(activeDisplayBox));
+                setFlagMenuOpen(false);
+                setPeekWordKey(null);
+                setDraftBox(clampBoxPct(activeDisplayBox, 0.35));
                 setIsProposingFix(true);
               }}
             >
@@ -1835,12 +2232,15 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               <span>{compactLabels ? 'Accurate' : 'Box is Accurate'}</span>
             </button>
             <button
+              ref={flagBtnRef}
               type="button"
-              className="ch-dock-btn ch-dock-btn--flag"
+              className={`ch-dock-btn ch-dock-btn--flag${flagMenuOpen ? ' is-open' : ''}`}
               data-testid="ch-flag-btn"
               disabled={submitting}
-              aria-label="Flag box as inaccurate"
-              onClick={() => void handleVote('down')}
+              aria-label="Flag box or scroll"
+              aria-expanded={flagMenuOpen}
+              aria-haspopup="menu"
+              onClick={openOrToggleFlagMenu}
             >
               <ThumbsDown size={13} aria-hidden="true" />
               <span>Flag</span>
@@ -1851,7 +2251,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               data-testid="ch-propose-fix-btn"
               disabled={submitting}
               onClick={() => {
-                setDraftBox(clampBoxPct(activeDisplayBox));
+                setFlagMenuOpen(false);
+                setPeekWordKey(null);
+                setDraftBox(clampBoxPct(activeDisplayBox, 0.35));
                 setIsProposingFix(true);
               }}
             >
@@ -2163,10 +2565,111 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 {/* Zone B: Flexible Manuscript Canvas */}
                 {renderManuscriptViewport()}
 
-                {/* Zone C: Compact Target Word + 1-Line Clamped Verse Card */}
+                {/* Zone C: Compact Ref + Target/Peek/Edit Row + Interactive Verse Word-Ribbon (<= 92px) */}
                 <div className="ch-verse-card is-mobile-compact" data-testid="ch-verse-header">
-                  <div className="ch-mobile-word-row">
-                    <div className="ch-mobile-word-main">
+                  {/* Row 1: Ref + Insight + Verse button */}
+                  <div className="ch-mobile-ref-line">
+                    <span className="ch-verse-ref" data-testid="ch-verse-ref">
+                      {activeItem.bookName} {activeItem.chapter}:{activeItem.verse} ·{' '}
+                      {activeItem.manuscriptName}
+                    </span>
+                    <div className="ch-mobile-ref-actions">
+                      {wordInsights && (
+                        <button
+                          type="button"
+                          className="ch-insight-chip is-compact"
+                          data-testid="ch-insight-chip"
+                          onClick={() => setInsightOpen(true)}
+                        >
+                          <Sparkles size={10} aria-hidden="true" />
+                          <span>Insight</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="ch-mobile-verse-btn"
+                        data-testid="ch-mobile-verse-trigger"
+                        onClick={() => setInsightOpen(true)}
+                        aria-label="Open full verse and scribal insight sheet"
+                      >
+                        <span>Verse</span>
+                        <span className="ch-mobile-verse-more" aria-hidden="true">
+                          ›
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Row 2: Fix Mode Hint+Escape OR Peeked Neighbor OR Target Word+Mini Preview */}
+                  {isProposingFix ? (
+                    <div className="ch-mobile-edit-row">
+                      <span className="ch-mobile-edit-hint">
+                        Drag box or handles:{' '}
+                        {formatManuscriptWordScript(
+                          activeItem.ancientWord || activeItem.origWord,
+                          activeItem.manuscriptId,
+                          activeItem.language,
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        className="ch-edit-unreadable-btn"
+                        data-testid="ch-edit-unreadable-btn"
+                        disabled={submitting}
+                        onClick={() => void handleVote('unreadable')}
+                      >
+                        Too hard to read?
+                      </button>
+                    </div>
+                  ) : peekedWord ? (
+                    <div className="ch-mobile-peek-row" data-testid="ch-peek-bar">
+                      <div className="ch-peek-info">
+                        {isHebrewWord(peekedWord) ? (
+                          <bdi dir="rtl" lang="he" className="ch-peek-script is-hebrew">
+                            {peekedWord.ancientWord || peekedWord.origWord}
+                          </bdi>
+                        ) : (
+                          <span className="ch-peek-script is-greek">
+                            {formatManuscriptWordScript(
+                              peekedWord.ancientWord || peekedWord.origWord,
+                              peekedWord.manuscriptId,
+                              peekedWord.language,
+                            )}
+                          </span>
+                        )}
+                        {peekedWord.gloss && (
+                          <span className="ch-peek-gloss">“{peekedWord.gloss}”</span>
+                        )}
+                        <span
+                          className={`ch-peek-status is-${resolveNeighborTone(peekedWord, voterUid)}`}
+                        >
+                          {getNeighborStatusLabel(peekedWord, voterUid)}
+                        </span>
+                      </div>
+                      <div className="ch-peek-actions">
+                        <button
+                          type="button"
+                          className="ch-peek-btn"
+                          data-testid="ch-peek-back-btn"
+                          onClick={() => setPeekWordKey(null)}
+                        >
+                          ← Target
+                        </button>
+                        <button
+                          type="button"
+                          className="ch-peek-btn is-primary"
+                          data-testid="ch-peek-verify-btn"
+                          onClick={() => {
+                            setFocusedWordKey(peekedWord.wordKey);
+                            setPeekWordKey(null);
+                          }}
+                        >
+                          Verify this
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="ch-mobile-word-row">
                       <div className="ch-target-script-group is-mobile">
                         {isHebrewWord(activeItem) ? (
                           <bdi dir="rtl" lang="he" className="ch-target-script is-hebrew">
@@ -2189,92 +2692,47 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         )}
                       </div>
 
-                      <div className="ch-mobile-ref-line">
-                        <span className="ch-verse-ref" data-testid="ch-verse-ref">
-                          {activeItem.bookName} {activeItem.chapter}:{activeItem.verse} ·{' '}
-                          {activeItem.manuscriptName}
-                        </span>
-                        {wordInsights && (
-                          <button
-                            type="button"
-                            className="ch-insight-chip is-compact"
-                            data-testid="ch-insight-chip"
-                            onClick={() => setInsightOpen(true)}
-                          >
-                            <Sparkles size={10} aria-hidden="true" />
-                            <span>Insight</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {previewGeometry && (
-                      <button
-                        type="button"
-                        className="ch-mobile-preview-btn"
-                        onClick={() => setInsightOpen(true)}
-                        aria-label="Open full verse and zoomed word preview"
-                      >
-                        <div className="ch-preview-frame is-mini" aria-hidden="true">
-                          <div
-                            className="ch-preview-stage"
-                            style={{
-                              width: `${(100 / previewGeometry.cropW) * 100}%`,
-                              height: `${(100 / previewGeometry.cropH) * 100}%`,
-                              left: `${(-previewGeometry.cropX / previewGeometry.cropW) * 100}%`,
-                              top: `${(-previewGeometry.cropY / previewGeometry.cropH) * 100}%`,
-                            }}
-                          >
-                            <img
-                              src={assetUrl(activeItem.imagePath)}
-                              alt=""
-                              className="ch-pixel-img"
-                              draggable={false}
+                      {previewGeometry && (
+                        <button
+                          type="button"
+                          className="ch-mobile-preview-btn"
+                          onClick={() => setInsightOpen(true)}
+                          aria-label="Open full verse and zoomed word preview"
+                        >
+                          <div className="ch-preview-frame is-mini-ribbon" aria-hidden="true">
+                            <div
+                              className="ch-preview-stage"
+                              style={{
+                                width: `${(100 / previewGeometry.cropW) * 100}%`,
+                                height: `${(100 / previewGeometry.cropH) * 100}%`,
+                                left: `${(-previewGeometry.cropX / previewGeometry.cropW) * 100}%`,
+                                top: `${(-previewGeometry.cropY / previewGeometry.cropH) * 100}%`,
+                              }}
+                            >
+                              <img
+                                src={assetUrl(activeItem.imagePath)}
+                                alt=""
+                                className="ch-pixel-img"
+                                draggable={false}
+                              />
+                            </div>
+                            <div
+                              className="ch-preview-box-guide"
+                              style={{
+                                left: `${previewGeometry.guideLeftPct}%`,
+                                top: `${previewGeometry.guideTopPct}%`,
+                                width: `${previewGeometry.guideWidthPct}%`,
+                                height: `${previewGeometry.guideHeightPct}%`,
+                              }}
                             />
                           </div>
-                          <div
-                            className="ch-preview-box-guide"
-                            style={{
-                              left: `${previewGeometry.guideLeftPct}%`,
-                              top: `${previewGeometry.guideTopPct}%`,
-                              width: `${previewGeometry.guideWidthPct}%`,
-                              height: `${previewGeometry.guideHeightPct}%`,
-                            }}
-                          />
-                        </div>
-                      </button>
-                    )}
-                  </div>
+                        </button>
+                      )}
+                    </div>
+                  )}
 
-                  <button
-                    type="button"
-                    className="ch-mobile-verse-trigger"
-                    data-testid="ch-mobile-verse-trigger"
-                    onClick={() => setInsightOpen(true)}
-                    aria-label="Open full verse and scribal insight sheet"
-                  >
-                    {isProposingFix ? (
-                      <span className="ch-mobile-edit-hint">
-                        Drag or resize the box around{' '}
-                        {formatManuscriptWordScript(
-                          activeItem.ancientWord || activeItem.origWord,
-                          activeItem.manuscriptId,
-                          activeItem.language,
-                        )}
-                      </span>
-                    ) : (
-                      <span className="ch-english-verse is-mobile-clamped">
-                        {renderHighlightedEnglishVerse(
-                          activeItem.fullVerseEn,
-                          activeItem.englishPhrase,
-                          activeItem.gloss,
-                        )}
-                      </span>
-                    )}
-                    <span className="ch-mobile-verse-more" aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
+                  {/* Row 3: Interactive Single-Row Verse Word-Ribbon */}
+                  {renderVerseRibbon(true)}
                 </div>
 
                 {/* Zone D: Pinned Bottom Action Dock */}
@@ -2316,6 +2774,8 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         <>Your proposal is live · Awaiting a 2nd witness to finalize</>
                       ) : activeItem.status === 'pending_consensus' && activeItem.yesVotes >= 1 ? (
                         <>1 witness confirmed · Your confirmation makes it official</>
+                      ) : activeItem.exceptionReason === 'illegible_scroll' ? (
+                        <>🌫 Marked hard to read · Confirm if legible or skip</>
                       ) : activeBoxKind === 'flagged' ? (
                         <>Flagged for review · Confirm or propose the exact spot</>
                       ) : activeItem.moeTier === 'dss_cv_ocr' ? (
@@ -2343,7 +2803,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   {renderManuscriptViewport()}
                 </div>
 
-                {/* Right Column: Verse, Target Word, Diagnostic Pill, 2.2× Preview, 0-Shift Action Dock & Inline Insights */}
+                {/* Right Column: Verse, Target Word, Verse Word-Ribbon, Diagnostic Pill, 2.2× Preview, 0-Shift Action Dock & Inline Insights */}
                 <div className="ch-verify-info-col">
                   <div className="ch-verse-card" data-testid="ch-verse-header">
                     <div className="ch-verse-meta-row">
@@ -2411,6 +2871,70 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         </button>
                       )}
                     </div>
+
+                    {verseSiblingWords.length > 0 && (
+                      <div className="ch-desktop-ribbon-section">
+                        <div className="ch-ribbon-head">
+                          {peekedWord ? (
+                            <div className="ch-desktop-peek-bar" data-testid="ch-peek-bar">
+                              <div className="ch-peek-info">
+                                {isHebrewWord(peekedWord) ? (
+                                  <bdi dir="rtl" lang="he" className="ch-peek-script is-hebrew">
+                                    {peekedWord.ancientWord || peekedWord.origWord}
+                                  </bdi>
+                                ) : (
+                                  <span className="ch-peek-script is-greek">
+                                    {formatManuscriptWordScript(
+                                      peekedWord.ancientWord || peekedWord.origWord,
+                                      peekedWord.manuscriptId,
+                                      peekedWord.language,
+                                    )}
+                                  </span>
+                                )}
+                                {peekedWord.gloss && (
+                                  <span className="ch-peek-gloss">“{peekedWord.gloss}”</span>
+                                )}
+                                <span
+                                  className={`ch-peek-status is-${resolveNeighborTone(
+                                    peekedWord,
+                                    voterUid,
+                                  )}`}
+                                >
+                                  {getNeighborStatusLabel(peekedWord, voterUid)}
+                                </span>
+                              </div>
+                              <div className="ch-peek-actions">
+                                <button
+                                  type="button"
+                                  className="ch-peek-btn"
+                                  data-testid="ch-peek-back-btn"
+                                  onClick={() => setPeekWordKey(null)}
+                                >
+                                  ← Target
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ch-peek-btn is-primary"
+                                  data-testid="ch-peek-verify-btn"
+                                  onClick={() => {
+                                    setFocusedWordKey(peekedWord.wordKey);
+                                    setPeekWordKey(null);
+                                  }}
+                                >
+                                  Verify this
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="ch-ribbon-kicker">
+                              Verse Words ({verseSiblingWords.length}) · Tap a word to locate it on
+                              the scroll
+                            </span>
+                          )}
+                        </div>
+                        {renderVerseRibbon(false)}
+                      </div>
+                    )}
                   </div>
 
                   {/* Live 2.2x Zoomed Word Preview */}
@@ -2444,10 +2968,23 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         />
                       </div>
                       <div className="ch-preview-meta">
-                        <span className="ch-preview-kicker">2.2× Word Preview</span>
+                        <div className="ch-preview-meta-head">
+                          <span className="ch-preview-kicker">2.2× Word Preview</span>
+                          {isProposingFix && (
+                            <button
+                              type="button"
+                              className="ch-edit-unreadable-btn"
+                              data-testid="ch-edit-unreadable-btn"
+                              disabled={submitting}
+                              onClick={() => void handleVote('unreadable')}
+                            >
+                              Too hard to read?
+                            </button>
+                          )}
+                        </div>
                         <span className="ch-preview-caption">
                           {isProposingFix
-                            ? 'Drag box or corners on the scroll — live magnification updates here.'
+                            ? 'Drag box, corners, or edges on the scroll — live magnification updates here.'
                             : isForeignProposal
                               ? `Showing ${activeItem.proposedByName || 'proposed'} box. Scroll or pinch to zoom 1×–5×.`
                               : 'Scroll or pinch to zoom 1×–5× to inspect letter strokes.'}
@@ -3170,6 +3707,58 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 </div>
               )}
             </div>
+          </div>,
+          portalRoot,
+        )}
+
+      {/* ================= PORTALED 2-OPTION FLAG MENU ================= */}
+      {flagMenuOpen &&
+        activeItem &&
+        portalRoot &&
+        createPortal(
+          <div
+            ref={flagMenuRef}
+            className="ch-flag-menu"
+            data-testid="ch-flag-menu"
+            role="menu"
+            aria-label="Flag options"
+            style={
+              flagMenuStyle ?? {
+                position: 'fixed',
+                left: '50%',
+                bottom: '76px',
+                transform: 'translateX(-50%)',
+                width: 'min(310px, calc(100vw - 16px))',
+                zIndex: 110,
+              }
+            }
+          >
+            <button
+              type="button"
+              className="ch-flag-option"
+              data-testid="ch-flag-misplaced"
+              role="menuitem"
+              disabled={submitting}
+              onClick={() => void handleVote('down')}
+            >
+              <span className="ch-flag-option-title">⚠ Box is misplaced</span>
+              <span className="ch-flag-option-sub">
+                Highlight points to the wrong word or letters
+              </span>
+            </button>
+            <button
+              type="button"
+              className="ch-flag-option"
+              data-testid="ch-flag-unreadable"
+              role="menuitem"
+              disabled={submitting}
+              onClick={() => void handleVote('unreadable')}
+            >
+              <span className="ch-flag-option-title">🌫 Scroll too hard to read</span>
+              <span className="ch-flag-option-sub">
+                Faded ink, damaged scroll, or dense script (e.g. Sinaiticus)
+              </span>
+            </button>
           </div>,
           portalRoot,
         )}

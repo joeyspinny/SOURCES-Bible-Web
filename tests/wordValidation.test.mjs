@@ -203,6 +203,10 @@ test('campaignApi helpers sanitize contributor names and format spix patch expor
     campaignApi.clampBoxPct({ x: -5, y: 120, w: 0.2, h: 4 }),
     { x: 0, y: 96, w: 0.8, h: 4 },
   );
+  assert.deepEqual(
+    campaignApi.clampBoxPct({ x: 10, y: 20, w: 0.2, h: 0.35 }, 0.35),
+    { x: 10, y: 20, w: 0.35, h: 0.35 },
+  );
 });
 
 test('resolveWordBoxValidation surfaces Kraken CTC label and AI needs_review flags cleanly', () => {

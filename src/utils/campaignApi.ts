@@ -29,7 +29,7 @@ export interface BoxPct {
   h: number;
 }
 
-export type CampaignVerdict = 'yes' | 'down' | 'fix';
+export type CampaignVerdict = 'yes' | 'down' | 'fix' | 'unreadable';
 
 export type CampaignDisplayState =
   | 'validated'
@@ -134,6 +134,7 @@ export interface CampaignWordItem {
   yesVotes: number;
   noVotes: number;
   damagedVotes: number;
+  unreadableVotes?: number;
   flagged: boolean;
   proposals: CampaignWordProposal[];
   proposedByName: string | null;
@@ -259,6 +260,7 @@ export interface CampaignVoteResponse {
   yesVotes: number;
   noVotes: number;
   damagedVotes: number;
+  unreadableVotes?: number;
   flagged: boolean;
   userVerdict: CampaignVerdict;
   userProposedBoxPct: BoxPct | null;
@@ -338,9 +340,10 @@ export function setStoredContributorName(name: string): string | null {
   return cleaned;
 }
 
-export function clampBoxPct(box: BoxPct): BoxPct {
-  const w = Math.max(0.8, Math.min(96, Number(box.w) || 4));
-  const h = Math.max(0.8, Math.min(96, Number(box.h) || 2.5));
+export function clampBoxPct(box: BoxPct, minSize = 0.8): BoxPct {
+  const minDim = Math.max(0.2, Math.min(20, minSize));
+  const w = Math.max(minDim, Math.min(96, Number(box.w) || 4));
+  const h = Math.max(minDim, Math.min(96, Number(box.h) || 2.5));
   const x = Math.max(0, Math.min(100 - w, Number(box.x) || 0));
   const y = Math.max(0, Math.min(100 - h, Number(box.y) || 0));
   return {
@@ -543,7 +546,7 @@ export async function submitCampaignVote(params: {
   const contributorName = sanitizeContributorName(
     params.contributorName ?? getEffectiveContributorName(voterUid),
   );
-  const cleanBox = params.proposedBoxPct ? clampBoxPct(params.proposedBoxPct) : null;
+  const cleanBox = params.proposedBoxPct ? clampBoxPct(params.proposedBoxPct, 0.35) : null;
 
   const res = await fetchJson<CampaignVoteResponse>(`${getOpsBaseUrl()}/api/validations/vote`, {
     method: 'POST',
