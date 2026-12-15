@@ -62,6 +62,12 @@
   }
 }
 
+@media (max-width: 767px) {
+  .fb-trigger-btn--hide-mobile {
+    display: none !important;
+  }
+}
+
 /* Modal Backdrop & Studio Panel */
 .fb-backdrop {
   position: fixed;

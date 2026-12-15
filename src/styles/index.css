@@ -3749,4 +3749,27 @@ a:hover {
   }
 }
 
+@media (max-width: 767px) {
+  .app-shell.is-campaign-open {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell.is-campaign-open .app-header {
+    display: none;
+  }
+
+  .app-shell.is-campaign-open .app-main {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-shell.is-campaign-open .xray-drawer {
+    top: 0;
+  }
+}
 

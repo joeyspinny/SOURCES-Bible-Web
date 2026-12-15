@@ -36,6 +36,7 @@ export interface FeedbackComposerProps {
   context: FeedbackContextInfo;
   captureRootSelector?: string;
   triggerPosition?: string;
+  hideTriggerOnMobile?: boolean;
 }
 
 interface CapturedScreenshot {
@@ -1237,6 +1238,7 @@ export function FeedbackComposer({
   context,
   captureRootSelector,
   triggerPosition,
+  hideTriggerOnMobile = false,
 }: FeedbackComposerProps): React.ReactElement {
   const [isCapturing, setIsCapturing] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -1808,7 +1810,7 @@ export function FeedbackComposer({
       {!isOpen && (
         <button
           type="button"
-          className={`fb-trigger-btn${isCapturing ? ' fb-trigger-btn--busy' : ''}`}
+          className={`fb-trigger-btn${isCapturing ? ' fb-trigger-btn--busy' : ''}${hideTriggerOnMobile ? ' fb-trigger-btn--hide-mobile' : ''}`}
           data-testid="feedback-open-btn"
           data-feedback-ignore="true"
           data-pos={triggerPosition || 'web-default'}

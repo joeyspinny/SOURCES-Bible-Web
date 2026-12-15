@@ -1292,7 +1292,7 @@ export function App(): React.ReactElement {
       : null;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${campaignHubOpen ? ' is-campaign-open' : ''}`}>
       <header className="app-header">
         <div className="brand-group">
           <button
@@ -2662,8 +2662,9 @@ export function App(): React.ReactElement {
       <FeedbackComposer
         app="web"
         triggerPosition="web-default"
+        hideTriggerOnMobile={campaignHubOpen}
         context={{
-          stage: zoomedBook ? `book_${bookMode}` : `${topSection}:${exploreMode}`,
+          stage: campaignHubOpen ? 'campaign_hub' : zoomedBook ? `book_${bookMode}` : `${topSection}:${exploreMode}`,
           screen: activeTelemetryScreen,
           bookId: zoomedBookId ?? selectedBookId,
           bookName: (zoomedBook ?? selectedBook)?.name ?? null,
