@@ -9,6 +9,7 @@ import { assetUrl } from './assetUrl';
 
 export interface ConcordanceTargetSpec {
   strongs?: string | null;
+  relatedStrongs?: string[];
   orig?: string | null;
   ancient?: string | null;
   translit?: string | null;
@@ -121,6 +122,34 @@ export function findConcordanceWordMatchInWords(
           englishWord: fallbackQuery.englishWord,
         },
       };
+    }
+  }
+
+  // 1b. Related Strong's root codes for English searches (e.g. "Israel" -> H3478 / H3479 / G2474)
+  if (Array.isArray(target.relatedStrongs) && target.relatedStrongs.length > 0) {
+    const relatedSet = new Set(
+      target.relatedStrongs.map((code) => normalizeStrongsCode(code)).filter(Boolean),
+    );
+    if (relatedSet.size > 0) {
+      const relIdx = words.findIndex((w) => {
+        const norm = normalizeStrongsCode(w.strongs);
+        return Boolean(norm && relatedSet.has(norm));
+      });
+      if (relIdx >= 0) {
+        const w = words[relIdx];
+        return {
+          wordIndex: relIdx,
+          matchedWord: w,
+          pixelWordQuery: {
+            strongs: w.strongs || undefined,
+            orig: w.orig || undefined,
+            ancient: w.ancient || undefined,
+            translit: w.translit || undefined,
+            gloss: w.gloss || undefined,
+            englishWord: fallbackQuery.englishWord,
+          },
+        };
+      }
     }
   }
 
@@ -273,14 +302,13 @@ export function findConcordanceWordMatchInWords(
         // Verify this isn't a weak accidental match when searching an English word
         const glossTokens = extractEnglishTokens(w.gloss);
         const normCand = normalizeLatinToken(candidate);
-        const hasReasonableOverlap =
-          glossTokens.some(
-            (gt) =>
-              gt === normCand ||
-              (normCand.length >= 4 &&
-                gt.length >= 4 &&
-                (gt.startsWith(normCand.slice(0, 4)) || normCand.startsWith(gt.slice(0, 4)))),
-          ) || englishCandidates.length === 1;
+        const hasReasonableOverlap = glossTokens.some(
+          (gt) =>
+            gt === normCand ||
+            (normCand.length >= 4 &&
+              gt.length >= 4 &&
+              (gt.startsWith(normCand.slice(0, 4)) || normCand.startsWith(gt.slice(0, 4)))),
+        );
 
         if (hasReasonableOverlap) {
           return {

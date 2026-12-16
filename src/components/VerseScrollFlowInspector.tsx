@@ -3257,7 +3257,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       verdict === 'fix' && proposedBoxPct ? clampValidationBoxPct(proposedBoxPct) : undefined;
 
     setSubmittingVoteKey(wordKey);
-    if (verdict === 'fix') {
+    if (verdict === 'fix' || verdict === 'unreadable') {
       setFixSubmitting(true);
       setFixSubmitError(null);
     }
@@ -3274,6 +3274,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       setDraftBoxPct(null);
       setEditStartBoxPct(null);
       setFixJustSubmittedNote('Suggested box saved and queued for verification.');
+    } else if (verdict === 'unreadable') {
+      setIsEditingBox(false);
+      setDraftBoxPct(null);
+      setEditStartBoxPct(null);
+      setFixJustSubmittedNote(
+        "Flagged — we noted you couldn't find the right spot on this scroll so it can be re-aligned.",
+      );
     } else {
       setFixJustSubmittedNote(null);
     }
@@ -3337,7 +3344,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               flagged:
                 typeof res.flagged === 'boolean'
                   ? res.flagged
-                  : verdict === 'down'
+                  : verdict === 'down' || verdict === 'unreadable'
                     ? true
                     : existing?.flagged,
               validatedBy: res.validatedBy ?? existing?.validatedBy ?? null,
@@ -3370,7 +3377,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       // Graceful offline fallback: optimistic local state remains preserved
     } finally {
       setSubmittingVoteKey((curr) => (curr === wordKey ? null : curr));
-      if (verdict === 'fix') {
+      if (verdict === 'fix' || verdict === 'unreadable') {
         setFixSubmitting(false);
       }
     }
@@ -4708,7 +4715,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
                 {primaryResolvedValidation.state === 'flagged' && !isEditingBox && (
                   <div className="vsf-val-nudge-row" data-testid="web-flagged-nudge">
-                    <span>Flagged — want to drag the box to the right spot?</span>
+                    <span>
+                      {primaryResolvedValidation.userVerdict === 'unreadable'
+                        ? "Marked “I can't find the right spot” — queued for full scroll re-alignment."
+                        : 'Flagged — want to drag the box to the right spot?'}
+                    </span>
                   </div>
                 )}
 
@@ -4749,7 +4760,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     <span>
                       Drag or stretch the box around{' '}
                       <strong>{formattedAncient || displayAncient}</strong> ({primaryWd.orig}), then
-                      submit your suggested position.
+                      submit your suggested position—or flag it if the scroll alignment is off.
                     </span>
                   </div>
                   <div className="vsf-bbox-editor-controls">
@@ -4761,6 +4772,25 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     >
                       <RotateCcw size={12} />
                       <span>Reset</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-archival vsf-bbox-btn-sm is-cant-find"
+                      data-testid="vsf-bbox-cant-find-btn"
+                      disabled={fixSubmitting}
+                      title="Flag this scroll alignment if you can't locate the word on the folio"
+                      onClick={() => {
+                        void handleVoteWordBox({
+                          witness,
+                          wordIdx: primaryWordIdx,
+                          wd: primaryWd,
+                          baseBoxPct: primaryOriginalBox,
+                          verdict: 'unreadable',
+                        });
+                      }}
+                    >
+                      <AlertTriangle size={12} />
+                      <span>I can&apos;t find the right spot</span>
                     </button>
                     <button
                       type="button"

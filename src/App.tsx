@@ -241,6 +241,7 @@ export function App(): React.ReactElement {
     wordToken: string | null;
     targetSpec: ConcordanceTargetSpec | null;
     label: string;
+    wordMatchStatus?: 'resolving' | 'matched' | 'not_in_original';
   } | null>(null);
 
   const [sortField, setSortField] = useState<SortField>('order');
@@ -1021,6 +1022,7 @@ export function App(): React.ReactElement {
         wordToken,
         targetSpec: effectiveSpec,
         label,
+        wordMatchStatus: effectiveSpec ? 'resolving' : 'matched',
       });
       telemetry.trackScrollOpen(bookId);
       telemetry.trackVerseOpen(bookId, target.chapter, target.verse);
@@ -1032,8 +1034,22 @@ export function App(): React.ReactElement {
             if (reqId !== concordanceResolveSeqRef.current) return;
             if (match.wordIndex !== null) {
               setInitialDeepLinkWord(String(match.wordIndex));
+              setInitialWordQuery(match.pixelWordQuery);
+              setXrayBookSession((prev) =>
+                prev && prev.bookId === bookId && prev.currentIndex === clampedIdx
+                  ? { ...prev, wordMatchStatus: 'matched' }
+                  : prev
+              );
+            } else {
+              // No matching original Hebrew/Greek word in this verse (e.g. implied English noun in BSB)
+              setInitialDeepLinkWord(null);
+              setInitialWordQuery(null);
+              setXrayBookSession((prev) =>
+                prev && prev.bookId === bookId && prev.currentIndex === clampedIdx
+                  ? { ...prev, wordMatchStatus: 'not_in_original' }
+                  : prev
+              );
             }
-            setInitialWordQuery(match.pixelWordQuery);
             setIsResolvingConcordanceWord(false);
           })
           .catch(() => {
@@ -1528,6 +1544,7 @@ export function App(): React.ReactElement {
                             label: xrayBookSession.label,
                             currentIndex: xrayBookSession.currentIndex,
                             totalCount: xrayBookSession.hits.length,
+                            wordMatchStatus: xrayBookSession.wordMatchStatus,
                             onPrev: () => handleStepXRayMatch(-1),
                             onNext: () => handleStepXRayMatch(1),
                             onBackToShelf: handleBackFromXRayToShelf,

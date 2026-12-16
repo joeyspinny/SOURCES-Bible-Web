@@ -1511,6 +1511,7 @@ export function useConcordanceSearch(
     if (!trimmedQuery && !rawState.activeStrongsCode) return null;
     return {
       strongs: rawState.activeStrongsCode,
+      relatedStrongs: rawState.relatedRoots.map((r) => r.strongs),
       orig: rawState.lemmaMeta?.orig ?? lexiconEntry?.lemma ?? null,
       ancient: rawState.lemmaMeta?.ancient ?? null,
       translit: rawState.lemmaMeta?.translit ?? lexiconEntry?.translit ?? null,
@@ -1522,6 +1523,7 @@ export function useConcordanceSearch(
   }, [
     trimmedQuery,
     rawState.activeStrongsCode,
+    rawState.relatedRoots,
     rawState.lemmaMeta,
     rawState.targetEnglishWords,
     rawState.phraseWords,

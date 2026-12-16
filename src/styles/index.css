@@ -3376,6 +3376,17 @@ a:hover {
   font-size: 0.75rem !important;
 }
 
+.vsf-bbox-btn-sm.is-cant-find {
+  border-color: rgba(168, 66, 46, 0.45) !important;
+  background: rgba(185, 72, 48, 0.08) !important;
+  color: #8f2d1b !important;
+}
+
+.vsf-bbox-btn-sm.is-cant-find:hover:not(:disabled) {
+  border-color: rgba(168, 66, 46, 0.72) !important;
+  background: rgba(185, 72, 48, 0.16) !important;
+}
+
 .vsf-bbox-error {
   margin: 0;
   font-size: 0.75rem;

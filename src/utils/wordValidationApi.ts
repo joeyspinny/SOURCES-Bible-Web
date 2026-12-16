@@ -7,7 +7,7 @@ export const CONTRIBUTOR_NAME_KEY = 'sources_contributor_name_v1';
 export const CONTRIBUTOR_PROMPT_SEEN_KEY = 'sources_contributor_prompt_seen_v1';
 
 export type WordBoxValidationState = 'confirmed' | 'user_validated' | 'proposed' | 'flagged' | 'ai';
-export type UserVoteVerdict = 'yes' | 'down' | 'fix';
+export type UserVoteVerdict = 'yes' | 'down' | 'fix' | 'unreadable';
 
 export interface WordValidationRecord {
   wordKey: string;
@@ -351,7 +351,7 @@ export function resolveWordBoxValidation(
       userVerdict === 'fix',
   );
 
-  if (record?.status === 'proposed' && userVerdict !== 'down') {
+  if (record?.status === 'proposed' && userVerdict !== 'down' && userVerdict !== 'unreadable') {
     if (!isOwnProposal && userVerdict !== 'yes') {
       return {
         ...sharedMeta,
@@ -398,12 +398,18 @@ export function resolveWordBoxValidation(
     };
   }
 
-  if (userVerdict === 'down' || Boolean(record?.flagged) || (record?.noVotes ?? 0) > 0) {
+  if (
+    userVerdict === 'down' ||
+    userVerdict === 'unreadable' ||
+    Boolean(record?.flagged) ||
+    (record?.noVotes ?? 0) > 0 ||
+    (record?.damagedVotes ?? 0) > 0
+  ) {
     return {
       ...sharedMeta,
       state: 'flagged',
       cssClass: 'is-box-flagged',
-      badgeLabel: 'Flagged',
+      badgeLabel: userVerdict === 'unreadable' ? "Couldn't locate" : 'Flagged',
       box: record?.displayBoxPct ?? record?.effectiveBoxPct ?? fallbackPct,
       userVerdict,
     };

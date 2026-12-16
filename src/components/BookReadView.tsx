@@ -60,6 +60,7 @@ export interface XRayMatchContext {
   label: string;
   currentIndex: number;
   totalCount: number;
+  wordMatchStatus?: 'resolving' | 'matched' | 'not_in_original';
   onPrev: () => void;
   onNext: () => void;
   onBackToShelf: () => void;
@@ -601,45 +602,67 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         </header>
 
         {xrayMatchContext && xrayMatchContext.totalCount > 0 && (
-          <div className="cbs-xray-match-bar" data-testid="xray-match-nav-pill" role="region" aria-label="X-Ray Match Navigation">
-            <span className="cbs-xray-match-status">
-              <Search size={12} />
-              <strong>
-                X-Ray Match {xrayMatchContext.currentIndex + 1} / {xrayMatchContext.totalCount}
-              </strong>
-              <span className="cbs-xray-match-query">({xrayMatchContext.label})</span>
-            </span>
-            <span className="cbs-xray-match-sep" aria-hidden="true">·</span>
-            <div className="cbs-xray-match-controls">
+          <>
+            <div className="cbs-xray-match-bar" data-testid="xray-match-nav-pill" role="region" aria-label="X-Ray Match Navigation">
+              <span className="cbs-xray-match-status">
+                <Search size={12} />
+                <strong>
+                  X-Ray Match {xrayMatchContext.currentIndex + 1} / {xrayMatchContext.totalCount}
+                </strong>
+                <span className="cbs-xray-match-query">({xrayMatchContext.label})</span>
+              </span>
+              <span className="cbs-xray-match-sep" aria-hidden="true">·</span>
+              <div className="cbs-xray-match-controls">
+                <button
+                  type="button"
+                  className="cbs-xray-match-btn"
+                  disabled={xrayMatchContext.totalCount <= 1}
+                  onClick={xrayMatchContext.onPrev}
+                  data-testid="xray-match-prev-btn"
+                >
+                  ‹ Prev
+                </button>
+                <button
+                  type="button"
+                  className="cbs-xray-match-btn"
+                  disabled={xrayMatchContext.totalCount <= 1}
+                  onClick={xrayMatchContext.onNext}
+                  data-testid="xray-match-next-btn"
+                >
+                  Next ›
+                </button>
+              </div>
+              <span className="cbs-xray-match-sep" aria-hidden="true">·</span>
               <button
                 type="button"
-                className="cbs-xray-match-btn"
-                disabled={xrayMatchContext.totalCount <= 1}
-                onClick={xrayMatchContext.onPrev}
-                data-testid="xray-match-prev-btn"
+                className="cbs-xray-match-back"
+                onClick={xrayMatchContext.onBackToShelf}
+                data-testid="xray-back-to-shelf-btn"
               >
-                ‹ Prev
-              </button>
-              <button
-                type="button"
-                className="cbs-xray-match-btn"
-                disabled={xrayMatchContext.totalCount <= 1}
-                onClick={xrayMatchContext.onNext}
-                data-testid="xray-match-next-btn"
-              >
-                Next ›
+                Back to 3D Shelf
               </button>
             </div>
-            <span className="cbs-xray-match-sep" aria-hidden="true">·</span>
-            <button
-              type="button"
-              className="cbs-xray-match-back"
-              onClick={xrayMatchContext.onBackToShelf}
-              data-testid="xray-back-to-shelf-btn"
-            >
-              Back to 3D Shelf
-            </button>
-          </div>
+            {xrayMatchContext.wordMatchStatus === 'not_in_original' && (
+              <div className="cbs-xray-unmatched-note" role="note" data-testid="xray-unmatched-note">
+                <AlertCircle size={13} />
+                <span>
+                  <strong>{xrayMatchContext.label}</strong> is not literally written in the original{' '}
+                  {book.testament === 'OT' ? 'Hebrew' : 'Greek'} of {book.name} {chapter}:{activeVerse}—it
+                  appears as an implied clarification in BSB English.
+                </span>
+                {translationId !== 'bsb' && translationLabel !== 'BSB' && (
+                  <button
+                    type="button"
+                    className="cbs-xray-match-btn"
+                    onClick={() => onChangeTranslation('bsb')}
+                    data-testid="xray-switch-bsb-btn"
+                  >
+                    View in BSB
+                  </button>
+                )}
+              </div>
+            )}
+          </>
         )}
 
         {renderFallbackNoticePill()}
