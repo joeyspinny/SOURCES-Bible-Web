@@ -12,7 +12,7 @@ function readStoredLang(): Lang {
   } catch {
     /* ignore */
   }
-  return 'en';
+  return 'es';
 }
 
 type Vars = Record<string, string | number>;

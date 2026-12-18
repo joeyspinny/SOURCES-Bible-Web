@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../i18n';
 import { createPortal } from 'react-dom';
 import { BookOpen, Check, ExternalLink, Layers, Link2, MapPin, Maximize2, Minimize2, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
@@ -19,12 +20,6 @@ export interface ManuscriptModalProps {
   onOpenShareCard?: (payload: SourceShareCardPayload) => void;
 }
 
-const COMPLETENESS_LABELS: Record<'complete' | 'substantial' | 'fragmentary', string> = {
-  complete: 'Complete',
-  substantial: 'Substantial',
-  fragmentary: 'Fragmentary',
-};
-
 export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
   manuscript,
   booksById,
@@ -35,6 +30,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
   onOpenShareCard,
 }) => {
   const [isZoomed, setIsZoomed] = useState(false);
+  const { t } = useLanguage();
   const [imgFailed, setImgFailed] = useState(false);
   const [copiedSourceLink, setCopiedSourceLink] = useState(false);
 
@@ -100,7 +96,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`${manuscript.name} archival plate`}
+      aria-label={t('msm.plateAria', { name: manuscript.name })}
     >
       <div
         className="modal-panel"
@@ -142,10 +138,10 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
               className="cbs-slim-btn"
               onClick={handleCopySourceLink}
               data-testid="source-copy-link-btn"
-              title="Copy direct link to this manuscript"
+              title={t('msm.copyTitle')}
             >
               {copiedSourceLink ? <Check size={13} /> : <Link2 size={13} />}
-              <span>{copiedSourceLink ? 'Copied!' : 'Copy Link'}</span>
+              <span>{copiedSourceLink ? t('msm.copied') : t('msm.copyLink')}</span>
             </button>
             {onOpenShareCard && (
               <button
@@ -153,17 +149,17 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                 className="cbs-slim-btn is-accent"
                 onClick={handleShareSourceCard}
                 data-testid="source-share-card-btn"
-                title="Export a 16:9 slide or 4:5 social card for this manuscript"
+                title={t('msm.shareTitle')}
               >
                 <Share2 size={13} />
-                <span>Share Card</span>
+                <span>{t('msm.shareCard')}</span>
               </button>
             )}
             <button
               type="button"
               className="icon-btn"
               onClick={onClose}
-              aria-label="Close manuscript viewer"
+              aria-label={t('msm.closeAria')}
             >
               <X size={17} />
             </button>
@@ -201,7 +197,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                     cursor: isZoomed ? 'zoom-out' : 'zoom-in',
                   }}
                   onClick={() => setIsZoomed((prev) => !prev)}
-                  title={isZoomed ? 'Click to return to fit view' : 'Click to magnify plate'}
+                  title={isZoomed ? t('msm.fitHint') : t('msm.zoomHint')}
                 >
                   <img
                     src={assetUrl(manuscript.imagePath!)}
@@ -242,7 +238,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                     {manuscript.script} · {manuscript.dateDisplay}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', maxWidth: 280 }}>
-                    Local archival plate unavailable; consult the official repository below.
+                    {t('msm.plateUnavail')}
                   </div>
                 </div>
               )}
@@ -259,7 +255,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
               }}
             >
               <span style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                Credit: {manuscript.imageCredit}
+                {t('msm.credit', { credit: manuscript.imageCredit })}
               </span>
               {hasDisplayableImage && (
                 <button
@@ -271,12 +267,12 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                   {isZoomed ? (
                     <>
                       <ZoomOut size={13} /> <Minimize2 size={12} />
-                      <span>Fit Plate</span>
+                      <span>{t('msm.fitPlate')}</span>
                     </>
                   ) : (
                     <>
                       <ZoomIn size={13} /> <Maximize2 size={12} />
-                      <span>Magnify Script</span>
+                      <span>{t('msm.magnify')}</span>
                     </>
                   )}
                 </button>
@@ -299,7 +295,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                 fontSize: '0.88rem',
               }}
             >
-              <strong>Textual Significance:</strong> {manuscript.significance}
+              <strong>{t('msm.significance')}</strong> {manuscript.significance}
             </div>
 
             <dl
@@ -315,24 +311,24 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                 fontSize: '0.84rem',
               }}
             >
-              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>Language</dt>
+              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>{t('msm.language')}</dt>
               <dd style={{ margin: 0 }}>{manuscript.language}</dd>
 
-              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>Script</dt>
+              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>{t('msm.script')}</dt>
               <dd style={{ margin: 0 }}>{manuscript.script}</dd>
 
-              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>Date Range</dt>
+              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>{t('msm.dateRange')}</dt>
               <dd style={{ margin: 0 }} className="font-mono">
-                {manuscript.dateDisplay} (mid: {manuscript.dateMidYear < 0 ? `${Math.abs(manuscript.dateMidYear)} BCE` : `${manuscript.dateMidYear} CE`})
+                {manuscript.dateDisplay} (med.: {manuscript.dateMidYear < 0 ? t('msm.bce', { y: Math.abs(manuscript.dateMidYear) }) : t('msm.ce', { y: manuscript.dateMidYear })})
               </dd>
 
-              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>Discovery</dt>
+              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>{t('msm.discovery')}</dt>
               <dd style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <MapPin size={13} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
                 <span>{manuscript.discoveryLocation}</span>
               </dd>
 
-              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>Repository</dt>
+              <dt style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>{t('msm.repository')}</dt>
               <dd style={{ margin: 0 }}>{manuscript.repository}</dd>
             </dl>
 
@@ -345,7 +341,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                   className="btn-archival btn-archival-primary"
                   style={{ textDecoration: 'none' }}
                 >
-                  <span>Inspect Official Digital Archive</span>
+                  <span>{t('msm.inspectArchive')}</span>
                   <ExternalLink size={14} />
                 </a>
               )}
@@ -367,7 +363,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                       }}
                     >
                       <Layers size={14} />
-                      <span>Word Ink Polygons ({matchingSpix.map((d) => d.bookName).join(', ')})</span>
+                      <span>{t('msm.wordPolygons', { books: matchingSpix.map((d) => d.bookName).join(', ') })}</span>
                     </button>
                   );
                 })()}
@@ -384,8 +380,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
           }}
         >
           <div className="eyebrow" style={{ marginBottom: 10 }}>
-            Biblical Coverage ({manuscript.coverage.length}{' '}
-            {manuscript.coverage.length === 1 ? 'book' : 'books'}) — Click to jump to book analysis
+            {t('msm.coverage', { count: manuscript.coverage.length, unit: manuscript.coverage.length === 1 ? t('msm.bookOne') : t('msm.bookMany') })}
           </div>
 
           <div
@@ -425,7 +420,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                       {book ? book.name : cov.bookId}
                     </span>
                     <span className="eyebrow" style={{ fontSize: '0.62rem' }}>
-                      {COMPLETENESS_LABELS[cov.completeness]}
+                      {t(`msm.comp.${cov.completeness}`)}
                     </span>
                   </div>
                   <div className="font-mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
@@ -433,7 +428,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                   </div>
                   {cov.sampleVerses.length > 0 && (
                     <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
-                      Notable: {cov.sampleVerses.slice(0, 2).join(', ')}
+                      {t('msm.notable', { verses: cov.sampleVerses.slice(0, 2).join(', ') })}
                     </div>
                   )}
                 </button>

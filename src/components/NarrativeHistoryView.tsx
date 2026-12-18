@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../i18n';
 import { ArrowRight, Compass } from 'lucide-react';
 import {
   NARRATIVE_ESSAY_CHAPTERS,
@@ -28,6 +29,7 @@ export function NarrativeHistoryView({
   initialExampleId = null,
   onOpenLiveFolio,
 }: NarrativeHistoryViewProps): React.ReactElement {
+  const { t } = useLanguage();
   return (
     <article className="nh-essay-shell" aria-labelledby="nh-essay-title">
       <header className="nh-essay-header">
@@ -46,7 +48,7 @@ export function NarrativeHistoryView({
               aria-labelledby={`nh-ch-${chapter.id}`}
             >
               <div className="nh-essay-chapter-meta">
-                <span>Chapter {chapter.roman}</span>
+                <span>{t('nh.chapter', { roman: chapter.roman })}</span>
                 <span aria-hidden="true">·</span>
                 <span className="nh-essay-chapter-era">{chapter.era}</span>
               </div>
@@ -83,9 +85,9 @@ export function NarrativeHistoryView({
         </>
       )}
 
-      <footer className="nh-essay-footer" aria-label="Next steps">
+      <footer className="nh-essay-footer" aria-label={t('nh.nextSteps')}>
         <p className="nh-essay-footer-note">
-          Ready to trace these manuscripts inside the Bible itself?
+          {t('nh.ready')}
         </p>
 
         <div className="nh-essay-actions">
@@ -95,7 +97,7 @@ export function NarrativeHistoryView({
             data-testid="story-explore-btn"
             onClick={onStartExploring}
           >
-            <span>Explore the Bible</span>
+            <span>{t('nh.explore')}</span>
             <ArrowRight size={14} />
           </button>
 
@@ -107,7 +109,7 @@ export function NarrativeHistoryView({
               onClick={onStartTour}
             >
               <Compass size={14} />
-              <span>Take the Guided Tour</span>
+              <span>{t('nh.tour')}</span>
             </button>
           )}
 
@@ -117,7 +119,7 @@ export function NarrativeHistoryView({
               className="nh-essay-link-btn"
               onClick={() => onSelectBook('isaiah')}
             >
-              Read Isaiah
+              {t('nh.readIsaiah')}
             </button>
           )}
         </div>

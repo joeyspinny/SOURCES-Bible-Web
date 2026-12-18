@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import '../styles/guidedTour.css';
+import { useLanguage } from '../i18n';
 
 export type GuidedTourStepId =
   | 'select-book'
@@ -56,21 +57,37 @@ interface RectBox {
   height: number;
 }
 
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
+
+function renderBoldText(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i}>{part.slice(2, -2)}</strong>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+}
+
 interface TourStepConfig {
   id: GuidedTourStepId;
   actionKind: 'click' | 'scroll' | 'explore';
-  actionBadge: string;
+  actionBadgeKey: string;
   preferredPlacement: Placement;
   padding: number;
   scrollTarget?: 'top' | 'center' | 'start';
   getTargetElement: () => HTMLElement | null;
-  getCopy: (ctx: {
-    bookId: string | null;
-    bookName: string;
-    chapter: number;
-    verse: number | null;
-    hasLightWord: boolean;
-  }) => {
+  getCopy: (
+    ctx: {
+      bookId: string | null;
+      bookName: string;
+      chapter: number;
+      verse: number | null;
+      hasLightWord: boolean;
+    },
+    t: TranslateFn
+  ) => {
     title: string;
     body: React.ReactNode;
     cue?: string;
@@ -96,7 +113,7 @@ const TOUR_STEPS: TourStepConfig[] = [
   {
     id: 'select-book',
     actionKind: 'click',
-    actionBadge: 'Click on shelf',
+    actionBadgeKey: 'tour.badge.selectBook',
     preferredPlacement: 'right',
     padding: 8,
     getTargetElement: () =>
@@ -104,44 +121,32 @@ const TOUR_STEPS: TourStepConfig[] = [
         '[data-testid="tour-3d-book-beacon"]',
         '[data-book-id="isaiah"]',
       ]),
-    getCopy: () => ({
-      title: 'Select a Book from the Library',
-      body: (
-        <>
-          Each leather volume is color-coded by biblical section and wired to the ancient
-          manuscripts above that preserved it. Click <strong>Isaiah</strong> on the shelf to pull it
-          forward and preview its sources.
-        </>
-      ),
-      cue: 'Click Isaiah directly on the 3D shelf — or press Next.',
-      nextLabel: 'Select Isaiah',
+    getCopy: (_ctx, t) => ({
+      title: t('tour.selectBook.title'),
+      body: renderBoldText(t('tour.selectBook.body')),
+      cue: t('tour.selectBook.cue'),
+      nextLabel: t('tour.selectBook.next'),
     }),
   },
   {
     id: 'open-book',
     actionKind: 'click',
-    actionBadge: 'Click to open',
+    actionBadgeKey: 'tour.badge.openBook',
     preferredPlacement: 'top',
     padding: 8,
     getTargetElement: () =>
       queryFirstVisible(['[data-testid="cbs-open-book-btn"]', '[data-testid="cbs-book-dock"]']),
-    getCopy: ({ bookName }) => ({
-      title: `Open ${bookName}`,
-      body: (
-        <>
-          Notice the embossed gold cover and glowing source lines linking{' '}
-          <strong>{bookName}</strong> to its oldest manuscript traditions. Click{' '}
-          <strong>Open Book →</strong> to open the cover and step inside.
-        </>
-      ),
-      cue: `Click “Open Book →” to open ${bookName}.`,
-      nextLabel: `Open ${bookName}`,
+    getCopy: ({ bookName }, t) => ({
+      title: t('tour.openBook.title', { book: bookName }),
+      body: renderBoldText(t('tour.openBook.body', { book: bookName })),
+      cue: t('tour.openBook.cue', { book: bookName }),
+      nextLabel: t('tour.openBook.next', { book: bookName }),
     }),
   },
   {
     id: 'overview-intro',
     actionKind: 'scroll',
-    actionBadge: 'Scroll overview',
+    actionBadgeKey: 'tour.badge.overviewIntro',
     preferredPlacement: 'bottom',
     padding: 10,
     scrollTarget: 'top',
@@ -151,54 +156,36 @@ const TOUR_STEPS: TourStepConfig[] = [
         '.book-hero-accessible',
         '[data-testid="book-overview-folio"]',
       ]),
-    getCopy: ({ bookName }) => ({
-      title: `Explore ${bookName}’s Overview`,
-      body: (
-        <>
-          Every book opens with a plain-English overview: when it was likely written, the{' '}
-          <strong>oldest surviving record</strong> we possess, what kind of literature it is, and
-          how ancient copies compare.
-        </>
-      ),
-      cue: 'Scroll down to inspect the translation flow — or click Next.',
-      nextLabel: 'See Translation Flow',
+    getCopy: ({ bookName }, t) => ({
+      title: t('tour.overviewIntro.title', { book: bookName }),
+      body: renderBoldText(t('tour.overviewIntro.body')),
+      cue: t('tour.overviewIntro.cue'),
+      nextLabel: t('tour.overviewIntro.next'),
     }),
   },
   {
     id: 'overview-flow',
     actionKind: 'explore',
-    actionBadge: 'Translation flow',
+    actionBadgeKey: 'tour.badge.overviewFlow',
     preferredPlacement: 'bottom',
     padding: 8,
     scrollTarget: 'start',
     getTargetElement: () =>
       queryFirstVisible(['[data-testid="book-flow-svg-card"]', '#book-flow-diagram']),
-    getCopy: ({ bookId, bookName }) => ({
-      title: 'How This Book Reached Us',
-      body:
-        bookId === 'isaiah' ? (
-          <>
-            This four-stage map traces <strong>Isaiah</strong> from its{' '}
-            <strong>earliest surviving scrolls</strong> (like the Great Isaiah Scroll from ~125
-            BCE), through <strong>medieval standard codices</strong> and{' '}
-            <strong>scholarly critical editions</strong>, into modern English Bibles. Click any
-            manuscript card anytime to inspect it.
-          </>
-        ) : (
-          <>
-            This four-stage map traces <strong>{bookName}</strong> from its{' '}
-            <strong>earliest surviving manuscripts</strong>, through{' '}
-            <strong>medieval codices</strong> and <strong>critical editions</strong>, into modern
-            English Bibles.
-          </>
-        ),
-      nextLabel: 'Scroll to Read',
+    getCopy: ({ bookId, bookName }, t) => ({
+      title: t('tour.overviewFlow.title'),
+      body: renderBoldText(
+        bookId === 'isaiah'
+          ? t('tour.overviewFlow.bodyIsaiah')
+          : t('tour.overviewFlow.body', { book: bookName })
+      ),
+      nextLabel: t('tour.overviewFlow.next'),
     }),
   },
   {
     id: 'click-read',
     actionKind: 'click',
-    actionBadge: 'Click to read',
+    actionBadgeKey: 'tour.badge.clickRead',
     preferredPlacement: 'top',
     padding: 8,
     scrollTarget: 'center',
@@ -207,22 +194,17 @@ const TOUR_STEPS: TourStepConfig[] = [
         '[data-testid="overview-bottom-read-book-btn"]',
         '[data-testid="overview-read-book-btn"]',
       ]),
-    getCopy: ({ bookName }) => ({
-      title: `Turn the Page to Read ${bookName}`,
-      body: (
-        <>
-          Ready to examine the actual verses and handwritten scroll ink? Click{' '}
-          <strong>Read {bookName} →</strong> to turn the page into the chapter reader.
-        </>
-      ),
-      cue: `Click “Read ${bookName} →” to turn the page.`,
-      nextLabel: `Read ${bookName}`,
+    getCopy: ({ bookName }, t) => ({
+      title: t('tour.clickRead.title', { book: bookName }),
+      body: renderBoldText(t('tour.clickRead.body', { book: bookName })),
+      cue: t('tour.clickRead.cue', { book: bookName }),
+      nextLabel: t('tour.clickRead.next', { book: bookName }),
     }),
   },
   {
     id: 'pick-chapter',
     actionKind: 'click',
-    actionBadge: 'Choose a chapter',
+    actionBadgeKey: 'tour.badge.pickChapter',
     preferredPlacement: 'bottom',
     padding: 8,
     scrollTarget: 'top',
@@ -232,32 +214,30 @@ const TOUR_STEPS: TourStepConfig[] = [
         '[data-testid="cbs-chapter-pill-2"]',
         '[data-testid="cbs-chapter-pill-1"]',
       ]),
-    getCopy: ({ bookId, bookName }) => ({
-      title: bookId === 'isaiah' ? 'Choose Chapter 53' : `Choose a Chapter in ${bookName}`,
-      body:
-        bookId === 'isaiah' ? (
-          <>
-            Use the chapter grid at the top to jump anywhere in <strong>Isaiah</strong>. Chapters
-            with a warm amber dot have highlighted scroll letters—click <strong>53</strong> to open
-            the famous Suffering Servant chapter.
-          </>
-        ) : (
-          <>
-            Use the chapter bar at the top to jump anywhere in <strong>{bookName}</strong>. Click a
-            chapter number to load its verses and see the oldest surviving witness for that chapter.
-          </>
-        ),
+    getCopy: ({ bookId, bookName }, t) => ({
+      title:
+        bookId === 'isaiah'
+          ? t('tour.pickChapter.titleIsaiah')
+          : t('tour.pickChapter.title', { book: bookName }),
+      body: renderBoldText(
+        bookId === 'isaiah'
+          ? t('tour.pickChapter.bodyIsaiah')
+          : t('tour.pickChapter.body', { book: bookName })
+      ),
       cue:
         bookId === 'isaiah'
-          ? 'Click chapter “53” in the chapter bar — or press Next.'
-          : 'Click any chapter pill — or press Next.',
-      nextLabel: bookId === 'isaiah' ? 'Open Chapter 53' : 'Open Chapter',
+          ? t('tour.pickChapter.cueIsaiah')
+          : t('tour.pickChapter.cue'),
+      nextLabel:
+        bookId === 'isaiah'
+          ? t('tour.pickChapter.nextIsaiah')
+          : t('tour.pickChapter.next'),
     }),
   },
   {
     id: 'pick-verse',
     actionKind: 'click',
-    actionBadge: 'Choose a verse',
+    actionBadgeKey: 'tour.badge.pickVerse',
     preferredPlacement: 'top',
     padding: 8,
     scrollTarget: 'center',
@@ -266,37 +246,30 @@ const TOUR_STEPS: TourStepConfig[] = [
         '[data-testid="read-verse-row-11"]',
         '[data-testid="read-verse-row-1"]',
       ]),
-    getCopy: ({ bookId, chapter, bookName }) => ({
+    getCopy: ({ bookId, chapter, bookName }, t) => ({
       title:
         bookId === 'isaiah' && chapter === 53
-          ? 'Select Verse 11'
-          : `Select a Verse in ${bookName} ${chapter}`,
-      body:
-        bookId === 'isaiah' && chapter === 53 ? (
-          <>
-            Every verse in the chapter is clickable. Scroll through Chapter 53 and click{' '}
-            <strong>Verse 11</strong>—marked with <strong>Scroll Letters</strong> and{' '}
-            <strong>Textual Note</strong> badges—to inspect the 2,150-year-old Dead Sea Scroll ink
-            behind it.
-          </>
-        ) : (
-          <>
-            Every verse in the chapter is clickable. Tap any verse below to open its original
-            Hebrew or Greek script, ancient manuscript image, and translation lineage.
-          </>
-        ),
+          ? t('tour.pickVerse.titleIsaiah')
+          : t('tour.pickVerse.title', { book: bookName, chapter }),
+      body: renderBoldText(
+        bookId === 'isaiah' && chapter === 53
+          ? t('tour.pickVerse.bodyIsaiah')
+          : t('tour.pickVerse.body')
+      ),
       cue:
         bookId === 'isaiah' && chapter === 53
-          ? 'Click Verse 11 — or any verse — to inspect its scroll pixels.'
-          : 'Click a verse row to inspect its manuscript ink.',
+          ? t('tour.pickVerse.cueIsaiah')
+          : t('tour.pickVerse.cue'),
       nextLabel:
-        bookId === 'isaiah' && chapter === 53 ? 'Open Verse 11' : 'Open Verse',
+        bookId === 'isaiah' && chapter === 53
+          ? t('tour.pickVerse.nextIsaiah')
+          : t('tour.pickVerse.next'),
     }),
   },
   {
     id: 'select-word',
     actionKind: 'click',
-    actionBadge: 'Select a word',
+    actionBadgeKey: 'tour.badge.selectWord',
     preferredPlacement: 'bottom',
     padding: 8,
     scrollTarget: 'top',
@@ -306,58 +279,42 @@ const TOUR_STEPS: TourStepConfig[] = [
         '[data-testid="vsf-word-chips"] button[data-word-index="3"]',
         '[data-testid="vsf-word-chips"]',
       ]),
-    getCopy: ({ hasLightWord }) => ({
-      title: hasLightWord ? 'Select the Word “light” (אוֹר)' : 'Select an Interesting Word',
-      body: hasLightWord ? (
-        <>
-          In 1947, the Great Isaiah Scroll preserved the Hebrew word <strong>“light” (אוֹר)</strong>{' '}
-          here—missing from medieval Hebrew copies for a thousand years. Click{' '}
-          <strong>אוֹר · light</strong> to highlight its exact ink on the 2,150-year-old scroll.
-        </>
-      ) : (
-        <>
-          Click any root-language word chip (or English word above) to highlight its exact
-          handwritten letters on the ancient scroll and see its pronunciation and meaning.
-        </>
+    getCopy: ({ hasLightWord }, t) => ({
+      title: hasLightWord
+        ? t('tour.selectWord.titleLight')
+        : t('tour.selectWord.title'),
+      body: renderBoldText(
+        hasLightWord ? t('tour.selectWord.bodyLight') : t('tour.selectWord.body')
       ),
       cue: hasLightWord
-        ? 'Click “אוֹר · light” — or any word chip — to inspect it.'
-        : 'Click any word chip to highlight it on the scroll.',
-      nextLabel: hasLightWord ? 'Select “light”' : 'Select Word',
+        ? t('tour.selectWord.cueLight')
+        : t('tour.selectWord.cue'),
+      nextLabel: hasLightWord
+        ? t('tour.selectWord.nextLight')
+        : t('tour.selectWord.next'),
     }),
   },
   {
     id: 'examine-image',
     actionKind: 'scroll',
-    actionBadge: 'Inspect manuscript',
+    actionBadgeKey: 'tour.badge.examineImage',
     preferredPlacement: 'top',
     padding: 8,
     getTargetElement: () =>
       queryFirstVisible(['[data-testid="vsf-pixels-viewer"]', '[data-testid="vsf-pixels-section"]']),
-    getCopy: ({ hasLightWord }) => ({
-      title: 'Examine the Ancient Scroll Ink',
-      body: hasLightWord ? (
-        <>
-          Here are the real pixels of <strong>1QIsaᵃ (~125 BCE)</strong> with{' '}
-          <strong>“light”</strong> boxed in gold, magnified in the <strong>Stroke Loupe</strong>{' '}
-          beside its pronunciation and definition. Try switching witnesses above to see it vanish in
-          the medieval Leningrad Codex—or scroll down for the translation history.
-        </>
-      ) : (
-        <>
-          Here are the real handwritten manuscript pixels with your selected word boxed in gold,
-          magnified in the <strong>Stroke Loupe</strong> beside its letters, pronunciation, and
-          definition.
-        </>
+    getCopy: ({ hasLightWord }, t) => ({
+      title: t('tour.examine.title'),
+      body: renderBoldText(
+        hasLightWord ? t('tour.examine.bodyLight') : t('tour.examine.body')
       ),
-      cue: 'Scroll down to trace the translation history — or click Next.',
-      nextLabel: 'See Translation History',
+      cue: t('tour.examine.cue'),
+      nextLabel: t('tour.examine.next'),
     }),
   },
   {
     id: 'translation-history',
     actionKind: 'explore',
-    actionBadge: 'Translation history',
+    actionBadgeKey: 'tour.badge.history',
     preferredPlacement: 'left',
     padding: 10,
     scrollTarget: 'start',
@@ -367,44 +324,29 @@ const TOUR_STEPS: TourStepConfig[] = [
         '[data-testid="vpv-stage-history"]',
         '[data-testid="verse-translation-flow-pipeline"]',
       ]),
-    getCopy: ({ bookId, chapter, verse }) => ({
-      title: '500 Years of Translation History',
-      body:
-        bookId === 'isaiah' && chapter === 53 && verse === 11 ? (
-          <>
-            See how English translations evolved over time: the <strong>1611 KJV</strong> omitted
-            “light” because it only had medieval copies, while modern translations restored it after
-            the <strong>1947 Dead Sea Scrolls</strong> discovery!
-          </>
-        ) : (
-          <>
-            Below every manuscript image, trace how English translations evolved across centuries—
-            from early printed Bibles to modern editions informed by older discoveries.
-          </>
-        ),
-      nextLabel: 'Return to Library',
+    getCopy: ({ bookId, chapter, verse }, t) => ({
+      title: t('tour.history.title'),
+      body: renderBoldText(
+        bookId === 'isaiah' && chapter === 53 && verse === 11
+          ? t('tour.history.bodyIsaiah')
+          : t('tour.history.body')
+      ),
+      nextLabel: t('tour.history.next'),
     }),
   },
   {
     id: 'return-home',
     actionKind: 'click',
-    actionBadge: 'Final step',
+    actionBadgeKey: 'tour.badge.returnHome',
     preferredPlacement: 'bottom',
     padding: 8,
     scrollTarget: 'top',
     getTargetElement: () => queryFirstVisible(['[data-testid="home-canon-btn"]']),
-    getCopy: () => ({
-      title: 'Return to the Cross-Bible View',
-      body: (
-        <>
-          You’ve traced scripture from the 66-book library shelf all the way down to individual
-          ancient ink strokes and 500 years of translations. Click the{' '}
-          <strong>SOURCES Bible</strong> logo in the top-left corner anytime to close the book and
-          return home.
-        </>
-      ),
-      cue: 'Click the SOURCES Bible logo in the top-left corner to finish!',
-      nextLabel: 'Finish & Go Home',
+    getCopy: (_ctx, t) => ({
+      title: t('tour.returnHome.title'),
+      body: renderBoldText(t('tour.returnHome.body')),
+      cue: t('tour.returnHome.cue'),
+      nextLabel: t('tour.returnHome.next'),
     }),
   },
 ];
@@ -542,6 +484,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
   onReturnHome,
   onEnsureCanonView,
 }) => {
+  const { t } = useLanguage();
   const [spotRect, setSpotRect] = useState<RectBox | null>(null);
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -981,13 +924,16 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
     return true;
   }, [isActive, readVerse, selectedChapter, zoomedBookId]);
 
-  const copy = currentStep.getCopy({
-    bookId: zoomedBookId ?? selectedBookId,
-    bookName: zoomedBookName ?? 'Isaiah',
-    chapter: selectedChapter,
-    verse: readVerse,
-    hasLightWord,
-  });
+  const copy = currentStep.getCopy(
+    {
+      bookId: zoomedBookId ?? selectedBookId,
+      bookName: zoomedBookName ?? 'Isaiah',
+      chapter: selectedChapter,
+      verse: readVerse,
+      hasLightWord,
+    },
+    t
+  );
 
   const popLayout = computePopoverLayout(
     spotRect,
@@ -1009,14 +955,13 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
     <div className="gt-complete-toast" role="status" data-testid="guided-tour-complete-toast">
       <CheckCircle2 size={18} className="gt-complete-icon" />
       <span>
-        <strong>Tour complete!</strong> Explore any of the 66 books, click an ancient manuscript
-        source above, or jump into any verse.
+        <strong>{t('tour.completeStrong')}</strong> {t('tour.completeText')}
       </span>
       <button
         type="button"
         className="gt-complete-close"
         onClick={() => setShowCompleteToast(false)}
-        aria-label="Dismiss tour complete message"
+        aria-label={t('tour.dismissComplete')}
       >
         <X size={14} />
       </button>
@@ -1092,7 +1037,11 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
           ref={popoverRef}
           role="dialog"
           aria-modal="false"
-          aria-label={`Guided Tour Step ${clampedStepIndex + 1} of ${TOUR_STEPS.length}: ${copy.title}`}
+          aria-label={t('tour.dialogAria', {
+            n: clampedStepIndex + 1,
+            total: TOUR_STEPS.length,
+            title: copy.title,
+          })}
           className="gt-popover"
           data-placement={popLayout.placement}
           data-testid="guided-tour-popover"
@@ -1128,7 +1077,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
           <div className="gt-head">
             <div className="gt-step-meta">
               <span className="gt-step-count" data-testid="guided-tour-step-counter">
-                Step {clampedStepIndex + 1} of {TOUR_STEPS.length}
+                {t('tour.stepCount', { n: clampedStepIndex + 1, total: TOUR_STEPS.length })}
               </span>
               <span className="gt-action-pill">
                 {currentStep.actionKind === 'click' ? (
@@ -1138,7 +1087,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                 ) : (
                   <Sparkles size={11} />
                 )}
-                <span>{currentStep.actionBadge}</span>
+                <span>{t(currentStep.actionBadgeKey)}</span>
               </span>
             </div>
 
@@ -1149,8 +1098,8 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                 clearAutoTimer();
                 onClose();
               }}
-              aria-label="Exit guided tour"
-              title="Exit tour (Esc)"
+              aria-label={t('tour.exitAria')}
+              title={t('tour.exitTitle')}
               data-testid="guided-tour-close-btn"
             >
               <X size={15} />
@@ -1180,7 +1129,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                 data-testid="guided-tour-back-btn"
               >
                 <ArrowLeft size={13} />
-                <span>Back</span>
+                <span>{t('tour.back')}</span>
               </button>
               <button
                 type="button"
@@ -1191,7 +1140,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                 }}
                 data-testid="guided-tour-skip-btn"
               >
-                Skip
+                {t('tour.skip')}
               </button>
             </div>
 
@@ -1201,7 +1150,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
               onClick={handleNextClick}
               data-testid="guided-tour-next-btn"
             >
-              <span>{copy.nextLabel ?? 'Next'}</span>
+              <span>{copy.nextLabel ?? t('tour.next')}</span>
               <ArrowRight size={13} />
             </button>
           </div>

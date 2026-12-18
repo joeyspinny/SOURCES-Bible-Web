@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
+import { useLanguage } from '../i18n';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -1117,6 +1118,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onNavigateToCrossRef,
   onReturnFromCrossRef,
 }) => {
+  const { t } = useLanguage();
   const activeSpixDatasets = spixDatasets && spixDatasets.length > 0 ? spixDatasets : SPIX_DATASETS;
   const spixDataset = useMemo(
     () => findSpixDatasetForPassage(book.id, chapter, verse, activeSpixDatasets),
@@ -3183,9 +3185,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     <div
       className="vsf-web-zoom-controls"
       data-testid="web-zoom-controls"
-      title="Pinch or scroll to zoom · Drag to pan"
+      title={t('vsf.zoomHint')}
       role="group"
-      aria-label="Manuscript zoom controls"
+      aria-label={t('vsf.zoomControls')}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
@@ -3195,8 +3197,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         data-testid="web-zoom-out-btn"
         onClick={() => stepFolioZoom(-0.5)}
         disabled={folioZoom <= 1.01}
-        aria-label="Zoom out manuscript"
-        title="Zoom out"
+        aria-label={t('vsf.zoomOutAria')}
+        title={t('vsf.zoomOut')}
       >
         −
       </button>
@@ -3206,7 +3208,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       <span
         className="vsf-web-zoom-readout"
         data-testid="web-zoom-level"
-        title="Pinch or scroll to zoom · Drag to pan"
+        title={t('vsf.zoomHint')}
       >
         {folioZoom.toFixed(1)}×
       </span>
@@ -3219,8 +3221,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         data-testid="web-zoom-in-btn"
         onClick={() => stepFolioZoom(0.5)}
         disabled={folioZoom >= 4.99}
-        aria-label="Zoom in manuscript"
-        title="Zoom in"
+        aria-label={t('vsf.zoomInAria')}
+        title={t('vsf.zoomIn')}
       >
         +
       </button>
@@ -3235,10 +3237,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         disabled={
           folioZoom <= 1.01 && Math.abs(folioPan.x) < 0.5 && Math.abs(folioPan.y) < 0.5
         }
-        aria-label="Reset manuscript zoom"
-        title="Reset zoom to 1.0×"
+        aria-label={t('vsf.zoomResetAria')}
+        title={t('vsf.zoomResetTitle')}
       >
-        Reset
+        {t('vsf.reset')}
       </button>
     </div>
   );
@@ -3273,13 +3275,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       setIsEditingBox(false);
       setDraftBoxPct(null);
       setEditStartBoxPct(null);
-      setFixJustSubmittedNote('Suggested box saved and queued for verification.');
+      setFixJustSubmittedNote(t('vsf.toast.saved'));
     } else if (verdict === 'unreadable') {
       setIsEditingBox(false);
       setDraftBoxPct(null);
       setEditStartBoxPct(null);
       setFixJustSubmittedNote(
-        "Flagged — we noted you couldn't find the right spot on this scroll so it can be re-aligned.",
+        t('vsf.toast.unreadable'),
       );
     } else {
       setFixJustSubmittedNote(null);
@@ -3412,7 +3414,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       <div className="vsf-loupe-word-study" data-testid="vsf-loupe-word-study">
         <div className="vsf-loupe-study-top">
           <div className="vsf-loupe-study-col">
-            <span className="vsf-loupe-metric-label">Scroll Letters</span>
+            <span className="vsf-loupe-metric-label">{t('vsf.loupe.letters')}</span>
             <span
               className={`vsf-loupe-ancient-display ${opts.isGreek ? 'is-greek' : 'is-hebrew'}`}
             >
@@ -3420,7 +3422,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             </span>
           </div>
           <div className="vsf-loupe-study-col">
-            <span className="vsf-loupe-metric-label">Word &amp; Pronunciation</span>
+            <span className="vsf-loupe-metric-label">{t('vsf.loupe.word')}</span>
             <div className="vsf-loupe-word-line">
               <span
                 className={`vsf-loupe-modern-display ${opts.isGreek ? 'is-greek' : 'is-hebrew'}`}
@@ -3453,10 +3455,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   onClick={() =>
                     onXRayStrongs(strongsLabel, opts.originalForm || glossDisplay)
                   }
-                  title={`X-Ray ${strongsLabel} across all 66 books`}
+                  title={t('vsf.xrayTitle', { s: strongsLabel })}
                 >
                   <Search size={11} />
-                  <span>X-Ray</span>
+                  <span>{t('vsf.xray')}</span>
                 </button>
               )}
               <button
@@ -3501,11 +3503,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           <section
             className="vsf-word-insights"
             data-testid="web-word-insights"
-            aria-label="Word and Scribal Insights"
+            aria-label={t('vsf.insightsAria')}
           >
             <div className="vsf-word-insights-header">
               <Sparkles size={12} aria-hidden="true" />
-              <span>Word &amp; Scribal Insights</span>
+              <span>{t('vsf.insights')}</span>
             </div>
 
             {wordInsights.scribalNotes.length > 0 && (
@@ -3552,7 +3554,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 <div
                   className="vsf-related-words-row"
                   role="group"
-                  aria-label={`Search related words in ${wordInsights.wordFamily.title}`}
+                  aria-label={t('vsf.searchFamily', { title: wordInsights.wordFamily.title })}
                 >
                   {wordInsights.wordFamily.relatedWords.map((rel) => {
                     const isCurrent =
@@ -3631,7 +3633,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (totalTabs <= 1) return null;
 
     return (
-      <div className="vsf-folio-switcher" role="tablist" aria-label="Manuscript Witnesses">
+      <div className="vsf-folio-switcher" role="tablist" aria-label={t('vsf.witnessesAria')}>
         {hasExactPixelWitnesses
           ? primaryPixelWitnesses.map((pw, idx) => {
               const folioMs = manuscriptsById.get(pw.manuscriptId);
@@ -3763,7 +3765,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       return (
         <aside
           className={`vsf-linear-qumran-card ${kindClass}`}
-          aria-label="Qumran Dead Sea Scroll Authentic Photograph"
+          aria-label={t('vsf.qumranPhotoAria')}
           data-testid="vsf-earliest-surviving-banner"
           data-qumran-photo="true"
           data-manuscript-id={ems.id}
@@ -3774,7 +3776,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               className="vsf-qumran-photo-trigger"
               data-testid="vsf-qumran-photo-trigger"
               onClick={() => setEnlargedQumranManuscript(ems)}
-              aria-label={`Enlarge authentic Qumran photograph of ${ems.name} (${ems.siglum})`}
+              aria-label={t('vsf.enlargeQumran', { name: ems.name, siglum: ems.siglum })}
             >
               <img
                 src={assetUrl(ems.imagePath)}
@@ -3792,7 +3794,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
           <div className="vsf-qumran-card-content">
             <div className="vsf-linear-kicker" data-testid="vsf-earliest-age-chip">
-              ★ {badge?.shortTag || 'Dead Sea Scroll'} · {shortSiglum}
+              ★ {badge?.shortTag || t('vsf.deadSeaScroll')} · {shortSiglum}
               {caveBadge ? ` · ${caveBadge}` : ''} · {ems.dateDisplay}
               {ageAdvantage ? ` · ${ageAdvantage}` : ''}
             </div>
@@ -3807,7 +3809,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
             {otherEarlyWitnesses.length > 0 && (
               <div className="vsf-linear-inline-links">
-                <span>Also attested in:</span>
+                <span>{t('vsf.alsoAttested')}</span>
                 {otherEarlyWitnesses.map((other, idx) => (
                   <React.Fragment key={other.id}>
                     {idx > 0 && <span aria-hidden="true">·</span>}
@@ -3835,7 +3837,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 onClick={() => setEnlargedQumranManuscript(ems)}
               >
                 <Maximize2 size={13} aria-hidden="true" />
-                <span>Enlarge Photo</span>
+                <span>{t('vsf.enlargePhoto')}</span>
               </button>
               <button
                 type="button"
@@ -3855,7 +3857,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return (
       <aside
         className={`vsf-linear-callout ${kindClass}`}
-        aria-label="Earliest Surviving Source Notice"
+        aria-label={t('vsf.earliestNotice')}
         data-testid="vsf-earliest-surviving-banner"
         data-qumran-photo="false"
       >
@@ -3878,10 +3880,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               rel="noopener noreferrer"
               className="vsf-qumran-iaa-link"
               data-testid="vsf-qumran-iaa-link"
-              title={`Open official Israel Antiquities Authority (IAA) fragment photograph for ${ems.name} (${ems.siglum})`}
+              title={t('vsf.iaaTitle', { name: ems.name, siglum: ems.siglum })}
             >
               <ExternalLink size={13} aria-hidden="true" />
-              <span>View Official IAA Photo ↗</span>
+              <span>{t('vsf.iaaPhoto')}</span>
             </a>
           )}
           <button
@@ -3890,7 +3892,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             data-testid="vsf-earliest-modal-btn"
             onClick={() => setActiveBookshelfSourceId(ems.id)}
           >
-            <span>Source Details</span>
+            <span>{t('vsf.sourceDetails')}</span>
             <ArrowUpRight size={13} aria-hidden="true" />
           </button>
         </div>
@@ -3907,8 +3909,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       <div className="vsf-omitted-callout" role="note">
         <AlertTriangle size={14} />
         <span>
-          <strong>Manuscript Textual Note:</strong> {book.name} {chapter}:{verse} is omitted in
-          firsthand <strong>{names}</strong> (canonical verses preserved in surviving witnesses).
+          <strong>{t('vsf.textualNote')}</strong> {t('vsf.omittedPre', { ref: `${book.name} ${chapter}:${verse}` })}{' '}
+          <strong>{names}</strong> {t('vsf.omittedPost')}
         </span>
       </div>
     );
@@ -4121,7 +4123,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     const loupeNoteText = primaryWd?.letterGuide
       ? primaryWd.letterGuide
       : isSplitAcrossLines
-        ? `Continuous script wraps across line ${splitLines[0]} and line ${splitLines[splitLines.length - 1]}.`
+        ? t('vsf.wraps', { a: splitLines[0], b: splitLines[splitLines.length - 1] })
         : primaryWd
           ? `${witness.folio}, col. ${witness.column}${primaryWd.line ? `, line ${primaryWd.line}` : ''}.`
           : null;
@@ -4129,7 +4131,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return (
       <section
         className="vsf-linear-section vsf-pixels-primary-section"
-        aria-label="Exact Pixel Ancient Scroll Viewer"
+        aria-label={t('vsf.pixelViewer')}
         data-testid="vsf-pixels-section"
       >
         {/* Ultra-compact single-row Witness Header + Witness Switcher */}
@@ -4173,7 +4175,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
         {!isSecondaryLxxView && additionalQumranWitnesses.length > 0 && (
           <div className="vsf-linear-inline-links" role="note">
-            <span>Additional Qumran witness:</span>
+            <span>{t('vsf.addlQumran')}</span>
             {additionalQumranWitnesses.map((qms, idx) => (
               <React.Fragment key={qms.id}>
                 {idx > 0 && <span aria-hidden="true">·</span>}
@@ -4195,8 +4197,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
         {isSecondaryLxxView && (
           <p className="vsf-linear-note-line" role="note">
-            Secondary Translation Note: Koine Greek translation of the Hebrew Old Testament, shown
-            alongside primary Hebrew/Aramaic witnesses for comparison.
+            {t('vsf.lxxNote')}
           </p>
         )}
 
@@ -4204,7 +4205,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           {/* Left: Zoomed Scroll Text (default) OR Full Folio Page */}
           <div className="vsf-scroll-stage">
             <div className="vsf-scroll-toolbar">
-              <div className="vsf-view-mode-toggle" role="group" aria-label="Scroll View Mode">
+              <div className="vsf-view-mode-toggle" role="group" aria-label={t('vsf.viewMode')}>
                 <button
                   type="button"
                   className={`vsf-view-mode-btn ${viewMode === 'zoomed' ? 'is-active' : ''}`}
@@ -4212,7 +4213,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   aria-pressed={viewMode === 'zoomed'}
                 >
                   <ZoomIn size={13} />
-                  <span>Zoomed Scroll</span>
+                  <span>{t('vsf.zoomedScroll')}</span>
                 </button>
                 <button
                   type="button"
@@ -4224,7 +4225,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   aria-pressed={viewMode === 'full'}
                 >
                   <Maximize2 size={13} />
-                  <span>Full Folio</span>
+                  <span>{t('vsf.fullFolio')}</span>
                 </button>
               </div>
 
@@ -4232,7 +4233,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 <div
                   className="vsf-col-selector"
                   role="group"
-                  aria-label="Scroll column continuation"
+                  aria-label={t('vsf.colContinuation')}
                 >
                   {activeWitnessColumns.map((colWitness, colIdx) => {
                     const isColActive = colIdx === selectedColumnIdx;
@@ -4243,7 +4244,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         className={`vsf-col-pill ${isColActive ? 'is-active' : ''}`}
                         onClick={() => setSelectedColumnIdx(colIdx)}
                         aria-pressed={isColActive}
-                        title={`View ${colWitness.folio} (${colWitness.words.length} mapped words)`}
+                        title={t('vsf.viewCol', { folio: colWitness.folio, n: colWitness.words.length })}
                       >
                         {colWitness.folio}
                       </button>
@@ -4366,14 +4367,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
                           if (isEditableTarget) {
                             const handles: Array<{ id: BboxDragHandle; label: string }> = [
-                              { id: 'nw', label: 'Resize top-left' },
-                              { id: 'n', label: 'Resize top' },
-                              { id: 'ne', label: 'Resize top-right' },
-                              { id: 'e', label: 'Resize right' },
-                              { id: 'se', label: 'Resize bottom-right' },
-                              { id: 's', label: 'Resize bottom' },
-                              { id: 'sw', label: 'Resize bottom-left' },
-                              { id: 'w', label: 'Resize left' },
+                              { id: 'nw', label: t('vsf.resize.top_left') },
+                              { id: 'n', label: t('vsf.resize.top') },
+                              { id: 'ne', label: t('vsf.resize.top_right') },
+                              { id: 'e', label: t('vsf.resize.right') },
+                              { id: 'se', label: t('vsf.resize.bottom_right') },
+                              { id: 's', label: t('vsf.resize.bottom') },
+                              { id: 'sw', label: t('vsf.resize.bottom_left') },
+                              { id: 'w', label: t('vsf.resize.left') },
                             ];
                             return (
                               <div
@@ -4388,7 +4389,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                                 }}
                                 onPointerDown={(e) => startBboxDrag(e, 'move', box)}
                                 role="application"
-                                aria-label="Drag box to move, or drag handles to stretch"
+                                aria-label={t('vsf.dragBox')}
                               >
                                 {displayTagLabel && (
                                   <span className="vsf-pixel-word-tag">Drag / Stretch · {displayTagLabel}</span>
@@ -4567,7 +4568,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                           });
                         }}
                       >
-                        <span>✓ Confirm</span>
+                        <span>{t('vsf.confirm')}</span>
                       </button>
                       <button
                         type="button"
@@ -4587,7 +4588,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                           setFixJustSubmittedNote(null);
                         }}
                       >
-                        <span>✎ Adjust</span>
+                        <span>{t('vsf.adjust')}</span>
                       </button>
                     </div>
                   </div>
@@ -4615,7 +4616,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         type="button"
                         className="vsf-inline-text-btn"
                         data-testid="web-needs-review-jump-btn"
-                        title="Jump to the next AI-flagged word in this verse"
+                        title={t('vsf.nextFlagged')}
                         onClick={() => {
                           const curIdx = firstActiveIdx ?? -1;
                           const nextIdx =
@@ -4637,9 +4638,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         primaryResolvedValidation.userVerdict === 'yes' ? 'is-selected' : ''
                       }`}
                       data-testid="web-thumbs-up-btn"
-                      aria-label="Thumbs up — word box is accurate"
+                      aria-label={t('vsf.thumbsUpAria')}
                       aria-pressed={primaryResolvedValidation.userVerdict === 'yes'}
-                      title="Looks right — confirm word box"
+                      title={t('vsf.thumbsUpTitle')}
                       disabled={submittingVoteKey === primaryWordKey || isEditingBox}
                       onClick={() => {
                         if (primaryWordIdx === undefined) return;
@@ -4661,9 +4662,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         primaryResolvedValidation.userVerdict === 'down' ? 'is-selected' : ''
                       }`}
                       data-testid="web-thumbs-down-btn"
-                      aria-label="Thumbs down — flag misplaced word box"
+                      aria-label={t('vsf.thumbsDownAria')}
                       aria-pressed={primaryResolvedValidation.userVerdict === 'down'}
-                      title="Box looks off — flag for review"
+                      title={t('vsf.thumbsDownTitle')}
                       disabled={submittingVoteKey === primaryWordKey || isEditingBox}
                       onClick={() => {
                         if (primaryWordIdx === undefined) return;
@@ -4708,7 +4709,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         }
                       }}
                     >
-                      <span>{isEditingBox ? 'Cancel Fix' : '✎ Suggest Fix'}</span>
+                      <span>{isEditingBox ? t('vsf.cancelFix') : t('vsf.suggestFix')}</span>
                     </button>
                   </div>
                 </div>
@@ -4717,32 +4718,32 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   <div className="vsf-val-nudge-row" data-testid="web-flagged-nudge">
                     <span>
                       {primaryResolvedValidation.userVerdict === 'unreadable'
-                        ? "Marked “I can't find the right spot” — queued for full scroll re-alignment."
-                        : 'Flagged — want to drag the box to the right spot?'}
+                        ? t('vsf.toast.markedCantFind')
+                        : t('vsf.toast.flagged')}
                     </span>
                   </div>
                 )}
 
-                <div className="vsf-val-legend" aria-label="Word box status key">
+                <div className="vsf-val-legend" aria-label={t('vsf.legendAria')}>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-confirmed" aria-hidden="true" />
-                    <span>Confirmed</span>
+                    <span>{t('vsf.legend.confirmed')}</span>
                   </span>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-proposed" aria-hidden="true" />
-                    <span>Proposed</span>
+                    <span>{t('vsf.legend.proposed')}</span>
                   </span>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-user-validated" aria-hidden="true" />
-                    <span>Yours</span>
+                    <span>{t('vsf.legend.yours')}</span>
                   </span>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-ai" aria-hidden="true" />
-                    <span>Kraken / AI</span>
+                    <span>{t('vsf.legend.ai')}</span>
                   </span>
                   <span className="vsf-val-legend-item">
                     <span className="vsf-val-dot is-box-flagged" aria-hidden="true" />
-                    <span>Flagged</span>
+                    <span>{t('vsf.legend.flagged')}</span>
                   </span>
                 </div>
               </div>
@@ -4771,14 +4772,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       disabled={fixSubmitting}
                     >
                       <RotateCcw size={12} />
-                      <span>Reset</span>
+                      <span>{t('vsf.reset')}</span>
                     </button>
                     <button
                       type="button"
                       className="btn-archival vsf-bbox-btn-sm is-cant-find"
                       data-testid="vsf-bbox-cant-find-btn"
                       disabled={fixSubmitting}
-                      title="Flag this scroll alignment if you can't locate the word on the folio"
+                      title={t('vsf.flagAlignTitle')}
                       onClick={() => {
                         void handleVoteWordBox({
                           witness,
@@ -4790,7 +4791,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       }}
                     >
                       <AlertTriangle size={12} />
-                      <span>I can&apos;t find the right spot</span>
+                      <span>{t('vsf.cantFind')}</span>
                     </button>
                     <button
                       type="button"
@@ -4804,7 +4805,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       }}
                       disabled={fixSubmitting}
                     >
-                      <span>Cancel</span>
+                      <span>{t('vsf.cancel')}</span>
                     </button>
                     <button
                       type="button"
@@ -4823,7 +4824,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       }}
                     >
                       {fixSubmitting ? <Loader2 size={12} className="bbox-spin" /> : <Send size={12} />}
-                      <span>{fixSubmitting ? 'Saving…' : 'Submit Fix'}</span>
+                      <span>{fixSubmitting ? t('vsf.saving') : t('vsf.submitFix')}</span>
                     </button>
                   </div>
                   {fixSubmitError && <p className="vsf-bbox-error">{fixSubmitError}</p>}
@@ -4839,7 +4840,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
             <div className="vsf-linear-caption-row">
               <span className="vsf-credit-line">
-                {ms?.imageCredit || `${witness.manuscriptName} archival digital facsimile`}
+                {ms?.imageCredit || t('vsf.facsimile', { name: witness.manuscriptName })}
               </span>
               {ms && (
                 <button
@@ -4847,7 +4848,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   className="vsf-inline-action-link"
                   onClick={() => onSelectManuscript(ms.id)}
                 >
-                  <span>Full Manuscript Record</span>
+                  <span>{t('vsf.fullRecord')}</span>
                   <ArrowUpRight size={13} />
                 </button>
               )}
@@ -4870,7 +4871,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     type="button"
                     className="vsf-loupe-nav-btn"
                     onClick={() => handleStepLogicalWord(-1)}
-                    aria-label="Previous word in verse"
+                    aria-label={t('vsf.prevWord')}
                   >
                     <ChevronLeft size={13} />
                   </button>
@@ -4878,7 +4879,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     type="button"
                     className="vsf-loupe-nav-btn"
                     onClick={() => handleStepLogicalWord(1)}
-                    aria-label="Next word in verse"
+                    aria-label={t('vsf.nextWord')}
                   >
                     <ChevronRight size={13} />
                   </button>
@@ -4937,7 +4938,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       : null;
 
     return (
-      <section className="vsf-linear-section" aria-label="Highlighted Ancient Scroll Viewer">
+      <section className="vsf-linear-section" aria-label={t('vsf.highlightViewer')}>
         <div className="vsf-section-header">
           <div className="vsf-section-title-group">
             <div className="vsf-linear-kicker" data-testid="vsf-active-priority-badge">
@@ -4945,7 +4946,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 ? secondaryGreekLxxWitness.tabLabel
                 : priorityBadge
                   ? `★ ${priorityBadge.badgeText}${ageComparisonLabel ? ` · ${ageComparisonLabel}` : ''}`
-                  : 'Exact Ancient Folio Match'}
+                  : t('vsf.exactMatch')}
             </div>
             <h3 className="vsf-section-title">
               {ms ? `${ms.name} (${ms.siglum})` : activeHighlight.folioLabel}
@@ -4973,8 +4974,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
         {isSecondaryLxxView && (
           <p className="vsf-linear-note-line" role="note">
-            Written in Koine Greek (an ancient translation of the Hebrew), shown alongside the
-            Hebrew Leningrad Codex for comparison.
+            {t('vsf.lxxNote2')}
           </p>
         )}
 
@@ -5042,7 +5042,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   className="vsf-inline-action-link"
                   onClick={() => onSelectManuscript(ms.id)}
                 >
-                  <span>Full Manuscript Record</span>
+                  <span>{t('vsf.fullRecord')}</span>
                   <ArrowUpRight size={13} />
                 </button>
               )}
@@ -5064,7 +5064,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     type="button"
                     className="vsf-loupe-nav-btn"
                     onClick={() => handleStepRegion(-1)}
-                    aria-label="Previous highlighted region"
+                    aria-label={t('vsf.prevRegion')}
                   >
                     <ChevronLeft size={13} />
                   </button>
@@ -5072,7 +5072,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     type="button"
                     className="vsf-loupe-nav-btn"
                     onClick={() => handleStepRegion(1)}
-                    aria-label="Next highlighted region"
+                    aria-label={t('vsf.nextRegion')}
                   >
                     <ChevronRight size={13} />
                   </button>
@@ -5127,24 +5127,24 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       resolved.columns === 3
         ? isRtl
           ? [
-              { idx: 0, label: 'Right col' },
-              { idx: 1, label: 'Center col' },
-              { idx: 2, label: 'Left col' },
+              { idx: 0, label: t('vsf.col.right') },
+              { idx: 1, label: t('vsf.col.center') },
+              { idx: 2, label: t('vsf.col.left') },
             ]
           : [
-              { idx: 0, label: 'Left col' },
-              { idx: 1, label: 'Center col' },
-              { idx: 2, label: 'Right col' },
+              { idx: 0, label: t('vsf.col.left') },
+              { idx: 1, label: t('vsf.col.center') },
+              { idx: 2, label: t('vsf.col.right') },
             ]
         : resolved.columns === 2
           ? isRtl
             ? [
-                { idx: 0, label: 'Right col' },
-                { idx: 1, label: 'Left col' },
+                { idx: 0, label: t('vsf.col.right') },
+                { idx: 1, label: t('vsf.col.left') },
               ]
             : [
-                { idx: 0, label: 'Left col' },
-                { idx: 1, label: 'Right col' },
+                { idx: 0, label: t('vsf.col.left') },
+                { idx: 1, label: t('vsf.col.right') },
               ]
           : [];
 
@@ -5154,7 +5154,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         : `${resolved.language} Folio · ${resolved.manuscriptName} (${resolved.dateDisplay})`;
 
     return (
-      <section className="vsf-linear-section" aria-label="Actual Manuscript Folio Viewer">
+      <section className="vsf-linear-section" aria-label={t('vsf.folioViewer')}>
         <div className="vsf-section-header">
           <div className="vsf-section-title-group">
             <div className="vsf-linear-kicker">{kickerText}</div>
@@ -5198,7 +5198,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               </button>
 
               {colOptions.length > 0 && (
-                <div className="vsf-col-selector" role="group" aria-label="Select folio column">
+                <div className="vsf-col-selector" role="group" aria-label={t('vsf.selectCol')}>
                   {colOptions.map((opt) => {
                     const isActive = activeCol.colIndex === opt.idx;
                     const isEstimated = resolved.columnIndex === opt.idx;
@@ -5212,8 +5212,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         }
                         title={
                           isEstimated
-                            ? `Estimated column for ${book.name} ${chapter}:${verse}`
-                            : `Pan loupe to ${opt.label}`
+                            ? t('vsf.estCol', { ref: `${book.name} ${chapter}:${verse}` })
+                            : t('vsf.panTo', { label: opt.label })
                         }
                       >
                         {opt.label}
@@ -5283,7 +5283,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   className="vsf-inline-action-link"
                   onClick={() => onSelectManuscript(ms.id)}
                 >
-                  <span>Full Manuscript Record</span>
+                  <span>{t('vsf.fullRecord')}</span>
                   <ArrowUpRight size={13} />
                 </button>
               )}
@@ -5338,7 +5338,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const renderNoExactPhotoNotice = () => {
     if (pixelsLoading || (isOT && folioLoading && sameLanguageExactHighlights.length === 0)) {
       return (
-        <section className="vsf-linear-section" aria-label="Scroll Pixel Index Loading">
+        <section className="vsf-linear-section" aria-label={t('vsf.pixelLoading')}>
           <p className="vsf-linear-note-line">
             Loading manuscript coordinates for {book.name} {chapter}:{verse}…
           </p>
@@ -5352,12 +5352,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       .join(', ');
 
     return (
-      <section className="vsf-linear-section" aria-label="Exact Manuscript Match Status">
+      <section className="vsf-linear-section" aria-label={t('vsf.matchStatus')}>
         {renderOmissionNotice()}
         <p className="vsf-linear-note-line" data-testid="vsf-no-exact-photo-note">
           {omittedInWitnesses.length > 0
-            ? `No 4th-century folio photograph exists for ${verseRefLabel} because the earliest uncial codices (${omittedNames}) omit this passage in the firsthand text.`
-            : `No exact-page folio photograph is cataloged for ${verseRefLabel}—inspect the contributing sources on the bookshelf below.`}
+            ? t('vsf.noPhotoOmitted', { ref: verseRefLabel, names: omittedNames })
+            : t('vsf.noPhoto', { ref: verseRefLabel })}
         </p>
       </section>
     );
@@ -5366,7 +5366,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const renderBookshelfSection = () => (
     <section
       className="vsf-linear-section vsf-bookshelf-section"
-      aria-label="Contributing Sources Bookshelf"
+      aria-label={t('vsf.bookshelf')}
       data-testid="vsf-sources-bookshelf"
     >
       <div className="vsf-section-header">
@@ -5384,7 +5384,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         <div
           className="vsf-bookshelf-spines"
           role="list"
-          aria-label="Contributing source books"
+          aria-label={t('vsf.bookshelfBooks')}
         >
           {contributingBookshelf.map((src) => {
             const isExactWitness = exactIntermediaryIdSet.has(src.id);
@@ -5407,14 +5407,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   } as React.CSSProperties
                 }
                 onClick={() => setActiveBookshelfSourceId(src.id)}
-                aria-label={`Read about ${src.title} (${src.dateDisplay})`}
+                aria-label={t('vsf.readAbout', { title: src.title, date: src.dateDisplay })}
                 title={`${src.title} · ${src.dateDisplay}${isUltraAncient ? ' · ★ Earliest Antiquity Witness' : ''}`}
               >
                 <span className="vsf-spine-band" aria-hidden="true" />
                 {isUltraAncient && (
                   <span
                     className="vsf-spine-antiquity-mark"
-                    aria-label="Ancient antiquity priority source"
+                    aria-label={t('vsf.priorityAria')}
                   >
                     ★
                   </span>
@@ -5434,7 +5434,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const renderSourceModal = () => {
     if (!activeBookshelfSource) return null;
     const categoryLabel = INTERMEDIARY_SOURCE_CATEGORY_LABELS[activeBookshelfSource.category];
-    const verseBackLabel = `Back to ${book.name} ${chapter}:${verse}`;
+    const verseBackLabel = t('vsf.backTo', { ref: `${book.name} ${chapter}:${verse}` });
 
     const modalNode = (
       <div
@@ -5473,7 +5473,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               type="button"
               className="vsf-source-close-btn"
               onClick={() => setActiveBookshelfSourceId(null)}
-              aria-label="Close source details"
+              aria-label={t('vsf.closeSource')}
             >
               <X size={16} />
             </button>
@@ -5532,7 +5532,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <div className="vsf-source-info-card">
               <h4 className="vsf-source-info-heading">
                 <BookOpen size={13} aria-hidden="true" />
-                <span>Overview</span>
+                <span>{t('vsf.tab.overview')}</span>
               </h4>
               <p className="vsf-source-info-text">{activeBookshelfSource.summary}</p>
             </div>
@@ -5540,7 +5540,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <div className="vsf-source-info-card">
               <h4 className="vsf-source-info-heading">
                 <History size={13} aria-hidden="true" />
-                <span>History &amp; Preservation</span>
+                <span>{t('vsf.tab.history')}</span>
               </h4>
               <p className="vsf-source-info-text">{activeBookshelfSource.history}</p>
             </div>
@@ -5548,7 +5548,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <div className="vsf-source-info-card is-insights">
               <h4 className="vsf-source-info-heading">
                 <Sparkles size={13} aria-hidden="true" />
-                <span>Unique Things We Can Learn</span>
+                <span>{t('vsf.tab.unique')}</span>
               </h4>
               <ul className="vsf-source-insights-list">
                 {activeBookshelfSource.uniqueInsights.map((insight, idx) => (
@@ -5560,7 +5560,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <div className="vsf-source-info-card is-translation">
               <h4 className="vsf-source-info-heading">
                 <Layers size={13} aria-hidden="true" />
-                <span>How It Helps Translate Your Bible</span>
+                <span>{t('vsf.tab.helps')}</span>
               </h4>
               <p className="vsf-source-info-text">{activeBookshelfSource.roleInTranslation}</p>
             </div>
@@ -5573,7 +5573,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   rel="noopener noreferrer"
                   className="vsf-source-archive-link"
                 >
-                  <span>Archival Reference</span>
+                  <span>{t('vsf.archival')}</span>
                   <ExternalLink size={12} aria-hidden="true" />
                 </a>
               ) : (
@@ -5611,10 +5611,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     <div
       className="vsf-inspector-mode-bar"
       role="region"
-      aria-label="Verse Inspection Mode"
+      aria-label={t('vsf.inspectMode')}
       data-testid="vsf-mode-toggle-bar"
     >
-      <div className="vsf-inspector-mode-tabs" role="tablist" aria-label="Inspector Views">
+      <div className="vsf-inspector-mode-tabs" role="tablist" aria-label={t('vsf.inspectorViews')}>
         <button
           type="button"
           role="tab"
@@ -5624,7 +5624,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           data-testid="vsf-tab-manuscript-scroll"
         >
           <ScrollText size={14} aria-hidden="true" />
-          <span>Manuscript Scroll</span>
+          <span>{t('vsf.mode.scroll')}</span>
         </button>
         {spixDataset && (
           <button
@@ -5636,7 +5636,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             data-testid="vsf-tab-spix"
           >
             <Layers size={14} aria-hidden="true" />
-            <span>Word Ink Polygons</span>
+            <span>{t('vsf.mode.spix')}</span>
           </button>
         )}
         <button
@@ -5648,7 +5648,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           data-testid="vsf-tab-cloud-of-witnesses"
         >
           <Users size={14} aria-hidden="true" />
-          <span>Cloud of Witnesses</span>
+          <span>{t('vsf.mode.witnesses')}</span>
           {curatedWitnessCount > 0 && (
             <span className="vsf-witness-count-pill">{curatedWitnessCount}</span>
           )}
@@ -5656,10 +5656,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       </div>
       <span className="vsf-inspector-mode-hint">
         {currentTab === 'witnesses'
-          ? 'Primary-source witnesses, classical commentaries & clickable cross-references'
+          ? t('vsf.hint.witnesses')
           : currentTab === 'spix'
-            ? 'Scripture Pixels v1.1 · Exact ink polygons, MACULA IDs & MoE community verification'
-            : 'Original Hebrew/Greek script, folio photography & word-by-word stroke loupe'}
+            ? t('vsf.hint.spix')
+            : t('vsf.hint.scroll')}
       </span>
     </div>
   );
@@ -5686,7 +5686,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       <div className="vsf-root vsf-linear-root">
         {renderArchivalModeToggle()}
         <React.Suspense
-          fallback={<div className="cow-status-note">Loading Cloud of Witnesses…</div>}
+          fallback={<div className="cow-status-note">{t('vsf.loadingCow')}</div>}
         >
           <CloudOfWitnessesPanel
             book={book}
@@ -5710,9 +5710,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     <div className="vsf-root vsf-linear-root">
       {renderArchivalModeToggle()}
       {/* Section 1 (Above the Fold): Slim English Verse + Slim Root-Language Word Chips */}
-      <section className="vsf-linear-section vsf-above-fold-verse-strip" aria-label="Verse and Key Original Words">
+      <section className="vsf-linear-section vsf-above-fold-verse-strip" aria-label={t('vsf.verseKeyWords')}>
         {displayedEnglishText ? (
-          <blockquote className="vsf-linear-english is-compact" aria-label="Clickable English verse text">
+          <blockquote className="vsf-linear-english is-compact" aria-label={t('vsf.clickableVerse')}>
             <span className="vsf-inline-ver-tag">{activeEnglishLabel}</span>
             {englishTokens.map((tok, i) => {
               if (!tok.isWord) {
@@ -5737,7 +5737,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   type="button"
                   className={`vsf-english-word-btn ${cls}`}
                   onClick={() => handleClickEnglishWord(tok)}
-                  title={`Highlight “${tok.text}” on the ancient scroll`}
+                  title={t('vsf.highlightTok', { text: tok.text })}
                 >
                   {tok.text}
                 </button>
@@ -5755,7 +5755,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           <div
             className="vsf-keyword-list is-compact"
             role="group"
-            aria-label="Key original words"
+            aria-label={t('vsf.keyWords')}
             data-testid="vsf-word-chips"
           >
             {visibleKeyWordItems.map(({ item, idx }) => {
@@ -5790,7 +5790,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 className="vsf-inline-text-btn"
                 onClick={() => setShowAllWords((prev) => !prev)}
               >
-                {showAllWords ? 'Show fewer' : `+${allKeyWordItems.length - 12} more`}
+                {showAllWords ? t('vsf.showFewer') : t('vsf.more', { n: allKeyWordItems.length - 12 })}
               </button>
             )}
           </div>
@@ -5828,14 +5828,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       {(ancientScriptDisplay || criticalTextDisplay || hasTextualNotes) && (
         <section
           className="vsf-linear-section vsf-full-scripts-section"
-          aria-label="Full Original Language Verse Text"
+          aria-label={t('vsf.fullOrigAria')}
         >
           {(ancientScriptDisplay || criticalTextDisplay) && (
             <div className="vsf-linear-scripts">
               {ancientScriptDisplay && (
                 <div className="vsf-linear-script-row">
                   <span className="vsf-linear-script-label">
-                    {isHebrewOrAramaic ? 'Full Unpointed Consonants' : 'Full Scriptio Continua'}
+                    {isHebrewOrAramaic ? t('vsf.fullUnpointed') : t('vsf.fullScriptio')}
                   </span>
                   <div
                     className={`vsf-linear-script-text ${
@@ -5857,7 +5857,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 <div className="vsf-linear-script-row">
                   <div className="vsf-linear-script-label-row">
                     <span className="vsf-linear-script-label">
-                      {isHebrewOrAramaic ? 'Full Voweled Critical Hebrew' : 'Full Critical Greek Edition'}
+                      {isHebrewOrAramaic ? t('vsf.fullVoweled') : t('vsf.fullGreek')}
                     </span>
                     <button
                       type="button"
@@ -5898,14 +5898,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 ) : (
                   <ChevronRight size={14} aria-hidden="true" />
                 )}
-                <span>Textual &amp; Translation Notes</span>
+                <span>{t('vsf.notes')}</span>
               </button>
 
               {textualNotesOpen && (
                 <div className="vsf-disclosure-body">
                   {hasAssumption && assumptionNote && (
                     <p className="vsf-linear-note-line">
-                      <strong>Editorial Assumption:</strong> {assumptionNote}
+                      <strong>{t('vsf.editorial')}</strong> {assumptionNote}
                     </p>
                   )}
                   {curatedProvenance?.esvFootnotes && curatedProvenance.esvFootnotes.length > 0 && (
@@ -5936,7 +5936,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           className={`vsf-linear-section vsf-tc-section${
             textualCriticismInsight.variantType === 'notable-variant' ? ' is-notable-variant' : ''
           }`}
-          aria-label="Textual Criticism and What It Means"
+          aria-label={t('vsf.tcAria')}
           data-testid="vsf-textual-criticism"
         >
           <div
@@ -5944,7 +5944,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               textualCriticismInsight.variantType === 'notable-variant' ? ' is-notable-variant' : ''
             }`}
           >
-            Textual Criticism
+            {t('vsf.tc.label')}
           </div>
 
           <h3 className="vsf-section-title vsf-tc-headline">
@@ -5955,7 +5955,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <p className="vsf-tc-observe" data-testid="vsf-tc-observe">
               <Eye size={15} className="vsf-tc-observe-icon" aria-hidden="true" />
               <span>
-                <strong>Look in the manuscripts above:</strong>{' '}
+                <strong>{t('vsf.tc.look')}</strong>{' '}
                 {textualCriticismInsight.whatToObserveInImages}
               </span>
             </p>
@@ -5964,7 +5964,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           <p className="vsf-tc-prose">{textualCriticismInsight.textualInsight}</p>
 
           <p className="vsf-tc-meaning">
-            <strong>What it means:</strong> {textualCriticismInsight.whatItMeans}
+            <strong>{t('vsf.tc.means')}</strong> {textualCriticismInsight.whatItMeans}
           </p>
         </section>
       )}
@@ -5975,7 +5975,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       {/* Section 4 (Bottom): Clean Linear Historical English Translations */}
       <section
         className="vsf-linear-section"
-        aria-label="English Bible Translation Propagation"
+        aria-label={t('vsf.propagationAria')}
         data-testid="vsf-historical-propagation"
       >
         <div className="vsf-section-header">
@@ -6060,8 +6060,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   {translationId === 'esv' && curatedProvenance?.esvResult?.renderingNote
                     ? curatedProvenance.esvResult.renderingNote
                     : isOT
-                      ? 'Modern critical Hebrew edition integrating Dead Sea Scrolls & Leningrad Codex B19A.'
-                      : 'Modern critical Greek edition anchored on early Egyptian papyri & 4th-century uncial codices.'}
+                      ? t('vsf.modernHeb')
+                      : t('vsf.modernGrk')}
                 </p>
               </article>
             )}
@@ -6119,7 +6119,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   className="vsf-source-close-btn"
                   data-testid="vsf-qumran-lightbox-close"
                   onClick={() => setEnlargedQumranManuscript(null)}
-                  aria-label="Close enlarged Qumran scroll photograph"
+                  aria-label={t('vsf.closeQumran')}
                 >
                   <X size={16} />
                 </button>
@@ -6136,11 +6136,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               <div className="vsf-qumran-lightbox-footer">
                 <div className="vsf-qumran-lightbox-meta">
                   <p className="vsf-qumran-lightbox-provenance">
-                    <strong>Surviving Qumran Scroll Photograph:</strong> Attests{' '}
+                    <strong>{t('vsf.qumranSurviving')}</strong> {t('vsf.attests')}{' '}
                     <strong>
                       {book.name} {chapter}:{verse}
                     </strong>{' '}
-                    (preserves {covLabel}). {qms.repository}.
+                    {t('vsf.preserves', { cov: covLabel })} {qms.repository}.
                   </p>
                   {qms.imageCredit && (
                     <span className="vsf-qumran-photo-credit">{qms.imageCredit}</span>
@@ -6156,7 +6156,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       onSelectManuscript(targetId);
                     }}
                   >
-                    <span>Inspect Full Manuscript Record</span>
+                    <span>{t('vsf.inspectRecord')}</span>
                     <ArrowUpRight size={14} aria-hidden="true" />
                   </button>
                 </div>

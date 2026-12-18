@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../i18n';
 import type { BookAnalysis } from '../types/bible';
 import { getBookBindingPalette, toRomanNumeral } from '../constants/bookBindings';
 import { buildGoldFoilSvgString, getBookHologram } from '../data/holograms';
@@ -21,6 +22,7 @@ export const BookOpeningTransition: React.FC<BookOpeningTransitionProps> = ({
 }) => {
   const palette = getBookBindingPalette(book);
   const hologram = getBookHologram(book.id);
+  const { t } = useLanguage();
 
   // Opening starts tilted toward spine; closing starts open over the folio page
   const [phase, setPhase] = useState<TransitionPhase>(() =>
@@ -153,8 +155,8 @@ export const BookOpeningTransition: React.FC<BookOpeningTransitionProps> = ({
               <div className="bo-page-gutter" />
               <div className="bo-page-inner">
                 <div className="bo-page-eyebrow">
-                  Overview · Book {book.order} of 66 ·{' '}
-                  {book.testament === 'OT' ? 'Old Testament' : 'New Testament'}
+                  {t('bot.overviewOf', { order: book.order })}{' '}
+                  {book.testament === 'OT' ? t('bot.ot') : t('bot.nt')}
                 </div>
                 <div className="bo-page-title font-serif">{book.name}</div>
                 <div className="bo-page-rule" />
@@ -217,7 +219,7 @@ export const BookOpeningTransition: React.FC<BookOpeningTransitionProps> = ({
               <div className="bo-endpaper-frame">
                 <span className="bo-endpaper-exlibris">EX LIBRIS · SOURCES BIBLE</span>
                 <span className="bo-endpaper-vol">
-                  Volume {toRomanNumeral(book.order)} · {book.category}
+                  {t('bot.volume', { roman: toRomanNumeral(book.order), category: book.category })}
                 </span>
               </div>
             </div>

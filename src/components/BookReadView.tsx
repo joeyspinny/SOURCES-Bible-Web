@@ -32,7 +32,7 @@ import {
   type BibleTranslationInfo,
 } from '../hooks/useBibleText';
 import {
-  PRIMARY_PILL_IDS,
+  primaryPillIdsForLang,
   normalizeTranslationId,
 } from '../data/translationCatalog';
 import { ESV_ORG_URL } from '../utils/esvApi';
@@ -55,6 +55,7 @@ import {
 import type { PixelWordQuery } from '../hooks/usePixelLookup';
 import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import '../styles/continuousStage.css';
+import { useLanguage } from '../i18n';
 
 export interface XRayMatchContext {
   label: string;
@@ -121,8 +122,19 @@ function getDominantTradition(book: BookAnalysis): ManuscriptTradition | undefin
 
 function groupMoreTranslations(
   translations: BibleTranslationInfo[],
+  lang: 'en' | 'es',
+  tr: (key: string) => string,
 ): Array<{ label: string; items: BibleTranslationInfo[] }> {
-  const order = ['Modern & Literal', 'Historical & Ancient Witness'];
+  const order =
+    lang === 'es'
+      ? ['Primary', 'Modern & Literal', 'Historical & Ancient Witness', 'Español']
+      : ['Español', 'Modern & Literal', 'Historical & Ancient Witness'];
+  const labelKeyByCat: Record<string, string> = {
+    Primary: 'bible.group.primary',
+    'Modern & Literal': 'bible.group.modern',
+    'Historical & Ancient Witness': 'bible.group.historical',
+    Español: 'bible.group.spanish',
+  };
   const groups = new Map<string, BibleTranslationInfo[]>();
   for (const cat of order) groups.set(cat, []);
   for (const t of translations) {
@@ -133,7 +145,10 @@ function groupMoreTranslations(
   }
   return Array.from(groups.entries())
     .filter(([, items]) => items.length > 0)
-    .map(([label, items]) => ({ label, items }));
+    .map(([cat, items]) => ({
+      label: labelKeyByCat[cat] ? tr(labelKeyByCat[cat]) : cat,
+      items,
+    }));
 }
 
 export const BookReadView: React.FC<BookReadViewProps> = ({
@@ -170,6 +185,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   onNavigateToCrossRef,
   onReturnFromCrossRef,
 }) => {
+  const { t: tr, lang } = useLanguage();
   const { manifest } = useBibleManifest();
   const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
   const requestedTranslationId = normalizeTranslationId(translationId);
@@ -309,21 +325,23 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
       .sort((a, b) => a.verse - b.verse);
   }, [bookChapters, chapter]);
 
+  const activePrimaryIds = useMemo(() => primaryPillIdsForLang(lang), [lang]);
+
   const primaryPills = useMemo(() => {
     const map = new Map(availableTranslations.map((t) => [t.id, t]));
-    return PRIMARY_PILL_IDS.map((id) => map.get(id)).filter(
+    return activePrimaryIds.map((id) => map.get(id)).filter(
       (t): t is BibleTranslationInfo => Boolean(t),
     );
-  }, [availableTranslations]);
+  }, [availableTranslations, activePrimaryIds]);
 
   const moreTranslations = useMemo(() => {
-    const primarySet = new Set<string>(PRIMARY_PILL_IDS);
+    const primarySet = new Set<string>(activePrimaryIds);
     return availableTranslations.filter((t) => !primarySet.has(t.id));
-  }, [availableTranslations]);
+  }, [availableTranslations, activePrimaryIds]);
 
   const groupedMoreOptions = useMemo(
-    () => groupMoreTranslations(moreTranslations),
-    [moreTranslations],
+    () => groupMoreTranslations(moreTranslations, lang, tr),
+    [moreTranslations, lang, tr],
   );
 
   const isMoreActive = moreTranslations.some((t) => t.id === activeTranslationId);
@@ -401,7 +419,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
           style={{ marginLeft: 'auto' }}
           onClick={reloadBookText}
         >
-          Retry ESV
+          {tr('bookread.retryEsv')}
         </button>
       </div>
     );
@@ -411,7 +429,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
     <div
       className={`cbs-version-pills ${slim ? 'is-slim' : ''}`}
       role="group"
-      aria-label="Bible Translation"
+      aria-label={tr('bible.pickerAria')}
     >
       {primaryPills.map((t) => (
         <button
@@ -431,11 +449,11 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         onChange={(e) => {
           if (e.target.value) onChangeTranslation(e.target.value);
         }}
-        aria-label="More Bible Translations"
+        aria-label={tr('bible.moreAria')}
         data-testid={`${prefix}-translation-more`}
       >
         <option value="" disabled>
-          More ▾
+          {tr('bible.more')}
         </option>
         {groupedMoreOptions.map((group) => (
           <optgroup key={group.label} label={group.label}>
@@ -453,7 +471,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   const renderTranslationFooter = () => {
     const isEsv = activeTranslationId === 'esv';
     const linkHref = isEsv ? ESV_ORG_URL : activeTranslationMeta?.licenseUrl;
-    const linkLabel = isEsv ? 'www.esv.org' : 'Source / License';
+    const linkLabel = isEsv ? 'www.esv.org' : tr('bookread.sourceLicense');
     return (
       <footer className="cbs-translation-footer" data-testid="translation-attribution-footer">
         <span className="cbs-translation-footer-badge font-mono">
@@ -514,20 +532,20 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               data-testid="verse-back-chapter-btn"
-              title={`Back to ${book.name} Chapter ${chapter}`}
+              title={tr('bookread.backToChapter', { book: book.name, chapter })}
             >
               <ArrowLeft size={13} />
-              <span>Ch. {chapter}</span>
+              <span>{tr('bookread.chShort', { chapter })}</span>
             </button>
             <button
               type="button"
               className="cbs-slim-btn"
               onClick={onSwitchToOverview}
               data-testid="verse-back-overview-btn"
-              title={`${book.name} Overview`}
+              title={tr('bookread.bookOverviewTitle', { book: book.name })}
             >
               <GitBranch size={13} />
-              <span>Overview</span>
+              <span>{tr('bookread.overview')}</span>
             </button>
 
             <span className="cbs-slim-divider" aria-hidden="true" />
@@ -536,7 +554,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               {book.name} {chapter}:{activeVerse}
             </h2>
 
-            <div className="cbs-slim-steppers" role="group" aria-label="Previous or next verse">
+            <div className="cbs-slim-steppers" role="group" aria-label={tr('bookread.prevNextVerse')}>
               <button
                 type="button"
                 className="cbs-slim-icon-btn"
@@ -546,8 +564,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   onSelectVerse(activeChapterVerses[currentVerseIndex - 1].verse);
                   window.scrollTo({ top: 0, behavior: 'auto' });
                 }}
-                aria-label="Previous verse"
-                title="Previous verse"
+                aria-label={tr('bookread.prevVerse')}
+                title={tr('bookread.prevVerse')}
               >
                 <ChevronLeft size={14} />
               </button>
@@ -560,8 +578,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   onSelectVerse(activeChapterVerses[currentVerseIndex + 1].verse);
                   window.scrollTo({ top: 0, behavior: 'auto' });
                 }}
-                aria-label="Next verse"
-                title="Next verse"
+                aria-label={tr('bookread.nextVerse')}
+                title={tr('bookread.nextVerse')}
               >
                 <ChevronRight size={14} />
               </button>
@@ -578,12 +596,12 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               data-testid="verse-copy-link-btn"
               title={
                 activeInspectorTab === 'witnesses'
-                  ? 'Copy direct link to this verse in Cloud of Witnesses'
-                  : 'Copy direct link to this exact verse, word, and manuscript'
+                  ? tr('bookread.copyLinkWitnesses')
+                  : tr('bookread.copyLinkExact')
               }
             >
               {copiedLink ? <Check size={13} /> : <Link2 size={13} />}
-              <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+              <span>{copiedLink ? tr('bookread.copied') : tr('bookread.copyLink')}</span>
             </button>
 
             {activeInspectorTab !== 'witnesses' && onOpenShareCard && latestSnapshot && (
@@ -592,10 +610,10 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                 className="cbs-slim-btn is-accent"
                 onClick={() => onOpenShareCard(latestSnapshot.sharePayload)}
                 data-testid="verse-share-card-btn"
-                title="Export a 16:9 presentation slide or 4:5 social card with scroll pixels"
+                title={tr('bookread.shareCardTitle')}
               >
                 <Share2 size={13} />
-                <span>Share Card</span>
+                <span>{tr('bookread.shareCard')}</span>
               </button>
             )}
           </div>
@@ -603,11 +621,11 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 
         {xrayMatchContext && xrayMatchContext.totalCount > 0 && (
           <>
-            <div className="cbs-xray-match-bar" data-testid="xray-match-nav-pill" role="region" aria-label="X-Ray Match Navigation">
+            <div className="cbs-xray-match-bar" data-testid="xray-match-nav-pill" role="region" aria-label={tr('bookread.xrayNav')}>
               <span className="cbs-xray-match-status">
                 <Search size={12} />
                 <strong>
-                  X-Ray Match {xrayMatchContext.currentIndex + 1} / {xrayMatchContext.totalCount}
+                  {tr('bookread.xrayMatch', { current: xrayMatchContext.currentIndex + 1, total: xrayMatchContext.totalCount })}
                 </strong>
                 <span className="cbs-xray-match-query">({xrayMatchContext.label})</span>
               </span>
@@ -620,7 +638,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   onClick={xrayMatchContext.onPrev}
                   data-testid="xray-match-prev-btn"
                 >
-                  ‹ Prev
+                  {tr('bookread.prev')}
                 </button>
                 <button
                   type="button"
@@ -629,7 +647,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   onClick={xrayMatchContext.onNext}
                   data-testid="xray-match-next-btn"
                 >
-                  Next ›
+                  {tr('bookread.next')}
                 </button>
               </div>
               <span className="cbs-xray-match-sep" aria-hidden="true">·</span>
@@ -639,16 +657,18 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                 onClick={xrayMatchContext.onBackToShelf}
                 data-testid="xray-back-to-shelf-btn"
               >
-                Back to 3D Shelf
+                {tr('bookread.backToShelf')}
               </button>
             </div>
             {xrayMatchContext.wordMatchStatus === 'not_in_original' && (
               <div className="cbs-xray-unmatched-note" role="note" data-testid="xray-unmatched-note">
                 <AlertCircle size={13} />
                 <span>
-                  <strong>{xrayMatchContext.label}</strong> is not literally written in the original{' '}
-                  {book.testament === 'OT' ? 'Hebrew' : 'Greek'} of {book.name} {chapter}:{activeVerse}—it
-                  appears as an implied clarification in BSB English.
+                  <strong>{xrayMatchContext.label}</strong>{' '}
+                  {tr('bookread.notInOriginal', {
+                    lang: book.testament === 'OT' ? tr('bookread.hebrew') : tr('bookread.greek'),
+                    ref: `${book.name} ${chapter}:${activeVerse}`,
+                  })}
                 </span>
                 {translationId !== 'bsb' && translationLabel !== 'BSB' && (
                   <button
@@ -657,7 +677,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                     onClick={() => onChangeTranslation('bsb')}
                     data-testid="xray-switch-bsb-btn"
                   >
-                    View in BSB
+                    {tr('bookread.viewInBsb')}
                   </button>
                 )}
               </div>
@@ -677,13 +697,13 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         {bookTextError && !currentVerseText && (
           <div className="cbs-ot-notice" role="status">
             <div className="cbs-ot-notice-body">
-              <strong>{translationLabel} text notice:</strong>
+              <strong>{tr('bookread.textNotice', { label: translationLabel })}</strong>
               <p>{bookTextError}</p>
             </div>
             <div className="cbs-error-actions">
               {!otOnlyUnavailable && (
                 <button type="button" className="btn-archival" onClick={reloadBookText}>
-                  Retry
+                  {tr('bookread.retry')}
                 </button>
               )}
               <button
@@ -691,7 +711,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                 className="btn-archival btn-archival-primary"
                 onClick={() => onChangeTranslation('bsb')}
               >
-                Switch to BSB
+                {tr('bookread.switchBsb')}
               </button>
             </div>
           </div>
@@ -761,11 +781,11 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               style={{ backgroundColor: getTraditionColor(dominantTradition) }}
             />
             <span className="eyebrow">
-              Read · Book {book.order} ·{' '}
-              {book.testament === 'OT' ? 'Old Testament' : 'New Testament'} · {book.category}
+              {tr('bookread.eyebrow', { order: book.order })}{' '}
+              {book.testament === 'OT' ? tr('bookread.ot') : tr('bookread.nt')} · {book.category}
             </span>
             <span className="font-mono cbs-meta-chip">
-              {book.chapterCount} chapters · {book.verseCount.toLocaleString()} verses
+              {tr('bookread.counts', { chapters: book.chapterCount, verses: book.verseCount.toLocaleString() })}
             </span>
           </div>
           <h2 className="font-serif cbs-reader-title">{book.name}</h2>
@@ -784,7 +804,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             data-testid="read-back-overview-btn"
           >
             <GitBranch size={14} />
-            <span>Book Overview</span>
+            <span>{tr('bookread.bookOverview')}</span>
           </button>
 
           <button
@@ -794,7 +814,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             data-testid="read-back-canon-btn"
           >
             <ArrowLeft size={14} />
-            <span>Canon</span>
+            <span>{tr('bookread.canon')}</span>
           </button>
         </div>
       </header>
@@ -802,17 +822,17 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
       {/* Chapter Selector Pills */}
       <div className="cbs-chapter-bar">
         <div className="cbs-chapter-bar-head">
-          <span className="eyebrow">Chapters ({book.chapterCount})</span>
+          <span className="eyebrow">{tr('bookread.chapters', { count: book.chapterCount })}</span>
           <span className="cbs-chapter-legend">
             <span className="cbs-dot-key">
-              <span className="cbs-dot cbs-dot-scroll" /> Scroll Letters Match
+              <span className="cbs-dot cbs-dot-scroll" /> {tr('bookread.scrollLettersMatch')}
             </span>
             <span className="cbs-dot-key">
-              <span className="cbs-dot cbs-dot-note" /> Textual Note
+              <span className="cbs-dot cbs-dot-note" /> {tr('bookread.textualNote')}
             </span>
           </span>
         </div>
-        <div className="cbs-chapter-pills" role="tablist" aria-label="Select Chapter">
+        <div className="cbs-chapter-pills" role="tablist" aria-label={tr('bookread.selectChapter')}>
           {Array.from({ length: book.chapterCount }, (_, idx) => idx + 1).map((ch) => {
             const chMeta = chapterOldestMap.get(ch);
             const hasHighlight = bookExactHighlights.chapters.has(ch);
@@ -820,8 +840,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             const isSelected = ch === chapter;
             const compact = book.chapterCount > 32;
             const tooltip = chMeta
-              ? `Ch. ${ch} · Oldest: ${chMeta.oldestManuscriptSiglum} (${chMeta.dateDisplay}, ~${Math.round(chMeta.ageYears2026).toLocaleString()} yrs)`
-              : `Chapter ${ch}`;
+              ? tr('bookread.chTooltip', { ch, siglum: chMeta.oldestManuscriptSiglum, date: chMeta.dateDisplay, years: Math.round(chMeta.ageYears2026).toLocaleString() })
+              : tr('bookread.chapterN', { chapter: ch });
             return (
               <button
                 key={ch}
@@ -835,7 +855,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                 onClick={() => onSelectChapter(ch)}
                 title={tooltip}
               >
-                <span>{compact ? ch : `Ch. ${ch}`}</span>
+                <span>{compact ? ch : tr('bookread.chShort', { chapter: ch })}</span>
                 {hasHighlight && (
                   <span className="cbs-pill-dot cbs-dot-scroll" aria-hidden="true" />
                 )}
@@ -853,8 +873,8 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               <Sparkles size={12} />
               <span>
                 {bookExactHighlights.spots.length > 0
-                  ? `Highlighted Scroll Letters in ${book.name}:`
-                  : `Word-Aligned Manuscript Folios in ${book.name}:`}
+                  ? tr('bookread.highlightedIn', { book: book.name })
+                  : tr('bookread.foliosIn', { book: book.name })}
               </span>
             </span>
             <div className="cbs-jump-pills">
@@ -865,10 +885,10 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   className="cbs-jump-pill"
                   data-testid={`cbs-jump-pill-${spot.chapter}-${spot.verse}`}
                   onClick={() => handleOpenVerse(spot.verse, spot.chapter)}
-                  title={`Open ${book.name} ${spot.chapter}:${spot.verse} on ${spot.folioLabel}`}
+                  title={tr('bookread.openSpot', { ref: `${book.name} ${spot.chapter}:${spot.verse}`, folio: spot.folioLabel })}
                 >
                   <strong>
-                    Ch. {spot.chapter}:{spot.verse}
+                    {tr('bookread.chShort', { chapter: `${spot.chapter}:${spot.verse}` })}
                   </strong>
                   <span className="font-mono cbs-jump-siglum">{spot.siglum}</span>
                 </button>
@@ -879,10 +899,10 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                   className="cbs-jump-pill"
                   data-testid="cbs-open-spix-drawer-btn"
                   onClick={() => onOpenSpixDrawer(bookSpixDatasets[0].id, chapter)}
-                  title={`Open ${bookSpixDatasets[0].witnessLabel} in Scripture Pixels Folio Explorer`}
+                  title={tr('bookread.openSpix', { witness: bookSpixDatasets[0].witnessLabel })}
                 >
                   <Layers size={11} />
-                  <strong>Word Ink Folios</strong>
+                  <strong>{tr('bookread.wordInkFolios')}</strong>
                   <span className="font-mono cbs-jump-siglum">Scripture Pixels</span>
                 </button>
               )}
@@ -892,25 +912,25 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
       </div>
 
       {/* Single-Column Full-Width Chapter Reader */}
-      <article className="cbs-scripture-panel" aria-label={`${book.name} Chapter ${chapter} Text`}>
+      <article className="cbs-scripture-panel" aria-label={tr('bookread.chapterText', { book: book.name, chapter })}>
         <div className="cbs-scripture-head">
           <div>
             <div className="eyebrow">
               {translationFullName} · {translationLicense}
             </div>
             <h3 className="font-serif cbs-chapter-heading">
-              {book.name} — Chapter {chapter}
+              {tr('bookread.chapterHeading', { book: book.name, chapter })}
             </h3>
             {currentChapterMeta && (
               <p className="cbs-chapter-meta-line">
-                Oldest surviving witness for Ch. {chapter}:{' '}
+                {tr('bookread.oldestWitness', { chapter })}{' '}
                 <strong>
                   {manuscriptsById[currentChapterMeta.oldestManuscriptId]?.name ??
                     currentChapterMeta.oldestManuscriptSiglum}
                 </strong>{' '}
                 (<span className="font-mono">{currentChapterMeta.oldestManuscriptSiglum}</span>),{' '}
                 {currentChapterMeta.dateDisplay}, ~
-                {Math.round(currentChapterMeta.ageYears2026).toLocaleString()} yrs
+                {tr('bookread.yrs', { years: Math.round(currentChapterMeta.ageYears2026).toLocaleString() })}
               </p>
             )}
           </div>
@@ -923,7 +943,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               onClick={() => onSelectChapter(Math.max(1, chapter - 1))}
             >
               <ChevronLeft size={14} />
-              <span>Prev Ch.</span>
+              <span>{tr('bookread.prevCh')}</span>
             </button>
             <button
               type="button"
@@ -931,7 +951,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               disabled={chapter >= book.chapterCount}
               onClick={() => onSelectChapter(Math.min(book.chapterCount, chapter + 1))}
             >
-              <span>Next Ch.</span>
+              <span>{tr('bookread.nextCh')}</span>
               <ChevronRight size={14} />
             </button>
           </div>
@@ -954,18 +974,17 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
         )}
 
         <p className="cbs-verse-hint">
-          Click any verse below to inspect its original Hebrew/Greek script, ancient manuscript
-          photos, Cloud of Witnesses commentaries, and 4-stage translation flow.
+          {tr('bookread.verseHint')}
         </p>
 
         {bookTextLoading ? (
           <div className="cbs-loading-state">
-            Loading {book.name} Chapter {chapter} ({translationLabel})…
+            {tr('bookread.loading', { book: book.name, chapter, label: translationLabel })}
           </div>
         ) : otOnlyUnavailable ? (
           <div className="cbs-ot-notice" role="status">
             <div className="cbs-ot-notice-body">
-              <strong>Old Testament Only ({translationLabel})</strong>
+              <strong>{tr('bookread.otOnly', { label: translationLabel })}</strong>
               <p>{bookTextError}</p>
             </div>
             <button
@@ -973,31 +992,31 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
               className="btn-archival btn-archival-primary"
               onClick={() => onChangeTranslation('esv')}
             >
-              Switch to ESV
+              {tr('bookread.switchEsv')}
             </button>
           </div>
         ) : bookTextError ? (
           <div className="cbs-error-state cbs-error-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <AlertCircle size={15} />
-              <span>Unable to load {translationLabel} chapter text: {bookTextError}</span>
+              <span>{tr('bookread.unableToLoad', { label: translationLabel, error: bookTextError })}</span>
             </div>
             <div className="cbs-error-actions">
               <button type="button" className="btn-archival" onClick={reloadBookText}>
-                Retry
+                {tr('bookread.retry')}
               </button>
               <button
                 type="button"
                 className="btn-archival btn-archival-primary"
                 onClick={() => onChangeTranslation('bsb')}
               >
-                Switch to BSB
+                {tr('bookread.switchBsb')}
               </button>
             </div>
           </div>
         ) : activeChapterVerses.length === 0 ? (
           <div className="cbs-loading-state">
-            No verses available for {book.name} Chapter {chapter}.
+            {tr('bookread.noVerses', { book: book.name, chapter })}
           </div>
         ) : (
           <div className="cbs-verses-list">
@@ -1031,13 +1050,13 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
                         {hasScrollLetters && (
                           <span className="cbs-badge cbs-badge-scroll">
                             <ScrollText size={11} />
-                            <span>Scroll Letters</span>
+                            <span>{tr('bookread.scrollLetters')}</span>
                           </span>
                         )}
                         {hasAssumption && (
                           <span className="cbs-badge cbs-badge-note">
                             <Sparkles size={11} />
-                            <span>Textual Note</span>
+                            <span>{tr('bookread.textualNote')}</span>
                           </span>
                         )}
                       </span>

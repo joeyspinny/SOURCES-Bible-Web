@@ -29,6 +29,7 @@ import {
 } from '../utils/commentaryRefs';
 import { buildDeepLinkUrl } from '../utils/deepLink';
 import { telemetry } from '../utils/telemetry';
+import { useLanguage } from '../i18n';
 import '../styles/cloudOfWitnesses.css';
 
 export interface CrossRefOrigin {
@@ -106,6 +107,8 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   onReturnFromCrossRef,
   onWitnessAction,
 }) => {
+  const { t } = useLanguage();
+  const verseRef = `${book.name} ${chapter}:${verse}`;
   const curated = useMemo(
     () => getCuratedWitnessesForVerse(book.id, chapter, verse),
     [book.id, chapter, verse],
@@ -324,7 +327,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
           href={href}
           className="cow-crossref-link"
           data-testid={`cow-crossref-${seg.ref.bookId}-${seg.ref.chapter}-${seg.ref.verse}`}
-          title={`Jump to ${displayRefText}`}
+          title={t('witnesses.jumpTo', { ref: displayRefText })}
           onClick={(e) => {
             trackAction(
               `crossref:${seg.ref.bookId}:${seg.ref.chapter}:${seg.ref.verse}`,
@@ -391,12 +394,16 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
           >
             <ArrowLeft size={13} aria-hidden="true" />
             <span>
-              Back to {crossRefOrigin.bookName} {crossRefOrigin.chapter}:{crossRefOrigin.verse}
+              {t('witnesses.backTo', {
+                book: crossRefOrigin.bookName,
+                chapter: crossRefOrigin.chapter,
+                verse: crossRefOrigin.verse,
+              })}
             </span>
             {crossRefDepth > 1 && (
               <span
                 className="cow-crossref-depth-badge"
-                aria-label={`Jump depth ${crossRefDepth}`}
+                aria-label={t('witnesses.jumpDepth', { n: crossRefDepth })}
               >
                 {crossRefDepth}
               </span>
@@ -410,7 +417,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         <div className="cow-passage-heading-row">
           <div>
             <h3 className="cow-passage-ref">
-              {curated?.reference ?? `${book.name} ${chapter}:${verse}`} — Cloud of Witnesses
+              {t('witnesses.headingSuffix', { ref: curated?.reference ?? verseRef })}
             </h3>
             {curated?.title && <p className="cow-passage-title">{curated.title}</p>}
           </div>
@@ -428,12 +435,12 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       {curated?.faultLine && (
         <section
           className={`cow-card cow-faultline-card ${curated.faultLine.hasActiveDivergence ? 'is-divergent' : ''}`}
-          aria-label="Consensus vs Fault-Line"
+          aria-label={t('witnesses.faultLineAria')}
           data-testid="cow-faultline-card"
         >
           <div className="cow-faultline-head">
             <div>
-              <div className="cow-card-kicker">Consensus vs. Fault-Line</div>
+              <div className="cow-card-kicker">{t('witnesses.faultLineKicker')}</div>
               <h4 className="cow-card-heading">{curated.faultLine.headline}</h4>
             </div>
             <span
@@ -445,18 +452,18 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                 aria-hidden="true"
               />
               {curated.faultLine.hasActiveDivergence
-                ? 'Active Textual / Interpretive Fault-Line'
-                : 'Broad Historical Consensus'}
+                ? t('witnesses.activeFaultLine')
+                : t('witnesses.broadConsensus')}
             </span>
           </div>
 
           <div className="cow-faultline-grid">
             <div className="cow-faultline-col">
-              <div className="cow-faultline-sub">Shared Consensus Across Eras</div>
+              <div className="cow-faultline-sub">{t('witnesses.sharedConsensus')}</div>
               <p>{curated.faultLine.consensus}</p>
             </div>
             <div className="cow-faultline-col is-fault">
-              <div className="cow-faultline-sub">Where Witnesses Diverged</div>
+              <div className="cow-faultline-sub">{t('witnesses.whereDiverged')}</div>
               <p>{curated.faultLine.faultLine}</p>
             </div>
           </div>
@@ -465,7 +472,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
 
       {/* 3. Curated Verbatim Primary-Source Witness Cards */}
       {curated && curated.witnesses.length > 0 && (
-        <section className="cow-witness-list" aria-label="Curated Primary-Source Witnesses">
+        <section className="cow-witness-list" aria-label={t('witnesses.curatedAria')}>
           {curated.witnesses.map((w) => {
             const meta = WITNESS_ERA_META[w.era];
             const matchingLiveEntry = liveEntryByAuthor.get(
@@ -519,7 +526,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                       onClick={() => jumpToLiveExposition(matchingLiveEntry.source.id)}
                       data-testid={`cow-jump-exposition-${w.id}`}
                     >
-                      <span>Read full exposition</span>
+                      <span>{t('witnesses.readFullExposition')}</span>
                       <ArrowDown size={12} aria-hidden="true" />
                     </button>
                   </div>
@@ -533,13 +540,13 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       {/* 4. Classical Commentaries Accordion */}
       <section
         className="cow-card"
-        aria-label="Classical Commentaries"
+        aria-label={t('witnesses.classicalAria')}
         data-testid="cow-live-commentaries"
       >
         <div>
-          <div className="cow-card-kicker">Classical Commentaries</div>
+          <div className="cow-card-kicker">{t('witnesses.classicalKicker')}</div>
           <h4 className="cow-card-heading">
-            Expositions for {book.name} {chapter}:{verse}
+            {t('witnesses.expositionsFor', { ref: verseRef })}
           </h4>
         </div>
 
@@ -548,7 +555,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             <div className="cow-status-note-body">
               <Loader2 size={15} className="cow-spin" aria-hidden="true" />
               <span>
-                Loading classical commentaries for {book.name} {chapter}:{verse}…
+                {t('witnesses.loading', { ref: verseRef })}
               </span>
             </div>
           </div>
@@ -557,7 +564,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             <div className="cow-status-note is-error" role="status" data-testid="cow-live-error">
               <div className="cow-status-note-body">
                 <AlertCircle size={15} aria-hidden="true" />
-                <span>Couldn&apos;t load classical commentaries right now.</span>
+                <span>{t('witnesses.loadError')}</span>
               </div>
               <button
                 type="button"
@@ -566,7 +573,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                 data-testid="cow-live-retry-btn"
               >
                 <RotateCcw size={13} aria-hidden="true" />
-                <span>Retry</span>
+                <span>{t('witnesses.retry')}</span>
               </button>
             </div>
           ) : (
@@ -574,7 +581,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
               <div className="cow-status-note-body">
                 <Users size={15} aria-hidden="true" />
                 <span>
-                  No classical commentary entries available for {book.name} {chapter}:{verse}.
+                  {t('witnesses.empty', { ref: verseRef })}
                 </span>
               </div>
             </div>
@@ -621,9 +628,9 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                             {hasCuratedCard && (
                               <span
                                 className="cow-live-paired-badge"
-                                title="Full commentary for the curated witness quoted above"
+                                title={t('witnesses.pairedBadgeTitle')}
                               >
-                                Full exposition
+                                {t('witnesses.pairedBadge')}
                               </span>
                             )}
                           </div>
@@ -654,7 +661,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                               className="vsf-inline-text-btn"
                               onClick={() => toggleFullText(entry.source.id)}
                             >
-                              {isFullText ? 'Show shorter excerpt' : 'Read full commentary note →'}
+                              {isFullText ? t('witnesses.showShorter') : t('witnesses.readFullNote')}
                             </button>
                           </div>
                         )}
@@ -665,7 +672,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            <span>Reference</span>
+                            <span>{t('witnesses.reference')}</span>
                             <ExternalLink size={11} aria-hidden="true" />
                           </a>
                         </div>
@@ -683,8 +690,9 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                 data-testid="cow-live-partial-error"
               >
                 <span>
-                  {liveFailedCount} classical{' '}
-                  {liveFailedCount === 1 ? 'commentary' : 'commentaries'} could not be reached.
+                  {t(liveFailedCount === 1 ? 'witnesses.partialOne' : 'witnesses.partialMany', {
+                    n: liveFailedCount,
+                  })}
                 </span>
                 <button
                   type="button"
@@ -698,7 +706,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                     className={liveLoading ? 'cow-spin' : undefined}
                     aria-hidden="true"
                   />
-                  <span>{liveLoading ? 'Retrying…' : 'Retry missing'}</span>
+                  <span>{liveLoading ? t('witnesses.retrying') : t('witnesses.retryMissing')}</span>
                 </button>
               </div>
             )}
@@ -710,12 +718,12 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       {echoesList.length > 0 && (
         <section
           className="cow-card"
-          aria-label="Further Listening and Reading"
+          aria-label={t('witnesses.echoesAria')}
           data-testid="cow-living-echoes"
         >
           <div>
-            <div className="cow-card-kicker">Further Listening &amp; Reading</div>
-            <h4 className="cow-card-heading">Preachers, Sermons &amp; Modern Voices</h4>
+            <div className="cow-card-kicker">{t('witnesses.echoesKicker')}</div>
+            <h4 className="cow-card-heading">{t('witnesses.echoesHeading')}</h4>
           </div>
 
           {specificEchoes.length > 0 && (
@@ -730,8 +738,8 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                     data-testid="cow-echoes-show-more-btn"
                   >
                     {showAllSpecificEchoes
-                      ? 'Show fewer'
-                      : `Show ${specificEchoes.length - SPECIFIC_ECHO_CAP} more`}
+                      ? t('witnesses.showFewer')
+                      : t('witnesses.showMore', { n: specificEchoes.length - SPECIFIC_ECHO_CAP })}
                   </button>
                 </div>
               )}
@@ -752,7 +760,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                 ) : (
                   <ChevronRight size={14} aria-hidden="true" />
                 )}
-                <span>Book-level sermon &amp; study archives ({bookEchoes.length})</span>
+                <span>{t('witnesses.bookEchoes', { n: bookEchoes.length })}</span>
               </button>
               {showBookEchoes && (
                 <div className="cow-echoes-grid">{bookEchoes.map(renderEchoCard)}</div>

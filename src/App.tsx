@@ -80,7 +80,10 @@ import type { ParsedScriptureRef } from './utils/commentaryRefs';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
+import { defaultTranslationForLang } from './data/translationCatalog';
 import { useLanguage } from './i18n';
+
+const TRADITION_OPTION_IDS = ['pre_dss_hebrew','dead_sea_scrolls','masoretic','septuagint','samaritan_pentateuch','syriac_peshitta','latin_vulgate','nt_papyri','alexandrian_uncials','byzantine_western'] as const;
 
 type TopSection = 'explore' | 'sources' | 'story';
 type ExploreMode = 'visual' | 'table';
@@ -175,7 +178,27 @@ export function App(): React.ReactElement {
     initialDeepLink.storyExampleId ?? null
   );
   const [exploreMode, setExploreMode] = useState<ExploreMode>('visual');
-  const [translationId, setTranslationId] = useState<string>(initialDeepLink.t ?? 'esv');
+  const [translationId, setTranslationId] = useState<string>(
+    () => initialDeepLink.t ?? defaultTranslationForLang(lang)
+  );
+  const userPickedTranslationRef = useRef<boolean>(Boolean(initialDeepLink.t));
+  const lastLangRef = useRef(lang);
+
+  useEffect(() => {
+    if (lastLangRef.current === lang) return;
+    lastLangRef.current = lang;
+    if (
+      !userPickedTranslationRef.current ||
+      translationId === defaultTranslationForLang(lang === 'es' ? 'en' : 'es')
+    ) {
+      setTranslationId(defaultTranslationForLang(lang));
+    }
+  }, [lang, translationId]);
+
+  const handleChangeTranslation = useCallback((nextId: string) => {
+    userPickedTranslationRef.current = true;
+    setTranslationId(nextId);
+  }, []);
   const [testamentFilter, setTestamentFilter] = useState<'ALL' | 'OT' | 'NT'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [traditionFilter, setTraditionFilter] = useState<ManuscriptTradition | 'ALL'>('ALL');
@@ -1490,8 +1513,8 @@ export function App(): React.ReactElement {
             className="book-detail-page"
             aria-label={
               bookMode === 'overview'
-                ? `${zoomedBook.name} Overview`
-                : `${zoomedBook.name} Reader`
+                ? t('app.book.overviewAria', { book: zoomedBook.name })
+                : t('app.book.readerAria', { book: zoomedBook.name })
             }
           >
             <div
@@ -1584,7 +1607,7 @@ export function App(): React.ReactElement {
                       }
                     }}
                     onOpenShareCard={(payload) => setShareCardPayload(payload)}
-                    onChangeTranslation={setTranslationId}
+                    onChangeTranslation={handleChangeTranslation}
                     onSelectChapter={(ch) => {
                       clearPendingWordTarget();
                       setSelectedChapter(ch);
@@ -1634,7 +1657,7 @@ export function App(): React.ReactElement {
                         data-testid="overview-back-canon-btn"
                       >
                         <ArrowLeft size={15} />
-                        <span>Back to Canon</span>
+                        <span>{t('app.backToCanon')}</span>
                       </button>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -1645,7 +1668,7 @@ export function App(): React.ReactElement {
                           data-testid="overview-read-book-btn"
                         >
                           <BookOpen size={16} />
-                          <span>Read {zoomedBook.name} →</span>
+                          <span>{t('app.book.readCta', { book: zoomedBook.name })}</span>
                         </button>
                     {prevBook && (
                       <button
@@ -1691,8 +1714,8 @@ export function App(): React.ReactElement {
                             )}
                             <div>
                               <div className="eyebrow">
-                                Overview · Book {zoomedBook.order} of 66 ·{' '}
-                                {zoomedBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
+                                {t('app.book.eyebrow', { order: zoomedBook.order })} ·{' '}
+                                {zoomedBook.testament === 'OT' ? t('app.ot') : t('app.nt')} ·{' '}
                                 {zoomedBook.category}
                               </div>
                               <h2 className="book-title-display" style={{ marginBottom: 0 }}>
@@ -1715,45 +1738,45 @@ export function App(): React.ReactElement {
                           <div className="book-quick-meta-row">
                             <span>
                               <strong>{zoomedBook.chapterCount}</strong>{' '}
-                              {zoomedBook.chapterCount === 1 ? 'chapter' : 'chapters'}
+                              {zoomedBook.chapterCount === 1 ? t('app.chapter') : t('app.chapters')}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>
-                              <strong>{zoomedBook.verseCount.toLocaleString()}</strong> verses
+                              <strong>{zoomedBook.verseCount.toLocaleString()}</strong> {t('app.verses')}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>
-                              <strong>{zoomedBook.manuscriptIds.length}</strong> surviving ancient{' '}
-                              {zoomedBook.manuscriptIds.length === 1 ? 'copy' : 'copies'}
+                              <strong>{zoomedBook.manuscriptIds.length}</strong>{' '}
+                              {zoomedBook.manuscriptIds.length === 1 ? t('app.survivingCopy') : t('app.survivingCopies')}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span title={friendlyVariance.hint}>
-                              Copy agreement: <strong>{friendlyVariance.label}</strong>
+                              {t('app.copyAgreement')} <strong>{friendlyVariance.label}</strong>
                             </span>
                           </div>
                         </div>
 
                         <div className="stat-strip book-timeline-strip">
                           <div className="stat-card" data-testid="overview-estimated-written">
-                            <div className="eyebrow">Estimated Written</div>
+                            <div className="eyebrow">{t('app.estWritten')}</div>
                             <div className="stat-value stat-value-date">
                               {readableOverview?.estimatedWritten ??
                                 (zoomedBook.testament === 'OT'
-                                  ? 'Ancient Israelite era (BCE)'
-                                  : '1st century CE')}
+                                  ? t('app.estWritten.ot')
+                                  : t('app.estWritten.nt'))}
                             </div>
                             <div className="stat-sub">
-                              Scholarly date range for original composition
+                              {t('app.estWritten.sub')}
                             </div>
                           </div>
 
                           <div className="stat-card" data-testid="overview-oldest-record">
-                            <div className="eyebrow">Oldest Surviving Record</div>
+                            <div className="eyebrow">{t('app.oldestRecord')}</div>
                             <div className="stat-value">
                               {zoomedBook.oldestSourceDateDisplay}
                             </div>
                             <div className="stat-sub">
-                              ~{Math.round(zoomedBook.oldestSourceAgeYears).toLocaleString()} yrs old
+                              ~{Math.round(zoomedBook.oldestSourceAgeYears).toLocaleString()} {t('app.yrsOld')}
                               {' · '}
                               {oldestMs ? (
                                 <button
@@ -1771,13 +1794,13 @@ export function App(): React.ReactElement {
                           </div>
 
                           <div className="stat-card">
-                            <div className="eyebrow">Typical Surviving Copy</div>
+                            <div className="eyebrow">{t('app.typicalCopy')}</div>
                             <div className="stat-value">
-                              ~{Math.round(zoomedBook.medianOldestSourceAgeYears).toLocaleString()} yrs
+                              ~{Math.round(zoomedBook.medianOldestSourceAgeYears).toLocaleString()} {t('app.yrs')}
                             </div>
                             <div className="stat-sub">
-                              Median oldest copy across {zoomedBook.chapterCount}{' '}
-                              {zoomedBook.chapterCount === 1 ? 'chapter' : 'chapters'}
+                              {t('app.medianAcross', { count: zoomedBook.chapterCount })}{' '}
+                              {zoomedBook.chapterCount === 1 ? t('app.chapter') : t('app.chapters')}
                             </div>
                           </div>
                         </div>
@@ -1792,13 +1815,13 @@ export function App(): React.ReactElement {
                           <div className="book-sources-story-grid">
                             <div className="book-story-col">
                               <div className="eyebrow" style={{ marginBottom: 6 }}>
-                                How the Ancient Copies Compare
+                                {t('app.howCompare')}
                               </div>
                               <p className="book-story-prose">{readableOverview.sourceVariance}</p>
                             </div>
                             <div className="book-story-col book-story-col-learn">
                               <div className="eyebrow" style={{ marginBottom: 6 }}>
-                                What We Learn by Looking at Them
+                                {t('app.whatWeLearn')}
                               </div>
                               <p className="book-story-prose">{readableOverview.whatWeLearn}</p>
                             </div>
@@ -1806,7 +1829,7 @@ export function App(): React.ReactElement {
 
                           <details className="book-scholar-notes" data-testid="overview-scholar-notes">
                             <summary className="book-scholar-notes-summary">
-                              For scholars: technical manuscript notes &amp; token counts
+                              {t('app.scholarNotes')}
                             </summary>
                             <p className="book-scholar-notes-body">
                               {zoomedBook.textualAssumptionsSummary.summary}
@@ -1834,12 +1857,12 @@ export function App(): React.ReactElement {
                                 <span style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
                                   {storyExample ? (
                                     <>
-                                      Featured in the Story Essay: <strong>{storyExample.reference}</strong> —{' '}
+                                      {t('app.featuredStory')} <strong>{storyExample.reference}</strong> —{' '}
                                       {storyExample.title}
                                     </>
                                   ) : (
                                     <>
-                                      Word-Level Manuscript Alignment: <strong>{bookSpix[0].witnessLabel}</strong> ({bookSpix[0].scopeLabel})
+                                      {t('app.wordAlign')} <strong>{bookSpix[0].witnessLabel}</strong> ({bookSpix[0].scopeLabel})
                                     </>
                                   )}
                                 </span>
@@ -1852,7 +1875,7 @@ export function App(): React.ReactElement {
                                       onClick={() => handleOpenSpixDrawer(bookSpix[0].id)}
                                     >
                                       <Layers size={12} />
-                                      <span>Word Ink Polygons (Scripture Pixels) →</span>
+                                      <span>{t('app.wordInkPolygons')}</span>
                                     </button>
                                   )}
                                   {storyExample && (
@@ -1863,7 +1886,7 @@ export function App(): React.ReactElement {
                                       onClick={() => handleSwitchSection('story', storyExample.id)}
                                     >
                                       <ScrollText size={12} />
-                                      <span>Inspect Real Manuscript Plate in Story →</span>
+                                      <span>{t('app.inspectPlate')}</span>
                                     </button>
                                   )}
                                 </div>
@@ -1879,9 +1902,9 @@ export function App(): React.ReactElement {
                 {/* 4-Stage Flow Diagram */}
                 <div className="archival-panel book-flow-panel" id="book-flow-diagram">
                   <div style={{ marginBottom: 14 }}>
-                    <h3 className="panel-heading">How This Book Reached Us</h3>
+                    <h3 className="panel-heading">{t('app.reachedUs')}</h3>
                     <p className="panel-subtitle">
-                      Follow the path from the earliest surviving ancient scrolls and parchment books to modern English translations.
+                      {t('app.reachedUs.sub')}
                     </p>
                   </div>
                   <BookFlowDiagram
@@ -1900,9 +1923,9 @@ export function App(): React.ReactElement {
                   }}
                 >
                   <div className="archival-panel">
-                    <h3 className="panel-heading">Which Ancient Copies Translations Rely On</h3>
+                    <h3 className="panel-heading">{t('app.relyOn')}</h3>
                     <p className="panel-subtitle">
-                      Estimated share of ancient manuscript families behind modern English translations of {zoomedBook.name}.
+                      {t('app.relyOn.sub', { book: zoomedBook.name })}
                     </p>
                     <div className="breakdown-bar" style={{ marginTop: 14 }}>
                       {zoomedBook.sourcePercentages.map((item) => (
@@ -1927,7 +1950,7 @@ export function App(): React.ReactElement {
                                 type="button"
                                 className="breakdown-label-btn"
                                 onClick={() => handleSelectTradition(item.tradition as ManuscriptTradition)}
-                                title={`Learn about ${item.label}`}
+                                title={t('app.learnAbout', { label: item.label })}
                               >
                                 <span
                                   className="legend-swatch"
@@ -1952,9 +1975,9 @@ export function App(): React.ReactElement {
                   </div>
 
                   <div className="archival-panel">
-                    <h3 className="panel-heading">Original Languages &amp; Surviving Copies</h3>
+                    <h3 className="panel-heading">{t('app.origLangs')}</h3>
                     <p className="panel-subtitle">
-                      Languages {zoomedBook.name} was originally written in and which ancient copy families preserve its chapters.
+                      {t('app.origLangs.sub', { book: zoomedBook.name })}
                     </p>
                     <div className="breakdown-list" style={{ marginTop: 14 }}>
                       {zoomedBook.languages.map((lang) => (
@@ -1974,7 +1997,7 @@ export function App(): React.ReactElement {
                         }}
                       >
                         <div className="eyebrow" style={{ marginBottom: 8 }}>
-                          Surviving Copies Across Chapters
+                          {t('app.copiesAcross')}
                         </div>
                         <div className="breakdown-list" style={{ marginTop: 0 }}>
                           {zoomedBook.witnessCoveragePercentages.map((cov) => (
@@ -1983,7 +2006,7 @@ export function App(): React.ReactElement {
                                 type="button"
                                 className="breakdown-label-btn"
                                 onClick={() => handleSelectTradition(cov.tradition)}
-                                title={`Learn about ${cov.label}`}
+                                title={t('app.learnAbout', { label: cov.label })}
                               >
                                 <span
                                   className="legend-swatch"
@@ -2004,11 +2027,11 @@ export function App(): React.ReactElement {
                 <div className="book-overview-bottom-cta">
                   <div>
                     <div className="eyebrow" style={{ marginBottom: 4 }}>
-                      Ready to Read the Text?
+                      {t('app.readyToRead')}
                     </div>
                     <div className="font-serif" style={{ fontSize: '1.35rem', fontWeight: 600 }}>
-                      Turn the page to read {zoomedBook.name} ({zoomedBook.chapterCount}{' '}
-                      {zoomedBook.chapterCount === 1 ? 'chapter' : 'chapters'})
+                      {t('app.turnPage', { book: zoomedBook.name })} ({zoomedBook.chapterCount}{' '}
+                      {zoomedBook.chapterCount === 1 ? t('app.chapter') : t('app.chapters')})
                     </div>
                   </div>
                   <button
@@ -2018,7 +2041,7 @@ export function App(): React.ReactElement {
                     data-testid="overview-bottom-read-book-btn"
                   >
                     <BookOpen size={16} />
-                    <span>Read {zoomedBook.name} →</span>
+                    <span>{t('app.book.readCta', { book: zoomedBook.name })}</span>
                   </button>
                 </div>
               </>
@@ -2035,36 +2058,36 @@ export function App(): React.ReactElement {
             onOpenLiveFolio={handleOpenStoryLiveFolio}
           />
         ) : topSection === 'sources' ? (
-          <section className="table-page" aria-label="Ancient Manuscript Catalog">
+          <section className="table-page" aria-label={t('app.src.catalogAria')}>
             <div className="sources-page-header">
               <div>
                 <div className="eyebrow">
-                  Archival Plate Repository · {filteredManuscripts.length} Witnesses
+                  {t('app.src.eyebrow', { count: filteredManuscripts.length })}
                 </div>
                 <h2 className="font-serif" style={{ margin: '4px 0 4px', fontSize: '2rem', fontWeight: 600 }}>
-                  Ancient Manuscript Sources
+                  {t('app.src.title')}
                 </h2>
                 <p style={{ margin: 0, color: 'var(--ink-secondary)', fontSize: '0.92rem' }}>
-                  Primary scrolls, papyri, uncials, and Masoretic codices behind the Old and New Testaments.{' '}
+                  {t('app.src.sub')}{' '}
                   <button
                     type="button"
                     className="inline-methodology-link"
                     onClick={() => setShowMethodologyModal(true)}
                   >
                     <Info size={12} />
-                    <span>Methodology &amp; attribution</span>
+                    <span>{t('app.methodology')}</span>
                   </button>
                 </p>
               </div>
 
               <div className="sources-filter-row">
-                <div className="inline-testament-strip" role="group" aria-label="Filter by Testament">
+                <div className="inline-testament-strip" role="group" aria-label={t('app.filterTestament')}>
                   <button
                     type="button"
                     className={`inline-strip-btn ${testamentFilter === 'ALL' ? 'is-active' : ''}`}
                     onClick={() => setTestamentFilter('ALL')}
                   >
-                    All
+                    {t('app.all')}
                   </button>
                   <span className="inline-strip-sep" aria-hidden="true">·</span>
                   <button
@@ -2072,7 +2095,7 @@ export function App(): React.ReactElement {
                     className={`inline-strip-btn ${testamentFilter === 'OT' ? 'is-active' : ''}`}
                     onClick={() => setTestamentFilter('OT')}
                   >
-                    Old Testament
+                    {t('app.ot')}
                   </button>
                   <span className="inline-strip-sep" aria-hidden="true">·</span>
                   <button
@@ -2080,7 +2103,7 @@ export function App(): React.ReactElement {
                     className={`inline-strip-btn ${testamentFilter === 'NT' ? 'is-active' : ''}`}
                     onClick={() => setTestamentFilter('NT')}
                   >
-                    New Testament
+                    {t('app.nt')}
                   </button>
                 </div>
 
@@ -2090,19 +2113,10 @@ export function App(): React.ReactElement {
                   onChange={(e) =>
                     handleChangeTraditionFilter(e.target.value as ManuscriptTradition | 'ALL')
                   }
-                  aria-label="Filter by Manuscript Tradition"
+                  aria-label={t('app.filterTradition')}
                 >
-                  <option value="ALL">All Traditions</option>
-                  <option value="pre_dss_hebrew">Pre-Qumran Hebrew</option>
-                  <option value="dead_sea_scrolls">Dead Sea Scrolls</option>
-                  <option value="masoretic">Masoretic Text</option>
-                  <option value="septuagint">Septuagint (LXX)</option>
-                  <option value="samaritan_pentateuch">Samaritan Pentateuch</option>
-                  <option value="syriac_peshitta">Syriac Peshitta</option>
-                  <option value="latin_vulgate">Latin Vulgate</option>
-                  <option value="nt_papyri">Early NT Papyri</option>
-                  <option value="alexandrian_uncials">Great Uncials / Alexandrian</option>
-                  <option value="byzantine_western">Byzantine &amp; Western</option>
+                  <option value="ALL">{t('app.allTraditions')}</option>
+                  {TRADITION_OPTION_IDS.map((id) => (<option key={id} value={id}>{t(`app.trad.${id}`)}</option>))}
                 </select>
 
                 <button
@@ -2110,26 +2124,26 @@ export function App(): React.ReactElement {
                   className="btn-archival"
                   data-testid="sources-open-spix-btn"
                   onClick={() => handleOpenSpixDrawer()}
-                  title="Browse word-aligned manuscript folios in Scripture Pixels"
+                  title={t('app.wordInkFolios.title')}
                 >
                   <Layers size={14} />
-                  <span>Word Ink Folios</span>
+                  <span>{t('app.wordInkFolios')}</span>
                 </button>
               </div>
             </div>
 
             {activeTraditionCollections.length > 0 && traditionFilter !== 'ALL' && (
-              <div className="collection-chip-bar" role="group" aria-label="Filter by Manuscript Collection">
+              <div className="collection-chip-bar" role="group" aria-label={t('app.filterCollection')}>
                 <div className="collection-chips-row">
                   <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                    Collections:
+                    {t('app.collections')}
                   </span>
                   <button
                     type="button"
                     className={`collection-chip-btn ${selectedCollectionId === null ? 'is-active' : ''}`}
                     onClick={() => setSelectedCollectionId(null)}
                   >
-                    All {getTraditionLabel(traditionFilter)}
+                    {t('app.allOf', { label: getTraditionLabel(traditionFilter) })}
                   </button>
                   {activeTraditionCollections.map((col) => (
                     <button
@@ -2158,7 +2172,7 @@ export function App(): React.ReactElement {
 
             {filteredManuscripts.length === 0 ? (
               <div className="archival-panel empty-state">
-                No manuscripts match the current search and filter criteria.
+                {t('app.src.empty')}
               </div>
             ) : (
               <div className="manuscript-strip">
@@ -2197,7 +2211,7 @@ export function App(): React.ReactElement {
                           {ms.name}
                         </div>
                         <div style={{ fontSize: '0.79rem', color: 'var(--ink-secondary)' }}>
-                          {ms.dateDisplay} · ~{ms.ageYears2026.toLocaleString()} yrs · {ms.language}
+                          {ms.dateDisplay} · ~{ms.ageYears2026.toLocaleString()} {t('app.yrs')} · {ms.language}
                         </div>
                         {collection && (
                           <div style={{ marginTop: 2 }}>
@@ -2214,7 +2228,7 @@ export function App(): React.ReactElement {
         ) : (
           <div className="explore-workspace">
             {exploreMode === 'visual' ? (
-              <section className="atlas-stage" aria-label="Canon Visual Atlas">
+              <section className="atlas-stage" aria-label={t('app.atlasAria')}>
                 <ContinuousBibleStage
                   books={dataset.books}
                   manuscripts={dataset.manuscripts}
@@ -2239,30 +2253,30 @@ export function App(): React.ReactElement {
                 />
               </section>
             ) : (
-              <section className="table-page" aria-label="66-Book Source Analysis Table">
+              <section className="table-page" aria-label={t('app.table.aria')}>
                 <div className="sources-page-header">
                   <div>
                     <div className="eyebrow">
-                      Canonical Survey · {sortedTableBooks.length} of {dataset.books.length} Books
+                      {t('app.table.eyebrow', { shown: sortedTableBooks.length, total: dataset.books.length })}
                     </div>
                     <h2 className="font-serif" style={{ margin: '4px 0 4px', fontSize: '2rem', fontWeight: 600 }}>
-                      66-Book Source Analysis
+                      {t('app.table.title')}
                     </h2>
                     <p style={{ margin: 0, color: 'var(--ink-secondary)', fontSize: '0.92rem' }}>
-                      Compare oldest extant witnesses, chapter-level mean and median source ages, and textual basis.{' '}
+                      {t('app.table.sub')}{' '}
                       <button
                         type="button"
                         className="inline-methodology-link"
                         onClick={() => setShowMethodologyModal(true)}
                       >
                         <Info size={12} />
-                        <span>Methodology &amp; attribution</span>
+                        <span>{t('app.methodology')}</span>
                       </button>
                     </p>
                   </div>
 
                   <div className="sources-filter-row">
-                    <div className="explore-mode-toggle" role="group" aria-label="Explore Display Mode">
+                    <div className="explore-mode-toggle" role="group" aria-label={t('app.exploreMode')}>
                       <button
                         type="button"
                         className="explore-mode-btn"
@@ -2270,7 +2284,7 @@ export function App(): React.ReactElement {
                         data-testid="explore-mode-visual"
                       >
                         <Compass size={13} />
-                        <span>Visual</span>
+                        <span>{t('app.visual')}</span>
                       </button>
                       <button
                         type="button"
@@ -2279,11 +2293,11 @@ export function App(): React.ReactElement {
                         data-testid="explore-mode-table"
                       >
                         <Table2 size={13} />
-                        <span>Table</span>
+                        <span>{t('app.table')}</span>
                       </button>
                     </div>
                     {!isUsingCompiledDataset && (
-                      <span className="siglum">Preview Seed ({dataset.books.length} books)</span>
+                      <span className="siglum">{t('app.previewSeed', { count: dataset.books.length })}</span>
                     )}
                     <select
                       className="select-archival"
@@ -2291,35 +2305,26 @@ export function App(): React.ReactElement {
                       onChange={(e) =>
                         handleChangeTraditionFilter(e.target.value as ManuscriptTradition | 'ALL')
                       }
-                      aria-label="Filter books by Manuscript Tradition"
+                      aria-label={t('app.filterTradition')}
                     >
-                      <option value="ALL">All Traditions</option>
-                      <option value="pre_dss_hebrew">Pre-Qumran Hebrew</option>
-                      <option value="dead_sea_scrolls">Dead Sea Scrolls</option>
-                      <option value="masoretic">Masoretic Text</option>
-                      <option value="septuagint">Septuagint (LXX)</option>
-                      <option value="samaritan_pentateuch">Samaritan Pentateuch</option>
-                      <option value="syriac_peshitta">Syriac Peshitta</option>
-                      <option value="latin_vulgate">Latin Vulgate</option>
-                      <option value="nt_papyri">Early NT Papyri</option>
-                      <option value="alexandrian_uncials">Great Uncials / Alexandrian</option>
-                      <option value="byzantine_western">Byzantine &amp; Western</option>
+                      <option value="ALL">{t('app.allTraditions')}</option>
+                      {TRADITION_OPTION_IDS.map((id) => (<option key={id} value={id}>{t(`app.trad.${id}`)}</option>))}
                     </select>
                   </div>
                 </div>
 
                 {activeTraditionCollections.length > 0 && traditionFilter !== 'ALL' && (
-                  <div className="collection-chip-bar" role="group" aria-label="Filter books by Manuscript Collection">
+                  <div className="collection-chip-bar" role="group" aria-label={t('app.filterCollection')}>
                     <div className="collection-chips-row">
                       <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                        Collections:
+                        {t('app.collections')}
                       </span>
                       <button
                         type="button"
                         className={`collection-chip-btn ${selectedCollectionId === null ? 'is-active' : ''}`}
                         onClick={() => setSelectedCollectionId(null)}
                       >
-                        All {getTraditionLabel(traditionFilter)}
+                        {t('app.allOf', { label: getTraditionLabel(traditionFilter) })}
                       </button>
                       {activeTraditionCollections.map((col) => (
                         <button
@@ -2357,32 +2362,32 @@ export function App(): React.ReactElement {
                         </th>
                         <th>
                           <button type="button" onClick={() => toggleSort('name')}>
-                            Book {sortField === 'name' ? (sortAsc ? '↑' : '↓') : ''}
+                            {t('app.th.book')} {sortField === 'name' ? (sortAsc ? '↑' : '↓') : ''}
                           </button>
                         </th>
-                        <th>Testament / Category</th>
+                        <th>{t('app.th.testament')}</th>
                         <th>
                           <button type="button" onClick={() => toggleSort('chapterCount')}>
-                            Ch. {sortField === 'chapterCount' ? (sortAsc ? '↑' : '↓') : ''}
+                            {t('app.th.ch')} {sortField === 'chapterCount' ? (sortAsc ? '↑' : '↓') : ''}
                           </button>
                         </th>
                         <th>
                           <button type="button" onClick={() => toggleSort('oldestSourceAgeYears')}>
-                            Oldest Witness {sortField === 'oldestSourceAgeYears' ? (sortAsc ? '↑' : '↓') : ''}
+                            {t('app.th.oldest')} {sortField === 'oldestSourceAgeYears' ? (sortAsc ? '↑' : '↓') : ''}
                           </button>
                         </th>
                         <th>
                           <button type="button" onClick={() => toggleSort('averageOldestSourceAgeYears')}>
-                            Mean Age {sortField === 'averageOldestSourceAgeYears' ? (sortAsc ? '↑' : '↓') : ''}
+                            {t('app.th.mean')} {sortField === 'averageOldestSourceAgeYears' ? (sortAsc ? '↑' : '↓') : ''}
                           </button>
                         </th>
                         <th>
                           <button type="button" onClick={() => toggleSort('medianOldestSourceAgeYears')}>
-                            Median Age {sortField === 'medianOldestSourceAgeYears' ? (sortAsc ? '↑' : '↓') : ''}
+                            {t('app.th.median')} {sortField === 'medianOldestSourceAgeYears' ? (sortAsc ? '↑' : '↓') : ''}
                           </button>
                         </th>
-                        <th>Languages</th>
-                        <th style={{ minWidth: 165 }}>Source Basis</th>
+                        <th>{t('app.th.languages')}</th>
+                        <th style={{ minWidth: 165 }}>{t('app.th.basis')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2402,17 +2407,17 @@ export function App(): React.ReactElement {
                           <td className="font-mono">{book.chapterCount}</td>
                           <td>
                             <div className="font-mono">
-                              {Math.round(book.oldestSourceAgeYears).toLocaleString()} yrs
+                              {Math.round(book.oldestSourceAgeYears).toLocaleString()} {t('app.yrs')}
                             </div>
                             <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
                               {book.oldestSourceDateDisplay}
                             </div>
                           </td>
                           <td className="font-mono">
-                            {Math.round(book.averageOldestSourceAgeYears).toLocaleString()} yrs
+                            {Math.round(book.averageOldestSourceAgeYears).toLocaleString()} {t('app.yrs')}
                           </td>
                           <td className="font-mono">
-                            {Math.round(book.medianOldestSourceAgeYears).toLocaleString()} yrs
+                            {Math.round(book.medianOldestSourceAgeYears).toLocaleString()} {t('app.yrs')}
                           </td>
                           <td style={{ fontSize: '0.82rem' }}>
                             {book.languages.map((l) => `${l.language} (${l.percentage}%)`).join(', ')}
@@ -2473,21 +2478,21 @@ export function App(): React.ReactElement {
           onClick={() => setShowMethodologyModal(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Existing Scholarly Efforts and Methodology"
+          aria-label={t('app.meth.aria')}
         >
           <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
               <div>
-                <div className="eyebrow">Scholarly Attribution &amp; Methodology</div>
+                <div className="eyebrow">{t('app.meth.eyebrow')}</div>
                 <h2 className="font-serif" style={{ margin: '6px 0 0', fontSize: '1.9rem', fontWeight: 600 }}>
-                  Existing Efforts &amp; Statistical Definitions
+                  {t('app.meth.title')}
                 </h2>
               </div>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={() => setShowMethodologyModal(false)}
-                aria-label="Close methodology dialog"
+                aria-label={t('app.meth.close')}
               >
                 <X size={17} />
               </button>
@@ -2503,7 +2508,7 @@ export function App(): React.ReactElement {
                 }}
               >
                 <div className="eyebrow" style={{ marginBottom: 6 }}>
-                  How Source Ages &amp; Percentages Are Computed ({dataset.metadata.referenceYear} CE)
+                  {t('app.meth.computed', { year: dataset.metadata.referenceYear })}
                 </div>
                 <p style={{ margin: '0 0 8px', fontSize: '0.9rem' }}>
                   {dataset.metadata.ageFormulaDescription}
@@ -2519,7 +2524,7 @@ export function App(): React.ReactElement {
 
               <div>
                 <div className="eyebrow" style={{ marginBottom: 10 }}>
-                  Foundational Digital &amp; Academic Projects ({dataset.existingEfforts.length})
+                  {t('app.meth.projects', { count: dataset.existingEfforts.length })}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {dataset.existingEfforts.map((effort) => (
@@ -2540,7 +2545,7 @@ export function App(): React.ReactElement {
                       </div>
                       <p style={{ margin: '5px 0 4px', fontSize: '0.86rem' }}>{effort.focus}</p>
                       <p style={{ margin: '0 0 6px', fontSize: '0.83rem', color: 'var(--ink-secondary)' }}>
-                        <strong>Role in SOURCES Bible:</strong> {effort.howWeBuildOnIt}
+                        <strong>{t('app.meth.role')}</strong> {effort.howWeBuildOnIt}
                       </p>
                       <a href={effort.url} target="_blank" rel="noreferrer" style={{ fontSize: '0.82rem' }}>
                         {effort.url}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useLanguage } from '../i18n';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import type {
   BookAnalysis,
@@ -264,6 +265,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
   }, [hoveredLinkKey, hoveredNodeId, layout.adjacency, layout.positionedLinks]);
 
   const activePositionedNode = hoveredNodeId ? layout.positionedById[hoveredNodeId] ?? null : null;
+  const { t } = useLanguage();
   const activeNodeInfo = activePositionedNode?.node ?? null;
   const activeNodeCollection = activeNodeInfo?.manuscriptId
     ? getCollectionForManuscript(activeNodeInfo.manuscriptId)
@@ -338,7 +340,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {(activeBranches.traditions.length > 0 || activeBranches.collections.length > 0) && (
-        <div className="flow-branch-strip" aria-label="Witness Traditions and Landmark Collections">
+        <div className="flow-branch-strip" aria-label={t('bfd.stripAria')}>
           {activeBranches.traditions.map((trad) => (
             <span key={trad} className="flow-branch-pill">
               <span
@@ -373,7 +375,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
           viewBox={`0 0 ${SVG_WIDTH} ${layout.svgHeight}`}
           style={{ width: '100%', minWidth: 780, height: 'auto', display: 'block' }}
           role="img"
-          aria-label={`Four-stage manuscript and translation provenance flow for ${book.name}`}
+          aria-label={t('bfd.svgAria', { book: book.name })}
         >
           {/* Stage column guide rules & headers */}
           {STAGE_HEADERS.map((col) => {
@@ -400,7 +402,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                   fontFamily="Inter, sans-serif"
                   letterSpacing="0.03em"
                 >
-                  {col.title}
+                  {t(`bfd.s${col.stage}.title`)}
                 </text>
                 <text
                   x={x}
@@ -409,7 +411,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                   fontSize="10.5"
                   fontFamily="Inter, sans-serif"
                 >
-                  {col.subtitle}
+                  {t(`bfd.s${col.stage}.sub`)}
                 </text>
               </g>
             );
@@ -474,10 +476,10 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                 ? nodeCollection
                   ? `${nodeCollection.shortLabel.split(' (')[0]} · ${ms.siglum} →`
                   : pn.effectiveTradition === 'syriac_peshitta'
-                  ? `Syriac Peshitta · ${ms.siglum} →`
+                  ? t('bfd.syriacCue', { siglum: ms.siglum })
                   : pn.effectiveTradition === 'latin_vulgate'
-                  ? `Latin Vulgate · ${ms.siglum} →`
-                  : `Inspect ${ms.siglum} →`
+                  ? t('bfd.latinCue', { siglum: ms.siglum })
+                  : t('bfd.inspectCue', { siglum: ms.siglum })
                 : null;
 
               return (
@@ -616,14 +618,14 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                     fontWeight: 500,
                   }}
                 >
-                  <AlertTriangle size={13} /> Editorial assumption / variant choice
+                  <AlertTriangle size={13} /> {t('bfd.assumption')}
                 </span>
               )}
             </div>
             <span className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-              Flow weight: {activeNodeInfo.weight}%
+              {t('bfd.flowWeight', { w: activeNodeInfo.weight })}
               {activeNodeInfo.manuscriptId && manuscriptsById[activeNodeInfo.manuscriptId]
-                ? ' · Click node to view plate'
+                ? t('bfd.clickPlate')
                 : ''}
             </span>
           </>
@@ -642,16 +644,16 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
               )}
             </div>
             <span className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-              Share: {activeLinkInfo.link.value}%
+              {t('bfd.share', { v: activeLinkInfo.link.value })}
             </span>
           </>
         ) : (
           <div style={{ color: 'var(--ink-secondary)', display: 'flex', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: 8 }}>
             <span>
-              Hover any stage block or ribbon to trace its connected transmission lineage. Dashed crimson paths indicate editorial assumptions or variant departures.
+              {t('bfd.hoverHint')}
             </span>
             <span className="font-mono" style={{ fontSize: '0.76rem' }}>
-              {book.flowDiagram.nodes.length} nodes · {book.flowDiagram.links.length} pathways
+              {t('bfd.nodesLinks', { nodes: book.flowDiagram.nodes.length, links: book.flowDiagram.links.length })}
             </span>
           </div>
         )}
@@ -671,10 +673,10 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
             }}
           >
             <span className="eyebrow">
-              Historical Plates Connected to {book.name} ({witnessThumbnails.length})
+              {t('bfd.platesHeader', { book: book.name, count: witnessThumbnails.length })}
             </span>
             <span style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-              Click any witness to open full manuscript plate &amp; archive link
+              {t('bfd.platesHint')}
             </span>
           </div>
           <div

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../i18n';
 import { createPortal } from 'react-dom';
 import { Check, Copy, Download, Image as ImageIcon, Link2, Presentation, Smartphone, X } from 'lucide-react';
 import {
@@ -14,6 +15,7 @@ export interface ShareCardModalProps {
 }
 
 export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose }) => {
+  const { t } = useLanguage();
   const [format, setFormat] = useState<ShareCardFormat>('slide');
   const [rendering, setRendering] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -76,7 +78,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-      setCopyImgNote('Your browser does not allow direct image copy — use Download PNG.');
+      setCopyImgNote(t('share.errNoClipboard'));
       return;
     }
     try {
@@ -89,14 +91,14 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
       setCopyImgNote(null);
       window.setTimeout(() => setCopiedImg(false), 2400);
     } catch {
-      setCopyImgNote('Image copy blocked by browser permissions — click Download PNG instead.');
+      setCopyImgNote(t('share.errBlocked'));
     }
   };
 
   const modalTitle =
     payload.kind === 'verse'
-      ? `Share ${payload.bookName} ${payload.chapter}:${payload.verse}`
-      : `Share ${payload.name}`;
+      ? t('share.titleVerse', { bookName: payload.bookName, chapter: payload.chapter, verse: payload.verse })
+      : t('share.titleMs', { name: payload.name });
 
   const content = (
     <div
@@ -113,7 +115,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
       >
         <div className="share-card-header">
           <div>
-            <div className="eyebrow">Direct Deep-Link &amp; Shareable Slide / Social Card</div>
+            <div className="eyebrow">{t('share.eyebrow')}</div>
             <h3 className="font-serif" style={{ margin: '3px 0 0', fontSize: '1.45rem', fontWeight: 600 }}>
               {modalTitle}
             </h3>
@@ -122,7 +124,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
             type="button"
             className="icon-btn"
             onClick={onClose}
-            aria-label="Close share dialog"
+            aria-label={t('share.close')}
           >
             <X size={17} />
           </button>
@@ -136,7 +138,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
             readOnly
             value={payload.shareUrl}
             className="share-link-input"
-            aria-label="Direct shareable deep link"
+            aria-label={t('share.linkAria')}
             onFocus={(e) => e.currentTarget.select()}
           />
           <button
@@ -146,13 +148,13 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
             data-testid="share-copy-link-btn"
           >
             {copiedLink ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copiedLink ? 'Copied Link' : 'Copy Link'}</span>
+            <span>{copiedLink ? t('share.copiedLink') : t('share.copyLink')}</span>
           </button>
         </div>
 
         {/* Format Toggle + Action Row */}
         <div className="share-format-row">
-          <div className="share-format-tabs" role="tablist" aria-label="Image card aspect ratio">
+          <div className="share-format-tabs" role="tablist" aria-label={t('share.aspectAria')}>
             <button
               type="button"
               role="tab"
@@ -162,7 +164,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
               data-testid="share-format-slide"
             >
               <Presentation size={14} />
-              <span>Presentation Slide (16:9)</span>
+              <span>{t('share.slide169')}</span>
             </button>
             <button
               type="button"
@@ -173,7 +175,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
               data-testid="share-format-social"
             >
               <Smartphone size={14} />
-              <span>Social Post (4:5)</span>
+              <span>{t('share.social45')}</span>
             </button>
           </div>
 
@@ -186,7 +188,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
               data-testid="share-copy-image-btn"
             >
               {copiedImg ? <Check size={14} /> : <ImageIcon size={14} />}
-              <span>{copiedImg ? 'Image Copied' : 'Copy Image'}</span>
+              <span>{copiedImg ? t('share.imageCopied') : t('share.copyImage')}</span>
             </button>
             <button
               type="button"
@@ -196,7 +198,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
               data-testid="share-download-png-btn"
             >
               <Download size={14} />
-              <span>Download PNG</span>
+              <span>{t('share.downloadPng')}</span>
             </button>
           </div>
         </div>
@@ -208,9 +210,9 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
           <canvas
             ref={canvasRef}
             className="share-preview-canvas"
-            aria-label={`${modalTitle} ${format} card preview`}
+            aria-label={t('share.previewAria', { title: modalTitle, format })}
           />
-          {rendering && <div className="share-rendering-pill">Rendering archival card…</div>}
+          {rendering && <div className="share-rendering-pill">{t('share.rendering')}</div>}
         </div>
       </div>
     </div>

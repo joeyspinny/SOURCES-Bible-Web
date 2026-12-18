@@ -6,7 +6,8 @@ export type TranslationProviderKind =
 export type TranslationCategory =
   | 'Primary'
   | 'Modern & Literal'
-  | 'Historical & Ancient Witness';
+  | 'Historical & Ancient Witness'
+  | 'Español';
 
 export interface TranslationCatalogEntry {
   id: string;
@@ -336,6 +337,74 @@ const BASE_TRANSLATION_CATALOG: TranslationCatalogEntry[] = [
       'LXX2012 follows Septuagint Psalm numbering (e.g., LXX Ps 22 = Hebrew/Protestant Ps 23).',
     year: 2012,
   },
+  {
+    id: 'rv1909',
+    name: 'Reina-Valera 1909 (RV1909)',
+    shortName: 'RV1909',
+    provider: 'helloao',
+    upstreamId: 'spa_r09',
+    license: 'Dominio público',
+    description:
+      'Revisión clásica de 1909 de la Biblia Reina-Valera, la versión histórica más difundida en español.',
+    fullText: true,
+    category: 'Español',
+    attributionRequired: false,
+    attributionText:
+      'Santa Biblia — Reina-Valera 1909 · Dominio público · En vivo vía HelloAO Free Use Bible API (fuente: eBible.org).',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=spaRV1909',
+    year: 1909,
+  },
+  {
+    id: 'bes',
+    name: 'La Biblia en Español Sencillo (BES)',
+    shortName: 'BES',
+    provider: 'helloao',
+    upstreamId: 'spa_bes',
+    license: 'Dominio público',
+    description:
+      'Traducción contemporánea al español en lenguaje sencillo y claro.',
+    fullText: true,
+    category: 'Español',
+    attributionRequired: false,
+    attributionText:
+      'La Biblia en Español Sencillo · Dominio público · En vivo vía HelloAO Free Use Bible API (fuente: eBible.org).',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=spabes',
+    year: 2026,
+  },
+  {
+    id: 'pdt',
+    name: 'Palabra de Dios para ti (PDT)',
+    shortName: 'PDT',
+    provider: 'helloao',
+    upstreamId: 'spa_pdt',
+    license: 'CC BY 4.0',
+    description:
+      'Traducción moderna al español, fácil de entender, de Bible League International.',
+    fullText: true,
+    category: 'Español',
+    attributionRequired: true,
+    attributionText:
+      'Palabra de Dios para ti (PDT) © 2005, 2008, 2012, 2015 Bible League International. Usado bajo licencia Creative Commons Atribución 4.0 Internacional (CC BY 4.0). En vivo vía HelloAO.',
+    licenseUrl: 'https://ebible.org/Scriptures/details.php?id=spapddpt',
+    year: 2015,
+  },
+  {
+    id: 'vbl',
+    name: 'Versión Biblia Libre (VBL)',
+    shortName: 'VBL',
+    provider: 'helloao',
+    upstreamId: 'spa_vbl',
+    license: 'CC BY-SA 4.0',
+    description:
+      'Traducción libre y contemporánea al español (versión hermana de la Free Bible Version).',
+    fullText: true,
+    category: 'Español',
+    attributionRequired: true,
+    attributionText:
+      'Versión Biblia Libre (VBL) © 2018 Dr. Jonathan Gallagher. Usado bajo licencia Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0). En vivo vía HelloAO.',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    year: 2018,
+  },
 ];
 
 export const BUILTIN_TRANSLATIONS: TranslationCatalogEntry[] = BASE_TRANSLATION_CATALOG.filter(
@@ -343,6 +412,29 @@ export const BUILTIN_TRANSLATIONS: TranslationCatalogEntry[] = BASE_TRANSLATION_
 );
 
 export const PRIMARY_PILL_IDS = ['esv', 'bsb', 'web', 'ylt'] as const;
+
+/** Primary pills shown in Spanish UI mode. */
+export const PRIMARY_PILL_IDS_ES = ['rv1909', 'bes', 'pdt', 'vbl'] as const;
+
+export const SPANISH_TRANSLATION_IDS = new Set<string>(['rv1909', 'bes', 'pdt', 'vbl']);
+
+export type UiLang = 'en' | 'es';
+
+export const DEFAULT_TRANSLATION_EN = 'esv';
+export const DEFAULT_TRANSLATION_ES = 'rv1909';
+
+/** Default Bible translation for a UI language (es → Reina-Valera 1909, en → ESV). */
+export function defaultTranslationForLang(lang: UiLang | string): string {
+  return lang === 'es' ? DEFAULT_TRANSLATION_ES : DEFAULT_TRANSLATION_EN;
+}
+
+export function primaryPillIdsForLang(lang: UiLang | string): readonly string[] {
+  return lang === 'es' ? PRIMARY_PILL_IDS_ES : PRIMARY_PILL_IDS;
+}
+
+export function isSpanishTranslation(id: string | null | undefined): boolean {
+  return SPANISH_TRANSLATION_IDS.has(normalizeTranslationId(id));
+}
 
 export const VALID_TRANSLATION_IDS = new Set<string>([
   ...BUILTIN_TRANSLATIONS.map((t) => t.id),

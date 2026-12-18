@@ -61,6 +61,7 @@ import {
   exportW3CWebAnnotation,
 } from '../utils/spixExporters';
 import '../styles/scripturePixels.css';
+import { useLanguage } from '../i18n';
 
 export interface ScripturePixelsWorkbenchProps {
   mode: 'verse' | 'drawer';
@@ -118,6 +119,12 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
   onOpenFullDrawer,
   onOpenManuscriptRecord,
 }) => {
+  const { t } = useLanguage();
+  const lbl = (group: string, value: string, fallback: string) => {
+    const k = `spix.${group}.${value}`;
+    const r = t(k);
+    return r === k ? fallback : r;
+  };
   const activeDescriptor = useMemo(
     () => datasets.find((d) => d.id === activeDatasetId) ?? datasets[0] ?? null,
     [datasets, activeDatasetId],
@@ -224,7 +231,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setLoadError(err instanceof Error ? err.message : 'Unable to load Scripture Pixels dataset');
+        setLoadError(err instanceof Error ? err.message : t('spix.loadFailed'));
         setLoading(false);
       });
 
@@ -562,9 +569,9 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
     }));
     applyWordUpdates(updated);
     const r0 = activeWord?.regions?.[0];
-    const lineTag = r0 ? `Col ${(r0.column_index ?? 0) + 1} L${(r0.line_index ?? 0) + 1}` : 'line';
+    const lineTag = r0 ? t('spix.colLine', { c: (r0.column_index ?? 0) + 1, l: (r0.line_index ?? 0) + 1 }) : t('spix.line');
     showToast(
-      `Approved ${updated.length} MoE word${updated.length === 1 ? '' : 's'} on ${lineTag}`,
+      t(updated.length === 1 ? 'spix.toast.approvedOne' : 'spix.toast.approvedMany', { n: updated.length, line: lineTag }),
       undoSnapshot,
     );
   };
@@ -581,7 +588,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
     }
     if (restored.length) {
       applyWordUpdates(restored);
-      setToast({ message: `Restored ${restored.length} word(s) to MoE consensus` });
+      setToast({ message: t('spix.toast.restored', { n: restored.length }) });
     }
   };
 
@@ -656,7 +663,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
     applyWordUpdates([finalized]);
     setEditMode('inspect');
     setEditDraft(null);
-    showToast(`Verified ${finalized.diplomatic_text || finalized.id}`);
+    showToast(t('spix.toast.verified', { w: finalized.diplomatic_text || finalized.id }));
   };
 
   // Can't Match / Flag Escape Hatch (UX P7)
@@ -682,7 +689,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
     };
     applyWordUpdates([flagged]);
     setEditMode('inspect');
-    showToast(`Flagged ${flagged.diplomatic_text || flagged.id} (${flagReason})`);
+    showToast(t('spix.toast.flagged', { w: flagged.diplomatic_text || flagged.id, reason: flagReason }));
   };
 
   const handleResetEdits = () => {
@@ -691,7 +698,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
     setWorkingDoc(JSON.parse(JSON.stringify(originalDoc)) as SpixDocument);
     setEditMode('inspect');
     setEditDraft(null);
-    showToast('Reset all local edits for this witness');
+    showToast(t('spix.toast.reset'));
   };
 
   // Viewport Pan & Vertex Dragging
@@ -884,7 +891,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
       return {
         text: JSON.stringify(data, null, 2),
         filename: `${workingDoc.document_id}.w3c.jsonld`,
-        note: 'W3C Web Annotation (JSON-LD) · IIIF Canvas FragmentSelector + SvgSelector',
+        note: t('spix.exportNote.w3c'),
         mime: 'application/ld+json',
       };
     }
@@ -893,7 +900,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
       return {
         text: JSON.stringify(data, null, 2),
         filename: `${workingDoc.document_id}.burrito-alignment.json`,
-        note: 'Scripture Burrito / Clear-Bible MACULA Alignment JSON',
+        note: t('spix.exportNote.burrito'),
         mime: 'application/json',
       };
     }
@@ -902,7 +909,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
       return {
         text: tei,
         filename: `${workingDoc.document_id}.tei.xml`,
-        note: 'TEI P5 XML (<facsimile><surface><zone> linked via @facs)',
+        note: t('spix.exportNote.tei'),
         mime: 'application/xml',
       };
     }
@@ -912,11 +919,11 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
       text: JSON.stringify(patch, null, 2),
       filename: `${workingDoc.document_id}.pr-patch.json`,
       note: editsCount
-        ? `${editsCount} verified/flagged change${editsCount === 1 ? '' : 's'} ready for GitHub PR submission`
-        : 'No local edits yet — verify, adjust, approve a line, or flag a word to generate a PR patch',
+        ? t(editsCount === 1 ? 'spix.exportNote.patchOne' : 'spix.exportNote.patchMany', { n: editsCount })
+        : t('spix.exportNote.patchEmpty'),
       mime: 'application/json',
     };
-  }, [exportOpen, exportFormat, workingDoc, originalDoc, prPatch]);
+  }, [exportOpen, exportFormat, workingDoc, originalDoc, prPatch, t]);
 
   // Group visible words by verse_ref for reading strip
   const groupedVerses = useMemo(() => {
@@ -963,7 +970,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
     return (
       <div className="spix-loading-box" data-testid="spix-loading">
         <Loader2 size={16} className="bbox-spin" />
-        <span>Loading Scripture Pixels alignment dataset…</span>
+        <span>{t('spix.loading')}</span>
       </div>
     );
   }
@@ -972,7 +979,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
     return (
       <div className="spix-error-box" data-testid="spix-error">
         <AlertTriangle size={16} />
-        <span>{loadError || 'Scripture Pixels dataset unavailable.'}</span>
+        <span>{loadError || t('spix.unavailable')}</span>
       </div>
     );
   }
@@ -1007,7 +1014,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
               className="select-archival"
               value={activeDatasetId}
               onChange={(e) => onChangeDataset(e.target.value)}
-              aria-label="Select aligned manuscript witness"
+              aria-label={t('spix.selectWitness')}
               data-testid="spix-dataset-select"
             >
               {datasets.map((ds) => (
@@ -1034,8 +1041,8 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
               <Layers size={13} />
               <span>
                 {activeDescriptor.isCompleteBook
-                  ? `Browse Full ${activeDescriptor.bookName} Folios`
-                  : 'Open Folio Explorer'}
+                  ? t('spix.browseFull', { book: activeDescriptor.bookName })
+                  : t('spix.openFolioExplorer')}
               </span>
             </button>
           )}
@@ -1047,8 +1054,8 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
             onClick={() => setExportOpen(true)}
           >
             <Download size={13} />
-            <span>Export / PR Patch</span>
-            {editsCount > 0 && <span className="spix-edit-dot" title={`${editsCount} local edits`} />}
+            <span>{t('spix.exportPatch')}</span>
+            {editsCount > 0 && <span className="spix-edit-dot" title={t('spix.localEdits', { n: editsCount })} />}
           </button>
         </div>
       </div>
@@ -1058,14 +1065,14 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
         {/* Left: Real Manuscript Scan + SVG Polygon Overlay */}
         <div className="spix-canvas-card">
           <div className="spix-canvas-toolbar">
-            <div className="spix-seg-group" role="group" aria-label="Polygon overlay visibility">
+            <div className="spix-seg-group" role="group" aria-label={t('spix.overlayVisibility')}>
               <button
                 type="button"
                 className={`spix-seg-btn ${overlayScope === 'verse' ? 'is-active' : ''}`}
                 onClick={() => setOverlayScope('verse')}
                 data-testid="spix-overlay-verse"
               >
-                Verse
+                {t('spix.verse')}
               </button>
               <button
                 type="button"
@@ -1073,7 +1080,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 onClick={() => setOverlayScope('folio')}
                 data-testid="spix-overlay-folio"
               >
-                All Folio
+                {t('spix.allFolio')}
               </button>
               <button
                 type="button"
@@ -1081,17 +1088,17 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 onClick={() => setOverlayScope('off')}
                 data-testid="spix-overlay-off"
               >
-                Hide
+                {t('spix.hide')}
               </button>
             </div>
 
-            <div className="spix-seg-group" role="group" aria-label="Canvas zoom">
+            <div className="spix-seg-group" role="group" aria-label={t('spix.canvasZoom')}>
               <button
                 type="button"
                 className="spix-seg-btn"
                 onClick={() => handleZoomStep(0.8)}
-                aria-label="Zoom out"
-                title="Zoom out"
+                aria-label={t('spix.zoomOut')}
+                title={t('spix.zoomOut')}
               >
                 <ZoomOut size={13} />
               </button>
@@ -1099,26 +1106,26 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 type="button"
                 className="spix-seg-btn"
                 onClick={fitToCanvas}
-                title="Fit full folio"
+                title={t('spix.fitTitle')}
               >
                 <Maximize2 size={12} />
-                <span>Fit</span>
+                <span>{t('spix.fit')}</span>
               </button>
               <button
                 type="button"
                 className="spix-seg-btn"
                 onClick={() => activeWord?.regions?.length && focusRegions(activeWord.regions, 0.08)}
                 disabled={!activeWord?.regions?.length}
-                title="Focus selected word"
+                title={t('spix.focusTitle')}
               >
-                <span>Focus</span>
+                <span>{t('spix.focus')}</span>
               </button>
               <button
                 type="button"
                 className="spix-seg-btn"
                 onClick={() => handleZoomStep(1.25)}
-                aria-label="Zoom in"
-                title="Zoom in"
+                aria-label={t('spix.zoomIn')}
+                title={t('spix.zoomIn')}
               >
                 <ZoomIn size={13} />
               </button>
@@ -1273,7 +1280,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                                 data-region-idx={rIdx}
                                 data-insert-idx={i + 1}
                               >
-                                <title>Click to add vertex</title>
+                                <title>{t('spix.addVertex')}</title>
                               </circle>
                             );
                           })}
@@ -1297,7 +1304,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
 
             <div className="spix-canvas-hud">
               <span className="spix-hud-pill">
-                {activeSurface.folio} · {surfaceWords.length} ink tokens
+                {activeSurface.folio} · {t('spix.inkTokens', { n: surfaceWords.length })}
               </span>
               <span className="spix-hud-pill">
                 {Math.round(cam.scale * 100)}%
@@ -1308,7 +1315,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
           {editMode === 'edit' && (
             <div className="spix-edit-banner" data-testid="spix-edit-banner">
               <span>
-                Drag polygon vertices or interior to hug the exact ink for{' '}
+                {t('spix.dragHint')}{' '}
                 <strong>{activeWord?.diplomatic_text}</strong>.
               </span>
               <button
@@ -1318,7 +1325,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 onClick={handleAddSplitRegion}
               >
                 <Plus size={12} />
-                <span>Split Region</span>
+                <span>{t('spix.splitRegion')}</span>
               </button>
             </div>
           )}
@@ -1331,7 +1338,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 className="vsf-inline-text-btn"
                 onClick={() => onOpenManuscriptRecord(activeDescriptor.sourcesManuscriptId)}
               >
-                Manuscript Record →
+                {t('spix.msRecord')}
               </button>
             )}
           </div>
@@ -1345,7 +1352,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
               <div className="spix-book-nav">
                 <div className="spix-book-nav-row">
                   {chaptersInDoc.length > 1 && (
-                    <div className="spix-chapter-pills" role="group" aria-label="Book chapters">
+                    <div className="spix-chapter-pills" role="group" aria-label={t('spix.bookChapters')}>
                       {chaptersInDoc.map((ch) => {
                         const isCur = activeParsedRef?.chapter === ch.chapter;
                         return (
@@ -1356,7 +1363,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                             data-testid={`spix-drawer-ch-${ch.chapter}`}
                             onClick={() => handleJumpChapter(ch.chapter)}
                           >
-                            Ch {ch.chapter}
+                            {t('spix.ch', { n: ch.chapter })}
                           </button>
                         );
                       })}
@@ -1368,7 +1375,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       className="spix-folio-select"
                       value={activeSurfaceId}
                       onChange={(e) => handleJumpFolio(e.target.value)}
-                      aria-label="Select folio surface"
+                      aria-label={t('spix.selectFolio')}
                       data-testid="spix-folio-select"
                     >
                       {surfaces.map((s) => {
@@ -1384,13 +1391,13 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 </div>
 
                 <div className="spix-queue-bar">
-                  <div className="spix-seg-group" role="group" aria-label="Word queue filter">
+                  <div className="spix-seg-group" role="group" aria-label={t('spix.queueFilter')}>
                     <button
                       type="button"
                       className={`spix-seg-btn ${queueFilter === 'all' ? 'is-active' : ''}`}
                       onClick={() => setQueueFilter('all')}
                     >
-                      All ({workingDoc.words.length})
+                      {t('spix.all', { n: workingDoc.words.length })}
                     </button>
                     <button
                       type="button"
@@ -1398,17 +1405,17 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       onClick={() => setQueueFilter('exceptions')}
                       data-testid="spix-filter-exceptions"
                     >
-                      Exceptions ({exceptionWords.length})
+                      {t('spix.exceptions', { n: exceptionWords.length })}
                     </button>
                   </div>
 
                   <input
                     type="search"
                     className="spix-search-input"
-                    placeholder="Filter word, gloss, Strong's, MACULA…"
+                    placeholder={t('spix.filterPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    aria-label="Filter aligned words"
+                    aria-label={t('spix.filterAria')}
                   />
 
                   {exceptionWords.length > 0 && (
@@ -1418,8 +1425,8 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                         className="btn-archival"
                         style={{ padding: '4px 7px', fontSize: '0.73rem' }}
                         onClick={() => handleStepException(-1)}
-                        title="Previous exception"
-                        aria-label="Previous exception"
+                        title={t('spix.prevException')}
+                        aria-label={t('spix.prevException')}
                       >
                         <ChevronLeft size={13} />
                       </button>
@@ -1428,8 +1435,8 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                         className="btn-archival"
                         style={{ padding: '4px 7px', fontSize: '0.73rem' }}
                         onClick={() => handleStepException(1)}
-                        title="Next exception"
-                        aria-label="Next exception"
+                        title={t('spix.nextException')}
+                        aria-label={t('spix.nextException')}
                         data-testid="spix-next-exception-btn"
                       >
                         <ChevronRight size={13} />
@@ -1447,7 +1454,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
             >
               {groupedVerses.length === 0 ? (
                 <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', padding: '8px 0' }}>
-                  No aligned tokens match the current filter.
+                  {t('spix.noTokens')}
                 </div>
               ) : (
                 groupedVerses.map((group) => (
@@ -1469,7 +1476,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                               setHoveredWordId((prev) => (prev === w.id ? null : prev))
                             }
                             onClick={() => selectWord(w, { focus: true })}
-                            title={`${w.verse_ref} · ${SPIX_STATUS_LABELS[w.provenance.status] || w.provenance.status}`}
+                            title={`${w.verse_ref} · ${lbl('status', w.provenance.status, SPIX_STATUS_LABELS[w.provenance.status] || w.provenance.status)}`}
                           >
                             <span className="spix-status-dot" data-status={w.provenance.status} />
                             <span className={`spix-token-script ${isRtl ? 'is-hebrew' : 'is-greek'}`}>
@@ -1492,21 +1499,21 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
               <div className="spix-word-head">
                 <div>
                   <div className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                    {activeWord.verse_ref} · Token {activeWord.id}
+                    {activeWord.verse_ref} · {t('spix.token', { id: activeWord.id })}
                   </div>
                   <div className={`spix-word-diplomatic ${isRtl ? 'is-hebrew' : 'is-greek'}`}>
-                    {activeWord.diplomatic_text || '[lacuna / omitted]'}
+                    {activeWord.diplomatic_text || t('spix.lacunaOmitted')}
                   </div>
                 </div>
                 <span className="spix-status-pill" data-status={activeStatus} data-testid="spix-word-status">
                   <span className="spix-status-dot" data-status={activeStatus} />
-                  <span>{SPIX_STATUS_LABELS[activeStatus] || activeStatus}</span>
+                  <span>{lbl('status', activeStatus, SPIX_STATUS_LABELS[activeStatus] || activeStatus)}</span>
                 </span>
               </div>
 
               <div className="spix-meta-grid">
                 <div className="spix-meta-item">
-                  <span className="spix-meta-label">Normalized / Gloss</span>
+                  <span className="spix-meta-label">{t('spix.normGloss')}</span>
                   <span className="spix-meta-val" title={`${activeWord.normalized_text} — ${activeWord.gloss_en || ''}`}>
                     {activeWord.normalized_text || '—'}
                     {activeWord.gloss_en ? ` · “${activeWord.gloss_en}”` : ''}
@@ -1517,17 +1524,17 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                   <span className="spix-meta-val is-mono" data-testid="spix-macula-id">
                     {activeWord.canonical_word_ids.length
                       ? activeWord.canonical_word_ids.join(', ')
-                      : 'witness-only'}
+                      : t('spix.witnessOnly')}
                   </span>
                 </div>
                 <div className="spix-meta-item">
-                  <span className="spix-meta-label">Strong&apos;s / Lemma</span>
+                  <span className="spix-meta-label">{t('spix.strongsLemma')}</span>
                   <span className="spix-meta-val is-mono">
                     {[activeWord.strongs, activeWord.lemma].filter(Boolean).join(' · ') || '—'}
                   </span>
                 </div>
                 <div className="spix-meta-item">
-                  <span className="spix-meta-label">Relation · Hand</span>
+                  <span className="spix-meta-label">{t('spix.relationHand')}</span>
                   <span className="spix-meta-val">
                     {activeWord.relation} · {activeWord.scribe_hand}
                   </span>
@@ -1548,21 +1555,21 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                   }}
                 >
                   <div style={{ fontWeight: 600, marginBottom: 3, color: 'var(--ink-primary)' }}>
-                    Textual Criticism Apparatus ·{' '}
-                    {activeWord.textual_criticism.apparatus_category?.replace(/_/g, ' ') || 'witness note'}
+                    {t('spix.tcApparatus')} ·{' '}
+                    {activeWord.textual_criticism.apparatus_category?.replace(/_/g, ' ') || t('spix.witnessNote')}
                   </div>
                   {activeWord.textual_criticism.critical_base && (
                     <div>
-                      <strong>Critical base:</strong> {activeWord.textual_criticism.critical_base}
+                      <strong>{t('spix.criticalBase')}</strong> {activeWord.textual_criticism.critical_base}
                       {' · '}
-                      <strong>Witness B*:</strong>{' '}
-                      {activeWord.textual_criticism.witness_firsthand || '∅ (omitted)'}
+                      <strong>{t('spix.witnessB')}</strong>{' '}
+                      {activeWord.textual_criticism.witness_firsthand || t('spix.omitted')}
                     </div>
                   )}
                   {activeWord.textual_criticism.corrector_readings &&
                     activeWord.textual_criticism.corrector_readings.length > 0 && (
                       <div>
-                        <strong>Corrector:</strong>{' '}
+                        <strong>{t('spix.corrector')}</strong>{' '}
                         {activeWord.textual_criticism.corrector_readings
                           .map((c) => `${c.hand} → ${c.text}`)
                           .join(' · ')}
@@ -1575,7 +1582,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                   )}
                   {activeWord.textual_criticism.source && (
                     <div style={{ marginTop: 2, fontSize: '0.68rem', opacity: 0.78 }}>
-                      Source: {activeWord.textual_criticism.source}
+                      {t('spix.source', { s: activeWord.textual_criticism.source })}
                     </div>
                   )}
                 </div>
@@ -1592,11 +1599,11 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
               {activeExperts && (
                 <details className="spix-moe-details" data-testid="spix-moe-audit">
                   <summary className="spix-moe-summary">
-                    <span>MoE Expert Audit</span>
+                    <span>{t('spix.moeAudit')}</span>
                     {activeExperts.consensus_tier && (
                       <span className="spix-moe-tier">
-                        {SPIX_TIER_LABELS[activeExperts.consensus_tier] ||
-                          activeExperts.consensus_tier}
+                        {lbl('tier', activeExperts.consensus_tier, SPIX_TIER_LABELS[activeExperts.consensus_tier] ||
+                          activeExperts.consensus_tier)}
                       </span>
                     )}
                   </summary>
@@ -1604,17 +1611,17 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                     <dl className="spix-moe-dl">
                       {activeExperts.layout_snr !== undefined && (
                         <>
-                          <dt>Expert 1 · Layout</dt>
+                          <dt>{t('spix.expert1')}</dt>
                           <dd>
                             {activeExperts.layout_snr <= 1
-                              ? `${Math.round(activeExperts.layout_snr * 100)}% ink SNR`
-                              : `${activeExperts.layout_snr.toFixed(1)} ink SNR`}
+                              ? `${Math.round(activeExperts.layout_snr * 100)}% ${t('spix.inkSnr')}`
+                              : `${activeExperts.layout_snr.toFixed(1)} ${t('spix.inkSnr')}`}
                           </dd>
                         </>
                       )}
                       {(activeExperts.aligner_method || activeExperts.aligner_score !== undefined) && (
                         <>
-                          <dt>Expert 2 · Aligner</dt>
+                          <dt>{t('spix.expert2')}</dt>
                           <dd className="font-mono" style={{ fontSize: '0.72rem' }}>
                             {activeExperts.aligner_method || activeWord.provenance.method} (
                             {Math.round(
@@ -1627,30 +1634,30 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       )}
                       {activeExperts.vlm_blind_text !== undefined && (
                         <>
-                          <dt>Expert 3 · Blind VLM</dt>
+                          <dt>{t('spix.expert3')}</dt>
                           <dd>
                             {activeExperts.vlm_blind_text || '—'}
                             {activeExperts.vlm_edit_distance != null
-                              ? ` · dist ${activeExperts.vlm_edit_distance}`
+                              ? ` · ${t('spix.dist', { n: activeExperts.vlm_edit_distance })}`
                               : ''}
-                            {activeExperts.vlm_damage_flag ? ' · damage flag' : ''}
+                            {activeExperts.vlm_damage_flag ? ` · ${t('spix.damageFlag')}` : ''}
                           </dd>
                         </>
                       )}
                       {activeExperts.judge_verdict && (
                         <>
-                          <dt>Expert 4 · Judge</dt>
+                          <dt>{t('spix.expert4')}</dt>
                           <dd>
                             <strong>
-                              {SPIX_JUDGE_VERDICT_LABELS[activeExperts.judge_verdict] ||
-                                activeExperts.judge_verdict}
+                              {lbl('verdict', activeExperts.judge_verdict, SPIX_JUDGE_VERDICT_LABELS[activeExperts.judge_verdict] ||
+                                activeExperts.judge_verdict)}
                             </strong>
                           </dd>
                         </>
                       )}
                       {activeExperts.paleography_resolution && (
                         <>
-                          <dt>Paleography / TC</dt>
+                          <dt>{t('spix.paleoTc')}</dt>
                           <dd>
                             <strong>{activeExperts.paleography_resolution.replace(/_/g, ' ')}</strong>
                           </dd>
@@ -1675,7 +1682,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       onClick={handleApproveCleanLine}
                     >
                       <CheckCircle2 size={13} />
-                      <span>Approve Clean Line ({cleanLinePeers.length})</span>
+                      <span>{t('spix.approveLine', { n: cleanLinePeers.length })}</span>
                     </button>
                   )}
 
@@ -1686,7 +1693,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                     onClick={handleEnterEdit}
                   >
                     <Edit3 size={13} />
-                    <span>Verify / Adjust Word Box</span>
+                    <span>{t('spix.verifyAdjust')}</span>
                   </button>
 
                   <button
@@ -1696,7 +1703,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                     onClick={handleEnterFlag}
                   >
                     <Flag size={13} />
-                    <span>Can&apos;t match / Flag</span>
+                    <span>{t('spix.cantMatch')}</span>
                   </button>
 
                   {mode === 'drawer' &&
@@ -1720,7 +1727,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                           )
                         }
                       >
-                        <span>Open in Verse Study</span>
+                        <span>{t('spix.openStudy')}</span>
                         <ArrowUpRight size={13} />
                       </button>
                     )}
@@ -1744,7 +1751,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                         }}
                       >
                         <span>
-                          Region {idx + 1} · L{(r.line_index ?? 0) + 1} [
+                          {t('spix.region', { n: idx + 1, l: (r.line_index ?? 0) + 1 })} [
                           {(r.bbox || computeSpixBBox(r.polygon)).map((n) => n.toFixed(3)).join(', ')}]
                         </span>
                         {editDraft.regions.length > 1 && (
@@ -1753,7 +1760,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                             className="vsf-inline-text-btn"
                             onClick={() => handleRemoveRegion(idx)}
                           >
-                            Remove
+                            {t('spix.remove')}
                           </button>
                         )}
                       </div>
@@ -1762,7 +1769,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
 
                   <div className="spix-form-grid">
                     <label className="spix-field">
-                      <span>Scribe Hand</span>
+                      <span>{t('spix.scribeHand')}</span>
                       <select
                         value={editDraft.scribe_hand}
                         onChange={(e) =>
@@ -1771,33 +1778,33 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       >
                         {SPIX_SCRIBE_HANDS.map((h) => (
                           <option key={h.value} value={h.value}>
-                            {h.label}
+                            {lbl('hand', h.value, h.label)}
                           </option>
                         ))}
                       </select>
                     </label>
 
                     <label className="spix-field">
-                      <span>Relation</span>
+                      <span>{t('spix.relation')}</span>
                       <select
                         value={editDraft.relation}
                         onChange={(e) => setEditDraft({ ...editDraft, relation: e.target.value })}
                       >
                         {SPIX_RELATIONS.map((rel) => (
                           <option key={rel.value} value={rel.value}>
-                            {rel.label}
+                            {lbl('relation', rel.value, rel.label)}
                           </option>
                         ))}
                       </select>
                     </label>
 
                     <label className="spix-field is-full">
-                      <span>Reviewer Note (optional)</span>
+                      <span>{t('spix.reviewerNote')}</span>
                       <input
                         type="text"
                         value={editDraft.notes || ''}
                         onChange={(e) => setEditDraft({ ...editDraft, notes: e.target.value })}
-                        placeholder="e.g., Overline abbr., faint tail on final letter"
+                        placeholder={t('spix.reviewerPlaceholder')}
                       />
                     </label>
                   </div>
@@ -1810,7 +1817,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       onClick={handleConfirmVerified}
                     >
                       <Check size={13} />
-                      <span>Confirm Verified</span>
+                      <span>{t('spix.confirmVerified')}</span>
                     </button>
                     <button
                       type="button"
@@ -1820,7 +1827,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                         setEditDraft(null);
                       }}
                     >
-                      Cancel
+                      {t('spix.cancel')}
                     </button>
                   </div>
                 </div>
@@ -1831,7 +1838,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 <div className="spix-form-panel" data-testid="spix-flag-form">
                   <div className="spix-form-grid">
                     <label className="spix-field is-full">
-                      <span>Why can&apos;t this token be matched?</span>
+                      <span>{t('spix.whyCant')}</span>
                       <select
                         value={flagReason}
                         onChange={(e) => setFlagReason(e.target.value as SpixFlagReason)}
@@ -1839,18 +1846,18 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       >
                         {SPIX_FLAG_REASONS.map((fr) => (
                           <option key={fr.value} value={fr.value}>
-                            {fr.label}
+                            {lbl('flag', fr.value, fr.label)}
                           </option>
                         ))}
                       </select>
                     </label>
                     <label className="spix-field is-full">
-                      <span>Paleographic Note (optional)</span>
+                      <span>{t('spix.paleoNote')}</span>
                       <input
                         type="text"
                         value={flagNote}
                         onChange={(e) => setFlagNote(e.target.value)}
-                        placeholder="Describe lacuna, damage, or scribal omission…"
+                        placeholder={t('spix.paleoPlaceholder')}
                       />
                     </label>
                   </div>
@@ -1862,14 +1869,14 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       onClick={handleSubmitFlag}
                     >
                       <Flag size={13} />
-                      <span>Submit Flag</span>
+                      <span>{t('spix.submitFlag')}</span>
                     </button>
                     <button
                       type="button"
                       className="btn-archival"
                       onClick={() => setEditMode('inspect')}
                     >
-                      Cancel
+                      {t('spix.cancel')}
                     </button>
                   </div>
                 </div>
@@ -1887,7 +1894,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                   data-testid="spix-toast-undo-btn"
                   onClick={handleUndoApprove}
                 >
-                  Undo
+                  {t('spix.undo')}
                 </button>
               )}
             </div>
@@ -1903,7 +1910,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
             className="spix-export-backdrop"
             role="dialog"
             aria-modal="true"
-            aria-label="Export Alignment or Contribute PR Patch"
+            aria-label={t('spix.exportDialog')}
             data-testid="spix-export-modal"
             onClick={(e) => {
               if (e.target === e.currentTarget) setExportOpen(false);
@@ -1912,16 +1919,16 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
             <div className="spix-export-panel" onClick={(e) => e.stopPropagation()}>
               <div className="spix-drawer-header">
                 <div>
-                  <div className="eyebrow">Open Standards &amp; Community Flywheel</div>
+                  <div className="eyebrow">{t('spix.exportEyebrow')}</div>
                   <h3 className="font-serif" style={{ margin: '2px 0 0', fontSize: '1.35rem', fontWeight: 600 }}>
-                    Export {workingDoc.witness.name}
+                    {t('spix.exportTitle', { name: workingDoc.witness.name })}
                   </h3>
                 </div>
                 <button
                   type="button"
                   className="icon-btn"
                   onClick={() => setExportOpen(false)}
-                  aria-label="Close export modal"
+                  aria-label={t('spix.closeExport')}
                   data-testid="spix-export-close-btn"
                 >
                   <X size={17} />
@@ -1929,7 +1936,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
               </div>
 
               <div className="spix-export-body">
-                <div className="spix-seg-group" role="tablist" aria-label="Export format">
+                <div className="spix-seg-group" role="tablist" aria-label={t('spix.exportFormat')}>
                   <button
                     type="button"
                     role="tab"
@@ -1968,7 +1975,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                     onClick={() => setExportFormat('patch')}
                     data-testid="spix-export-tab-patch"
                   >
-                    GitHub PR Patch ({editsCount})
+                    {t('spix.ghPatch', { n: editsCount })}
                   </button>
                 </div>
 
@@ -1979,7 +1986,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                 <pre className="spix-export-code" data-testid="spix-export-code">
                   {exportOutput.text.slice(0, 12000)}
                   {exportOutput.text.length > 12000
-                    ? `\n\n… (${(exportOutput.text.length / 1024).toFixed(1)} KB total — click Download to save complete file)`
+                    ? `\n\n… (${(exportOutput.text.length / 1024).toFixed(1)} KB ${t('spix.truncNote')})`
                     : ''}
                 </pre>
 
@@ -1996,7 +2003,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                     }}
                   >
                     {copiedExport ? <Check size={13} /> : <Copy size={13} />}
-                    <span>{copiedExport ? 'Copied!' : 'Copy'}</span>
+                    <span>{copiedExport ? t('spix.copied') : t('spix.copy')}</span>
                   </button>
 
                   <button
@@ -2008,7 +2015,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                     }
                   >
                     <Download size={13} />
-                    <span>Download {exportOutput.filename}</span>
+                    <span>{t('spix.download', { f: exportOutput.filename })}</span>
                   </button>
 
                   <a
@@ -2019,7 +2026,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                     style={{ textDecoration: 'none' }}
                     data-testid="spix-contribute-pr-link"
                   >
-                    <span>Contribute PR on GitHub</span>
+                    <span>{t('spix.contributePr')}</span>
                     <ExternalLink size={13} />
                   </a>
 
@@ -2031,7 +2038,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
                       onClick={handleResetEdits}
                     >
                       <RotateCcw size={13} />
-                      <span>Reset Local Edits</span>
+                      <span>{t('spix.resetEdits')}</span>
                     </button>
                   )}
                 </div>

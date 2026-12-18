@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useLanguage } from '../i18n';
 import { BookOpen, X } from 'lucide-react';
 import type {
   BookAnalysis,
@@ -54,6 +55,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   onClearHeatmap,
   onOpenXRayBook,
 }) => {
+  const { t } = useLanguage();
   const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
 
   const booksById = useMemo(() => {
@@ -100,7 +102,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
       {selectedBook && (
         <aside
           className="cbs-book-dock"
-          aria-label={`${selectedBook.name} Quick Preview`}
+          aria-label={t('cbs.quickPreview', { name: selectedBook.name })}
           data-testid="cbs-book-dock"
         >
           <div className="cbs-book-dock-title-col">
@@ -113,30 +115,30 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
           <div className="cbs-book-dock-stats">
             <div className="cbs-dock-stat">
               <div className="eyebrow" style={{ fontSize: '0.62rem' }}>
-                Oldest Witness
+                {t('cbs.oldestWitness')}
               </div>
               <div className="font-serif cbs-dock-stat-val">
-                {Math.round(selectedBook.oldestSourceAgeYears).toLocaleString()} yrs
+                {t('cbs.yrs', { n: Math.round(selectedBook.oldestSourceAgeYears).toLocaleString() })}
               </div>
               <div className="cbs-dock-stat-sub">{selectedBook.oldestSourceDateDisplay}</div>
             </div>
 
             <div className="cbs-dock-stat">
               <div className="eyebrow" style={{ fontSize: '0.62rem' }}>
-                Median Age
+                {t('cbs.medianAge')}
               </div>
               <div className="font-serif cbs-dock-stat-val">
-                {Math.round(selectedBook.medianOldestSourceAgeYears).toLocaleString()} yrs
+                {t('cbs.yrs', { n: Math.round(selectedBook.medianOldestSourceAgeYears).toLocaleString() })}
               </div>
               <div className="cbs-dock-stat-sub">
-                {selectedBook.chapterCount} {selectedBook.chapterCount === 1 ? 'chapter' : 'chapters'}
+                {selectedBook.chapterCount} {selectedBook.chapterCount === 1 ? t('cbs.chapterOne') : t('cbs.chapterMany')}
               </div>
             </div>
           </div>
 
           <div className="cbs-book-dock-basis">
             <div className="eyebrow" style={{ fontSize: '0.62rem', marginBottom: 5 }}>
-              Source Basis
+              {t('cbs.sourceBasis')}
             </div>
             <div className="breakdown-bar" style={{ height: 7, marginBottom: 6 }}>
               {selectedBook.sourcePercentages.map((item) => (
@@ -160,7 +162,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
                     type="button"
                     className="cbs-dock-basis-chip"
                     onClick={() => onSelectTradition(item.tradition as ManuscriptTradition)}
-                    title={`Learn about ${item.label}`}
+                    title={t('cbs.learnAbout', { label: item.label })}
                   >
                     <span
                       className="legend-swatch"
@@ -191,14 +193,14 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
               data-testid="cbs-open-book-btn"
             >
               <BookOpen size={15} />
-              <span>Open Book →</span>
+              <span>{t('cbs.openBook')}</span>
             </button>
             <button
               type="button"
               className="icon-btn"
               onClick={() => onSelectBook(null)}
-              aria-label="Deselect book"
-              title="Close"
+              aria-label={t('cbs.deselectBook')}
+              title={t('cbs.close')}
             >
               <X size={16} />
             </button>

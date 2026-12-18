@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../i18n';
 import { CheckCircle2, Clock, Loader2, Sparkles, X, AlertTriangle } from 'lucide-react';
 import {
   dismissBboxFixNotification,
@@ -9,6 +10,7 @@ import {
 } from '../utils/bboxFixClient';
 
 export const BboxFixToastTray: React.FC = () => {
+  const { t } = useLanguage();
   const [items, setItems] = useState<BboxFixStatusRecord[]>(() => loadPendingBboxFixes());
 
   useEffect(() => {
@@ -73,17 +75,17 @@ export const BboxFixToastTray: React.FC = () => {
                 {item.status === 'verifying' ? (
                   <>
                     <Loader2 size={13} className="bbox-spin" />
-                    <span>Gemini Checking Alignment…</span>
+                    <span>{t('bbox.checking')}</span>
                   </>
                 ) : item.status === 'accepted' ? (
                   <>
                     <CheckCircle2 size={13} />
-                    <span>Gemini Confirmed &amp; Accepted</span>
+                    <span>{t('bbox.accepted')}</span>
                   </>
                 ) : (
                   <>
                     <AlertTriangle size={13} />
-                    <span>Gemini Suggested a Small Nudge</span>
+                    <span>{t('bbox.nudge')}</span>
                   </>
                 )}
               </span>
@@ -91,7 +93,7 @@ export const BboxFixToastTray: React.FC = () => {
                 type="button"
                 className="bbox-toast-close"
                 onClick={() => dismissBboxFixNotification(item.id)}
-                aria-label="Dismiss notification"
+                aria-label={t('bbox.dismiss')}
               >
                 <X size={13} />
               </button>
@@ -101,8 +103,7 @@ export const BboxFixToastTray: React.FC = () => {
 
             {item.status === 'verifying' && (
               <p className="bbox-toast-body">
-                Gemini Vision is inspecting your adjusted box on the manuscript. Keep reading — we’ll
-                notify you right here as soon as it’s confirmed.
+                {t('bbox.verifyingBody')}
               </p>
             )}
 
@@ -118,7 +119,7 @@ export const BboxFixToastTray: React.FC = () => {
                   <Clock size={12} />
                   <span>
                     {item.etaText ||
-                      'Submitted automatically — will be updated for all users in ~3–5 minutes.'}
+                      t('bbox.eta')}
                   </span>
                 </div>
               </>
@@ -127,7 +128,7 @@ export const BboxFixToastTray: React.FC = () => {
             {(item.status === 'needs_adjustment' || item.status === 'error') && (
               <p className="bbox-toast-body">
                 {item.geminiReason ||
-                  'Gemini could not confirm the letters inside the box yet. Try nudging or stretching the box slightly and re-submitting.'}
+                  t('bbox.needsAdjust')}
               </p>
             )}
           </div>

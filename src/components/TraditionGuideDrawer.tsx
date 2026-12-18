@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../i18n';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
 import { Archive, BookOpen, Layers, ScrollText, Sparkles, X } from 'lucide-react';
@@ -41,6 +42,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [internalCollectionId, setInternalCollectionId] = useState<string | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
+  const { t } = useLanguage();
 
   const isCollectionControlled = selectedCollectionId !== undefined;
   const effectiveCollectionId = isCollectionControlled
@@ -158,7 +160,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
           badge:
             matchingColMsIds.length === 1 && firstSiglum
               ? firstSiglum
-              : `${matchingColMsIds.length} witnesses`,
+              : t('tgd.witnesses', { count: matchingColMsIds.length }),
         });
         continue;
       }
@@ -169,7 +171,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
       if (hasDirectMs && tradition === 'pre_dss_hebrew') {
         result.push({
           book,
-          badge: 'Early fragment',
+          badge: t('tgd.earlyFrag'),
         });
       }
     }
@@ -190,7 +192,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`${guide.plainTitle} guide`}
+      aria-label={t('tgd.aria', { title: guide.plainTitle })}
     >
       <aside className="tgd-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="tgd-accent-bar" style={{ backgroundColor: traditionColor }} />
@@ -204,7 +206,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
                 aria-hidden="true"
               />
               <span className="eyebrow" style={{ color: traditionColor }}>
-                Manuscript Tradition Guide · {getTraditionLabel(tradition)}
+                {t('tgd.eyebrow', { label: getTraditionLabel(tradition) })}
               </span>
               {meta?.shortLabel && <span className="siglum">{meta.shortLabel}</span>}
             </div>
@@ -216,7 +218,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
             type="button"
             className="icon-btn"
             onClick={onClose}
-            aria-label="Close tradition guide"
+            aria-label={t('tgd.close')}
           >
             <X size={17} />
           </button>
@@ -225,11 +227,11 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
         <div className="tgd-body">
           {/* 2-Tier Collection Drill-Down Chips */}
           {collections.length > 0 && (
-            <section className="tgd-collection-section" aria-label="Sub-collections">
+            <section className="tgd-collection-section" aria-label={t('tgd.subcolAria')}>
               <div className="tgd-collection-header">
                 <span className="tgd-collection-eyebrow">
                   <Layers size={13} style={{ color: traditionColor }} aria-hidden="true" />
-                  <span>Filter by Landmark Collection</span>
+                  <span>{t('tgd.filterCol')}</span>
                 </span>
                 {activeCollection && (
                   <button
@@ -237,12 +239,12 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
                     className="tgd-collection-clear"
                     onClick={() => handleSelectCollection(null)}
                   >
-                    Show all {traditionManuscripts.length}
+                    {t('tgd.showAll', { count: traditionManuscripts.length })}
                   </button>
                 )}
               </div>
 
-              <div className="tgd-collection-chips" role="group" aria-label="Collection drill-down">
+              <div className="tgd-collection-chips" role="group" aria-label={t('tgd.drillAria')}>
                 <button
                   type="button"
                   className={`tgd-collection-chip ${!activeCollection ? 'is-active' : ''}`}
@@ -254,7 +256,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
                   aria-pressed={!activeCollection}
                   onClick={() => handleSelectCollection(null)}
                 >
-                  <span>All {getTraditionLabel(tradition)}</span>
+                  <span>{t('tgd.allTrad', { label: getTraditionLabel(tradition) })}</span>
                   <span className="tgd-collection-chip-count">{traditionManuscripts.length}</span>
                 </button>
 
@@ -288,14 +290,14 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
                 >
                   <div className="tgd-collection-callout-meta">
                     <span className="eyebrow" style={{ color: traditionColor }}>
-                      Collection Spotlight
+                      {t('tgd.spotlight')}
                     </span>
                     <span className="font-mono tgd-collection-era">{activeCollection.era}</span>
                   </div>
                   <h3 className="tgd-collection-title">{activeCollection.label}</h3>
                   <p className="tgd-collection-summary">{activeCollection.summary}</p>
                   <div className="tgd-collection-why">
-                    <strong>Why it matters:</strong> {activeCollection.whyItMatters}
+                    <strong>{t('tgd.whyMatters')}</strong> {activeCollection.whyItMatters}
                   </div>
                 </div>
               )}
@@ -305,17 +307,17 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
           {/* Quick Archival Metadata */}
           <div className="tgd-meta-grid">
             <div className="tgd-meta-card">
-              <div className="tgd-meta-label">Date Span</div>
+              <div className="tgd-meta-label">{t('tgd.dateSpan')}</div>
               <div className="tgd-meta-value font-mono">
                 {activeCollection ? activeCollection.era : guide.dateSpan}
               </div>
             </div>
             <div className="tgd-meta-card">
-              <div className="tgd-meta-label">Physical Medium</div>
+              <div className="tgd-meta-label">{t('tgd.medium')}</div>
               <div className="tgd-meta-value">{guide.typicalMedium}</div>
             </div>
             <div className="tgd-meta-card">
-              <div className="tgd-meta-label">Language</div>
+              <div className="tgd-meta-label">{t('tgd.language')}</div>
               <div className="tgd-meta-value">{guide.languageSummary}</div>
             </div>
           </div>
@@ -324,7 +326,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
           <section className="tgd-section">
             <h3 className="tgd-section-title">
               <ScrollText size={16} style={{ color: traditionColor }} aria-hidden="true" />
-              <span>What They Are</span>
+              <span>{t('tgd.whatAre')}</span>
             </h3>
             <p className="tgd-prose">{guide.whatItIs}</p>
           </section>
@@ -332,7 +334,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
           <section className="tgd-section">
             <h3 className="tgd-section-title">
               <Archive size={16} style={{ color: traditionColor }} aria-hidden="true" />
-              <span>How They Were Preserved</span>
+              <span>{t('tgd.howPreserved')}</span>
             </h3>
             <p className="tgd-prose">{guide.howPreserved}</p>
           </section>
@@ -340,7 +342,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
           <section className="tgd-section">
             <h3 className="tgd-section-title">
               <BookOpen size={16} style={{ color: traditionColor }} aria-hidden="true" />
-              <span>Why They Matter for Your Bible</span>
+              <span>{t('tgd.whyBible')}</span>
             </h3>
             <p className="tgd-prose">{guide.whyItMatters}</p>
           </section>
@@ -361,7 +363,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
               }}
             >
               <Sparkles size={13} style={{ color: traditionColor }} aria-hidden="true" />
-              <span>Archival Note</span>
+              <span>{t('tgd.archivalNote')}</span>
             </div>
             <div>{guide.funFact}</div>
           </div>
@@ -372,16 +374,16 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
               <div>
                 <h3 className="tgd-section-title" style={{ fontSize: '1.16rem' }}>
                   {activeCollection
-                    ? `Manuscripts in ${activeCollection.label}`
-                    : 'Surviving Example Manuscripts'}
+                    ? t('tgd.msInCol', { label: activeCollection.label })
+                    : t('tgd.survivingMs')}
                 </h3>
                 <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                  Click any surviving scroll or codex below to inspect its photograph and archive record.
+                  {t('tgd.msClickHint')}
                 </p>
               </div>
               <span className="tgd-count-badge">
                 {displayedManuscripts.length}{' '}
-                {displayedManuscripts.length === 1 ? 'manuscript' : 'manuscripts'}
+                {displayedManuscripts.length === 1 ? t('tgd.msOne') : t('tgd.msMany')}
               </span>
             </div>
 
@@ -427,7 +429,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
               </div>
             ) : (
               <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
-                No individual manuscripts cataloged under this selection yet.
+                {t('tgd.noMs')}
               </p>
             )}
           </section>
@@ -438,15 +440,15 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
               <div>
                 <h3 className="tgd-section-title" style={{ fontSize: '1.16rem' }}>
                   {activeCollection
-                    ? `Bible Books Preserved in ${activeCollection.label}`
-                    : 'Bible Books Connected to This Tradition'}
+                    ? t('tgd.booksInCol', { label: activeCollection.label })
+                    : t('tgd.booksConn')}
                 </h3>
                 <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                  Select any book to trace how these witnesses shape its verses in the ESV.
+                  {t('tgd.booksHint')}
                 </p>
               </div>
               <span className="tgd-count-badge">
-                {connectedBooks.length} {connectedBooks.length === 1 ? 'book' : 'books'}
+                {connectedBooks.length} {connectedBooks.length === 1 ? t('tgd.bookOne') : t('tgd.bookMany')}
               </span>
             </div>
 
@@ -466,7 +468,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
               </div>
             ) : (
               <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
-                No direct book connections listed.
+                {t('tgd.noBooks')}
               </p>
             )}
           </section>

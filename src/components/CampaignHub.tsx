@@ -46,6 +46,9 @@ import {
 } from '../utils/campaignApi';
 import { formatManuscriptWordScript } from '../utils/wordValidationApi';
 import '../styles/campaignHub.css';
+import { useLanguage } from '../i18n';
+
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
 
 export interface CampaignConcordanceQuery {
   strongs?: string;
@@ -260,12 +263,12 @@ function resolveNeighborTone(item: CampaignWordItem, voterUid: string): Neighbor
   return 'kraken';
 }
 
-function getNeighborStatusLabel(item: CampaignWordItem, voterUid: string): string {
-  if (item.exceptionReason === 'illegible_scroll') return 'Marked hard to read';
+function getNeighborStatusLabel(item: CampaignWordItem, voterUid: string, t: TranslateFn): string {
+  if (item.exceptionReason === 'illegible_scroll') return t('campaignHub.neighborHard');
   const tone = resolveNeighborTone(item, voterUid);
-  if (tone === 'confirmed') return 'Confirmed';
-  if (tone === 'proposed') return 'Proposed';
-  if (tone === 'needs-eyes') return 'Needs eyes';
+  if (tone === 'confirmed') return t('campaignHub.neighborConfirmed');
+  if (tone === 'proposed') return t('campaignHub.neighborProposed');
+  if (tone === 'needs-eyes') return t('campaignHub.neighborNeedsEyes');
   return 'Kraken CTC';
 }
 
@@ -339,20 +342,20 @@ function getCampaignCoverageMetrics(camp: CampaignSummary | null) {
   };
 }
 
-function getCampaignFocusPill(camp: CampaignSummary): string {
+function getCampaignFocusPill(camp: CampaignSummary, t: TranslateFn): string {
   const exceptions = camp.exceptionQueueCount ?? camp.needsHumanWords ?? 0;
   if (camp.slug === 'finish-jonah') {
     return exceptions > 0
-      ? `Complete OT Book · ${exceptions} Exceptions`
-      : 'Complete OT Book · Jonah';
+      ? t('campaignHub.pillJonahEx', { n: exceptions })
+      : t('campaignHub.pillJonah');
   }
   if (camp.slug === 'finish-1john') {
     return exceptions > 0
-      ? `Complete NT Book · ${exceptions} Exceptions`
-      : 'Complete NT Book · 1 John';
+      ? t('campaignHub.pill1JohnEx', { n: exceptions })
+      : t('campaignHub.pill1John');
   }
   if (camp.slug === 'dss-isaiah') {
-    return '2,100-yr-old 1QIsaᵃ Frontier';
+    return t('campaignHub.pillDssIsaiah');
   }
   return camp.seasonTag;
 }
@@ -418,7 +421,7 @@ function getVerseCoverageMetrics(v: CampaignVerseGroup) {
   };
 }
 
-function buildDiagnosticBadge(item: CampaignWordItem): {
+function buildDiagnosticBadge(item: CampaignWordItem, t: TranslateFn): {
   label: string;
   tone: 'warning' | 'dss' | 'clean' | 'verified';
 } | null {
@@ -437,19 +440,19 @@ function buildDiagnosticBadge(item: CampaignWordItem): {
       item.validatedBy === 'super_user')
   ) {
     return {
-      label: confStr ? `✓ Human Verified (${confStr})` : '✓ Human Verified',
+      label: confStr ? t('campaignHub.diagHumanVerifiedConf', { conf: confStr }) : t('campaignHub.diagHumanVerified'),
       tone: 'verified',
     };
   }
 
   if (reason === 'illegible_scroll') {
-    return { label: '🌫 Marked hard to read', tone: 'warning' };
+    return { label: t('campaignHub.diagHard'), tone: 'warning' };
   }
 
   if (tier === 'dss_cv_ocr') {
     const detail = reason && !/^dead sea scroll/i.test(reason) ? ` (${reason})` : '';
     return {
-      label: `📜 Dead Sea Scroll OCR · Needs human check${detail}`,
+      label: t('campaignHub.diagDssOcrDetail', { detail }),
       tone: 'dss',
     };
   }
@@ -467,14 +470,14 @@ function buildDiagnosticBadge(item: CampaignWordItem): {
       return { label: `⚠ ${reason}${suffix}`, tone: 'warning' };
     }
     return {
-      label: confStr ? `⚠ Low neural confidence (${confStr})` : '⚠ Needs human review',
+      label: confStr ? t('campaignHub.diagLowConf', { conf: confStr }) : t('campaignHub.diagNeedsReview'),
       tone: 'warning',
     };
   }
 
   if (tier === 'tier1_consensus') {
     return {
-      label: confStr ? `✓ Clean Kraken CTC (${confStr})` : '✓ Clean Kraken CTC',
+      label: confStr ? t('campaignHub.diagCleanKrakenConf', { conf: confStr }) : t('campaignHub.diagCleanKraken'),
       tone: 'clean',
     };
   }
@@ -485,13 +488,13 @@ function buildDiagnosticBadge(item: CampaignWordItem): {
 
   if (item.manuscriptId === '1qisa-a') {
     return {
-      label: '📜 Dead Sea Scroll OCR · Needs human check',
+      label: t('campaignHub.diagDssOcr'),
       tone: 'dss',
     };
   }
 
   if (confStr) {
-    return { label: `✓ Clean Kraken CTC (${confStr})`, tone: 'clean' };
+    return { label: t('campaignHub.diagCleanKrakenConf', { conf: confStr }), tone: 'clean' };
   }
 
   return null;
@@ -503,49 +506,50 @@ function buildCompactMobileStatus(
   isForeignProposal: boolean,
   isProposingFix: boolean,
   diagnosticBadge: { label: string; tone: 'warning' | 'dss' | 'clean' | 'verified' } | null,
+  t: TranslateFn,
 ): { label: string; tone: 'proposed' | 'confirmed' | 'flagged' | 'warning' | 'dss' | 'clean' } {
   if (isProposingFix) {
-    return { label: '✎ Drag box or tap spot', tone: 'proposed' };
+    return { label: t('campaignHub.mobileDragHint'), tone: 'proposed' };
   }
   if (boxKind === 'confirmed') {
     const who = item.confirmedByNames?.[0];
-    return { label: who ? `✓ Confirmed · ${who}` : '✓ Confirmed', tone: 'confirmed' };
+    return { label: who ? t('campaignHub.mobileConfirmedBy', { who }) : t('campaignHub.mobileConfirmed'), tone: 'confirmed' };
   }
   if (isForeignProposal) {
-    return { label: `Proposal · ${item.proposedByName || 'Steward'}`, tone: 'proposed' };
+    return { label: t('campaignHub.mobileProposalBy', { who: item.proposedByName || t('campaignHub.steward') }), tone: 'proposed' };
   }
   if (item.status === 'proposed') {
-    return { label: 'Your proposal · Awaiting 2nd', tone: 'proposed' };
+    return { label: t('campaignHub.mobileYourProposal'), tone: 'proposed' };
   }
   if (item.exceptionReason === 'illegible_scroll') {
-    return { label: '🌫 Marked hard to read', tone: 'flagged' };
+    return { label: t('campaignHub.diagHard'), tone: 'flagged' };
   }
   if (boxKind === 'flagged') {
-    return { label: '⚠ Flagged · Needs eyes', tone: 'flagged' };
+    return { label: t('campaignHub.mobileFlagged'), tone: 'flagged' };
   }
   if (diagnosticBadge) {
     const short = diagnosticBadge.label
-      .replace('Dead Sea Scroll OCR · Needs human check', 'DSS OCR · Needs check')
-      .replace('Low neural confidence', 'Low conf')
-      .replace('Clean Kraken CTC', 'Kraken CTC');
+      .replace(t('campaignHub.diagDssOcrRaw'), t('campaignHub.diagDssOcrShort'))
+      .replace(t('campaignHub.diagLowConfRaw'), t('campaignHub.diagLowConfShort'))
+      .replace(t('campaignHub.diagCleanKrakenRaw'), 'Kraken CTC');
     return {
       label: short,
       tone: diagnosticBadge.tone === 'verified' ? 'confirmed' : diagnosticBadge.tone,
     };
   }
-  return { label: 'Needs human eyes', tone: 'warning' };
+  return { label: t('campaignHub.mobileNeedsEyes'), tone: 'warning' };
 }
 
-function formatRelativeTime(ts: number): string {
+function formatRelativeTime(ts: number, t: TranslateFn): string {
   if (!ts) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 45) return 'Just now';
+  if (diffSec < 45) return t('campaignHub.timeJustNow');
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 60) return t('campaignHub.timeMinAgo', { n: diffMin });
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffHr < 24) return t('campaignHub.timeHrAgo', { n: diffHr });
   const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}d ago`;
+  return t('campaignHub.timeDayAgo', { n: diffDay });
 }
 
 function renderHighlightedEnglishVerse(
@@ -577,7 +581,7 @@ function renderHighlightedEnglishVerse(
   return fullVerse;
 }
 
-function buildInsightChipLabel(bundle: WordInsightBundle | null): string | null {
+function buildInsightChipLabel(bundle: WordInsightBundle | null, t: TranslateFn): string | null {
   if (!bundle) return null;
   const primaryNote = bundle.scribalNotes[0];
   if (primaryNote?.category === 'nomina-sacra') {
@@ -585,10 +589,10 @@ function buildInsightChipLabel(bundle: WordInsightBundle | null): string | null 
     return form ? `Nomina Sacra ${form}` : 'Nomina Sacra';
   }
   if (primaryNote?.category === 'tetragrammaton') {
-    return 'YHWH · LORD · Names of God';
+    return t('campaignHub.insightTetragrammaton');
   }
   if (bundle.wordFamily) {
-    return `${bundle.wordFamily.title} · Search`;
+    return t('campaignHub.insightWordFamily', { title: bundle.wordFamily.title });
   }
   if (primaryNote?.category === 'manuscript-script') {
     return primaryNote.title.split('·')[0].slice(0, 32);
@@ -604,6 +608,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onExploreConcordance,
   onCampaignUpdated,
 }) => {
+  const { t } = useLanguage();
   const voterUid = useMemo(() => getCampaignVoterUid(), []);
   const scholarHandle = useMemo(() => deriveScholarHandle(voterUid), [voterUid]);
 
@@ -778,7 +783,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       } catch (err) {
         if (!isSameSlugSilent) {
           setLoadError(
-            err instanceof Error ? err.message : 'Unable to load campaign ledger right now.',
+            err instanceof Error ? err.message : t('campaignHub.errLoadLedger'),
           );
         }
       } finally {
@@ -1190,7 +1195,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       verdict === 'yes' &&
       targetItem.status === 'proposed' &&
       targetItem.proposedByUid !== voterUid;
-    const proposerName = targetItem.proposedByName || 'a fellow steward';
+    const proposerName = targetItem.proposedByName || t('campaignHub.fellowSteward');
     const wordScript = formatManuscriptWordScript(
       targetItem.ancientWord || targetItem.origWord,
       targetItem.manuscriptId,
@@ -1216,20 +1221,20 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         setToast({
           id: Date.now(),
           tone: 'proposal',
-          text: 'Proposal live! Shown by default for the next witness to confirm.',
+          text: t('campaignHub.toastProposalLive'),
         });
       } else if (verdict === 'down') {
         setToast({
           id: Date.now(),
           tone: 'flagged',
-          text: `Flagged ${refLabel} (${wordScript}) for review — prioritized for community inspection.`,
+          text: t('campaignHub.toastFlagged', { ref: refLabel, word: wordScript }),
         });
       } else if (verdict === 'unreadable') {
         setSkippedKeys((prev) => ({ ...prev, [targetItem.wordKey]: true }));
         setToast({
           id: Date.now(),
           tone: 'flagged',
-          text: `Marked ${refLabel} (${wordScript}) too hard to read · Skipped to next word.`,
+          text: t('campaignHub.toastUnreadable', { ref: refLabel, word: wordScript }),
         });
       } else if (res.promoted || isSecondWitnessOnProposal) {
         const partner =
@@ -1239,13 +1244,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         setToast({
           id: Date.now(),
           tone: 'confirmed',
-          text: `Confirmed! You & ${partner} verified ${refLabel} (${wordScript}) — officially updated.`,
+          text: t('campaignHub.toastConfirmed2nd', { partner, ref: refLabel, word: wordScript }),
         });
       } else {
         setToast({
           id: Date.now(),
           tone: 'confirmed',
-          text: `Witness recorded on ${refLabel} (${wordScript}) · 1 more witness makes it official.`,
+          text: t('campaignHub.toastWitness1st', { ref: refLabel, word: wordScript }),
         });
       }
 
@@ -1260,7 +1265,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       setToast({
         id: Date.now(),
         tone: 'flagged',
-        text: err instanceof Error ? err.message : 'Could not save verification right now.',
+        text: err instanceof Error ? err.message : t('campaignHub.errSaveVerify'),
       });
     } finally {
       setSubmitting(false);
@@ -1294,15 +1299,15 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         setToast({
           id: Date.now(),
           tone: 'confirmed',
-          text: `Approved ${res.approvedCount} clean words in ${v.ref}${
-            res.promotedCount > 0 ? ` (${res.promotedCount} promoted to Confirmed)` : ''
-          }!`,
+          text: res.promotedCount > 0
+            ? t('campaignHub.toastApprovePromoted', { count: res.approvedCount, ref: v.ref, promoted: res.promotedCount })
+            : t('campaignHub.toastApproveClean', { count: res.approvedCount, ref: v.ref }),
         });
       } else {
         setToast({
           id: Date.now(),
           tone: 'confirmed',
-          text: `All clean Kraken words in ${v.ref} already have your witness.`,
+          text: t('campaignHub.toastAlreadyWitnessed', { ref: v.ref }),
         });
       }
 
@@ -1312,7 +1317,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       setToast({
         id: Date.now(),
         tone: 'flagged',
-        text: err instanceof Error ? err.message : 'Could not approve verse right now.',
+        text: err instanceof Error ? err.message : t('campaignHub.errApproveVerse'),
       });
     } finally {
       setApprovingVerseKey(null);
@@ -1506,12 +1511,12 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   }, [activeItem]);
 
   const insightChipLabel = useMemo(
-    () => buildInsightChipLabel(wordInsights),
+    () => buildInsightChipLabel(wordInsights, t),
     [wordInsights],
   );
 
   const diagnosticBadge = useMemo(
-    () => (activeItem ? buildDiagnosticBadge(activeItem) : null),
+    () => (activeItem ? buildDiagnosticBadge(activeItem, t) : null),
     [activeItem],
   );
 
@@ -1578,6 +1583,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         isForeignProposal,
         isProposingFix,
         diagnosticBadge,
+        t,
       )
     : null;
   const isVerifyWorkspaceActive = Boolean(
@@ -1592,16 +1598,16 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       <div className="ch-coverage-summary-top">
         <div className="ch-coverage-summary-titles">
           <span className="ch-coverage-summary-name">
-            {activeCampaign?.title || 'Advent & Nativity Scrolls'}
+            {activeCampaign?.title || t('campaignHub.defaultTitle')}
           </span>
           {activeCampaign && (
-            <span className="ch-season-tag">{getCampaignFocusPill(activeCampaign)}</span>
+            <span className="ch-season-tag">{getCampaignFocusPill(activeCampaign, t)}</span>
           )}
         </div>
         <span className="ch-hero-progress-label" data-testid="ch-hero-progress-label">
           {activeCampaign
-            ? `${coverage.pctAlignedOrConfirmed}% aligned · ${coverage.confirmed}/${coverage.total} confirmed`
-            : 'Loading campaign progress…'}
+            ? t('campaignHub.coverageSummary', { pct: coverage.pctAlignedOrConfirmed, confirmed: coverage.confirmed, total: coverage.total })
+            : t('campaignHub.loadingProgress')}
         </span>
       </div>
 
@@ -1648,16 +1654,15 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           >
             <span className="ch-awaiting-dot" aria-hidden="true" />
             <span>
-              {awaitingSecondCount}{' '}
               {awaitingSecondCount === 1
-                ? 'proposal awaiting a 2nd witness'
-                : 'proposals awaiting a 2nd witness'}
+                ? t('campaignHub.awaitingOne', { n: awaitingSecondCount })
+                : t('campaignHub.awaitingMany', { n: awaitingSecondCount })}
             </span>
           </button>
 
           <span className="ch-contrib-stat">
             <Users size={12} aria-hidden="true" />
-            <span>{activeCampaign?.contributorCount ?? 0} stewards</span>
+            <span>{t('campaignHub.stewardsCount', { n: activeCampaign?.contributorCount ?? 0 })}</span>
           </span>
         </div>
       </div>
@@ -1670,9 +1675,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       data-testid="ch-verify-mode-bar"
     >
       {!compact && queueSwitching && (
-        <span className="ch-verify-mode-status">Updating…</span>
+        <span className="ch-verify-mode-status">{t('campaignHub.updating')}</span>
       )}
-      <div className="ch-seg-toggle" role="group" aria-label="Verification queue mode">
+      <div className="ch-seg-toggle" role="group" aria-label={t('campaignHub.queueModeAria')}>
         <button
           type="button"
           className={`ch-seg-btn${queueMode === 'exceptions' ? ' is-active' : ''}`}
@@ -1685,7 +1690,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             setQueueMode('exceptions');
           }}
         >
-          {compact ? `Eyes (${exceptionQueueCount})` : `Needs Eyes (${exceptionQueueCount})`}
+          {compact ? t('campaignHub.modeEyesCompact', { n: exceptionQueueCount }) : t('campaignHub.modeEyesFull', { n: exceptionQueueCount })}
         </button>
         <button
           type="button"
@@ -1699,7 +1704,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             setQueueMode('all');
           }}
         >
-          {compact ? `All (${allQueueCount})` : `All Words (${allQueueCount})`}
+          {compact ? t('campaignHub.modeAllCompact', { n: allQueueCount }) : t('campaignHub.modeAllFull', { n: allQueueCount })}
         </button>
       </div>
     </div>
@@ -1753,7 +1758,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
         className={`ch-verse-ribbon${compact ? ' is-mobile' : ' is-desktop'}`}
         data-testid="ch-verse-ribbon"
         dir={isHeb ? 'rtl' : 'ltr'}
-        aria-label="Verse word sequence"
+        aria-label={t('campaignHub.wordSeqAria')}
       >
         {verseSiblingWords.map((w) => {
           const isTarget = w.wordKey === activeItem.wordKey;
@@ -1910,7 +1915,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         height: `${activeItem.aiBoxPct.h}%`,
                       }}
                     >
-                      <span className="ch-box-ai-compare-tag">AI</span>
+                      <span className="ch-box-ai-compare-tag">{t('campaignHub.aiTag')}</span>
                     </div>
                   )}
 
@@ -2033,13 +2038,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             className="ch-zoom-controls"
             data-testid="ch-zoom-controls"
             role="group"
-            aria-label="Manuscript zoom controls"
+            aria-label={t('campaignHub.zoomControlsAria')}
           >
             <button
               type="button"
               className="ch-zoom-btn"
               data-testid="ch-zoom-out-btn"
-              aria-label="Zoom out"
+              aria-label={t('campaignHub.zoomOut')}
               disabled={zoomState.zoom <= 1.02}
               onClick={(e) => {
                 e.stopPropagation();
@@ -2059,13 +2064,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 updateZoomState(DEFAULT_ZOOM);
               }}
             >
-              {zoomState.zoom > 1.02 ? `${zoomState.zoom.toFixed(1)}× Reset` : '1.0×'}
+              {zoomState.zoom > 1.02 ? t('campaignHub.zoomReset', { z: zoomState.zoom.toFixed(1) }) : '1.0×'}
             </button>
             <button
               type="button"
               className="ch-zoom-btn"
               data-testid="ch-zoom-in-btn"
-              aria-label="Zoom in"
+              aria-label={t('campaignHub.zoomIn')}
               disabled={zoomState.zoom >= 4.95}
               onClick={(e) => {
                 e.stopPropagation();
@@ -2092,7 +2097,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             }}
           >
             <Eye size={11} aria-hidden="true" />
-            <span>Words</span>
+            <span>{t('campaignHub.words')}</span>
           </button>
 
           <button
@@ -2107,12 +2112,12 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             {folioViewMode === 'zoomed' ? (
               <>
                 <Maximize2 size={11} aria-hidden="true" />
-                <span>Full Folio</span>
+                <span>{t('campaignHub.fullFolio')}</span>
               </>
             ) : (
               <>
                 <ZoomIn size={11} aria-hidden="true" />
-                <span>Focus</span>
+                <span>{t('campaignHub.focus')}</span>
               </>
             )}
           </button>
@@ -2139,7 +2144,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             >
               <Check size={14} aria-hidden="true" />
               <span>
-                {submitting ? 'Saving…' : compactLabels ? 'Save Fix' : 'Save Proposal'}
+                {submitting ? t('campaignHub.saving') : compactLabels ? t('campaignHub.saveFix') : t('campaignHub.saveProposal')}
               </span>
             </button>
             <button
@@ -2153,7 +2158,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               }}
             >
               <RotateCcw size={13} aria-hidden="true" />
-              <span>Reset</span>
+              <span>{t('campaignHub.reset')}</span>
             </button>
             <button
               type="button"
@@ -2164,9 +2169,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 setIsProposingFix(false);
                 setDraftBox(null);
               }}
-            >
-              Cancel
-            </button>
+            >{
+              t('campaignHub.cancel')
+            }</button>
           </>
         ) : isForeignProposal ? (
           <>
@@ -2178,7 +2183,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               onClick={() => void handleVote('yes')}
             >
               <Check size={14} aria-hidden="true" />
-              <span>{compactLabels ? 'Confirm 2nd' : 'Confirm as 2nd Witness'}</span>
+              <span>{compactLabels ? t('campaignHub.confirm2nd') : t('campaignHub.confirm2ndWitness')}</span>
             </button>
             <button
               ref={flagBtnRef}
@@ -2186,13 +2191,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               className={`ch-dock-btn ch-dock-btn--flag${flagMenuOpen ? ' is-open' : ''}`}
               data-testid="ch-flag-btn"
               disabled={submitting}
-              aria-label="Flag box or scroll"
+              aria-label={t('campaignHub.flagAria')}
               aria-expanded={flagMenuOpen}
               aria-haspopup="menu"
               onClick={openOrToggleFlagMenu}
             >
               <ThumbsDown size={13} aria-hidden="true" />
-              <span>Flag</span>
+              <span>{t('campaignHub.flag')}</span>
             </button>
             <button
               type="button"
@@ -2207,7 +2212,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               }}
             >
               <Pencil size={13} aria-hidden="true" />
-              <span>{compactLabels ? 'Adjust' : 'Adjust Proposal'}</span>
+              <span>{compactLabels ? t('campaignHub.adjust') : t('campaignHub.adjustProposal')}</span>
             </button>
             <button
               type="button"
@@ -2215,9 +2220,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               data-testid="ch-skip-btn"
               disabled={submitting}
               onClick={handleSkipItem}
-            >
-              Skip
-            </button>
+            >{
+              t('campaignHub.skip')
+            }</button>
           </>
         ) : (
           <>
@@ -2229,7 +2234,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               onClick={() => void handleVote('yes')}
             >
               <Check size={14} aria-hidden="true" />
-              <span>{compactLabels ? 'Accurate' : 'Box is Accurate'}</span>
+              <span>{compactLabels ? t('campaignHub.accurate') : t('campaignHub.boxAccurate')}</span>
             </button>
             <button
               ref={flagBtnRef}
@@ -2237,13 +2242,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               className={`ch-dock-btn ch-dock-btn--flag${flagMenuOpen ? ' is-open' : ''}`}
               data-testid="ch-flag-btn"
               disabled={submitting}
-              aria-label="Flag box or scroll"
+              aria-label={t('campaignHub.flagAria')}
               aria-expanded={flagMenuOpen}
               aria-haspopup="menu"
               onClick={openOrToggleFlagMenu}
             >
               <ThumbsDown size={13} aria-hidden="true" />
-              <span>Flag</span>
+              <span>{t('campaignHub.flag')}</span>
             </button>
             <button
               type="button"
@@ -2258,7 +2263,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               }}
             >
               <Pencil size={13} aria-hidden="true" />
-              <span>{compactLabels ? 'Fix' : 'Propose Fix'}</span>
+              <span>{compactLabels ? t('campaignHub.fix') : t('campaignHub.proposeFix')}</span>
             </button>
             <button
               type="button"
@@ -2279,7 +2284,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     <section
       className={`ch-shell${isVerifyWorkspaceActive ? ' is-verify-active' : ''}`}
       data-testid="campaign-hub"
-      aria-label="Manuscript Validation Campaign Hub"
+      aria-label={t('campaignHub.hubAria')}
     >
       {/* 1. Slim Unified Campaign Header + 3px Bottom 3-Layer Hairline Progress */}
       <header className="ch-header" data-testid="ch-header">
@@ -2290,10 +2295,10 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               className="ch-header-btn ch-back-btn"
               data-testid="ch-back-btn"
               onClick={onClose}
-              aria-label="Back to Bible"
+              aria-label={t('campaignHub.backToBible')}
             >
               <ChevronLeft size={15} aria-hidden="true" />
-              <span className="ch-back-label">Bible</span>
+              <span className="ch-back-label">{t('campaignHub.bible')}</span>
             </button>
 
             <button
@@ -2301,10 +2306,10 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               className="ch-header-btn ch-campaign-pill"
               data-testid="ch-campaign-switcher-btn"
               onClick={() => setSwitcherOpen(true)}
-              aria-label="Switch active campaign"
+              aria-label={t('campaignHub.switchCampaign')}
             >
               <span className="ch-campaign-pill-label">
-                {activeCampaign?.title || 'Advent & Nativity Scrolls'}
+                {activeCampaign?.title || t('campaignHub.defaultTitle')}
               </span>
               {activeCampaign && (
                 <span className="ch-campaign-pill-pct">
@@ -2316,7 +2321,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
 
             {activeCampaign && (
               <span className="ch-season-tag ch-desktop-only">
-                {getCampaignFocusPill(activeCampaign)}
+                {getCampaignFocusPill(activeCampaign, t)}
               </span>
             )}
           </div>
@@ -2334,7 +2339,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 }}
               >
                 <span className="ch-awaiting-dot" aria-hidden="true" />
-                <span>{awaitingSecondCount} awaiting 2nd</span>
+                <span>{t('campaignHub.awaitingShort', { n: awaitingSecondCount })}</span>
               </button>
             )}
 
@@ -2352,7 +2357,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 setIdentityError(null);
                 setIdentityOpen(true);
               }}
-              aria-label="Edit your display name on the witness ledger"
+              aria-label={t('campaignHub.editNameAria')}
             >
               <span className="ch-identity-pill-name">{displayName}</span>
               <Pencil size={11} aria-hidden="true" />
@@ -2367,7 +2372,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           aria-valuenow={Math.round(coverage.pctAlignedOrConfirmed)}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Campaign 3-layer coverage progress"
+          aria-label={t('campaignHub.coverageAria')}
         >
           <div
             className="ch-progress-fill-confirmed"
@@ -2385,14 +2390,14 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       {/* 2. Compact Single-Row Tabs Strip */}
       <div className="ch-tabs-strip">
         <div className="ch-tabs-inner">
-          <nav className="ch-tabs" data-testid="ch-tabs" aria-label="Campaign views">
+          <nav className="ch-tabs" data-testid="ch-tabs" aria-label={t('campaignHub.viewsAria')}>
             <button
               type="button"
               className={`ch-tab-btn${activeTab === 'verify' ? ' is-active' : ''}`}
               data-testid="ch-tab-verify"
               onClick={() => setActiveTab('verify')}
             >
-              <span>Verify</span>
+              <span>{t('campaignHub.tabVerify')}</span>
               {(queueMode === 'exceptions' ? exceptionQueueCount : allQueueCount) > 0 && (
                 <span className="ch-tab-count">
                   {queueMode === 'exceptions' ? exceptionQueueCount : allQueueCount}
@@ -2406,7 +2411,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               data-testid="ch-tab-verses"
               onClick={() => setActiveTab('verses')}
             >
-              <span>Verses</span>
+              <span>{t('campaignHub.tabVerses')}</span>
               {detail?.verses && <span className="ch-tab-count">{detail.verses.length}</span>}
             </button>
 
@@ -2416,7 +2421,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               data-testid="ch-tab-stewards"
               onClick={() => setActiveTab('stewards')}
             >
-              <span>Stewards</span>
+              <span>{t('campaignHub.tabStewards')}</span>
             </button>
           </nav>
 
@@ -2451,7 +2456,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                     setIdentityOpen(true);
                   }}
                 >
-                  Saved as {displayName} · Set your name →
+                  {t('campaignHub.savedAsSetName', { name: displayName })}
                 </button>
               )}
             </div>
@@ -2459,7 +2464,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               type="button"
               className="ch-toast-close"
               onClick={() => setToast(null)}
-              aria-label="Dismiss notification"
+              aria-label={t('campaignHub.dismiss')}
             >
               <X size={14} />
             </button>
@@ -2468,22 +2473,22 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
 
         {loading && !detail ? (
           <div className="ch-empty-queue-card">
-            <h2 className="ch-empty-queue-title">Opening Manuscript Ledger…</h2>
+            <h2 className="ch-empty-queue-title">{t('campaignHub.opening')}</h2>
             <p className="ch-empty-queue-body">
-              Loading ancient folio alignments and live community witness progress.
+              {t('campaignHub.loadingBody')}
             </p>
           </div>
         ) : loadError && !detail ? (
           <div className="ch-empty-queue-card">
-            <h2 className="ch-empty-queue-title">Connection Paused</h2>
+            <h2 className="ch-empty-queue-title">{t('campaignHub.connPaused')}</h2>
             <p className="ch-empty-queue-body">{loadError}</p>
             <button
               type="button"
               className="ch-dock-btn ch-dock-btn--fix"
               onClick={() => void loadCampaignData(activeSlug, { mode: queueMode })}
-            >
-              Retry
-            </button>
+            >{
+              t('campaignHub.retry')
+            }</button>
           </div>
         ) : null}
 
@@ -2494,13 +2499,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               <div className="ch-empty-queue-card" data-testid="ch-empty-queue">
                 <h2 className="ch-empty-queue-title">
                   {queueMode === 'exceptions'
-                    ? 'All Exceptions Reviewed'
-                    : 'All Queued Words Reviewed'}
+                    ? t('campaignHub.allExceptions')
+                    : t('campaignHub.allQueued')}
                 </h2>
                 <p className="ch-empty-queue-body">
-                  Thank you, {displayName}. You have reviewed every{' '}
-                  {queueMode === 'exceptions' ? 'exception and scroll item' : 'open word'} in{' '}
-                  <strong>{activeCampaign?.title}</strong>.
+                  {queueMode === 'exceptions'
+                    ? t('campaignHub.emptyExceptionsBody', { name: displayName, campaign: activeCampaign?.title ?? "" })
+                    : t('campaignHub.emptyAllBody', { name: displayName, campaign: activeCampaign?.title ?? "" })}
                 </p>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
                   {queueMode === 'exceptions' && allQueueCount > 0 && (
@@ -2513,23 +2518,23 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         setQueueMode('all');
                       }}
                     >
-                      Review All Words ({allQueueCount})
+                      {t('campaignHub.reviewAllWords', { n: allQueueCount })}
                     </button>
                   )}
                   <button
                     type="button"
                     className="ch-dock-btn ch-dock-btn--fix"
                     onClick={() => setActiveTab('verses')}
-                  >
-                    Browse Verses
-                  </button>
+                  >{
+                    t('campaignHub.browseVerses')
+                  }</button>
                   <button
                     type="button"
                     className="ch-dock-btn"
                     onClick={() => setSwitcherOpen(true)}
-                  >
-                    Switch Campaign
-                  </button>
+                  >{
+                    t('campaignHub.switchCampaignBtn')
+                  }</button>
                 </div>
               </div>
             ) : isMobile ? (
@@ -2555,7 +2560,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         onClick={() => setCompareAiBox((prev) => !prev)}
                       >
                         <Eye size={11} aria-hidden="true" />
-                        <span>AI</span>
+                        <span>{t('campaignHub.aiTag')}</span>
                       </button>
                     )}
                   </div>
@@ -2582,7 +2587,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                           onClick={() => setInsightOpen(true)}
                         >
                           <Sparkles size={10} aria-hidden="true" />
-                          <span>Insight</span>
+                          <span>{t('campaignHub.insight')}</span>
                         </button>
                       )}
                       <button
@@ -2590,9 +2595,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         className="ch-mobile-verse-btn"
                         data-testid="ch-mobile-verse-trigger"
                         onClick={() => setInsightOpen(true)}
-                        aria-label="Open full verse and scribal insight sheet"
+                        aria-label={t('campaignHub.openInsightAria')}
                       >
-                        <span>Verse</span>
+                        <span>{t('campaignHub.verse')}</span>
                         <span className="ch-mobile-verse-more" aria-hidden="true">
                           ›
                         </span>
@@ -2604,7 +2609,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   {isProposingFix ? (
                     <div className="ch-mobile-edit-row">
                       <span className="ch-mobile-edit-hint">
-                        Drag box or handles:{' '}
+                        {t('campaignHub.dragBoxHandles')}{' '}
                         {formatManuscriptWordScript(
                           activeItem.ancientWord || activeItem.origWord,
                           activeItem.manuscriptId,
@@ -2617,9 +2622,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         data-testid="ch-edit-unreadable-btn"
                         disabled={submitting}
                         onClick={() => void handleVote('unreadable')}
-                      >
-                        Too hard to read?
-                      </button>
+                      >{
+                        t('campaignHub.tooHardBtn')
+                      }</button>
                     </div>
                   ) : peekedWord ? (
                     <div className="ch-mobile-peek-row" data-testid="ch-peek-bar">
@@ -2643,7 +2648,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         <span
                           className={`ch-peek-status is-${resolveNeighborTone(peekedWord, voterUid)}`}
                         >
-                          {getNeighborStatusLabel(peekedWord, voterUid)}
+                          {getNeighborStatusLabel(peekedWord, voterUid, t)}
                         </span>
                       </div>
                       <div className="ch-peek-actions">
@@ -2663,9 +2668,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                             setFocusedWordKey(peekedWord.wordKey);
                             setPeekWordKey(null);
                           }}
-                        >
-                          Verify this
-                        </button>
+                        >{
+                          t('campaignHub.verifyThis')
+                        }</button>
                       </div>
                     </div>
                   ) : (
@@ -2697,7 +2702,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                           type="button"
                           className="ch-mobile-preview-btn"
                           onClick={() => setInsightOpen(true)}
-                          aria-label="Open full verse and zoomed word preview"
+                          aria-label={t('campaignHub.openPreviewAria')}
                         >
                           <div className="ch-preview-frame is-mini-ribbon" aria-hidden="true">
                             <div
@@ -2760,30 +2765,26 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                     <span className="ch-context-banner-text">
                       {activeBoxKind === 'confirmed' ? (
                         <>
-                          Confirmed by{' '}
-                          {activeItem.confirmedByNames?.length
-                            ? activeItem.confirmedByNames.join(' & ')
-                            : 'Community Consensus'}
+                          {t('campaignHub.confirmedBy', { names: activeItem.confirmedByNames?.length ? activeItem.confirmedByNames.join(' & ') : t('campaignHub.consensus') })}
                         </>
                       ) : isForeignProposal ? (
                         <>
-                          Proposed by {activeItem.proposedByName || 'a fellow steward'} · Confirm as
-                          2nd witness to finalize
+                          {t('campaignHub.proposedByBanner', { name: activeItem.proposedByName || t('campaignHub.fellowSteward') })}
                         </>
                       ) : activeItem.status === 'proposed' ? (
-                        <>Your proposal is live · Awaiting a 2nd witness to finalize</>
+                        <>{t('campaignHub.bProposalLive')}</>
                       ) : activeItem.status === 'pending_consensus' && activeItem.yesVotes >= 1 ? (
-                        <>1 witness confirmed · Your confirmation makes it official</>
+                        <>{t('campaignHub.bOneWitness')}</>
                       ) : activeItem.exceptionReason === 'illegible_scroll' ? (
-                        <>🌫 Marked hard to read · Confirm if legible or skip</>
+                        <>{t('campaignHub.bHard')}</>
                       ) : activeBoxKind === 'flagged' ? (
-                        <>Flagged for review · Confirm or propose the exact spot</>
+                        <>{t('campaignHub.bFlagged')}</>
                       ) : activeItem.moeTier === 'dss_cv_ocr' ? (
-                        <>Dead Sea Scroll CV/OCR box · Needs 2 human witnesses</>
+                        <>{t('campaignHub.bDss')}</>
                       ) : activeItem.moeTier === 'tier1_consensus' ? (
-                        <>Kraken CTC aligned box · Confirm to lock in CC0-1.0 archive</>
+                        <>{t('campaignHub.bKraken')}</>
                       ) : (
-                        <>Needs human eyes · Confirm or adjust the exact word box</>
+                        <>{t('campaignHub.bNeeds')}</>
                       )}
                     </span>
 
@@ -2795,7 +2796,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         onClick={() => setCompareAiBox((prev) => !prev)}
                       >
                         <Eye size={12} aria-hidden="true" />
-                        <span>{compareAiBox ? 'Hide AI box' : 'Compare AI box'}</span>
+                        <span>{compareAiBox ? t('campaignHub.hideAi') : t('campaignHub.compareAi')}</span>
                       </button>
                     )}
                   </div>
@@ -2900,7 +2901,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                                     voterUid,
                                   )}`}
                                 >
-                                  {getNeighborStatusLabel(peekedWord, voterUid)}
+                                  {getNeighborStatusLabel(peekedWord, voterUid, t)}
                                 </span>
                               </div>
                               <div className="ch-peek-actions">
@@ -2920,15 +2921,14 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                                     setFocusedWordKey(peekedWord.wordKey);
                                     setPeekWordKey(null);
                                   }}
-                                >
-                                  Verify this
-                                </button>
+                                >{
+                                  t('campaignHub.verifyThis')
+                                }</button>
                               </div>
                             </div>
                           ) : (
                             <span className="ch-ribbon-kicker">
-                              Verse Words ({verseSiblingWords.length}) · Tap a word to locate it on
-                              the scroll
+                              {t('campaignHub.verseWordsKicker', { n: verseSiblingWords.length })}
                             </span>
                           )}
                         </div>
@@ -2969,7 +2969,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                       </div>
                       <div className="ch-preview-meta">
                         <div className="ch-preview-meta-head">
-                          <span className="ch-preview-kicker">2.2× Word Preview</span>
+                          <span className="ch-preview-kicker">{t('campaignHub.preview')}</span>
                           {isProposingFix && (
                             <button
                               type="button"
@@ -2977,17 +2977,17 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                               data-testid="ch-edit-unreadable-btn"
                               disabled={submitting}
                               onClick={() => void handleVote('unreadable')}
-                            >
-                              Too hard to read?
-                            </button>
+                            >{
+                              t('campaignHub.tooHardBtn')
+                            }</button>
                           )}
                         </div>
                         <span className="ch-preview-caption">
                           {isProposingFix
-                            ? 'Drag box, corners, or edges on the scroll — live magnification updates here.'
+                            ? t('campaignHub.dragHint')
                             : isForeignProposal
-                              ? `Showing ${activeItem.proposedByName || 'proposed'} box. Scroll or pinch to zoom 1×–5×.`
-                              : 'Scroll or pinch to zoom 1×–5× to inspect letter strokes.'}
+                              ? t('campaignHub.previewForeignBox', { name: activeItem.proposedByName || t('campaignHub.proposedWord') })
+                              : t('campaignHub.zoomHint')}
                         </span>
                       </div>
                     </div>
@@ -3009,7 +3009,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                                 className="ch-inline-insight-more"
                                 onClick={() => setInsightOpen(true)}
                               >
-                                All notes ({wordInsights.scribalNotes.length})
+                                {t('campaignHub.allNotes', { n: wordInsights.scribalNotes.length })}
                               </button>
                             )}
                           </div>
@@ -3062,28 +3062,28 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           <div className="ch-verses-wrap" data-testid="ch-verses-board">
             {renderCoverageSummaryCard(false)}
 
-            <div className="ch-filter-row" role="group" aria-label="Filter verses">
+            <div className="ch-filter-row" role="group" aria-label={t('campaignHub.filterAria')}>
               <button
                 type="button"
                 className={`ch-filter-pill${verseFilter === 'all' ? ' is-active' : ''}`}
                 onClick={() => setVerseFilter('all')}
               >
-                All Verses ({detail.verses.length})
+                {t('campaignHub.allVersesFilter', { n: detail.verses.length })}
               </button>
               <button
                 type="button"
                 className={`ch-filter-pill${verseFilter === 'needs-witness' ? ' is-active' : ''}`}
                 onClick={() => setVerseFilter('needs-witness')}
-              >
-                Awaiting 2nd Witness
-              </button>
+              >{
+                t('campaignHub.awaiting2ndFilter')
+              }</button>
               <button
                 type="button"
                 className={`ch-filter-pill${verseFilter === 'unverified' ? ' is-active' : ''}`}
                 onClick={() => setVerseFilter('unverified')}
-              >
-                In Progress
-              </button>
+              >{
+                t('campaignHub.inProgressFilter')
+              }</button>
             </div>
 
             {filteredVerses.map((v) => {
@@ -3117,11 +3117,10 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                     <span className="ch-verse-board-title">{v.ref}</span>
                     <span className="ch-verse-board-stats">
                       <span>
-                        {vm.confirmedCount} confirmed · {vm.neuralAlignedCount} neural-aligned ·{' '}
-                        {vm.needsHumanCount} exceptions
+                        {t('campaignHub.verseStats', { confirmed: vm.confirmedCount, neural: vm.neuralAlignedCount, exceptions: vm.needsHumanCount })}
                       </span>
                       {v.proposedCount > 0 && (
-                        <span style={{ color: '#0369a1' }}>· {v.proposedCount} proposed</span>
+                        <span style={{ color: '#0369a1' }}>· {t('campaignHub.verseProposedCount', { n: v.proposedCount })}</span>
                       )}
                     </span>
                   </button>
@@ -3152,16 +3151,16 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                       >
                         <span>
                           {isApproving
-                            ? 'Approving…'
+                            ? t('campaignHub.approving')
                             : allCleanWitnessed
-                              ? '✓ Clean Words Witnessed'
-                              : '✓ Approve Clean Verse'}
+                              ? t('campaignHub.cleanWordsWitnessed')
+                              : t('campaignHub.approveCleanVerse')}
                         </span>
                       </button>
                       <span className="ch-verse-batch-hint">
                         {vm.unvotedCleanWords.length > 0
-                          ? `${vm.unvotedCleanWords.length} clean Kraken words`
-                          : `${vm.neuralAlignedCount} clean Kraken words`}
+                          ? t('campaignHub.cleanKrakenWords', { n: vm.unvotedCleanWords.length })
+                          : t('campaignHub.cleanKrakenWords', { n: vm.neuralAlignedCount })}
                       </span>
                     </div>
                   )}
@@ -3211,8 +3210,8 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             {/* Zero-Auth Contributor Identity Card */}
             <section className="ch-card" data-testid="ch-stewards-identity-card">
               <div className="ch-card-head">
-                <h2 className="ch-card-title">Your Name on the Ledger</h2>
-                <span className="ch-season-tag">Zero-Auth Identity</span>
+                <h2 className="ch-card-title">{t('campaignHub.nameTitle')}</h2>
+                <span className="ch-season-tag">{t('campaignHub.zeroAuth')}</span>
               </div>
               <form
                 style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}
@@ -3225,7 +3224,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   type="text"
                   className="ch-inline-name-input"
                   style={{ maxWidth: 280 }}
-                  placeholder={`e.g. Sarah K. (currently ${displayName})`}
+                  placeholder={t('campaignHub.inlineNamePlaceholder', { name: displayName })}
                   maxLength={32}
                   value={inlineNameDraft}
                   onChange={(e) => setInlineNameDraft(e.target.value)}
@@ -3234,11 +3233,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   type="submit"
                   className="ch-inline-name-save"
                   disabled={inlineNameDraft.trim().length < 2}
-                >
-                  Update Name
-                </button>
+                >{
+                  t('campaignHub.updateName')
+                }</button>
                 <span style={{ fontSize: '0.78rem', color: 'var(--ch-ink-muted)' }}>
-                  Signed as <strong>{displayName}</strong>
+                  {t('campaignHub.signedAs', { name: displayName })}
                 </span>
               </form>
             </section>
@@ -3246,39 +3245,38 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             {/* Leaderboard */}
             <section className="ch-card" data-testid="ch-leaderboard">
               <div className="ch-card-head">
-                <h2 className="ch-card-title">Stewards Leaderboard</h2>
-                <div className="ch-seg-toggle" role="group" aria-label="Leaderboard scope">
+                <h2 className="ch-card-title">{t('campaignHub.leaderboard')}</h2>
+                <div className="ch-seg-toggle" role="group" aria-label={t('campaignHub.lbScope')}>
                   <button
                     type="button"
                     className={`ch-seg-btn${leaderboardScope === 'campaign' ? ' is-active' : ''}`}
                     onClick={() => setLeaderboardScope('campaign')}
-                  >
-                    This Campaign
-                  </button>
+                  >{
+                    t('campaignHub.thisCampaign')
+                  }</button>
                   <button
                     type="button"
                     className={`ch-seg-btn${leaderboardScope === 'all-time' ? ' is-active' : ''}`}
                     onClick={() => setLeaderboardScope('all-time')}
-                  >
-                    All-Time
-                  </button>
+                  >{
+                    t('campaignHub.allTime')
+                  }</button>
                 </div>
               </div>
 
               {leaderboardRows.length === 0 ? (
                 <p className="ch-empty-queue-body" style={{ textAlign: 'left' }}>
-                  No steward contributions recorded in this campaign yet. Confirm or propose a
-                  word to sign the first entry on the ledger.
+                  {t('campaignHub.noStewardContribs')}
                 </p>
               ) : (
                 <table className="ch-lb-table">
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>Steward</th>
-                      <th className="is-num">Confirmed</th>
-                      <th className="is-num">Proposals</th>
-                      <th className="is-num">Total</th>
+                      <th>{t('campaignHub.steward')}</th>
+                      <th className="is-num">{t('campaignHub.confirmed')}</th>
+                      <th className="is-num">{t('campaignHub.proposals')}</th>
+                      <th className="is-num">{t('campaignHub.total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3301,7 +3299,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                           <td>{row.rank}</td>
                           <td>
                             <span>{row.displayName}</span>
-                            {isYou && <span className="ch-you-badge">You</span>}
+                            {isYou && <span className="ch-you-badge">{t('campaignHub.you')}</span>}
                           </td>
                           <td className="is-num">{confirmed}</td>
                           <td className="is-num">{proposals}</td>
@@ -3322,11 +3320,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                     borderTop: '1px solid var(--ch-border)',
                   }}
                 >
-                  Your ledger stats ({displayName}):{' '}
-                  <strong style={{ color: 'var(--ch-gold)' }}>
-                    {myProfile.verificationsCount} total
-                  </strong>{' '}
-                  · {myProfile.confirmationsCount} confirmed · {myProfile.proposalsCount} proposals
+                  {t('campaignHub.yourLedgerStats', { name: displayName, total: myProfile.verificationsCount, confirmed: myProfile.confirmationsCount, proposals: myProfile.proposalsCount })}
                 </div>
               )}
             </section>
@@ -3334,13 +3328,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             {/* Live Witness Ledger */}
             <section className="ch-card" data-testid="ch-activity-feed">
               <div className="ch-card-head">
-                <h2 className="ch-card-title">Live Witness Ledger</h2>
-                <span className="ch-season-tag">Recent Activity</span>
+                <h2 className="ch-card-title">{t('campaignHub.liveLedger')}</h2>
+                <span className="ch-season-tag">{t('campaignHub.recent')}</span>
               </div>
 
               {activityRows.length === 0 ? (
                 <p className="ch-empty-queue-body" style={{ textAlign: 'left' }}>
-                  Recent confirmations and proposals will appear here in real time.
+                  {t('campaignHub.noActivityYet')}
                 </p>
               ) : (
                 <div className="ch-activity-list">
@@ -3348,7 +3342,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                     <div key={act.id} className="ch-activity-item">
                       <span>{act.message}</span>
                       <span className="ch-activity-time">
-                        {formatRelativeTime(act.createdAt)}
+                        {formatRelativeTime(act.createdAt, t)}
                       </span>
                     </div>
                   ))}
@@ -3359,13 +3353,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             {/* Open-Science CC0-1.0 Scripture Pixels Archive Card */}
             <section className="ch-card ch-spix-card" data-testid="ch-spix-export-card">
               <div className="ch-card-head">
-                <h2 className="ch-card-title">Open-Science CC0-1.0 Archive</h2>
+                <h2 className="ch-card-title">{t('campaignHub.archive')}</h2>
                 <span className="ch-season-tag">CC0-1.0 · .spix.json</span>
               </div>
               <p className="ch-spix-body">
-                Every 2-witness confirmation feeds back into the open CC0-1.0 Scripture Pixels (
-                <code>.spix.json</code>) benchmark dataset for biblical paleography and alignment
-                researchers worldwide.
+                {t('campaignHub.archiveBody')}
               </p>
               <div className="ch-spix-actions">
                 <a
@@ -3377,7 +3369,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   data-testid="ch-spix-download-link"
                 >
                   <Download size={14} aria-hidden="true" />
-                  <span>Download .spix.json Patch</span>
+                  <span>{t('campaignHub.download')}</span>
                 </a>
                 <a
                   href="https://github.com/joeyspinny/scripture-pixels"
@@ -3408,16 +3400,16 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               className="ch-modal-sheet"
               role="dialog"
               aria-modal="true"
-              aria-label="Choose verification campaign"
+              aria-label={t('campaignHub.chooseAria')}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="ch-modal-head">
-                <h2 className="ch-modal-title">Scripture Pixels Campaigns</h2>
+                <h2 className="ch-modal-title">{t('campaignHub.campaigns')}</h2>
                 <button
                   type="button"
                   className="ch-modal-close"
                   onClick={() => setSwitcherOpen(false)}
-                  aria-label="Close campaign switcher"
+                  aria-label={t('campaignHub.closeSwitcher')}
                 >
                   <X size={16} />
                 </button>
@@ -3426,15 +3418,15 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               <div className="ch-hero-legend-row ch-switcher-legend">
                 <span className="ch-legend-item">
                   <span className="ch-legend-dot is-confirmed" aria-hidden="true" />
-                  <span>Human Confirmed</span>
+                  <span>{t('campaignHub.legendHuman')}</span>
                 </span>
                 <span className="ch-legend-item">
                   <span className="ch-legend-dot is-neural" aria-hidden="true" />
-                  <span>Neural-Aligned (Kraken CTC)</span>
+                  <span>{t('campaignHub.legendNeural')}</span>
                 </span>
                 <span className="ch-legend-item">
                   <span className="ch-legend-dot is-needs-eyes" aria-hidden="true" />
-                  <span>Needs Human Eyes</span>
+                  <span>{t('campaignHub.legendNeeds')}</span>
                 </span>
               </div>
 
@@ -3457,9 +3449,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                     }}
                   >
                     <div className="ch-switcher-top">
-                      <span className="ch-season-tag">{getCampaignFocusPill(camp)}</span>
+                      <span className="ch-season-tag">{getCampaignFocusPill(camp, t)}</span>
                       <span className="ch-switcher-pct">
-                        {cCov.pctAlignedOrConfirmed}% aligned · {cCov.confirmed}/{cCov.total}
+                        {t('campaignHub.switcherPct', { pct: cCov.pctAlignedOrConfirmed, confirmed: cCov.confirmed, total: cCov.total })}
                       </span>
                     </div>
                     <span className="ch-switcher-name">{camp.title}</span>
@@ -3476,10 +3468,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                       />
                     </div>
                     <p className="ch-switcher-desc">
-                      {cCov.confirmed} confirmed · {cCov.neuralAligned} neural-aligned ·{' '}
-                      {cCov.needsHuman} need eyes · {camp.contributorCount} stewards
+                      {t('campaignHub.switcherDesc', { confirmed: cCov.confirmed, neural: cCov.neuralAligned, needs: cCov.needsHuman, stewards: camp.contributorCount })}
                       {camp.awaitingSecondWitnessCount > 0
-                        ? ` · ${camp.awaitingSecondWitnessCount} awaiting 2nd witness`
+                        ? t('campaignHub.switcherAwaiting', { n: camp.awaitingSecondWitnessCount })
                         : ''}
                     </p>
                   </button>
@@ -3503,7 +3494,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               className="ch-modal-sheet"
               role="dialog"
               aria-modal="true"
-              aria-label="Your name on the witness ledger"
+              aria-label={t('campaignHub.nameAria')}
               onClick={(e) => e.stopPropagation()}
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -3513,20 +3504,19 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               }}
             >
               <div className="ch-modal-head">
-                <h2 className="ch-modal-title">Your Name on the Ledger</h2>
+                <h2 className="ch-modal-title">{t('campaignHub.nameTitle')}</h2>
                 <button
                   type="button"
                   className="ch-modal-close"
                   onClick={() => setIdentityOpen(false)}
-                  aria-label="Close name editor"
+                  aria-label={t('campaignHub.closeName')}
                 >
                   <X size={16} />
                 </button>
               </div>
 
               <p className="ch-switcher-desc" style={{ fontSize: '0.82rem' }}>
-                Your name appears alongside your confirmations and box proposals (for example,
-                “Proposed by Sarah K.”). No account or password is required.
+                {t('campaignHub.nameModalDesc')}
               </p>
 
               <input
@@ -3534,7 +3524,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 className="ch-inline-name-input"
                 data-testid="ch-identity-input"
                 style={{ maxWidth: '100%', height: 38, borderRadius: 10 }}
-                placeholder={`e.g. Sarah K. (or keep ${scholarHandle})`}
+                placeholder={t('campaignHub.nameModalPlaceholder', { handle: scholarHandle })}
                 maxLength={32}
                 value={identityDraft}
                 onChange={(e) => {
@@ -3558,16 +3548,16 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                       setIdentityOpen(false);
                     }}
                   >
-                    Use {scholarHandle}
+                    {t('campaignHub.useHandle', { handle: scholarHandle })}
                   </button>
                 )}
                 <button
                   type="button"
                   className="ch-dock-btn"
                   onClick={() => setIdentityOpen(false)}
-                >
-                  Cancel
-                </button>
+                >{
+                  t('campaignHub.cancel')
+                }</button>
                 <button
                   type="submit"
                   className="ch-dock-btn ch-dock-btn--primary"
@@ -3575,7 +3565,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   style={{ flex: '0 0 auto', padding: '0 16px' }}
                   disabled={identitySaving || identityDraft.trim().length < 2}
                 >
-                  {identitySaving ? 'Saving…' : 'Save Name'}
+                  {identitySaving ? t('campaignHub.saving') : t('campaignHub.saveName')}
                 </button>
               </div>
             </form>
@@ -3597,16 +3587,16 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               className="ch-modal-sheet"
               role="dialog"
               aria-modal="true"
-              aria-label="Verse and word insight"
+              aria-label={t('campaignHub.insightAria')}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="ch-modal-head">
-                <h2 className="ch-modal-title">Verse &amp; Word Insight</h2>
+                <h2 className="ch-modal-title">{t('campaignHub.insightTitle')}</h2>
                 <button
                   type="button"
                   className="ch-modal-close"
                   onClick={() => setInsightOpen(false)}
-                  aria-label="Close verse and insight sheet"
+                  aria-label={t('campaignHub.closeInsight')}
                 >
                   <X size={16} />
                 </button>
@@ -3721,7 +3711,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             className="ch-flag-menu"
             data-testid="ch-flag-menu"
             role="menu"
-            aria-label="Flag options"
+            aria-label={t('campaignHub.flagOptions')}
             style={
               flagMenuStyle ?? {
                 position: 'fixed',
@@ -3741,9 +3731,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               disabled={submitting}
               onClick={() => void handleVote('down')}
             >
-              <span className="ch-flag-option-title">⚠ Box is misplaced</span>
+              <span className="ch-flag-option-title">{t('campaignHub.misplaced')}</span>
               <span className="ch-flag-option-sub">
-                Highlight points to the wrong word or letters
+                {t('campaignHub.misplacedSub')}
               </span>
             </button>
             <button
@@ -3754,9 +3744,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               disabled={submitting}
               onClick={() => void handleVote('unreadable')}
             >
-              <span className="ch-flag-option-title">🌫 Scroll too hard to read</span>
+              <span className="ch-flag-option-title">{t('campaignHub.tooHard')}</span>
               <span className="ch-flag-option-sub">
-                Faded ink, damaged scroll, or dense script (e.g. Sinaiticus)
+                {t('campaignHub.tooHardSub')}
               </span>
             </button>
           </div>,

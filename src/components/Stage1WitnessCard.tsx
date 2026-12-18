@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../i18n';
 import { ExternalLink } from 'lucide-react';
 import { assetUrl } from '../utils/assetUrl';
 import { TRADITION_META, getTraditionColor } from '../constants/traditions';
@@ -55,6 +56,7 @@ export const Stage1WitnessCard: React.FC<Stage1WitnessCardProps> = ({
   onInspect,
 }) => {
   const traditionColor = getTraditionColor(witness.tradition);
+  const { t } = useLanguage();
   const traditionShort = TRADITION_META[witness.tradition]?.shortLabel ?? witness.tradition;
   const hasDetails = Boolean(
     witness.originalLanguage || witness.script || witness.genericSummary
@@ -91,7 +93,9 @@ export const Stage1WitnessCard: React.FC<Stage1WitnessCardProps> = ({
 
       <div className="vpv-status-row">
         <span className={`vpv-status-badge is-${witness.badgeKind}`}>
-          {witness.badgeLabel}
+          {witness.badgeLabel === PRESERVATION_BADGE_TEXT[witness.badgeKind]
+            ? t(`s1w.badge.${witness.badgeKind}`)
+            : witness.badgeLabel}
         </span>
         {witness.alignmentNote && (
           <span className="vpv-coverage-text">{witness.alignmentNote}</span>
@@ -115,7 +119,7 @@ export const Stage1WitnessCard: React.FC<Stage1WitnessCardProps> = ({
       {isExpanded && hasDetails && (
         <div id={detailsId} className="vpv-scroll-details">
           <div className="vpv-scroll-details-meta">
-            <span>~{Math.round(witness.ageYears2026).toLocaleString()} yrs</span>
+            <span>{t('s1w.yrs', { n: Math.round(witness.ageYears2026).toLocaleString() })}</span>
             {witness.originalLanguage && (
               <>
                 {' · '}
@@ -148,7 +152,7 @@ export const Stage1WitnessCard: React.FC<Stage1WitnessCardProps> = ({
                 onToggleDetails();
               }}
             >
-              {isExpanded ? 'Hide ▴' : 'Details ▾'}
+              {isExpanded ? t('s1w.hide') : t('s1w.details')}
             </button>
           ) : (
             <span />
@@ -159,9 +163,9 @@ export const Stage1WitnessCard: React.FC<Stage1WitnessCardProps> = ({
               type="button"
               className="vpv-inspect-btn"
               onClick={onInspect}
-              aria-label={`Inspect ${witness.label} (${witness.siglum})`}
+              aria-label={t('s1w.inspectAria', { label: witness.label, siglum: witness.siglum })}
             >
-              <span>Inspect</span>
+              <span>{t('s1w.inspect')}</span>
               <ExternalLink size={11} aria-hidden="true" />
             </button>
           )}

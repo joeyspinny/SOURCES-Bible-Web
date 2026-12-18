@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../i18n';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ArrowDown, ArrowRight, ChevronDown, Compass, RotateCcw, Table2, X } from 'lucide-react';
@@ -372,6 +373,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   onOpenXRayBook,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { t } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [layoutMode] = useState<LayoutMode>('canonical');
@@ -2772,18 +2774,17 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
     return (
       <div className="b3d-fallback">
         <div className="b3d-fallback-card">
-          <div className="eyebrow">3D WebGL Unavailable · Archival Fallback</div>
+          <div className="eyebrow">{t('b3d.fallbackEyebrow')}</div>
           <h2 className="font-serif" style={{ margin: '6px 0 4px', fontSize: '1.7rem' }}>
-            66-Book Canon Gallery
+            {t('b3d.fallbackTitle')}
           </h2>
           <p style={{ margin: 0, color: 'var(--ink-secondary)', fontSize: '0.9rem' }}>
-            Your browser or graphics context does not currently support WebGL. Explore any ancient
-            scroll tradition or select any book below to inspect its manuscript lineage.
+            {t('b3d.fallbackDesc')}
           </p>
 
           <div className="b3d-fallback-traditions">
             <div className="eyebrow">
-              Ancient Scroll &amp; Codex Traditions — Click to Learn How They Survived
+              {t('b3d.fallbackTrad')}
             </div>
             <div className="b3d-fallback-trad-grid">
               {MONOLITHS.map((m) => {
@@ -2799,7 +2800,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                     onClick={() => onSelectTradition?.(m.tradition)}
                   >
                     <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }} className="font-mono">
-                      {m.era} · {bookCount} {bookCount === 1 ? 'book' : 'books'}
+                      {m.era} · {bookCount} {bookCount === 1 ? t('b3d.bookOne') : t('b3d.bookMany')}
                     </span>
                     <span className="font-serif" style={{ fontSize: '1.02rem', fontWeight: 600 }}>
                       {guide.plainTitle}
@@ -2811,7 +2812,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           </div>
 
           {activeFocusTradition && drilldownCollections.length > 0 && (
-            <div className="b3d-collection-bar is-inline" role="group" aria-label={`${getTraditionLabel(activeFocusTradition)} collections`}>
+            <div className="b3d-collection-bar is-inline" role="group" aria-label={t('b3d.colsAria', { label: getTraditionLabel(activeFocusTradition) })}>
               <button
                 type="button"
                 className={`b3d-collection-pill ${!activeCollection ? 'is-active' : ''}`}
@@ -2823,7 +2824,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                   style={{ backgroundColor: getTraditionColor(activeFocusTradition) }}
                   aria-hidden="true"
                 />
-                <span>All {getTraditionLabel(activeFocusTradition)}</span>
+                <span>{t('b3d.allTrad', { label: getTraditionLabel(activeFocusTradition) })}</span>
               </button>
               {drilldownCollections.map((col) => {
                 const isColActive = activeCollection?.id === col.id;
@@ -2851,14 +2852,14 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           {selectedBook && onZoomIntoBook && (
             <div className="b3d-fallback-selected-bar">
               <span>
-                Selected: <strong>{selectedBook.name}</strong> ({selectedBook.chapterCount} chapters)
+                {t('b3d.selectedPrefix')} <strong>{selectedBook.name}</strong> ({t('b3d.chapters', { n: selectedBook.chapterCount })})
               </span>
               <button
                 type="button"
                 className="b3d-enter-btn"
                 onClick={() => onZoomIntoBook(selectedBook.id)}
               >
-                <span>Zoom Into Text</span>
+                <span>{t('b3d.zoomInto')}</span>
                 <ArrowDown size={12} />
               </button>
             </div>
@@ -2914,7 +2915,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                     {book.name}
                   </div>
                   <div style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)', marginTop: 4 }}>
-                    Median ~{Math.round(book.medianOldestSourceAgeYears).toLocaleString()} yrs
+                    {t('b3d.medianAge', { n: Math.round(book.medianOldestSourceAgeYears).toLocaleString() })}
                   </div>
                 </button>
               );
@@ -2927,7 +2928,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
 
   return (
     <div ref={containerRef} className="b3d-root">
-      <canvas ref={canvasRef} className="b3d-canvas" aria-label="Interactive 3D Bible Canon" />
+      <canvas ref={canvasRef} className="b3d-canvas" aria-label={t('b3d.canvasAria')} />
 
       {/* Projected 3D Historical Source Tradition Station Buttons */}
       <div className="b3d-labels-layer">
@@ -2960,8 +2961,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               }
               aria-label={
                 hasSubCollections
-                  ? `Expand ${guide.plainTitle} (${m.label}) sub-categories`
-                  : `Explore ${guide.plainTitle} (${m.label}) — click to learn how it survived`
+                  ? t('b3d.expandTrad', { title: guide.plainTitle, label: t(`b3d.trad.${m.tradition}`) })
+                  : t('b3d.exploreTrad', { title: guide.plainTitle, label: t(`b3d.trad.${m.tradition}`) })
               }
               aria-pressed={selectedTradition === m.tradition || isExpandedHere}
               onMouseEnter={() => setHoveredTraditionNow(m.tradition)}
@@ -2977,7 +2978,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                   style={{ backgroundColor: tradColor }}
                   aria-hidden="true"
                 />
-                <span>{m.label}</span>
+                <span>{t(`b3d.trad.${m.tradition}`)}</span>
                 {hasSubCollections && (
                   <ChevronDown
                     size={12}
@@ -2993,10 +2994,10 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                   <span className="b3d-monolith-pct">{Math.round(weight)}%</span>
                 )}
                 {weight === undefined && isSecondary && (
-                  <span className="b3d-monolith-pct">Witness</span>
+                  <span className="b3d-monolith-pct">{t('b3d.witness')}</span>
                 )}
                 {isTradFocused && (
-                  <span className="b3d-monolith-pct">{connectedCount} books</span>
+                  <span className="b3d-monolith-pct">{t('b3d.booksCount', { count: connectedCount })}</span>
                 )}
               </span>
             </button>
@@ -3010,7 +3011,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           className="b3d-section-label"
           aria-hidden="true"
         >
-          {layoutMode === 'canonical' ? 'Old Testament · 39 Books' : 'Oldest Median Source'}
+          {layoutMode === 'canonical' ? t('b3d.ot39') : t('b3d.oldestMedian')}
         </div>
         <div
           ref={(el) => {
@@ -3019,7 +3020,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           className="b3d-section-label"
           aria-hidden="true"
         >
-          {layoutMode === 'canonical' ? 'New Testament · 27 Books' : 'Newest Median Source'}
+          {layoutMode === 'canonical' ? t('b3d.nt27') : t('b3d.newestMedian')}
         </div>
 
         {/* Floating Gold Result Count Badges ABOVE Every Matching 3D Book */}
@@ -3045,8 +3046,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                     onEnterBook(book.id);
                   }
                 }}
-                title={`${book.name}: ${count.toLocaleString()} matches — click to open directly on the scroll`}
-                aria-label={`${book.name}: ${count} X-Ray matches — open directly on the scroll`}
+                title={t('b3d.xrayTitle', { book: book.name, count: count.toLocaleString() })}
+                aria-label={t('b3d.xrayAria', { book: book.name, count })}
               >
                 {count.toLocaleString()}
               </button>
@@ -3064,7 +3065,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               e.stopPropagation();
               onSelectBook(tourHighlightBookId);
             }}
-            aria-label={`Select ${booksById[tourHighlightBookId].name} on the shelf`}
+            aria-label={t('b3d.selectBeacon', { book: booksById[tourHighlightBookId].name })}
           >
             <span className="b3d-tour-beacon-pulse" aria-hidden="true" />
             <span className="b3d-tour-beacon-tag">
@@ -3078,7 +3079,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       <div className="b3d-toolbar">
         <div className="b3d-toolbar-row">
           {onChangeExploreMode && (
-            <div className="b3d-control-group" role="group" aria-label="Explore Display Mode">
+            <div className="b3d-control-group" role="group" aria-label={t('b3d.modeAria')}>
               <button
                 type="button"
                 className={`b3d-seg-btn ${exploreMode === 'visual' ? 'is-active' : ''}`}
@@ -3086,7 +3087,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 data-testid="explore-mode-visual"
               >
                 <Compass size={13} style={{ marginRight: 5, verticalAlign: '-2px' }} />
-                <span>Visual</span>
+                <span>{t('b3d.visual')}</span>
               </button>
               <button
                 type="button"
@@ -3095,7 +3096,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 data-testid="explore-mode-table"
               >
                 <Table2 size={13} style={{ marginRight: 5, verticalAlign: '-2px' }} />
-                <span>Table</span>
+                <span>{t('b3d.table')}</span>
               </button>
             </div>
           )}
@@ -3104,10 +3105,10 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             type="button"
             className="b3d-reset-btn"
             onClick={handleResetCamera}
-            title="Reset 3D camera to gallery overview"
+            title={t('b3d.resetTitle')}
           >
             <RotateCcw size={13} />
-            <span>Reset Camera</span>
+            <span>{t('b3d.reset')}</span>
           </button>
         </div>
 
@@ -3115,8 +3116,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           <div className="b3d-xray-banner" data-testid="b3d-xray-banner">
             <span className="b3d-xray-dot" aria-hidden="true" />
             <span>
-              <strong>X-Ray: {heatmapLabel || heatmapMode || 'Match'}</strong> ·{' '}
-              {heatmapStats.totalHits.toLocaleString()} hits across {heatmapStats.bookCount} books — click any glowing book or gold count
+              <strong>{t('b3d.xrayPrefix', { label: heatmapLabel || heatmapMode || t('b3d.match') })}</strong> ·{' '}
+              {t('b3d.xrayHits', { hits: heatmapStats.totalHits.toLocaleString(), books: heatmapStats.bookCount })}
             </span>
             {onClearHeatmap && (
               <button
@@ -3124,10 +3125,10 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 className="b3d-xray-clear"
                 onClick={onClearHeatmap}
                 data-testid="b3d-xray-clear-btn"
-                title="Clear X-Ray heatmap"
+                title={t('b3d.clearXray')}
               >
                 <X size={12} />
-                <span>Clear</span>
+                <span>{t('b3d.clear')}</span>
               </button>
             )}
           </div>
@@ -3139,7 +3140,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         <div
           className="b3d-collection-bar"
           role="group"
-          aria-label={`${getTraditionLabel(activeFocusTradition)} sub-collections`}
+          aria-label={t('b3d.subcolsAria', { label: getTraditionLabel(activeFocusTradition) })}
           data-testid="b3d-collection-bar"
           onMouseEnter={() => setHoveredTraditionNow(activeFocusTradition)}
           onMouseLeave={() => scheduleClearHoveredTradition()}
@@ -3164,7 +3165,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               style={{ backgroundColor: getTraditionColor(activeFocusTradition) }}
               aria-hidden="true"
             />
-            <span>All {getTraditionLabel(activeFocusTradition)}</span>
+            <span>{t('b3d.allTrad', { label: getTraditionLabel(activeFocusTradition) })}</span>
           </button>
 
           {drilldownCollections.map((col) => {
@@ -3198,10 +3199,10 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               type="button"
               className="b3d-collection-guide-btn"
               onClick={() => onSelectTradition(activeFocusTradition)}
-              title={`Open ${getTraditionLabel(activeFocusTradition)} guide`}
+              title={t('b3d.openGuide', { label: getTraditionLabel(activeFocusTradition) })}
               data-testid="b3d-collection-open-guide"
             >
-              <span>Guide</span>
+              <span>{t('b3d.guide')}</span>
               <ArrowRight size={11} />
             </button>
           )}
@@ -3215,8 +3216,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 setHoveredTraditionNow(null);
                 handleSelectCollection(null);
               }}
-              aria-label={`Collapse ${getTraditionLabel(activeFocusTradition)}`}
-              title="Collapse"
+              aria-label={t('b3d.collapseTrad', { label: getTraditionLabel(activeFocusTradition) })}
+              title={t('b3d.collapse')}
             >
               <X size={12} />
             </button>
@@ -3232,14 +3233,14 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           role="status"
         >
           <div className="b3d-tooltip-eyebrow">
-            Book {tooltipBook.order} ·{' '}
-            {tooltipBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
+            {t('b3d.bookOrder', { order: tooltipBook.order })}{' '}
+            {tooltipBook.testament === 'OT' ? t('b3d.ot') : t('b3d.nt')} ·{' '}
             {tooltipBook.category}
           </div>
           <div className="b3d-tooltip-title">{tooltipBook.name}</div>
           <div className="b3d-tooltip-grid">
             <div className="b3d-tooltip-row">
-              <span className="b3d-tooltip-key">Dominant Source</span>
+              <span className="b3d-tooltip-key">{t('b3d.domSource')}</span>
               <span className="b3d-tooltip-val">
                 <span
                   className="legend-swatch"
@@ -3257,13 +3258,13 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               </span>
             </div>
             <div className="b3d-tooltip-row">
-              <span className="b3d-tooltip-key">Median Source Age</span>
+              <span className="b3d-tooltip-key">{t('b3d.medSourceAge')}</span>
               <span className="b3d-tooltip-val font-mono">
-                ~{Math.round(tooltipBook.medianOldestSourceAgeYears).toLocaleString()} yrs
+                {t('b3d.yrs', { n: Math.round(tooltipBook.medianOldestSourceAgeYears).toLocaleString() })}
               </span>
             </div>
             <div className="b3d-tooltip-row">
-              <span className="b3d-tooltip-key">Oldest Witness</span>
+              <span className="b3d-tooltip-key">{t('b3d.oldestWitness')}</span>
               <span className="b3d-tooltip-val">
                 {manuscriptsById[tooltipBook.oldestSourceManuscriptId]?.siglum ??
                   tooltipBook.oldestSourceManuscriptId}{' '}
@@ -3272,7 +3273,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             </div>
           </div>
           <div className="b3d-tooltip-hint">
-            Click to preview · Double-click to open book overview
+            {t('b3d.bookHint')}
           </div>
         </div>
       )}
@@ -3297,8 +3298,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
             {TRADITION_GUIDES[traditionTooltip.tradition].subtitle}
           </div>
           <div className="b3d-tooltip-hint">
-            Connected to {traditionBookCounts.get(traditionTooltip.tradition) ?? 0} Bible books ·
-            Click to read how it survived
+            {t('b3d.tradHint', { count: traditionBookCounts.get(traditionTooltip.tradition) ?? 0 })}
           </div>
         </div>
       )}
@@ -3321,8 +3321,8 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           </svg>
           <span>
             {isDivingIntoBook
-              ? `Opening ${selectedBook.name} overview...`
-              : 'Keep scrolling to open book overview...'}
+              ? t('b3d.openingOverview', { book: selectedBook.name })
+              : t('b3d.keepScrolling')}
           </span>
         </div>
       )}
@@ -3331,7 +3331,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
       {!selectedBook && (
         <div className="b3d-bottom-hint">
           <span>
-            Pick any book below to open its overview — or click an ancient source above to trace its reach.
+            {t('b3d.bottomHint')}
           </span>
         </div>
       )}

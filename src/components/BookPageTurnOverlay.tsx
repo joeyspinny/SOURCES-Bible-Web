@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { useLanguage } from '../i18n';
 import '../styles/bookOpening.css';
 
 export interface BookPageTurnOverlayProps {
@@ -27,6 +28,7 @@ export const BookPageTurnOverlay: React.FC<BookPageTurnOverlayProps> = ({
   onComplete,
 }) => {
   const [bounds, setBounds] = useState<FolioBounds | null>(null);
+  const { t } = useLanguage();
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -89,8 +91,8 @@ export const BookPageTurnOverlay: React.FC<BookPageTurnOverlayProps> = ({
     };
   }, [direction, onMidpoint, onComplete]);
 
-  const frontTitle = direction === 'forward' ? 'Book Overview' : 'Book Overview';
-  const backTitle = direction === 'forward' ? 'Scripture Reader' : 'Scripture Reader';
+  const frontTitle = t('bpt.overview');
+  const backTitle = t('bpt.reader');
 
   const stageStyle: React.CSSProperties | undefined = bounds
     ? {

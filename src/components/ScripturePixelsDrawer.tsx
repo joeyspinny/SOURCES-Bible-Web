@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useLanguage } from '../i18n';
 import { createPortal } from 'react-dom';
 import { ExternalLink, X } from 'lucide-react';
 import type { SpixDatasetDescriptor } from '../types/spix';
@@ -34,6 +35,7 @@ export const ScripturePixelsDrawer: React.FC<ScripturePixelsDrawerProps> = ({
   onOpenVerseInStudy,
   onOpenManuscriptRecord,
 }) => {
+  const { t } = useLanguage();
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,7 +55,7 @@ export const ScripturePixelsDrawer: React.FC<ScripturePixelsDrawerProps> = ({
       className="spix-drawer-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Scripture Pixels Folio Explorer"
+      aria-label={t('spixd.aria')}
       data-testid="spix-folio-drawer"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -62,12 +64,12 @@ export const ScripturePixelsDrawer: React.FC<ScripturePixelsDrawerProps> = ({
       <div className="spix-drawer-panel" onClick={(e) => e.stopPropagation()}>
         <div className="spix-drawer-header">
           <div>
-            <div className="eyebrow">Open Standoff Manuscript Alignment · CC0-1.0</div>
+            <div className="eyebrow">{t('spixd.eyebrow')}</div>
             <h2
               className="font-serif"
               style={{ margin: '2px 0 0', fontSize: '1.45rem', fontWeight: 600 }}
             >
-              Scripture Pixels Folio Explorer
+              {t('spixd.title')}
             </h2>
           </div>
 
@@ -86,7 +88,7 @@ export const ScripturePixelsDrawer: React.FC<ScripturePixelsDrawerProps> = ({
               type="button"
               className="icon-btn"
               onClick={onClose}
-              aria-label="Close Scripture Pixels drawer"
+              aria-label={t('spixd.close')}
               data-testid="spix-drawer-close-btn"
             >
               <X size={17} />

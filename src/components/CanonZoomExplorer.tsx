@@ -35,6 +35,7 @@ import {
 } from '../hooks/useBibleText';
 import { getExactFolioHighlightsForVerse } from '../data/scrollHighlights';
 import { VerseScrollFlowInspector } from './VerseScrollFlowInspector';
+import { useLanguage } from '../i18n';
 import '../styles/canonZoom.css';
 
 export interface CanonZoomExplorerProps {
@@ -52,18 +53,13 @@ export interface CanonZoomExplorerProps {
 
 type ZoomDepth = 1 | 2 | 3 | 4;
 type PreservationBadgeKind = 'intact' | 'fragmentary' | 'damaged' | 'variant';
+type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
 interface ShelfDefinition {
   id: string;
-  label: string;
-  subtitle: string;
+  labelKey: string;
   categories: BookCategory[];
   wide?: boolean;
-}
-
-interface LayTermItem {
-  term: string;
-  definition: string;
 }
 
 interface DisplaySourceCard {
@@ -85,108 +81,68 @@ interface DisplaySourceCard {
 }
 
 const OT_SHELVES: ShelfDefinition[] = [
-  { id: 'law', label: 'Law (Torah)', subtitle: 'Genesis – Deuteronomy', categories: ['Pentateuch'] },
-  { id: 'history', label: 'History', subtitle: 'Joshua – Esther', categories: ['Historical'] },
+  { id: 'law', labelKey: 'canonzoom.shelf.law', categories: ['Pentateuch'] },
+  { id: 'history', labelKey: 'canonzoom.shelf.history', categories: ['Historical'] },
   {
     id: 'poetry',
-    label: 'Poetry & Wisdom',
-    subtitle: 'Job – Song of Solomon',
+    labelKey: 'canonzoom.shelf.poetry',
     categories: ['Wisdom & Poetry'],
   },
   {
     id: 'prophets',
-    label: 'Prophets',
-    subtitle: 'Major & Minor Prophets (Isaiah – Malachi)',
+    labelKey: 'canonzoom.shelf.prophets',
     categories: ['Major Prophets', 'Minor Prophets'],
     wide: true,
   },
 ];
 
 const NT_SHELVES: ShelfDefinition[] = [
-  { id: 'gospels', label: 'Gospels', subtitle: 'Matthew – John', categories: ['Gospels'] },
-  { id: 'acts', label: 'Acts', subtitle: 'Early Church History', categories: ['Acts'] },
+  { id: 'gospels', labelKey: 'canonzoom.shelf.gospels', categories: ['Gospels'] },
+  { id: 'acts', labelKey: 'canonzoom.shelf.acts', categories: ['Acts'] },
   {
     id: 'paul',
-    label: "Paul's Letters",
-    subtitle: 'Romans – Philemon',
+    labelKey: 'canonzoom.shelf.paul',
     categories: ['Pauline Epistles'],
     wide: true,
   },
   {
     id: 'general',
-    label: 'General Letters',
-    subtitle: 'Hebrews – Jude',
+    labelKey: 'canonzoom.shelf.general',
     categories: ['General Epistles'],
   },
-  { id: 'revelation', label: 'Revelation', subtitle: 'Apocalyptic Vision', categories: ['Apocalyptic'] },
+  { id: 'revelation', labelKey: 'canonzoom.shelf.revelation', categories: ['Apocalyptic'] },
 ];
 
-const ICONIC_BOOKS: Array<{ id: string; hook: string }> = [
-  { id: 'isaiah', hook: 'Complete Dead Sea Scroll' },
-  { id: 'psalms', hook: 'Qumran Psalms Scroll' },
-  { id: '1-samuel', hook: 'DSS vs. Masoretic clues' },
-  { id: 'john', hook: 'Earliest NT papyrus (𝔓52)' },
-  { id: 'romans', hook: 'c. 200 CE Paul codex (𝔓46)' },
-  { id: 'revelation', hook: 'Papyri & Great Uncials' },
+const ICONIC_BOOKS: Array<{ id: string; hookKey: string }> = [
+  { id: 'isaiah', hookKey: 'canonzoom.iconic.isaiah' },
+  { id: 'psalms', hookKey: 'canonzoom.iconic.psalms' },
+  { id: '1-samuel', hookKey: 'canonzoom.iconic.1-samuel' },
+  { id: 'john', hookKey: 'canonzoom.iconic.john' },
+  { id: 'romans', hookKey: 'canonzoom.iconic.romans' },
+  { id: 'revelation', hookKey: 'canonzoom.iconic.revelation' },
 ];
 
-const PLAIN_ENGLISH_TERMS: LayTermItem[] = [
-  {
-    term: 'Scroll vs. Codex',
-    definition:
-      'A scroll is a long rolled sheet of leather or papyrus; a codex is an early bound book with pages you can flip—pioneered by early Christians.',
-  },
-  {
-    term: 'Masoretic Text',
-    definition:
-      'The carefully guarded Hebrew Old Testament copied by Jewish scholars (Masoretes) around 900–1000 CE, who added vowel marks and letter counts.',
-  },
-  {
-    term: 'Dead Sea Scrolls',
-    definition:
-      'Jewish scrolls hidden in Judean desert caves at Qumran (c. 250 BCE – 68 CE) and found in 1947—1,000 years older than medieval copies.',
-  },
-  {
-    term: 'Septuagint',
-    definition:
-      'The ancient Greek translation of the Old Testament made by Jewish scholars in Egypt starting around 250 BCE, often quoted in the New Testament.',
-  },
-  {
-    term: 'Papyrus',
-    definition:
-      'Ancient writing sheets pressed from Nile River reeds. Fragile in damp climates, yet preserved for nearly 2,000 years in dry Egyptian sand.',
-  },
-  {
-    term: 'Uncial',
-    definition:
-      'Ancient Greek books written entirely in stately capital letters without spaces between words (like 4th-century Codex Sinaiticus and Vaticanus).',
-  },
-  {
-    term: 'Lacuna / Assumption',
-    definition:
-      'A lacuna is a physical hole or torn edge where ink is missing; an editorial assumption is where scholars transparently reconstruct or weigh variants.',
-  },
-];
+const PLAIN_ENGLISH_TERM_INDICES = [0, 1, 2, 3, 4, 5, 6];
 
-const PRESERVATION_BADGE_LABELS: Record<PreservationBadgeKind, string> = {
-  intact: 'Intact',
-  fragmentary: 'Fragmentary',
-  damaged: 'Damaged / Missing Line',
-  variant: 'Variant Wording',
+const PRESERVATION_BADGE_KEYS: Record<PreservationBadgeKind, string> = {
+  intact: 'canonzoom.badge.intact',
+  fragmentary: 'canonzoom.badge.fragmentary',
+  damaged: 'canonzoom.badge.damaged',
+  variant: 'canonzoom.badge.variant',
 };
 
-const CONFIDENCE_PLAIN_LABELS: Record<VerseProvenance['confidenceLevel'], string> = {
-  high: 'High Scholarly Consensus',
-  moderate: 'Moderate Consensus',
-  disputed: 'Active Scholarly Discussion',
-  conjectural: 'Careful Reconstruction',
+const CONFIDENCE_PLAIN_KEYS: Record<VerseProvenance['confidenceLevel'], string> = {
+  high: 'canonzoom.conf.high',
+  moderate: 'canonzoom.conf.moderate',
+  disputed: 'canonzoom.conf.disputed',
+  conjectural: 'canonzoom.conf.conjectural',
 };
 
-const DEPTH_LABELS: Record<ZoomDepth, string> = {
-  1: 'Level 1 of 4: Whole Bible',
-  2: 'Level 2 of 4: Book',
-  3: 'Level 3 of 4: Chapter',
-  4: 'Level 4 of 4: Verse & Original Sources',
+const DEPTH_LABEL_KEYS: Record<ZoomDepth, string> = {
+  1: 'canonzoom.depth.1',
+  2: 'canonzoom.depth.2',
+  3: 'canonzoom.depth.3',
+  4: 'canonzoom.depth.4',
 };
 
 const DISCOVERY_KEYWORDS = [
@@ -243,14 +199,24 @@ function getPrimaryTradition(
   return oldestMs?.tradition ?? (book.testament === 'OT' ? 'masoretic' : 'alexandrian_uncials');
 }
 
-function buildLaySurvivalSummary(book: BookAnalysis, oldestMs: Manuscript | undefined): string {
-  const langs = book.languages.map((l) => l.language).join(' and ');
+function buildLaySurvivalSummary(
+  book: BookAnalysis,
+  oldestMs: Manuscript | undefined,
+  t: TFn
+): string {
+  const langs = book.languages.map((l) => l.language).join(t('canonzoom.summary.and'));
   const oldestPiece = oldestMs
     ? `${oldestMs.name} (${oldestMs.siglum}, ${oldestMs.dateDisplay})`
-    : `surviving copies from ${book.oldestSourceDateDisplay}`;
+    : t('canonzoom.summary.survivingFrom', { date: book.oldestSourceDateDisplay });
   const ageStr = Math.round(book.oldestSourceAgeYears).toLocaleString();
   const baseSummary = book.textualAssumptionsSummary.summary;
-  const firstSentence = `Originally written in ${langs}, ${book.name} survives today in ${book.manuscriptIds.length} cataloged ancient manuscripts—the oldest dating back ~${ageStr} years to ${oldestPiece}.`;
+  const firstSentence = t('canonzoom.summary.first', {
+    langs,
+    book: book.name,
+    count: book.manuscriptIds.length,
+    age: ageStr,
+    piece: oldestPiece,
+  });
   return `${firstSentence} ${baseSummary}`;
 }
 
@@ -268,17 +234,20 @@ function verseMatchesChapterNumber(v: VerseProvenance, chapter: number, num: num
   return false;
 }
 
-function getSpotlightTag(v: VerseProvenance): { label: string; tone: 'assumption' | 'dss' | 'papyri' | 'consensus' } {
+function getSpotlightTag(
+  v: VerseProvenance,
+  t: TFn
+): { label: string; tone: 'assumption' | 'dss' | 'papyri' | 'consensus' } {
   if (v.hasTextualAssumption) {
-    return { label: 'Textual assumption / reconstruction', tone: 'assumption' };
+    return { label: t('canonzoom.tag.assumption'), tone: 'assumption' };
   }
   if (v.originalScrolls.some((w) => w.tradition === 'dead_sea_scrolls')) {
-    return { label: 'Dead Sea Scroll witness', tone: 'dss' };
+    return { label: t('canonzoom.tag.dss'), tone: 'dss' };
   }
   if (v.originalScrolls.some((w) => w.tradition === 'nt_papyri')) {
-    return { label: 'Earliest NT papyrus', tone: 'papyri' };
+    return { label: t('canonzoom.tag.papyri'), tone: 'papyri' };
   }
-  return { label: 'Unanimous ancient witness', tone: 'consensus' };
+  return { label: t('canonzoom.tag.consensus'), tone: 'consensus' };
 }
 
 function isDiscoveryTimelineStep(step: VerseTranslationStep): boolean {
@@ -286,43 +255,38 @@ function isDiscoveryTimelineStep(step: VerseTranslationStep): boolean {
   return DISCOVERY_KEYWORDS.some((kw) => text.includes(kw));
 }
 
-function buildBookTranslationTimeline(book: BookAnalysis): VerseTranslationStep[] {
+function buildBookTranslationTimeline(book: BookAnalysis, t: TFn): VerseTranslationStep[] {
   if (book.testament === 'OT') {
     return [
       {
         version: 'William Tyndale & Coverdale',
         year: 1535,
         rendering: '',
-        textualChoiceNote:
-          'First English Old Testament translations printed from early Renaissance Hebrew and Latin editions.',
+        textualChoiceNote: t('canonzoom.tl.ot.0'),
       },
       {
         version: 'King James Version (KJV)',
         year: 1611,
         rendering: '',
-        textualChoiceNote:
-          'Translated directly from medieval Masoretic Hebrew manuscripts—336 years before the Dead Sea Scrolls were found.',
+        textualChoiceNote: t('canonzoom.tl.ot.1'),
       },
       {
         version: 'American Standard Version (ASV)',
         year: 1901,
         rendering: '',
-        textualChoiceNote:
-          'Refined Hebrew phrasing closely following the Masoretic Text while beginning to note ancient Greek comparisons.',
+        textualChoiceNote: t('canonzoom.tl.ot.2'),
       },
       {
         version: 'Revised Standard Version (RSV)',
         year: 1952,
         rendering: '',
-        textualChoiceNote:
-          'First major English translation shaped by the 1947 discovery of the Dead Sea Scrolls alongside the Septuagint.',
+        textualChoiceNote: t('canonzoom.tl.ot.3'),
       },
       {
         version: 'English Standard Version (ESV)',
         year: 2016,
         rendering: '',
-        textualChoiceNote:
-          'Anchored in the Masoretic Text (BHS) while transparently footnoting older Dead Sea Scroll and Greek Septuagint readings.',
+        textualChoiceNote: t('canonzoom.tl.ot.4'),
       },
     ];
   }
@@ -332,36 +296,31 @@ function buildBookTranslationTimeline(book: BookAnalysis): VerseTranslationStep[
       version: 'William Tyndale New Testament',
       year: 1526,
       rendering: '',
-      textualChoiceNote:
-        'First printed English New Testament, translated from a handful of late medieval Byzantine Greek manuscripts.',
+      textualChoiceNote: t('canonzoom.tl.nt.0'),
     },
     {
       version: 'King James Version (KJV)',
       year: 1611,
       rendering: '',
-      textualChoiceNote:
-        'Followed those medieval Byzantine Greek copies before 4th-century parchment Bibles or 2nd-century papyri were rediscovered.',
+      textualChoiceNote: t('canonzoom.tl.nt.1'),
     },
     {
       version: 'Revised Version / ASV',
       year: 1901,
       rendering: '',
-      textualChoiceNote:
-        'Updated using the newly studied 4th-century Great Uncials (Codex Sinaiticus and Codex Vaticanus).',
+      textualChoiceNote: t('canonzoom.tl.nt.2'),
     },
     {
       version: 'Revised Standard Version (RSV)',
       year: 1946,
       rendering: '',
-      textualChoiceNote:
-        'Incorporated 20th-century Egyptian papyrus discoveries (Chester Beatty & Rylands papyri) from the 2nd–3rd centuries.',
+      textualChoiceNote: t('canonzoom.tl.nt.3'),
     },
     {
       version: 'English Standard Version (ESV)',
       year: 2016,
       rendering: '',
-      textualChoiceNote:
-        'Essentially literal translation based on the Nestle-Aland NA28 / UBS5 critical Greek text weighing the earliest papyri and uncials.',
+      textualChoiceNote: t('canonzoom.tl.nt.4'),
     },
   ];
 }
@@ -378,6 +337,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
   onSelectTradition,
   onOpenBookFlow,
 }) => {
+  const { t } = useLanguage();
   const booksMap = useMemo(() => {
     const map = new Map<string, BookAnalysis>();
     for (const b of books) map.set(b.id, b);
@@ -737,16 +697,16 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
         let alignmentNote: string | null = null;
         if (w.status === 'variant') {
           badgeKind = 'variant';
-          alignmentNote = 'Wording differs from ESV main text';
+          alignmentNote = t('canonzoom.align.variant');
         } else if (w.status === 'lacuna' || w.status === 'absent') {
           badgeKind = 'damaged';
           alignmentNote =
             w.status === 'absent'
-              ? 'Not present in this ancient copy'
-              : 'Damaged edge / missing letters';
+              ? t('canonzoom.align.absent')
+              : t('canonzoom.align.lacuna');
         } else {
           badgeKind = cov?.completeness === 'fragmentary' ? 'fragmentary' : 'intact';
-          alignmentNote = 'Matches the ESV text';
+          alignmentNote = t('canonzoom.align.match');
         }
 
         return {
@@ -760,7 +720,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
           script: ms?.script ?? null,
           imagePath: ms?.imagePath ?? null,
           badgeKind,
-          badgeLabel: PRESERVATION_BADGE_LABELS[badgeKind],
+          badgeLabel: t(PRESERVATION_BADGE_KEYS[badgeKind]),
           alignmentNote,
           readingOriginal: w.readingOriginal || null,
           readingEnglish: w.readingEnglish || null,
@@ -774,7 +734,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
       const badgeKind: PreservationBadgeKind =
         cov?.completeness === 'complete' ? 'intact' : 'fragmentary';
       const ranges =
-        cov && cov.verseRanges.length > 0 ? cov.verseRanges.join(', ') : `Chapter ${selectedChapter}`;
+        cov && cov.verseRanges.length > 0
+          ? cov.verseRanges.join(', ')
+          : t('canonzoom.align.chapter', { n: selectedChapter });
 
       return {
         manuscriptId: ms.id,
@@ -787,25 +749,25 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
         script: ms.script,
         imagePath: ms.imagePath,
         badgeKind,
-        badgeLabel: PRESERVATION_BADGE_LABELS[badgeKind],
+        badgeLabel: t(PRESERVATION_BADGE_KEYS[badgeKind]),
         alignmentNote:
           cov?.completeness === 'complete'
-            ? `Preserves entire book (${ranges})`
-            : `Preserves ${ranges}`,
+            ? t('canonzoom.align.entireBook', { ranges })
+            : t('canonzoom.align.preserves', { ranges }),
         readingOriginal: null,
         readingEnglish: null,
         notes: ms.summary,
       };
     });
-  }, [activeBook, activeCuratedVerse, chapterManuscripts, manuscriptsById, selectedChapter]);
+  }, [activeBook, activeCuratedVerse, chapterManuscripts, manuscriptsById, selectedChapter, t]);
 
   const timelineSteps = useMemo(() => {
     if (!activeBook) return [];
     if (activeCuratedVerse) {
       return [...activeCuratedVerse.translationEfforts].sort((a, b) => a.year - b.year);
     }
-    return buildBookTranslationTimeline(activeBook);
-  }, [activeBook, activeCuratedVerse]);
+    return buildBookTranslationTimeline(activeBook, t);
+  }, [activeBook, activeCuratedVerse, t]);
 
   const comparableReadings = useMemo(
     () =>
@@ -820,7 +782,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
   return (
     <div className="cz-root" ref={rootRef}>
       {/* 1. Persistent Sticky Zoom Breadcrumb & Depth Strip */}
-      <div className="cz-sticky-bar" role="navigation" aria-label="Canon Zoom Breadcrumb">
+      <div className="cz-sticky-bar" role="navigation" aria-label={t('canonzoom.breadcrumbAria')}>
         <div className="cz-sticky-inner">
           <div className="cz-breadcrumb">
             <button
@@ -830,7 +792,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
               aria-current={depth === 1 ? 'location' : undefined}
             >
               <BookOpen size={14} />
-              <span>All 66 Books</span>
+              <span>{t('canonzoom.all66')}</span>
             </button>
 
             {depth >= 2 && activeBook && (
@@ -860,7 +822,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                   onClick={() => zoomToChapter(selectedChapter)}
                   aria-current={depth === 3 ? 'location' : undefined}
                 >
-                  <span>Chapter {selectedChapter}</span>
+                  <span>{t('canonzoom.chapterN', { n: selectedChapter })}</span>
                 </button>
               </>
             )}
@@ -872,7 +834,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 </span>
                 <span className="cz-crumb-btn is-current" aria-current="location">
                   <span>
-                    Verse {activeCuratedVerse ? activeCuratedVerse.verse : selectedVerseNumber}
+                    {t('canonzoom.verseN', {
+                      n: activeCuratedVerse ? activeCuratedVerse.verse : selectedVerseNumber,
+                    })}
                     {activeCuratedVerse?.verseEnd &&
                     activeCuratedVerse.verseEnd >= activeCuratedVerse.verse
                       ? `–${activeCuratedVerse.verseEnd}`
@@ -892,11 +856,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 onClick={handleZoomOut}
               >
                 <ZoomOut size={14} />
-                <span>Zoom Out</span>
+                <span>{t('canonzoom.zoomOut')}</span>
               </button>
             )}
 
-            <div className="cz-depth-pill" aria-label={DEPTH_LABELS[depth]}>
+            <div className="cz-depth-pill" aria-label={t(DEPTH_LABEL_KEYS[depth])}>
               <span className="cz-depth-dots" aria-hidden="true">
                 {([1, 2, 3, 4] as ZoomDepth[]).map((lvl) => (
                   <span
@@ -905,7 +869,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                   />
                 ))}
               </span>
-              <span>{DEPTH_LABELS[depth]}</span>
+              <span>{t(DEPTH_LABEL_KEYS[depth])}</span>
             </div>
 
             <button
@@ -915,33 +879,33 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
               onClick={() => setShowTerms((prev) => !prev)}
             >
               <HelpCircle size={14} />
-              <span>Plain-English Terms</span>
+              <span>{t('canonzoom.terms')}</span>
             </button>
           </div>
         </div>
 
         {showTerms && (
-          <div className="cz-terms-drawer" role="region" aria-label="Plain-English Terms Reference">
+          <div className="cz-terms-drawer" role="region" aria-label={t('canonzoom.termsAria')}>
             <div className="cz-terms-inner">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                 <span className="eyebrow">
-                  Plain-English Guide to Ancient Bible Terms
+                  {t('canonzoom.termsGuide')}
                 </span>
                 <button
                   type="button"
                   className="icon-btn"
                   style={{ width: 26, height: 26 }}
                   onClick={() => setShowTerms(false)}
-                  aria-label="Close Plain-English Terms"
+                  aria-label={t('canonzoom.termsClose')}
                 >
                   <X size={14} />
                 </button>
               </div>
               <div className="cz-terms-grid">
-                {PLAIN_ENGLISH_TERMS.map((item) => (
-                  <div key={item.term} className="cz-term-card">
-                    <div className="cz-term-title">{item.term}</div>
-                    <div className="cz-term-desc">{item.definition}</div>
+                {PLAIN_ENGLISH_TERM_INDICES.map((idx) => (
+                  <div key={idx} className="cz-term-card">
+                    <div className="cz-term-title">{t(`canonzoom.term.${idx}.term`)}</div>
+                    <div className="cz-term-desc">{t(`canonzoom.term.${idx}.def`)}</div>
                   </div>
                 ))}
               </div>
@@ -963,12 +927,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
             <>
               <div className="cz-l1-hero">
                 <div>
-                  <div className="eyebrow">Spatial Canon Explorer · All 66 Books</div>
-                  <h2 className="cz-l1-title">Zoom from the Whole Bible to Original Scrolls</h2>
-                  <p className="cz-l1-lead">
-                    Choose any book below to see how old its earliest surviving copies are, explore every
-                    chapter, and inspect the real ancient scrolls behind your ESV Bible.
-                  </p>
+                  <div className="eyebrow">{t('canonzoom.l1.eyebrow')}</div>
+                  <h2 className="cz-l1-title">{t('canonzoom.l1.title')}</h2>
+                  <p className="cz-l1-lead">{t('canonzoom.l1.lead')}</p>
                 </div>
 
                 <div className="cz-l1-controls">
@@ -978,15 +939,15 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       type="search"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Filter book or manuscript (e.g. Isaiah, P52)..."
-                      aria-label="Search books or manuscripts"
+                      placeholder={t('canonzoom.l1.searchPlaceholder')}
+                      aria-label={t('canonzoom.l1.searchAria')}
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         className="search-clear"
                         onClick={() => setSearchQuery('')}
-                        aria-label="Clear search filter"
+                        aria-label={t('canonzoom.l1.clearAria')}
                       >
                         <X size={13} />
                       </button>
@@ -997,11 +958,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                     className="select-archival"
                     value={testamentFilter}
                     onChange={(e) => setTestamentFilter(e.target.value as 'ALL' | 'OT' | 'NT')}
-                    aria-label="Filter by Testament"
+                    aria-label={t('canonzoom.l1.filterAria')}
                   >
-                    <option value="ALL">All 66 Books</option>
-                    <option value="OT">Old Testament (39)</option>
-                    <option value="NT">New Testament (27)</option>
+                    <option value="ALL">{t('canonzoom.all66')}</option>
+                    <option value="OT">{t('canonzoom.l1.otOption')}</option>
+                    <option value="NT">{t('canonzoom.l1.ntOption')}</option>
                   </select>
                 </div>
               </div>
@@ -1009,9 +970,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
               {/* Iconic Starter Suggestion Row */}
               <div className="cz-iconic-strip">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                  <span className="eyebrow">Start with an iconic book</span>
+                  <span className="eyebrow">{t('canonzoom.l1.iconicEyebrow')}</span>
                   <span style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                    Great first stops with famous manuscript discoveries
+                    {t('canonzoom.l1.iconicSub')}
                   </span>
                 </div>
                 <div className="cz-iconic-row">
@@ -1033,7 +994,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                           aria-hidden="true"
                         />
                         <strong style={{ fontWeight: 600 }}>{b.name}</strong>
-                        <span className="cz-iconic-hook">· {item.hook}</span>
+                        <span className="cz-iconic-hook">· {t(item.hookKey)}</span>
                       </button>
                     );
                   })}
@@ -1043,18 +1004,21 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
               {/* Old Testament & New Testament Shelves */}
               {filteredBooks.length === 0 ? (
                 <div className="archival-panel empty-state">
-                  No books or manuscripts matched “{searchQuery}”. Try clearing the filter or searching
-                  a book name like <strong>Isaiah</strong> or siglum like <strong>P52</strong>.
+                  {t('canonzoom.l1.emptyBefore', { q: searchQuery })}
+                  <strong>Isaiah</strong>
+                  {t('canonzoom.l1.emptyMid')}
+                  <strong>P52</strong>
+                  {t('canonzoom.l1.emptyAfter')}
                 </div>
               ) : (
                 <>
                   {(testamentFilter === 'ALL' || testamentFilter === 'OT') &&
                     filteredBooks.some((b) => b.testament === 'OT') && (
-                      <section className="cz-testament-block" aria-label="Old Testament">
+                      <section className="cz-testament-block" aria-label={t('canonzoom.ot')}>
                         <div className="cz-testament-header">
-                          <h3 className="cz-testament-title">Old Testament · 39 Books</h3>
+                          <h3 className="cz-testament-title">{t('canonzoom.otTitle')}</h3>
                           <span style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                            Originally written mostly in Hebrew (with portions in Aramaic)
+                            {t('canonzoom.otSub')}
                           </span>
                         </div>
 
@@ -1070,9 +1034,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 className={`cz-shelf-card ${shelf.wide ? 'is-wide' : ''}`}
                               >
                                 <div className="cz-shelf-head">
-                                  <h4 className="cz-shelf-title">{shelf.label}</h4>
+                                  <h4 className="cz-shelf-title">{t(shelf.labelKey)}</h4>
                                   <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                                    {shelfBooks.length} {shelfBooks.length === 1 ? 'book' : 'books'}
+                                    {t(shelfBooks.length === 1 ? 'canonzoom.book1' : 'canonzoom.bookN', {
+                                      n: shelfBooks.length,
+                                    })}
                                   </span>
                                 </div>
                                 <div className="cz-book-tiles">
@@ -1100,9 +1066,12 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                           {spotlightCount > 0 && (
                                             <span
                                               className="cz-spotlight-badge"
-                                              title={`${spotlightCount} curated spotlight ${
-                                                spotlightCount === 1 ? 'discovery' : 'discoveries'
-                                              }`}
+                                              title={t(
+                                                spotlightCount === 1
+                                                  ? 'canonzoom.spotlightTitle1'
+                                                  : 'canonzoom.spotlightTitleN',
+                                                { n: spotlightCount }
+                                              )}
                                             >
                                               <Sparkles size={10} />
                                               {spotlightCount}
@@ -1111,9 +1080,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                         </div>
                                         <div className="cz-book-meta">
                                           <span className="font-mono">
-                                            {Math.round(book.medianOldestSourceAgeYears).toLocaleString()} yrs median
+                                            {t('canonzoom.yrsMedian', {
+                                              n: Math.round(book.medianOldestSourceAgeYears).toLocaleString(),
+                                            })}
                                           </span>
-                                          <span>{book.chapterCount} ch.</span>
+                                          <span>{t('canonzoom.chShort', { n: book.chapterCount })}</span>
                                         </div>
                                       </button>
                                     );
@@ -1128,11 +1099,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
                   {(testamentFilter === 'ALL' || testamentFilter === 'NT') &&
                     filteredBooks.some((b) => b.testament === 'NT') && (
-                      <section className="cz-testament-block" aria-label="New Testament">
+                      <section className="cz-testament-block" aria-label={t('canonzoom.nt')}>
                         <div className="cz-testament-header">
-                          <h3 className="cz-testament-title">New Testament · 27 Books</h3>
+                          <h3 className="cz-testament-title">{t('canonzoom.ntTitle')}</h3>
                           <span style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                            Originally written in everyday Koine Greek
+                            {t('canonzoom.ntSub')}
                           </span>
                         </div>
 
@@ -1148,9 +1119,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 className={`cz-shelf-card ${shelf.wide ? 'is-wide' : ''}`}
                               >
                                 <div className="cz-shelf-head">
-                                  <h4 className="cz-shelf-title">{shelf.label}</h4>
+                                  <h4 className="cz-shelf-title">{t(shelf.labelKey)}</h4>
                                   <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                                    {shelfBooks.length} {shelfBooks.length === 1 ? 'book' : 'books'}
+                                    {t(shelfBooks.length === 1 ? 'canonzoom.book1' : 'canonzoom.bookN', {
+                                      n: shelfBooks.length,
+                                    })}
                                   </span>
                                 </div>
                                 <div className="cz-book-tiles">
@@ -1178,9 +1151,12 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                           {spotlightCount > 0 && (
                                             <span
                                               className="cz-spotlight-badge"
-                                              title={`${spotlightCount} curated spotlight ${
-                                                spotlightCount === 1 ? 'discovery' : 'discoveries'
-                                              }`}
+                                              title={t(
+                                                spotlightCount === 1
+                                                  ? 'canonzoom.spotlightTitle1'
+                                                  : 'canonzoom.spotlightTitleN',
+                                                { n: spotlightCount }
+                                              )}
                                             >
                                               <Sparkles size={10} />
                                               {spotlightCount}
@@ -1189,9 +1165,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                         </div>
                                         <div className="cz-book-meta">
                                           <span className="font-mono">
-                                            {Math.round(book.medianOldestSourceAgeYears).toLocaleString()} yrs median
+                                            {t('canonzoom.yrsMedian', {
+                                              n: Math.round(book.medianOldestSourceAgeYears).toLocaleString(),
+                                            })}
                                           </span>
-                                          <span>{book.chapterCount} ch.</span>
+                                          <span>{t('canonzoom.chShort', { n: book.chapterCount })}</span>
                                         </div>
                                       </button>
                                     );
@@ -1217,15 +1195,18 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 <div className="cz-book-hero-top">
                   <div>
                     <div className="eyebrow">
-                      Book {activeBook.order} of 66 ·{' '}
-                      {activeBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} ·{' '}
-                      {activeBook.category}
+                      {t('canonzoom.l2.eyebrow', {
+                        order: activeBook.order,
+                        testament: activeBook.testament === 'OT' ? t('canonzoom.ot') : t('canonzoom.nt'),
+                        category: activeBook.category,
+                      })}
                     </div>
                     <h2 className="cz-book-display-title">{activeBook.name}</h2>
                     <p className="cz-survival-summary">
                       {buildLaySurvivalSummary(
                         activeBook,
-                        manuscriptsById.get(activeBook.oldestSourceManuscriptId)
+                        manuscriptsById.get(activeBook.oldestSourceManuscriptId),
+                        t
                       )}
                     </p>
                   </div>
@@ -1235,7 +1216,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                     className="btn-archival"
                     onClick={() => onOpenBookFlow(activeBook.id)}
                   >
-                    <span>Open Full Provenance Flow Diagram</span>
+                    <span>{t('canonzoom.l2.openFlow')}</span>
                     <ArrowRight size={14} />
                   </button>
                 </div>
@@ -1244,10 +1225,12 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 <div className="cz-metrics-grid">
                   <div className="cz-metric-card">
                     <div className="eyebrow" style={{ fontSize: '0.68rem' }}>
-                      Oldest Surviving Scroll
+                      {t('canonzoom.l2.oldest')}
                     </div>
                     <div className="cz-metric-value">
-                      ~{Math.round(activeBook.oldestSourceAgeYears).toLocaleString()} yrs
+                      {t('canonzoom.approxYrs', {
+                        n: Math.round(activeBook.oldestSourceAgeYears).toLocaleString(),
+                      })}
                     </div>
                     <div className="cz-metric-sub">
                       {activeBook.oldestSourceDateDisplay} ·{' '}
@@ -1260,26 +1243,34 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
                   <div className="cz-metric-card">
                     <div className="eyebrow" style={{ fontSize: '0.68rem' }}>
-                      Average Oldest Age
+                      {t('canonzoom.l2.avg')}
                     </div>
                     <div className="cz-metric-value">
-                      ~{Math.round(activeBook.averageOldestSourceAgeYears).toLocaleString()} yrs
+                      {t('canonzoom.approxYrs', {
+                        n: Math.round(activeBook.averageOldestSourceAgeYears).toLocaleString(),
+                      })}
                     </div>
                     <div className="cz-metric-sub">
-                      Mean across all {activeBook.chapterCount}{' '}
-                      {activeBook.chapterCount === 1 ? 'chapter' : 'chapters'}
+                      {t(
+                        activeBook.chapterCount === 1
+                          ? 'canonzoom.l2.mean1'
+                          : 'canonzoom.l2.meanN',
+                        { n: activeBook.chapterCount }
+                      )}
                     </div>
                   </div>
 
                   <div className="cz-metric-card">
                     <div className="eyebrow" style={{ fontSize: '0.68rem' }}>
-                      Median Oldest Age
+                      {t('canonzoom.l2.median')}
                     </div>
                     <div className="cz-metric-value">
-                      ~{Math.round(activeBook.medianOldestSourceAgeYears).toLocaleString()} yrs
+                      {t('canonzoom.approxYrs', {
+                        n: Math.round(activeBook.medianOldestSourceAgeYears).toLocaleString(),
+                      })}
                     </div>
                     <div className="cz-metric-sub">
-                      Typical chapter age ({activeBook.verseCount.toLocaleString()} verses)
+                      {t('canonzoom.l2.typical', { n: activeBook.verseCount.toLocaleString() })}
                     </div>
                   </div>
                 </div>
@@ -1288,14 +1279,14 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 <div className="cz-source-bar-wrap">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                     <span className="eyebrow" style={{ fontSize: '0.68rem' }}>
-                      What Ancient Traditions Shape the ESV Translation of {activeBook.name}
+                      {t('canonzoom.l2.tradHeading', { book: activeBook.name })}
                     </span>
                     <span style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
-                      Click any tradition pill to learn how those manuscripts survived
+                      {t('canonzoom.l2.tradHint')}
                     </span>
                   </div>
 
-                  <div className="breakdown-bar" role="img" aria-label="ESV source tradition breakdown">
+                  <div className="breakdown-bar" role="img" aria-label={t('canonzoom.l2.breakdownAria')}>
                     {activeBook.sourcePercentages.map((item) => (
                       <div
                         key={item.key}
@@ -1339,7 +1330,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                           type="button"
                           className="cz-tradition-pill"
                           onClick={() => onSelectTradition(trad)}
-                          title={item.notes ?? `Learn about ${item.label}`}
+                          title={item.notes ?? t('canonzoom.l2.learnAbout', { label: item.label })}
                         >
                           <span
                             className="cz-tradition-dot"
@@ -1359,20 +1350,25 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
               {/* Level 2 Split: Interactive Chapter Grid + Surviving Original Sources */}
               <div className="cz-l2-split">
-                <section className="archival-panel" aria-label="Chapters">
+                <section className="archival-panel" aria-label={t('canonzoom.l2.chaptersAria')}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 10 }}>
                     <div>
                       <h3 className="panel-heading">
-                        Choose a Chapter ({activeBook.chapterCount})
+                        {t('canonzoom.l2.chooseChapter', { n: activeBook.chapterCount })}
                       </h3>
                       <p className="panel-subtitle">
-                        Warm shading shows older surviving manuscripts. Click any chapter to zoom into its verses.
+                        {t('canonzoom.l2.chooseSub')}
                       </p>
                     </div>
                     {bookVerses.length > 0 && (
                       <span className="cz-spotlight-badge">
                         <Sparkles size={11} />
-                        {bookVerses.length} spotlight {bookVerses.length === 1 ? 'verse' : 'verses'}
+                        {t(
+                          bookVerses.length === 1
+                            ? 'canonzoom.l2.spotlightVerses1'
+                            : 'canonzoom.l2.spotlightVersesN',
+                          { n: bookVerses.length }
+                        )}
                       </span>
                     )}
                   </div>
@@ -1393,11 +1389,13 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                             style={tint ? { backgroundColor: tint } : undefined}
                             onClick={() => zoomToChapter(ch)}
                           >
-                            <div className="cz-chapter-num">Ch. {ch}</div>
+                            <div className="cz-chapter-num">{t('canonzoom.l2.chShort', { n: ch })}</div>
                             {meta ? (
                               <>
                                 <div className="cz-chapter-age">
-                                  ~{Math.round(meta.ageYears2026).toLocaleString()} yrs
+                                  {t('canonzoom.approxYrs', {
+                                    n: Math.round(meta.ageYears2026).toLocaleString(),
+                                  })}
                                 </div>
                                 <div className="cz-chapter-date" title={`${meta.oldestManuscriptName} (${meta.dateDisplay})`}>
                                   {meta.dateDisplay}
@@ -1413,12 +1411,12 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 className="cz-chapter-spotlight-dot"
                                 title={
                                   chSpotlights.length > 0
-                                    ? `${chSpotlights.length} spotlight discovery`
-                                    : 'Textual variant note'
+                                    ? t('canonzoom.l2.spotlightDiscovery', { n: chSpotlights.length })
+                                    : t('canonzoom.l2.variantNote')
                                 }
                               >
                                 <Sparkles size={9} />
-                                {chSpotlights.length > 0 ? chSpotlights.length : 'Note'}
+                                {chSpotlights.length > 0 ? chSpotlights.length : t('canonzoom.l2.note')}
                               </span>
                             )}
                           </button>
@@ -1428,12 +1426,12 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                   </div>
                 </section>
 
-                <aside className="archival-panel" aria-label={`Surviving Original Sources for ${activeBook.name}`}>
+                <aside className="archival-panel" aria-label={t('canonzoom.l2.sourcesAria', { book: activeBook.name })}>
                   <h3 className="panel-heading">
-                    Surviving Original Sources ({bookManuscripts.length})
+                    {t('canonzoom.l2.sourcesHeading', { n: bookManuscripts.length })}
                   </h3>
                   <p className="panel-subtitle">
-                    Ancient scrolls and codices preserving {activeBook.name}, oldest first. Click any to inspect.
+                    {t('canonzoom.l2.sourcesSub', { book: activeBook.name })}
                   </p>
 
                   <div className="cz-ms-gallery">
@@ -1474,7 +1472,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                             </div>
                             <div style={{ fontSize: '0.77rem', color: 'var(--ink-secondary)' }}>
                               <span className="font-mono">{ms.dateDisplay}</span> · ~
-                              {Math.round(ms.ageYears2026).toLocaleString()} yrs old
+                              {t('canonzoom.yrsOld', { n: Math.round(ms.ageYears2026).toLocaleString() })}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: tradColor, fontWeight: 600 }}>
                               {TRADITION_META[ms.tradition]?.label ?? ms.tradition}
@@ -1497,29 +1495,36 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
               <div className="cz-chapter-header-card">
                 <div>
                   <div className="eyebrow">
-                    {activeBook.testament === 'OT' ? 'Old Testament' : 'New Testament'} · Chapter{' '}
-                    {selectedChapter} of {activeBook.chapterCount}
+                    {t('canonzoom.l3.eyebrow', {
+                      testament: activeBook.testament === 'OT' ? t('canonzoom.ot') : t('canonzoom.nt'),
+                      ch: selectedChapter,
+                      total: activeBook.chapterCount,
+                    })}
                   </div>
                   <h2 className="cz-chapter-title">
-                    {activeBook.name} Chapter {selectedChapter}
+                    {t('canonzoom.l3.title', { book: activeBook.name, ch: selectedChapter })}
                   </h2>
                   {(() => {
                     const chMeta = chapterMetaMap.get(selectedChapter);
                     if (!chMeta) {
                       return (
                         <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-                          Preserved across {chapterManuscripts.length} cataloged ancient{' '}
-                          {chapterManuscripts.length === 1 ? 'manuscript' : 'manuscripts'}.
+                          {t(
+                            chapterManuscripts.length === 1
+                              ? 'canonzoom.l3.preserved1'
+                              : 'canonzoom.l3.preservedN',
+                            { n: chapterManuscripts.length }
+                          )}
                         </p>
                       );
                     }
                     return (
                       <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                        Oldest surviving witness: <strong>{chMeta.oldestManuscriptName}</strong>{' '}
+                        {t('canonzoom.l3.oldestWitness')}<strong>{chMeta.oldestManuscriptName}</strong>{' '}
                         <span className="siglum" style={{ fontSize: '0.74rem' }}>
                           {chMeta.oldestManuscriptSiglum}
                         </span>{' '}
-                        ({chMeta.dateDisplay}, ~{Math.round(chMeta.ageYears2026).toLocaleString()} yrs old)
+                        ({chMeta.dateDisplay}, ~{t('canonzoom.yrsOld', { n: Math.round(chMeta.ageYears2026).toLocaleString() })})
                         {chMeta.note ? ` — ${chMeta.note}` : ''}
                       </p>
                     );
@@ -1535,7 +1540,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                     style={selectedChapter <= 1 ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
                   >
                     <ArrowLeft size={14} />
-                    <span>Prev Chapter</span>
+                    <span>{t('canonzoom.l3.prevChapter')}</span>
                   </button>
                   <button
                     type="button"
@@ -1548,7 +1553,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         : undefined
                     }
                   >
-                    <span>Next Chapter</span>
+                    <span>{t('canonzoom.l3.nextChapter')}</span>
                     <ArrowRight size={14} />
                   </button>
                 </div>
@@ -1556,18 +1561,21 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
               {/* Top Spotlight Strip when Chapter has Curated Verses */}
               {currentChapterSpotlights.length > 0 && (
-                <section aria-label="Chapter Spotlight Discoveries">
+                <section aria-label={t('canonzoom.l3.spotlightAria')}>
                   <div style={{ marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                     <span className="eyebrow">
-                      Spotlight Discoveries in {activeBook.name} {selectedChapter}
+                      {t('canonzoom.l3.spotlightEyebrow', {
+                        book: activeBook.name,
+                        ch: selectedChapter,
+                      })}
                     </span>
                     <span style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                      Click a spotlight card to zoom straight into the verse &amp; its scrolls
+                      {t('canonzoom.l3.spotlightHint')}
                     </span>
                   </div>
                   <div className="cz-spotlight-strip">
                     {currentChapterSpotlights.map((v) => {
-                      const tag = getSpotlightTag(v);
+                      const tag = getSpotlightTag(v, t);
                       const snippet =
                         v.esvText.length > 130 ? `${v.esvText.slice(0, 127).trim()}…` : v.esvText;
                       return (
@@ -1600,8 +1608,12 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                             “{snippet}”
                           </div>
                           <div style={{ fontSize: '0.76rem', color: 'var(--accent-mt)', fontWeight: 500 }}>
-                            Inspect {v.originalScrolls.length} original{' '}
-                            {v.originalScrolls.length === 1 ? 'source' : 'sources'} →
+                            {t(
+                              v.originalScrolls.length === 1
+                                ? 'canonzoom.l3.inspect1'
+                                : 'canonzoom.l3.inspectN',
+                              { n: v.originalScrolls.length }
+                            )}
                           </div>
                         </button>
                       );
@@ -1612,14 +1624,14 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
               {/* Split: All Verses in Chapter (Readable Full Text) + Always-Visible Chapter Original Sources */}
               <div className="cz-l3-split">
-                <section className="archival-panel" aria-label={`All Verses in Chapter ${selectedChapter}`}>
+                <section className="archival-panel" aria-label={t('canonzoom.l3.allVersesAria', { ch: selectedChapter })}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                     <div>
                       <h3 className="panel-heading">
-                        Read {activeBook.name} Chapter {selectedChapter}
+                        {t('canonzoom.l3.read', { book: activeBook.name, ch: selectedChapter })}
                       </h3>
                       <p className="panel-subtitle">
-                        Click any verse to zoom into its original Hebrew/Greek script, key words, and highlighted scroll letters.
+                        {t('canonzoom.l3.readSub')}
                       </p>
                     </div>
 
@@ -1634,7 +1646,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       }}
                     >
                       <label htmlFor="cz-verse-jump" className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                        Go to v.
+                        {t('canonzoom.l3.goTo')}
                       </label>
                       <input
                         id="cz-verse-jump"
@@ -1650,7 +1662,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         className="btn-archival"
                         style={{ padding: '5px 10px', fontSize: '0.78rem' }}
                       >
-                        Zoom
+                        {t('canonzoom.l3.zoom')}
                       </button>
                     </form>
                   </div>
@@ -1660,21 +1672,21 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       <strong style={{ color: 'var(--ink-primary)' }}>
                         {activeTranslationMeta?.name ?? translationShortLabel}
                       </strong>{' '}
-                      · {activeTranslationMeta?.license ?? 'Public Domain'}
+                      · {activeTranslationMeta?.license ?? t('canonzoom.l3.publicDomain')}
                     </span>
 
-                    <div className="translation-pill-group" role="group" aria-label="Chapter Translation">
-                      {availableTranslations.map((t) => (
+                    <div className="translation-pill-group" role="group" aria-label={t('canonzoom.l3.translationAria')}>
+                      {availableTranslations.map((tr) => (
                         <button
-                          key={t.id}
+                          key={tr.id}
                           type="button"
                           className={`translation-pill-btn ${
-                            activeTranslationId === t.id ? 'is-active' : ''
+                            activeTranslationId === tr.id ? 'is-active' : ''
                           }`}
-                          onClick={() => handleTranslationChange(t.id)}
-                          title={t.name}
+                          onClick={() => handleTranslationChange(tr.id)}
+                          title={tr.name}
                         >
-                          <span>{t.shortName}</span>
+                          <span>{tr.shortName}</span>
                         </button>
                       ))}
                     </div>
@@ -1682,7 +1694,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
                   {bookTextLoading ? (
                     <div style={{ padding: '22px 12px', fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                      Loading {activeBook.name} Chapter {selectedChapter} ({translationShortLabel})...
+                      {t('canonzoom.l3.loading', {
+                        book: activeBook.name,
+                        ch: selectedChapter,
+                        tr: translationShortLabel,
+                      })}
                     </div>
                   ) : !bookTextError && currentChapterReadableVerses.length > 0 ? (
                     <div className="cz-readable-verses-list">
@@ -1705,7 +1721,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                             onClick={() => zoomToVerse(num, curatedMatch?.id ?? null)}
                             title={
                               curatedMatch
-                                ? `${curatedMatch.reference} (Spotlight discovery)`
+                                ? t('canonzoom.l3.spotlightSuffix', { ref: curatedMatch.reference })
                                 : `${activeBook.name} ${selectedChapter}:${num}`
                             }
                           >
@@ -1717,19 +1733,19 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                   {hasScrollLetters && (
                                     <span className="cz-verse-badge-scroll">
                                       <ScrollText size={11} />
-                                      <span>Scroll Letters</span>
+                                      <span>{t('canonzoom.l3.scrollLetters')}</span>
                                     </span>
                                   )}
                                   {hasAssumption && (
                                     <span className="cz-verse-badge-assumption">
                                       <Sparkles size={11} />
-                                      <span>ESV Textual Note</span>
+                                      <span>{t('canonzoom.l3.esvNote')}</span>
                                     </span>
                                   )}
                                   {curatedMatch && !hasAssumption && (
                                     <span className="cz-verse-badge-spotlight">
                                       <Sparkles size={11} />
-                                      <span>Spotlight Witness</span>
+                                      <span>{t('canonzoom.l3.spotlightWitness')}</span>
                                     </span>
                                   )}
                                 </span>
@@ -1757,11 +1773,11 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                               onClick={() => zoomToVerse(num, curatedMatch?.id ?? null)}
                               title={
                                 curatedMatch
-                                  ? `${curatedMatch.reference} (Spotlight discovery)`
+                                  ? t('canonzoom.l3.spotlightSuffix', { ref: curatedMatch.reference })
                                   : `${activeBook.name} ${selectedChapter}:${num}`
                               }
                             >
-                              <span>v.{num}</span>
+                              <span>{t('canonzoom.l3.vShort', { n: num })}</span>
                               {curatedMatch && (
                                 <span
                                   className="cz-tradition-dot"
@@ -1785,19 +1801,22 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
                 <aside
                   className="archival-panel"
-                  aria-label={`Original Sources Preserving Chapter ${selectedChapter}`}
+                  aria-label={t('canonzoom.l3.origAria', { ch: selectedChapter })}
                 >
                   <h3 className="panel-heading">
-                    Original Sources Preserving Chapter {selectedChapter} ({chapterManuscripts.length})
+                    {t('canonzoom.l3.origHeading', {
+                      ch: selectedChapter,
+                      n: chapterManuscripts.length,
+                    })}
                   </h3>
                   <p className="panel-subtitle">
-                    Ancient manuscripts covering {activeBook.name} {selectedChapter}, sorted oldest first.
+                    {t('canonzoom.l3.origSub', { book: activeBook.name, ch: selectedChapter })}
                   </p>
 
                   <div className="cz-ms-gallery">
                     {chapterManuscripts.length === 0 ? (
                       <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', padding: '8px 0' }}>
-                        No chapter-specific manuscript entries were loaded for this chapter.
+                        {t('canonzoom.l3.noEntries')}
                       </div>
                     ) : (
                       chapterManuscripts.map((ms) => {
@@ -1807,10 +1826,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         const tradColor = getTraditionColor(ms.tradition);
                         const completenessLabel =
                           cov?.completeness === 'complete'
-                            ? 'Complete book preserved'
+                            ? t('canonzoom.l3.complete')
                             : cov?.completeness === 'substantial'
-                              ? 'Substantial preservation'
-                              : 'Fragmentary witness';
+                              ? t('canonzoom.l3.substantial')
+                              : t('canonzoom.l3.fragmentary');
                         return (
                           <button
                             key={ms.id}
@@ -1844,7 +1863,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                               </div>
                               <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
                                 <span className="font-mono">{ms.dateDisplay}</span> · ~
-                                {Math.round(ms.ageYears2026).toLocaleString()} yrs old
+                                {t('canonzoom.yrsOld', { n: Math.round(ms.ageYears2026).toLocaleString() })}
                               </div>
                               <div style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
                                 {completenessLabel}
@@ -1872,8 +1891,8 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 <div className="cz-l4-header-top">
                   <div>
                     <div className="eyebrow">
-                      Verse &amp; Original Sources ·{' '}
-                      {activeCuratedVerse ? 'Curated Spotlight Passage' : 'Chapter-Level Witness Trace'}
+                      {t('canonzoom.l4.eyebrow')}
+                      {activeCuratedVerse ? t('canonzoom.l4.curated') : t('canonzoom.l4.chapterTrace')}
                     </div>
                     <h2 className="cz-chapter-title" style={{ marginBottom: 0 }}>
                       {activeCuratedVerse
@@ -1907,7 +1926,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                             }
                           >
                             <ArrowLeft size={14} />
-                            <span>Prev Verse</span>
+                            <span>{t('canonzoom.l4.prevVerse')}</span>
                           </button>
                           <button
                             type="button"
@@ -1920,7 +1939,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 : undefined
                             }
                           >
-                            <span>Next Verse</span>
+                            <span>{t('canonzoom.l4.nextVerse')}</span>
                             <ArrowRight size={14} />
                           </button>
                         </>
@@ -1932,7 +1951,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                 {bookVerses.length > 0 && (
                   <div className="cz-curated-switcher">
                     <span className="eyebrow" style={{ fontSize: '0.67rem', marginRight: 4 }}>
-                      Spotlight verses in {activeBook.name}:
+                      {t('canonzoom.l4.spotlightIn', { book: activeBook.name })}
                     </span>
                     {bookVerses.map((v) => {
                       const isActive = activeCuratedVerse?.id === v.id;
@@ -1980,7 +1999,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
               {/* Heart of the View: Serene Cormorant Garamond ESV Verse Card */}
               {activeCuratedVerse ? (
-                <section className="cz-esv-heart-card" aria-label="ESV Text and Footnotes">
+                <section className="cz-esv-heart-card" aria-label={t('canonzoom.l4.esvAria')}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                     <span className="eyebrow">
                       {activeCuratedVerse.esvResult.edition} · {activeCuratedVerse.reference}
@@ -1996,8 +2015,8 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         <GitCompare size={13} />
                         <span>
                           {compareReadingsMode
-                            ? 'Show Clean ESV Text'
-                            : 'Compare Ancient Wording'}
+                            ? t('canonzoom.l4.showClean')
+                            : t('canonzoom.l4.compare')}
                         </span>
                       </button>
                     )}
@@ -2017,7 +2036,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       {activeCuratedVerse.esvFootnotes.length > 0 && (
                         <div className="cz-esv-footnotes">
                           <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                            ESV Margin Footnotes
+                            {t('canonzoom.l4.footnotes')}
                           </span>
                           {activeCuratedVerse.esvFootnotes.map((fn, idx) => (
                             <div key={idx}>
@@ -2037,7 +2056,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         {activeCuratedVerse.esvResult.renderingNote}
                         {activeCuratedVerse.esvResult.footnoteExplanation && (
                           <div style={{ marginTop: 4 }}>
-                            <strong>Footnote note:</strong>{' '}
+                            <strong>{t('canonzoom.l4.footnoteNote')}</strong>{' '}
                             {activeCuratedVerse.esvResult.footnoteExplanation}
                           </div>
                         )}
@@ -2054,7 +2073,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         }}
                       >
                         <div className="eyebrow" style={{ fontSize: '0.66rem', marginBottom: 4 }}>
-                          ESV Main Translation
+                          {t('canonzoom.l4.esvMain')}
                         </div>
                         <div className="font-serif" style={{ fontSize: '1.25rem', lineHeight: 1.45 }}>
                           “{activeCuratedVerse.esvText}”
@@ -2083,7 +2102,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                               {src.label} ({src.siglum})
                             </strong>
                             <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>
-                              {src.dateDisplay} · ~{Math.round(src.ageYears2026).toLocaleString()} yrs
+                              {src.dateDisplay} ·{' '}
+                              {t('canonzoom.approxYrs', {
+                                n: Math.round(src.ageYears2026).toLocaleString(),
+                              })}
                             </span>
                           </div>
                           {src.readingEnglish && (
@@ -2102,9 +2124,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                   )}
                 </section>
               ) : (
-                <section className="cz-esv-heart-card" aria-label="Chapter-Level Provenance Trace">
+                <section className="cz-esv-heart-card" aria-label={t('canonzoom.l4.traceAria')}>
                   <span className="eyebrow">
-                    ESV (2001 / 2016 / 2025 Text Edition) · Chapter-Level Provenance Trace
+                    {t('canonzoom.l4.traceEyebrow')}
                   </span>
                   <div
                     className="font-serif"
@@ -2118,26 +2140,34 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                     {activeBook.name} {selectedChapter}:{selectedVerseNumber}
                   </div>
                   <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
-                    {activeBook.name} {selectedChapter}:{selectedVerseNumber} is preserved across{' '}
+                    {t('canonzoom.l4.preservedAcross', {
+                      ref: `${activeBook.name} ${selectedChapter}:${selectedVerseNumber}`,
+                    })}
                     <strong>
-                      {chapterManuscripts.length} surviving ancient{' '}
-                      {chapterManuscripts.length === 1 ? 'manuscript' : 'manuscripts'}
+                      {t(
+                        chapterManuscripts.length === 1
+                          ? 'canonzoom.l4.surviving1'
+                          : 'canonzoom.l4.survivingN',
+                        { n: chapterManuscripts.length }
+                      )}
                     </strong>
                     {chapterManuscripts[0]
-                      ? `, beginning with ${chapterManuscripts[0].name} (${chapterManuscripts[0].dateDisplay}, ~${Math.round(chapterManuscripts[0].ageYears2026).toLocaleString()} years old)`
+                      ? t('canonzoom.l4.beginning', {
+                          name: chapterManuscripts[0].name,
+                          date: chapterManuscripts[0].dateDisplay,
+                          age: Math.round(chapterManuscripts[0].ageYears2026).toLocaleString(),
+                        })
                       : ''}
-                    . In the ESV, this passage is translated from{' '}
+                    {t('canonzoom.l4.translatedFrom')}
                     <strong>
                       {activeBook.testament === 'OT'
-                        ? 'Biblia Hebraica Stuttgartensia (BHS), anchored in the Masoretic Hebrew text and cross-checked against Dead Sea Scrolls and Septuagint witnesses'
-                        : 'the Nestle-Aland NA28 & UBS5 critical Greek text, weighing the earliest papyri and 4th-century parchment codices'}
+                        ? t('canonzoom.l4.otBasis')
+                        : t('canonzoom.l4.ntBasis')}
                     </strong>
                     .
                   </p>
                   <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-muted)', lineHeight: 1.5 }}>
-                    Full public-domain text ({translationShortLabel}) and original-language lexical
-                    analysis are displayed above; curated ESV quotations and apparatus footnotes are
-                    included for spotlight passages.
+                    {t('canonzoom.l4.fullText', { tr: translationShortLabel })}
                   </p>
                   {bookVerses.length > 0 && (
                     <div>
@@ -2151,7 +2181,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       >
                         <Sparkles size={14} />
                         <span>
-                          Explore Spotlight Passage: {(currentChapterSpotlights[0] ?? bookVerses[0]).reference}
+                          {t('canonzoom.l4.explore', {
+                            ref: (currentChapterSpotlights[0] ?? bookVerses[0]).reference,
+                          })}
                         </span>
                       </button>
                     </div>
@@ -2160,19 +2192,19 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
               )}
 
               {/* Connected Original Sources (Visual Cards, Oldest First) */}
-              <section className="archival-panel" aria-label="Connected Original Sources">
+              <section className="archival-panel" aria-label={t('canonzoom.l4.connectedAria')}>
                 <h3 className="panel-heading">
-                  Connected Original Sources ({level4Sources.length})
+                  {t('canonzoom.l4.connectedHeading', { n: level4Sources.length })}
                 </h3>
                 <p className="panel-subtitle">
-                  Surviving ancient scrolls and codices preserving this passage, arranged from oldest
-                  to newest. Click any archival photo to inspect the full manuscript.
+                  {t('canonzoom.l4.connectedSub')}
                 </p>
 
                 {level4Sources.length === 0 ? (
                   <p style={{ margin: '14px 0 0', fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-                    No chapter-specific manuscript records were matched in this dataset slice for{' '}
-                    {activeBook.name} {selectedChapter}:{selectedVerseNumber}.
+                    {t('canonzoom.l4.noRecords', {
+                      ref: `${activeBook.name} ${selectedChapter}:${selectedVerseNumber}`,
+                    })}
                   </p>
                 ) : (
                   <div className="cz-witness-grid">
@@ -2194,7 +2226,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 type="button"
                                 className="cz-witness-photo-btn"
                                 onClick={() => onSelectManuscript(src.manuscriptId!)}
-                                aria-label={`Inspect photograph of ${src.label}`}
+                                aria-label={t('canonzoom.l4.inspectPhoto', { label: src.label })}
                               >
                                 <img
                                   src={assetUrl(src.imagePath!)}
@@ -2206,7 +2238,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 />
                                 <span className="cz-witness-photo-caption">
                                   <ExternalLink size={11} />
-                                  Inspect Manuscript
+                                  {t('canonzoom.l4.inspectMs')}
                                 </span>
                               </button>
                             ) : (
@@ -2228,7 +2260,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                 </h4>
                                 <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)', marginTop: 2 }}>
                                   <span className="font-mono">{src.dateDisplay}</span> · ~
-                                  {Math.round(src.ageYears2026).toLocaleString()} yrs old
+                                  {t('canonzoom.yrsOld', { n: Math.round(src.ageYears2026).toLocaleString() })}
                                 </div>
                               </div>
                               <span className="siglum" style={{ fontSize: '0.73rem' }}>
@@ -2279,7 +2311,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                   style={{ padding: '4px 10px', fontSize: '0.76rem' }}
                                   onClick={() => onSelectManuscript(src.manuscriptId!)}
                                 >
-                                  <span>View Full Archival Record</span>
+                                  <span>{t('canonzoom.l4.viewRecord')}</span>
                                   <ExternalLink size={12} />
                                 </button>
                               </div>
@@ -2294,10 +2326,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
 
               {/* What Translators Had to Decide + How English Translations Evolved */}
               <div className="cz-l4-bottom-grid">
-                <section className="archival-panel" aria-label="What Translators Had to Decide">
-                  <h3 className="panel-heading">What Translators Had to Decide</h3>
+                <section className="archival-panel" aria-label={t('canonzoom.l4.decide')}>
+                  <h3 className="panel-heading">{t('canonzoom.l4.decide')}</h3>
                   <p className="panel-subtitle">
-                    How scholars compared the surviving scrolls and whether any reconstruction was needed.
+                    {t('canonzoom.l4.decideSub')}
                   </p>
 
                   {activeCuratedVerse ? (
@@ -2311,7 +2343,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         }}
                       >
                         <div className="eyebrow" style={{ fontSize: '0.66rem', marginBottom: 4 }}>
-                          Scholarly Reference Text
+                          {t('canonzoom.l4.refText')}
                         </div>
                         <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
                           {activeCuratedVerse.consolidatedSolution.edition}
@@ -2322,7 +2354,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       </div>
 
                       <div style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
-                        <strong style={{ color: 'var(--ink-primary)' }}>How the Scrolls Compare:</strong>{' '}
+                        <strong style={{ color: 'var(--ink-primary)' }}>{t('canonzoom.l4.howCompare')}</strong>{' '}
                         {activeCuratedVerse.consolidatedSolution.scholarlyRationale}
                       </div>
 
@@ -2331,10 +2363,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.84rem', color: '#963829' }}>
                               <AlertTriangle size={14} />
-                              Editorial Assumption / Decision Explained
+                              {t('canonzoom.l4.editorial')}
                             </span>
                             <span className="cz-discovery-pill">
-                              {CONFIDENCE_PLAIN_LABELS[activeCuratedVerse.confidenceLevel]}
+                              {t(CONFIDENCE_PLAIN_KEYS[activeCuratedVerse.confidenceLevel])}
                             </span>
                           </div>
                           {activeCuratedVerse.assumptionSummary && (
@@ -2359,14 +2391,14 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.84rem', color: '#39553e' }}>
                               <CheckCircle2 size={14} />
-                              Strong Ancient Agreement
+                              {t('canonzoom.l4.agreement')}
                             </span>
                             <span className="cz-discovery-pill is-consensus">
-                              {CONFIDENCE_PLAIN_LABELS[activeCuratedVerse.confidenceLevel]}
+                              {t(CONFIDENCE_PLAIN_KEYS[activeCuratedVerse.confidenceLevel])}
                             </span>
                           </div>
                           <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.48 }}>
-                            No missing lines or guesswork affect this verse—the surviving ancient copies agree on the wording.
+                            {t('canonzoom.l4.noMissing')}
                           </p>
                         </div>
                       )}
@@ -2382,7 +2414,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         }}
                       >
                         <div className="eyebrow" style={{ fontSize: '0.66rem', marginBottom: 4 }}>
-                          Standard Critical Edition
+                          {t('canonzoom.l4.criticalEd')}
                         </div>
                         <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
                           {activeBook.testament === 'OT'
@@ -2392,7 +2424,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       </div>
                       <div className="cz-decision-box is-consensus">
                         <span style={{ fontWeight: 600, fontSize: '0.84rem', color: '#39553e' }}>
-                          Book-Level Textual Profile ({activeBook.textualAssumptionsSummary.assumptionLevel} Assumptions)
+                          {t('canonzoom.l4.profile', {
+                            level: activeBook.textualAssumptionsSummary.assumptionLevel,
+                          })}
                         </span>
                         <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
                           {activeBook.textualAssumptionsSummary.summary}
@@ -2402,10 +2436,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                   )}
                 </section>
 
-                <section className="archival-panel" aria-label="How English Translations Evolved">
-                  <h3 className="panel-heading">How English Translations Evolved</h3>
+                <section className="archival-panel" aria-label={t('canonzoom.l4.evolved')}>
+                  <h3 className="panel-heading">{t('canonzoom.l4.evolved')}</h3>
                   <p className="panel-subtitle">
-                    From early Reformation Bibles to modern translations informed by rediscovered scrolls.
+                    {t('canonzoom.l4.evolvedSub')}
                   </p>
 
                   <div className="cz-timeline">
@@ -2428,7 +2462,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                           {discovery && (
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.7rem', fontWeight: 600, color: 'var(--accent-dss)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                               <Sparkles size={11} />
-                              Reshaped by manuscript discovery
+                              {t('canonzoom.l4.reshaped')}
                             </span>
                           )}
                           {step.rendering && (

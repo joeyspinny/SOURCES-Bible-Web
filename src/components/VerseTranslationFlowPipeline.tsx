@@ -22,6 +22,7 @@ import type {
   VerseTranslationStep,
 } from '../types/bible';
 import '../styles/verseProvenance.css';
+import { useLanguage } from '../i18n';
 
 export interface VerseTranslationFlowPipelineProps {
   book: BookAnalysis;
@@ -34,12 +35,14 @@ export interface VerseTranslationFlowPipelineProps {
   onOpenManuscript: (manuscriptId: string) => void;
 }
 
-const CONFIDENCE_LABELS: Record<VerseProvenance['confidenceLevel'], string> = {
-  high: 'High Scholarly Consensus',
-  moderate: 'Moderate Consensus',
-  disputed: 'Disputed Passage',
-  conjectural: 'Conjectural Reconstruction',
+const CONFIDENCE_LABEL_KEYS: Record<VerseProvenance['confidenceLevel'], string> = {
+  high: 'pipeline.conf.high',
+  moderate: 'pipeline.conf.moderate',
+  disputed: 'pipeline.conf.disputed',
+  conjectural: 'pipeline.conf.conjectural',
 };
+
+type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
 const DISCOVERY_KEYWORDS = [
   'dss',
@@ -61,6 +64,12 @@ const DISCOVERY_KEYWORDS = [
   'bodmer',
   'nag hammadi',
   'aleph',
+  'descubr',
+  'mar muerto',
+  'qumrán',
+  'sinaítico',
+  'vaticano',
+  'papir',
 ];
 
 function isDiscoveryMilestone(step: VerseTranslationStep): boolean {
@@ -68,7 +77,7 @@ function isDiscoveryMilestone(step: VerseTranslationStep): boolean {
   return DISCOVERY_KEYWORDS.some((kw) => haystack.includes(kw));
 }
 
-function buildSynthesizedTimeline(book: BookAnalysis): VerseTranslationStep[] {
+function buildSynthesizedTimeline(book: BookAnalysis, t: TFn): VerseTranslationStep[] {
   if (book.testament === 'OT') {
     return [
       {
@@ -76,35 +85,35 @@ function buildSynthesizedTimeline(book: BookAnalysis): VerseTranslationStep[] {
         year: 1560,
         rendering: '',
         textualChoiceNote:
-          'Translated from printed Rabbinic Bibles (Second Bomberg edition) reflecting the medieval Masoretic Text.',
+          t('pipeline.tl.ot1'),
       },
       {
         version: 'King James Version (KJV)',
         year: 1611,
         rendering: '',
         textualChoiceNote:
-          'Followed the Masoretic Text almost exclusively, consulting the Septuagint and Latin Vulgate sparingly.',
+          t('pipeline.tl.ot2'),
       },
       {
         version: 'American Standard Version (ASV)',
         year: 1901,
         rendering: '',
         textualChoiceNote:
-          'Refined Hebrew lexical accuracy from the Masoretic consonantal/vocalized tradition prior to Qumran.',
+          t('pipeline.tl.ot3'),
       },
       {
         version: 'Revised Standard Version (RSV)',
         year: 1952,
         rendering: '',
         textualChoiceNote:
-          'Reshaped by the 1947 discovery of the Dead Sea Scrolls (Qumran) alongside Septuagint textual comparison.',
+          t('pipeline.tl.ot4'),
       },
       {
         version: 'Modern Critical Editions (BSB / WEB)',
         year: 2020,
         rendering: '',
         textualChoiceNote:
-          'Anchored in BHS (Leningrad Codex B19ᴬ) with transparent Dead Sea Scrolls and Septuagint comparison.',
+          t('pipeline.tl.ot5'),
       },
     ];
   }
@@ -115,35 +124,35 @@ function buildSynthesizedTimeline(book: BookAnalysis): VerseTranslationStep[] {
       year: 1526,
       rendering: '',
       textualChoiceNote:
-        'First printed English NT translated directly from Erasmus’s Greek Textus Receptus (late Byzantine manuscripts).',
+          t('pipeline.tl.nt1'),
     },
     {
       version: 'King James Version (KJV)',
       year: 1611,
       rendering: '',
       textualChoiceNote:
-        'Followed the Byzantine / Textus Receptus Greek tradition prior to discovery of the 4th-century Great Uncials.',
+          t('pipeline.tl.nt2'),
     },
     {
       version: 'Revised Version / ASV',
       year: 1901,
       rendering: '',
       textualChoiceNote:
-        'Reshaped by 19th-century access to Codex Sinaiticus (א) and Codex Vaticanus (B), moving away from late Byzantine additions.',
+          t('pipeline.tl.nt3'),
     },
     {
       version: 'Revised Standard Version (RSV)',
       year: 1946,
       rendering: '',
       textualChoiceNote:
-        'Incorporated 20th-century Egyptian NT papyri discoveries (Chester Beatty 𝔓45–𝔓47, Rylands 𝔓52) into the eclectic text.',
+          t('pipeline.tl.nt4'),
     },
     {
       version: 'Modern Critical Editions (BSB / WEB)',
       year: 2020,
       rendering: '',
       textualChoiceNote:
-        'Aligned with the eclectic Nestle-Aland NA28 & UBS5 critical Greek text weighing early papyri and uncials.',
+          t('pipeline.tl.nt5'),
     },
   ];
 }
@@ -158,6 +167,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
   manuscriptsById,
   onOpenManuscript,
 }) => {
+  const { t } = useLanguage();
   const [stage4View, setStage4View] = useState<'main' | 'compare'>('main');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
@@ -181,13 +191,13 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
 
         if (w.status === 'variant') {
           badgeKind = 'variant';
-          alignmentNote = 'Differs from critical main text';
+          alignmentNote = t('pipeline.align.variant');
         } else if (w.status === 'lacuna' || w.status === 'absent') {
           badgeKind = 'lacuna';
-          alignmentNote = w.status === 'absent' ? 'Omitted in witness' : 'Damaged / lacuna';
+          alignmentNote = w.status === 'absent' ? t('pipeline.align.absent') : t('pipeline.align.lacuna');
         } else {
           badgeKind = cov?.completeness === 'fragmentary' ? 'fragmentary' : 'intact';
-          alignmentNote = 'Aligns with critical text';
+          alignmentNote = t('pipeline.align.aligns');
         }
 
         return {
@@ -253,7 +263,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
       const badgeKind: PreservationBadgeKind =
         cov?.completeness === 'complete' ? 'intact' : 'fragmentary';
       const ranges =
-        cov && cov.verseRanges.length > 0 ? cov.verseRanges.join(', ') : `Ch. ${chapter}`;
+        cov && cov.verseRanges.length > 0 ? cov.verseRanges.join(', ') : t('pipeline.chShort', { chapter });
       witnesses.push({
         manuscriptId: ms.id,
         label: ms.name,
@@ -267,26 +277,26 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
         badgeKind,
         badgeLabel: PRESERVATION_BADGE_TEXT[badgeKind],
         alignmentNote: cov
-          ? `${cov.completeness === 'complete' ? 'Complete book' : 'Partial coverage'} (${ranges})`
-          : `Chapter ${chapter} witness`,
+          ? `${cov.completeness === 'complete' ? t('pipeline.completeBook') : t('pipeline.partialCoverage')} (${ranges})`
+          : t('pipeline.chapterWitness', { chapter }),
         readingOriginal: null,
         readingEnglish: null,
         verseSpecificNote: null,
         genericSummary: ms.summary,
-        notes: `${ms.summary} Covers ${ranges} in ${book.name}; click to inspect full archival record and folio links.`,
+        notes: t('pipeline.coversNote', { summary: ms.summary, ranges, book: book.name }),
       });
     }
 
     witnesses.sort((a, b) => b.ageYears2026 - a.ageYears2026 || a.label.localeCompare(b.label));
     return witnesses;
-  }, [curatedVerse, book.id, book.manuscriptIds, book.name, chapterMeta, manuscriptsById, chapter]);
+  }, [curatedVerse, book.id, book.manuscriptIds, book.name, chapterMeta, manuscriptsById, chapter, t]);
 
   const timelineSteps: VerseTranslationStep[] = useMemo(() => {
     if (curatedVerse) {
       return [...curatedVerse.translationEfforts].sort((a, b) => a.year - b.year);
     }
-    return buildSynthesizedTimeline(book);
-  }, [curatedVerse, book]);
+    return buildSynthesizedTimeline(book, t);
+  }, [curatedVerse, book, t]);
 
   const comparableReadings = useMemo(() => {
     if (!curatedVerse) return [];
@@ -336,28 +346,28 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
       <div className="vpv-passage-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h3 className="font-serif" style={{ margin: 0, fontSize: '1.35rem', fontWeight: 600 }}>
-            4-Stage Translation Flow · {activeReference}
+            {t('pipeline.title', { ref: activeReference })}
           </h3>
           {curatedVerse && (
             <span className="vpv-mode-badge is-curated">
               <Sparkles size={12} />
-              Curated Scholarly Provenance
+              {t('pipeline.curatedBadge')}
             </span>
           )}
         </div>
         <span style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
-          Ancient witnesses → Critical text &amp; assumptions → English lineage → Final rendering
+          {t('pipeline.subtitle')}
         </span>
       </div>
 
       {/* 4-Stage Horizontal Provenance Pipeline */}
-      <div className="vpv-pipeline" role="region" aria-label={`${activeReference} 4-Stage Translation Flow`}>
+      <div className="vpv-pipeline" role="region" aria-label={t('pipeline.regionAria', { ref: activeReference })}>
         {/* STAGE 1: Original & Earliest Extant Scrolls */}
-        <section className="vpv-stage-col" aria-label="Stage 1: Original & Earliest Extant Scrolls">
+        <section className="vpv-stage-col" aria-label={t('pipeline.s1.aria')}>
           <div className="vpv-stage-head">
             <div className="vpv-stage-eyebrow-row">
               <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                Stage 01 · {stage1Witnesses.length} {stage1Witnesses.length === 1 ? 'Witness' : 'Witnesses'}
+                {t(stage1Witnesses.length === 1 ? 'pipeline.s1.eyebrowOne' : 'pipeline.s1.eyebrowMany', { n: stage1Witnesses.length })}
               </span>
               {collapsibleWitnessKeys.length > 1 && (
                 <button
@@ -365,18 +375,17 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                   className="vpv-expand-all-btn"
                   onClick={handleToggleAllDetails}
                 >
-                  {allExpanded ? 'Collapse all' : 'Expand all'}
+                  {allExpanded ? t('pipeline.collapseAll') : t('pipeline.expandAll')}
                 </button>
               )}
             </div>
-            <h5 className="vpv-stage-title">Original &amp; Earliest Extant Scrolls</h5>
+            <h5 className="vpv-stage-title">{t('pipeline.s1.title')}</h5>
           </div>
 
           <div className="vpv-scroll-list">
             {stage1Witnesses.length === 0 ? (
               <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', padding: '6px 2px' }}>
-                No chapter-specific manuscript records loaded in this dataset slice for {book.name}{' '}
-                {chapter}.
+                {t('pipeline.s1.empty', { book: book.name, chapter })}
               </div>
             ) : (
               stage1Witnesses.map((w, idx) => {
@@ -423,36 +432,36 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
         {/* STAGE 2: Consolidated Critical Solution & Textual Assumptions */}
         <section
           className="vpv-stage-col"
-          aria-label="Stage 2: Consolidated Critical Solution & Textual Assumptions"
+          aria-label={t('pipeline.s2.aria')}
         >
           <div className="vpv-stage-head">
             <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-              Stage 02 · Critical Text
+              {t('pipeline.s2.eyebrow')}
             </span>
-            <h5 className="vpv-stage-title">Consolidated Solution &amp; Assumptions</h5>
+            <h5 className="vpv-stage-title">{t('pipeline.s2.title')}</h5>
           </div>
 
           {curatedVerse ? (
             <>
               <div className="vpv-edition-card">
                 <span className="eyebrow" style={{ fontSize: '0.66rem' }}>
-                  Critical Edition
+                  {t('pipeline.criticalEdition')}
                 </span>
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.35 }}>
                   {curatedVerse.consolidatedSolution.edition}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                  <strong>Basis:</strong> {curatedVerse.consolidatedSolution.textualBasis}
+                  <strong>{t('pipeline.basis')}</strong> {curatedVerse.consolidatedSolution.textualBasis}
                 </div>
               </div>
 
               <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
-                <strong style={{ color: 'var(--ink-primary)' }}>How Witnesses Reconcile:</strong>{' '}
+                <strong style={{ color: 'var(--ink-primary)' }}>{t('pipeline.reconcile')}</strong>{' '}
                 {curatedVerse.consolidatedSolution.scholarlyRationale}
               </div>
 
               {curatedVerse.hasTextualAssumption ? (
-                <div className="vpv-assumption-box" role="note" aria-label="Textual Assumption Callout">
+                <div className="vpv-assumption-box" role="note" aria-label={t('pipeline.assumptionAria')}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                     <span
                       style={{
@@ -465,10 +474,10 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                       }}
                     >
                       <AlertTriangle size={14} />
-                      Textual Assumption / Editorial Decision
+                      {t('pipeline.assumptionTitle')}
                     </span>
                     <span className={`vpv-confidence-pill is-${curatedVerse.confidenceLevel}`}>
-                      {CONFIDENCE_LABELS[curatedVerse.confidenceLevel]}
+                      {t(CONFIDENCE_LABEL_KEYS[curatedVerse.confidenceLevel])}
                     </span>
                   </div>
 
@@ -502,15 +511,14 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                       }}
                     >
                       <CheckCircle2 size={14} />
-                      Direct Witness Consensus
+                      {t('pipeline.consensusTitle')}
                     </span>
                     <span className={`vpv-confidence-pill is-${curatedVerse.confidenceLevel}`}>
-                      {CONFIDENCE_LABELS[curatedVerse.confidenceLevel]}
+                      {t(CONFIDENCE_LABEL_KEYS[curatedVerse.confidenceLevel])}
                     </span>
                   </div>
                   <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                    No conjectural reconstruction or disputed omission affects the translation of{' '}
-                    {curatedVerse.reference}.
+                    {t('pipeline.noConjecture', { ref: curatedVerse.reference })}
                   </p>
                 </div>
               )}
@@ -519,27 +527,27 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
             <>
               <div className="vpv-edition-card">
                 <span className="eyebrow" style={{ fontSize: '0.66rem' }}>
-                  Standard Critical Edition
+                  {t('pipeline.standardEdition')}
                 </span>
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.35 }}>
                   {criticalEditionName}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                  <strong>Book Witness Profile:</strong> {sourceBasisSummary}
+                  <strong>{t('pipeline.bookProfile')}</strong> {sourceBasisSummary}
                 </div>
               </div>
 
               <div style={{ fontSize: '0.81rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
                 {book.testament === 'OT'
-                  ? `For ${book.name} ${chapter}:${verse}, modern critical translations follow the diplomatic Masoretic Text of BHS (Leningrad Codex B19ᴬ), cross-checked against Dead Sea Scrolls and Septuagint witnesses where preserved.`
-                  : `For ${book.name} ${chapter}:${verse}, modern critical translations follow the eclectic NA28 / UBS5 critical Greek text weighing early papyri and 4th–5th century Alexandrian uncials.`}
+                  ? t('pipeline.otFollow', { ref: `${book.name} ${chapter}:${verse}` })
+                  : t('pipeline.ntFollow', { ref: `${book.name} ${chapter}:${verse}` })}
               </div>
 
               {chapterMeta?.hasTextualVariantNote || chapterMeta?.note ? (
                 <div className="vpv-assumption-box">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.81rem', color: '#963829' }}>
                     <AlertTriangle size={14} />
-                    Chapter-Level Scholarly Note
+                    {t('pipeline.chapterNote')}
                   </div>
                   <p style={{ margin: 0, fontSize: '0.81rem', lineHeight: 1.45 }}>
                     {chapterMeta.note ?? book.textualAssumptionsSummary.summary}
@@ -548,10 +556,10 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
               ) : (
                 <div className="vpv-consensus-box">
                   <span style={{ fontWeight: 600, fontSize: '0.8rem', color: '#39553e' }}>
-                    Standard Critical Alignment
+                    {t('pipeline.standardAlignment')}
                   </span>
                   <p style={{ margin: 0, fontSize: '0.79rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                    Book-wide assumption profile: <strong>{book.textualAssumptionsSummary.assumptionLevel}</strong>.{' '}
+                    {t('pipeline.bookWideProfile')} <strong>{book.textualAssumptionsSummary.assumptionLevel}</strong>.{' '}
                     {book.textualAssumptionsSummary.summary}
                   </p>
                 </div>
@@ -569,14 +577,14 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
         {/* STAGE 3: Translation Efforts */}
         <section
           className="vpv-stage-col"
-          aria-label="Stage 3: Translation Efforts"
+          aria-label={t('pipeline.s3.aria')}
           data-testid="vpv-stage-history"
         >
           <div className="vpv-stage-head">
             <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-              Stage 03 · English Lineage
+              {t('pipeline.s3.eyebrow')}
             </span>
-            <h5 className="vpv-stage-title">Translation Efforts</h5>
+            <h5 className="vpv-stage-title">{t('pipeline.s3.title')}</h5>
           </div>
 
           <div className="vpv-timeline">
@@ -602,7 +610,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                   {discovery && (
                     <span className="vpv-discovery-tag">
                       <Sparkles size={11} />
-                      Manuscript Discovery Impact
+                      {t('pipeline.discoveryTag')}
                     </span>
                   )}
 
@@ -628,12 +636,12 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
         </div>
 
         {/* STAGE 4: English Text */}
-        <section className="vpv-stage-col" aria-label="Stage 4: English Text">
+        <section className="vpv-stage-col" aria-label={t('pipeline.s4.aria')}>
           <div className="vpv-stage-head">
             <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-              Stage 04 · Final Rendering
+              {t('pipeline.s4.eyebrow')}
             </span>
-            <h5 className="vpv-stage-title">English Text ({translationLabel})</h5>
+            <h5 className="vpv-stage-title">{t('pipeline.s4.title', { label: translationLabel })}</h5>
           </div>
 
           {curatedVerse ? (
@@ -644,7 +652,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                 </span>
 
                 {comparableReadings.length > 0 && (
-                  <div className="vpv-toggle-group" role="tablist" aria-label="Reading comparison mode">
+                  <div className="vpv-toggle-group" role="tablist" aria-label={t('pipeline.compareAria')}>
                     <button
                       type="button"
                       role="tab"
@@ -652,7 +660,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                       className={`vpv-toggle-btn ${stage4View === 'main' ? 'is-active' : ''}`}
                       onClick={() => setStage4View('main')}
                     >
-                      Main Text
+                      {t('pipeline.mainText')}
                     </button>
                     <button
                       type="button"
@@ -663,7 +671,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <GitCompare size={11} />
-                        Compare Readings
+                        {t('pipeline.compareReadings')}
                       </span>
                     </button>
                   </div>
@@ -684,7 +692,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                   {curatedVerse.esvFootnotes.length > 0 && (
                     <div className="vpv-footnotes-list">
                       <span className="eyebrow" style={{ fontSize: '0.66rem' }}>
-                        Textual Footnotes
+                        {t('pipeline.footnotesHeading')}
                       </span>
                       {curatedVerse.esvFootnotes.map((fn, idx) => (
                         <div key={idx} style={{ lineHeight: 1.45 }}>
@@ -709,7 +717,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                     <div>{curatedVerse.esvResult.renderingNote}</div>
                     {curatedVerse.esvResult.footnoteExplanation && (
                       <div style={{ marginTop: 4 }}>
-                        <strong>Footnotes:</strong> {curatedVerse.esvResult.footnoteExplanation}
+                        <strong>{t('pipeline.footnotes')}</strong> {curatedVerse.esvResult.footnoteExplanation}
                       </div>
                     )}
                   </div>
@@ -718,7 +726,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ padding: '9px 10px', background: 'var(--bg-parchment)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--rule-hairline)' }}>
                     <div className="eyebrow" style={{ fontSize: '0.65rem', marginBottom: 4 }}>
-                      {translationLabel} Main Text ({curatedVerse.reference})
+                      {t('pipeline.mainTextOf', { label: translationLabel, ref: curatedVerse.reference })}
                     </div>
                     <div className="font-serif" style={{ fontSize: '1.08rem', lineHeight: 1.4 }}>
                       “{englishText ?? curatedVerse.esvText}”
@@ -765,7 +773,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
           ) : (
             <div className="vpv-esv-card">
               <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                {translationLabel} Text · {book.name} {chapter}:{verse}
+                {t('pipeline.textOf', { label: translationLabel, ref: `${book.name} ${chapter}:${verse}` })}
               </span>
 
               {englishText ? (
@@ -788,9 +796,9 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
               )}
 
               <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
-                Critical basis:{' '}
+                {t('pipeline.criticalBasis')}{' '}
                 <strong>{book.testament === 'OT' ? 'BHS (Masoretic base)' : 'NA28 / UBS5 (Eclectic Greek)'}</strong>{' '}
-                under the extant witness coverage shown in Stage 1.
+                {t('pipeline.underCoverage')}
               </p>
             </div>
           )}

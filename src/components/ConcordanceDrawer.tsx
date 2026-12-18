@@ -15,6 +15,7 @@ import {
   type UseConcordanceSearchResult,
 } from '../hooks/useConcordanceSearch';
 import '../styles/concordance.css';
+import { useLanguage } from '../i18n';
 
 export interface ConcordanceDrawerProps {
   isOpen: boolean;
@@ -36,19 +37,19 @@ export interface ConcordanceDrawerProps {
   onClose: () => void;
 }
 
-const MODE_OPTIONS: Array<{ id: ConcordanceMode; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'english', label: 'English' },
-  { id: 'hebrew', label: 'Hebrew (עברית)' },
-  { id: 'greek', label: 'Greek (Ελληνικά)' },
-  { id: 'strongs', label: "Strong's" },
+const MODE_OPTIONS: Array<{ id: ConcordanceMode; labelKey: string }> = [
+  { id: 'all', labelKey: 'concordance.modeAll' },
+  { id: 'english', labelKey: 'concordance.modeEnglish' },
+  { id: 'hebrew', labelKey: 'concordance.modeHebrew' },
+  { id: 'greek', labelKey: 'concordance.modeGreek' },
+  { id: 'strongs', labelKey: 'concordance.modeStrongs' },
 ];
 
 const STARTER_EXAMPLES: Array<{
   id: string;
   title: string;
   code?: string;
-  sub: string;
+  subKey: string;
   query: string;
   mode: ConcordanceMode;
   strongsOverride?: string;
@@ -57,7 +58,7 @@ const STARTER_EXAMPLES: Array<{
     id: 'light-en',
     title: '"light" / אוֹר',
     code: 'H216',
-    sub: 'English BSB + Hebrew root',
+    subKey: 'concordance.starterLight',
     query: 'light',
     mode: 'english',
   },
@@ -65,7 +66,7 @@ const STARTER_EXAMPLES: Array<{
     id: 'logos-gr',
     title: 'λόγος',
     code: 'G3056',
-    sub: 'Word · Gospel & Epistles',
+    subKey: 'concordance.starterLogos',
     query: 'G3056',
     mode: 'greek',
     strongsOverride: 'G3056',
@@ -74,7 +75,7 @@ const STARTER_EXAMPLES: Array<{
     id: 'chesed-he',
     title: 'חֶסֶד',
     code: 'H2617',
-    sub: 'Steadfast love · Psalms & Torah',
+    subKey: 'concordance.starterChesed',
     query: 'H2617',
     mode: 'hebrew',
     strongsOverride: 'H2617',
@@ -83,7 +84,7 @@ const STARTER_EXAMPLES: Array<{
     id: 'agape-gr',
     title: 'ἀγάπη',
     code: 'G26',
-    sub: 'Covenant love across NT',
+    subKey: 'concordance.starterAgape',
     query: 'G0026',
     mode: 'greek',
     strongsOverride: 'G0026',
@@ -121,14 +122,15 @@ function renderHighlightedText(text: string, ranges: MatchedRange[]): React.Reac
 }
 
 const CanonicalSparkbar: React.FC<{ buckets: CanonicalSparkBucket[] }> = ({ buckets }) => {
+  const { t } = useLanguage();
   if (!buckets || buckets.length === 0) return null;
   const maxCount = Math.max(1, ...buckets.map((b) => b.count));
 
   return (
     <div className="xray-spark-box" data-testid="xray-canonical-sparkbar">
       <div className="xray-spark-header">
-        <span>Canonical Distribution</span>
-        <span>Torah → Epistles</span>
+        <span>{t('concordance.sparkTitle')}</span>
+        <span>{t('concordance.sparkRange')}</span>
       </div>
       <div className="xray-spark-bars">
         {buckets.map((b) => {
@@ -137,7 +139,7 @@ const CanonicalSparkbar: React.FC<{ buckets: CanonicalSparkBucket[] }> = ({ buck
             <div
               key={b.id}
               className="xray-spark-col"
-              title={`${b.label}: ${b.count} hits (${b.percentage}%) across ${b.booksCount} books`}
+              title={t('concordance.sparkTooltip', { label: b.label, count: b.count, pct: b.percentage, books: b.booksCount })}
             >
               <span className="xray-spark-count">{b.count}</span>
               <div className="xray-spark-track">
@@ -177,6 +179,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
   onShowShelfHeatmap,
   onClose,
 }) => {
+  const { t } = useLanguage();
   const [bookSort, setBookSort] = useState<'freq' | 'canon'>('freq');
   const [expandedDef, setExpandedDef] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -260,14 +263,14 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
   return (
     <aside
       className="xray-drawer"
-      aria-label="Root-to-Scroll X-Ray Concordance"
+      aria-label={t('concordance.drawerAria')}
       data-testid="xray-concordance-drawer"
     >
       <header className="xray-header">
         <div className="xray-header-top">
           <span className="xray-eyebrow">
             <Sparkles size={12} />
-            <span>Root-to-Scroll X-Ray</span>
+            <span>{t('concordance.eyebrow')}</span>
           </span>
           <div className="xray-header-actions">
             {isReaderActive && hasActiveQuery && (
@@ -275,11 +278,11 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                 type="button"
                 className="xray-shelf-btn"
                 onClick={onShowShelfHeatmap}
-                title="View glowing 66-book heatmap on the 3D shelf"
+                title={t('concordance.shelfTitle')}
                 data-testid="xray-show-shelf-btn"
               >
                 <Compass size={12} />
-                <span>3D Shelf</span>
+                <span>{t('concordance.shelfBtn')}</span>
               </button>
             )}
             {hasActiveQuery && (
@@ -290,14 +293,14 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                 data-testid="xray-clear-btn"
               >
                 <X size={11} />
-                <span>Clear X-Ray</span>
+                <span>{t('concordance.clearXray')}</span>
               </button>
             )}
             <button
               type="button"
               className="xray-close-btn"
               onClick={onClose}
-              aria-label="Close X-Ray Concordance"
+              aria-label={t('concordance.closeAria')}
               data-testid="xray-close-btn"
             >
               <X size={15} />
@@ -316,8 +319,8 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
               onSelectStrongs(null);
               onChangeQuery(e.target.value);
             }}
-            placeholder="Search English, עברית, Ελληνικά, or H216 / G3056…"
-            aria-label="Search Scripture in English, Hebrew, Greek, or Strong's"
+            placeholder={t('concordance.placeholder')}
+            aria-label={t('concordance.searchAria')}
             data-testid="xray-search-input"
             autoComplete="off"
             autoCorrect="off"
@@ -331,14 +334,14 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                 onClearXRay();
                 inputRef.current?.focus();
               }}
-              aria-label="Clear search query"
+              aria-label={t('concordance.clearQuery')}
             >
               <X size={14} />
             </button>
           )}
         </div>
 
-        <div className="xray-mode-row" role="tablist" aria-label="Concordance Language Mode">
+        <div className="xray-mode-row" role="tablist" aria-label={t('concordance.modeAria')}>
           {MODE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -349,7 +352,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
               onClick={() => onChangeMode(opt.id)}
               data-testid={`xray-mode-${opt.id}`}
             >
-              {opt.label}
+              {t(opt.labelKey)}
             </button>
           ))}
         </div>
@@ -359,13 +362,15 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
         {/* Starter Examples when idle */}
         {!hasActiveQuery && (
           <div className="xray-starters-card" data-testid="xray-starters">
-            <h2 className="xray-starters-title">Trace Any Word Across 66 Books</h2>
+            <h2 className="xray-starters-title">{t('concordance.startersTitle')}</h2>
             <p className="xray-starters-desc">
-              Search BSB English words or phrases, pointed or consonantal Hebrew (
-              <span className="xray-rtl">אור</span>, <em>hesed</em>, <em>bereshit</em>), accented
-              or unaccented Greek (<em>λόγος</em>, <em>αγαπη</em>), or Strong&apos;s IDs (
-              <span className="font-mono">H216</span>, <span className="font-mono">G3056</span>).
-              Matching volumes illuminate in molten gold on the 3D shelf.
+              {t('concordance.startersDesc1')}
+              <span className="xray-rtl">אור</span>, <em>hesed</em>, <em>bereshit</em>
+              {t('concordance.startersDesc2')}
+              <em>λόγος</em>, <em>αγαπη</em>
+              {t('concordance.startersDesc3')}
+              <span className="font-mono">H216</span>, <span className="font-mono">G3056</span>
+              {t('concordance.startersDesc4')}
             </p>
             <div className="xray-starters-grid">
               {STARTER_EXAMPLES.map((ex) => (
@@ -388,7 +393,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                     <span>{ex.title}</span>
                     {ex.code && <span className="xray-starter-code">{ex.code}</span>}
                   </span>
-                  <span className="xray-starter-sub">{ex.sub}</span>
+                  <span className="xray-starter-sub">{t(ex.subKey)}</span>
                 </button>
               ))}
             </div>
@@ -420,12 +425,12 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
               <span>
                 {occurrenceCount > 0 ? (
                   <>
-                    <strong>{occurrenceCount.toLocaleString()}</strong> uses in{' '}
-                    <strong>{totalCount.toLocaleString()}</strong> verses across{' '}
-                    <strong>{bookCounts.length}</strong> books
+                    <strong>{occurrenceCount.toLocaleString()}</strong> {t('concordance.usesIn')}{' '}
+                    <strong>{totalCount.toLocaleString()}</strong> {t('concordance.versesAcross')}{' '}
+                    <strong>{bookCounts.length}</strong> {t('concordance.books')}
                   </>
                 ) : lexiconLoading ? (
-                  'Loading lexicon entry…'
+                  t('concordance.loadingLexicon')
                 ) : null}
               </span>
               {shouldTruncateDef && (
@@ -434,19 +439,19 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                   className="xray-more-btn"
                   onClick={() => setExpandedDef((p) => !p)}
                 >
-                  {expandedDef ? 'Show less' : 'Full definition'}
+                  {expandedDef ? t('concordance.showLess') : t('concordance.fullDef')}
                 </button>
               )}
             </div>
 
             {lexiconEntry?.derivation && (
               <div style={{ fontSize: '0.73rem', color: 'var(--ink-secondary)' }}>
-                <strong>Root:</strong> {lexiconEntry.derivation}
+                <strong>{t('concordance.root')}</strong> {lexiconEntry.derivation}
               </div>
             )}
 
             {candidateLemmas.length > 1 && (
-              <div className="xray-candidates-row" aria-label="Matching Strong's lemmas">
+              <div className="xray-candidates-row" aria-label={t('concordance.candidatesAria')}>
                 {candidateLemmas.map((cand) => {
                   const active = cand.strongs === displayStrongs;
                   return (
@@ -476,7 +481,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
         {hasActiveQuery && !loading && resolvedKind === 'english' && translitAlternatives.length > 0 && (
           <div className="xray-translit-banner">
             <span>
-              Also matches{' '}
+              {t('concordance.alsoMatches')}{' '}
               <strong className={translitAlternatives[0].strongs.startsWith('H') ? 'xray-rtl' : undefined}>
                 {translitAlternatives[0].orig}
               </strong>{' '}
@@ -487,7 +492,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
               className="xray-translit-switch-btn"
               onClick={() => onSelectStrongs(translitAlternatives[0].strongs)}
             >
-              X-Ray {translitAlternatives[0].strongs} →
+              {t('concordance.xrayCode', { code: translitAlternatives[0].strongs })}
             </button>
           </div>
         )}
@@ -496,8 +501,8 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
         {hasActiveQuery && !loading && resolvedKind === 'english' && relatedRoots.length > 0 && (
           <div className="xray-root-card" style={{ padding: '10px 12px' }}>
             <div className="xray-spark-header" style={{ marginBottom: 2 }}>
-              <span>Underlying Original Roots</span>
-              <span>Click to X-Ray</span>
+              <span>{t('concordance.rootsTitle')}</span>
+              <span>{t('concordance.clickToXray')}</span>
             </div>
             <div className="xray-candidates-row" style={{ borderTop: 'none', paddingTop: 0 }}>
               {relatedRoots.map((r) => (
@@ -506,7 +511,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                   type="button"
                   className="xray-candidate-chip"
                   onClick={() => onSelectStrongs(r.strongs)}
-                  title={`X-Ray ${r.orig} (${r.strongs}): ${r.gloss}`}
+                  title={t('concordance.rootTooltip', { orig: r.orig, code: r.strongs, gloss: r.gloss })}
                 >
                   <span className={r.language === 'Hebrew' ? 'xray-rtl' : undefined}>
                     {r.orig}
@@ -535,20 +540,20 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
             <div className="xray-dist-header">
               <span>
                 {loading ? (
-                  'Searching 31,102 verses…'
+                  t('concordance.searchingVerses')
                 ) : totalCount > 0 ? (
                   <>
                     <strong>
                       {isTruncated
-                        ? `First 500 of ${totalCount.toLocaleString()}`
+                        ? t('concordance.firstOf', { total: totalCount.toLocaleString() })
                         : totalCount.toLocaleString()}
                     </strong>{' '}
-                    {totalCount === 1 ? 'verse' : 'verses'} across{' '}
+                    {totalCount === 1 ? t('concordance.verse') : t('concordance.verses')} {t('concordance.across')}{' '}
                     <strong>{bookCounts.length}</strong>{' '}
-                    {bookCounts.length === 1 ? 'book' : 'books'}
+                    {bookCounts.length === 1 ? t('concordance.book') : t('concordance.books')}
                   </>
                 ) : (
-                  'No verses matched'
+                  t('concordance.noVerses')
                 )}
               </span>
 
@@ -558,7 +563,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                   className="xray-sort-btn"
                   onClick={() => setBookSort((p) => (p === 'freq' ? 'canon' : 'freq'))}
                 >
-                  {bookSort === 'freq' ? 'By Freq' : 'Canonical'}
+                  {bookSort === 'freq' ? t('concordance.byFreq') : t('concordance.canonical')}
                 </button>
               )}
             </div>
@@ -566,15 +571,15 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
             {activeBookEntry && (
               <div className="xray-translit-banner" style={{ padding: '6px 10px' }}>
                 <span>
-                  Shelf filter: <strong>{activeBookEntry.name}</strong> ({activeBookEntry.count}{' '}
-                  {activeBookEntry.count === 1 ? 'hit' : 'hits'})
+                  {t('concordance.shelfFilter')} <strong>{activeBookEntry.name}</strong> ({activeBookEntry.count}{' '}
+                  {activeBookEntry.count === 1 ? t('concordance.hit') : t('concordance.hits')})
                 </span>
                 <button
                   type="button"
                   className="xray-translit-switch-btn"
                   onClick={() => onChangeBookFilter(null)}
                 >
-                  All {bookCounts.length} Books
+                  {t('concordance.allNBooks', { n: bookCounts.length })}
                 </button>
               </div>
             )}
@@ -590,7 +595,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                       onChangeBookFilter(null);
                     }}
                   >
-                    All ({otCount + ntCount})
+                    {t('concordance.allCount', { n: otCount + ntCount })}
                   </button>
                   {otCount > 0 && (
                     <button
@@ -601,7 +606,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                         onChangeBookFilter(null);
                       }}
                     >
-                      OT ({otCount})
+                      {t('concordance.otCount', { n: otCount })}
                     </button>
                   )}
                   {ntCount > 0 && (
@@ -613,18 +618,18 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                         onChangeBookFilter(null);
                       }}
                     >
-                      NT ({ntCount})
+                      {t('concordance.ntCount', { n: ntCount })}
                     </button>
                   )}
                 </div>
 
-                <div className="xray-book-strip" role="list" aria-label="Book distribution">
+                <div className="xray-book-strip" role="list" aria-label={t('concordance.bookDistAria')}>
                   <button
                     type="button"
                     className={`xray-book-pill ${bookFilter === null ? 'is-active' : ''}`}
                     onClick={() => onChangeBookFilter(null)}
                   >
-                    <span>All Books</span>
+                    <span>{t('concordance.allBooks')}</span>
                     <span className="xray-book-count">
                       {testamentFilter === 'OT'
                         ? otCount
@@ -656,7 +661,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
         {/* Error / Empty / Verse Match List */}
         {hasActiveQuery && error && (
           <div className="xray-empty-card">
-            <strong style={{ fontSize: '0.88rem' }}>Unable to load concordance</strong>
+            <strong style={{ fontSize: '0.88rem' }}>{t('concordance.loadError')}</strong>
             <span style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>{error}</span>
           </div>
         )}
@@ -665,12 +670,12 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
           <div className="xray-empty-card">
             <BookOpen size={20} style={{ color: 'var(--ink-muted)' }} />
             <strong style={{ fontSize: '0.9rem' }}>
-              No verses matched “{query.trim() || selectedStrongsOverride}”
+              {t('concordance.noVersesFor', { q: query.trim() || selectedStrongsOverride || '' })}
             </strong>
             {suggestions.length > 0 ? (
               <>
                 <span style={{ fontSize: '0.77rem', color: 'var(--ink-secondary)' }}>
-                  Closest words in BSB:
+                  {t('concordance.closest')}
                 </span>
                 <div className="xray-suggestions-row">
                   {suggestions.map((w) => (
@@ -691,9 +696,15 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
               </>
             ) : (
               <span style={{ fontSize: '0.77rem', color: 'var(--ink-secondary)' }}>
-                Try an English word (<em>light</em>, <em>shepherd</em>), Hebrew (<em>אוֹר</em>,{' '}
-                <em>hesed</em>), Greek (<em>λόγος</em>, <em>agape</em>), or Strong&apos;s (
-                <em>H216</em>, <em>G3056</em>).
+                {t('concordance.try1')}
+                <em>light</em>, <em>shepherd</em>
+                {t('concordance.try2')}
+                <em>אוֹר</em>, <em>hesed</em>
+                {t('concordance.try3')}
+                <em>λόγος</em>, <em>agape</em>
+                {t('concordance.try4')}
+                <em>H216</em>, <em>G3056</em>
+                {t('concordance.try5')}
               </span>
             )}
           </div>
@@ -746,8 +757,8 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
               >
                 <span>
                   {hydratingMore
-                    ? 'Loading verses…'
-                    : `Load more (${results.length} of ${filteredCount.toLocaleString()})`}
+                    ? t('concordance.loadingVerses')
+                    : t('concordance.loadMore', { shown: results.length, total: filteredCount.toLocaleString() })}
                 </span>
                 <ArrowRight size={14} />
               </button>

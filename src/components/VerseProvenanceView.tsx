@@ -30,6 +30,7 @@ import {
 } from '../hooks/useBibleText';
 import { getExactFolioHighlightsForVerse } from '../data/scrollHighlights';
 import { VerseScrollFlowInspector } from './VerseScrollFlowInspector';
+import { useLanguage } from '../i18n';
 import '../styles/verseProvenance.css';
 
 export interface VerseProvenanceViewProps {
@@ -45,29 +46,26 @@ export interface VerseProvenanceViewProps {
   translationId?: string;
 }
 
-const CONFIDENCE_LABELS: Record<VerseProvenance['confidenceLevel'], string> = {
-  high: 'High Scholarly Consensus',
-  moderate: 'Moderate Consensus',
-  disputed: 'Disputed Passage',
-  conjectural: 'Conjectural Reconstruction',
-};
-
 const DISCOVERY_KEYWORDS = [
   'dss',
   'dead sea',
   'qumran',
+  'qumrán',
   '1qisa',
   '4q',
   '11q',
   'sinaiticus',
+  'sinaítico',
   'vaticanus',
   'alexandrinus',
   'papyr',
+  'papiro',
   'p52',
   'p46',
   'p66',
   'p75',
   'discover',
+  'descubr',
   'chester beatty',
   'bodmer',
   'nag hammadi',
@@ -91,43 +89,40 @@ function getAgeHeatColor(ageYears: number | undefined): string | undefined {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-function buildSynthesizedTimeline(book: BookAnalysis): VerseTranslationStep[] {
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
+
+function buildSynthesizedTimeline(book: BookAnalysis, t: TranslateFn): VerseTranslationStep[] {
   if (book.testament === 'OT') {
     return [
       {
         version: 'Coverdale & Geneva Bible',
         year: 1560,
         rendering: '',
-        textualChoiceNote:
-          'Translated from printed Rabbinic Bibles (Second Bomberg edition) reflecting the medieval Masoretic Text.',
+        textualChoiceNote: t('provenance.timeline.ot1'),
       },
       {
         version: 'King James Version (KJV)',
         year: 1611,
         rendering: '',
-        textualChoiceNote:
-          'Followed the Masoretic Text almost exclusively, consulting the Septuagint and Latin Vulgate sparingly.',
+        textualChoiceNote: t('provenance.timeline.ot2'),
       },
       {
         version: 'American Standard Version (ASV)',
         year: 1901,
         rendering: '',
-        textualChoiceNote:
-          'Refined Hebrew lexical accuracy from the Masoretic consonantal/vocalized tradition prior to Qumran.',
+        textualChoiceNote: t('provenance.timeline.ot3'),
       },
       {
         version: 'Revised Standard Version (RSV)',
         year: 1952,
         rendering: '',
-        textualChoiceNote:
-          'Reshaped by the 1947 discovery of the Dead Sea Scrolls (Qumran) alongside Septuagint textual comparison.',
+        textualChoiceNote: t('provenance.timeline.ot4'),
       },
       {
         version: 'English Standard Version (ESV)',
         year: 2016,
         rendering: '',
-        textualChoiceNote:
-          'Essentially literal revision of the 1971 RSV, anchored in BHS (Leningrad Codex) with transparent DSS/LXX footnotes.',
+        textualChoiceNote: t('provenance.timeline.ot5'),
       },
     ];
   }
@@ -137,36 +132,31 @@ function buildSynthesizedTimeline(book: BookAnalysis): VerseTranslationStep[] {
       version: 'William Tyndale New Testament',
       year: 1526,
       rendering: '',
-      textualChoiceNote:
-        'First printed English NT translated directly from Erasmus’s Greek Textus Receptus (late Byzantine manuscripts).',
+      textualChoiceNote: t('provenance.timeline.nt1'),
     },
     {
       version: 'King James Version (KJV)',
       year: 1611,
       rendering: '',
-      textualChoiceNote:
-        'Followed the Byzantine / Textus Receptus Greek tradition prior to discovery of the 4th-century Great Uncials.',
+      textualChoiceNote: t('provenance.timeline.nt2'),
     },
     {
       version: 'Revised Version / ASV',
       year: 1901,
       rendering: '',
-      textualChoiceNote:
-        'Reshaped by 19th-century access to Codex Sinaiticus (א) and Codex Vaticanus (B), moving away from late Byzantine additions.',
+      textualChoiceNote: t('provenance.timeline.nt3'),
     },
     {
       version: 'Revised Standard Version (RSV)',
       year: 1946,
       rendering: '',
-      textualChoiceNote:
-        'Incorporated 20th-century Egyptian NT papyri discoveries (Chester Beatty 𝔓45–𝔓47, Rylands 𝔓52) into the eclectic text.',
+      textualChoiceNote: t('provenance.timeline.nt4'),
     },
     {
       version: 'English Standard Version (ESV)',
       year: 2016,
       rendering: '',
-      textualChoiceNote:
-        'Essentially literal translation aligned with the Nestle-Aland NA28 & UBS5 critical Greek text.',
+      textualChoiceNote: t('provenance.timeline.nt5'),
     },
   ];
 }
@@ -183,6 +173,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
   onSelectTradition,
   translationId = 'bsb',
 }) => {
+  const { t } = useLanguage();
   const [hoveredChapter, setHoveredChapter] = useState<number | null>(null);
   const [selectedVerseNumber, setSelectedVerseNumber] = useState<number>(1);
   const [verseInputText, setVerseInputText] = useState<string>('1');
@@ -396,13 +387,16 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
 
         if (w.status === 'variant') {
           badgeKind = 'variant';
-          alignmentNote = 'Differs from ESV main text';
+          alignmentNote = t('provenance.align.differs');
         } else if (w.status === 'lacuna' || w.status === 'absent') {
           badgeKind = 'lacuna';
-          alignmentNote = w.status === 'absent' ? 'Omitted in witness' : 'Damaged / lacuna';
+          alignmentNote =
+            w.status === 'absent'
+              ? t('provenance.align.omitted')
+              : t('provenance.align.lacuna');
         } else {
           badgeKind = cov?.completeness === 'fragmentary' ? 'fragmentary' : 'intact';
-          alignmentNote = 'Aligns with ESV';
+          alignmentNote = t('provenance.align.aligns');
         }
 
         return {
@@ -470,7 +464,9 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
       const badgeKind: PreservationBadgeKind =
         cov?.completeness === 'complete' ? 'intact' : 'fragmentary';
       const ranges =
-        cov && cov.verseRanges.length > 0 ? cov.verseRanges.join(', ') : `Ch. ${selectedChapter}`;
+        cov && cov.verseRanges.length > 0
+          ? cov.verseRanges.join(', ')
+          : t('provenance.chShort', { ch: selectedChapter });
       witnesses.push({
         manuscriptId: ms.id,
         label: ms.name,
@@ -484,27 +480,27 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         badgeKind,
         badgeLabel: PRESERVATION_BADGE_TEXT[badgeKind],
         alignmentNote: cov
-          ? `${cov.completeness === 'complete' ? 'Complete book' : 'Partial coverage'} (${ranges})`
-          : `Chapter ${selectedChapter} witness`,
+          ? `${cov.completeness === 'complete' ? t('provenance.completeBook') : t('provenance.partialCoverage')} (${ranges})`
+          : t('provenance.chapterWitness', { ch: selectedChapter }),
         readingOriginal: null,
         readingEnglish: null,
         verseSpecificNote: null,
         genericSummary: ms.summary,
-        notes: `${ms.summary} Covers ${ranges} in ${book.name}; click to inspect full archival record and folio links.`,
+        notes: t('provenance.synthNotes', { summary: ms.summary, ranges, book: book.name }),
       });
     }
 
     witnesses.sort((a, b) => b.ageYears2026 - a.ageYears2026 || a.label.localeCompare(b.label));
     return witnesses;
-  }, [activeCuratedVerse, book.id, book.manuscriptIds, book.name, chapterMeta, manuscriptsById, selectedChapter]);
+  }, [activeCuratedVerse, book.id, book.manuscriptIds, book.name, chapterMeta, manuscriptsById, selectedChapter, t]);
 
   // Stage 3 timeline (sorted chronologically)
   const timelineSteps: VerseTranslationStep[] = useMemo(() => {
     if (activeCuratedVerse) {
       return [...activeCuratedVerse.translationEfforts].sort((a, b) => a.year - b.year);
     }
-    return buildSynthesizedTimeline(book);
-  }, [activeCuratedVerse, book]);
+    return buildSynthesizedTimeline(book, t);
+  }, [activeCuratedVerse, book, t]);
 
   // Stage 4 comparable alternative readings
   const comparableReadings = useMemo(() => {
@@ -559,11 +555,11 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         <div className="vpv-quickjump">
           <div className="vpv-quickjump-header">
             <span className="eyebrow">
-              Quick Jump to Notable Textual Decisions ({verses.length})
+              {t('provenance.quickJump', { count: verses.length })}
             </span>
             <span style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
               <span className="vpv-terracotta-dot" style={{ marginRight: 5 }} />
-              Terracotta dot marks editorial assumption / notable variant
+              {t('provenance.terracottaLegend')}
             </span>
           </div>
           <div className="vpv-quickjump-pills">
@@ -595,23 +591,28 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
       <div className="vpv-chapter-section">
         <div className="vpv-chapter-header">
           <span className="eyebrow">
-            Chapter Provenance Matrix ({book.chapterCount}{' '}
-            {book.chapterCount === 1 ? 'Chapter' : 'Chapters'})
+            {t('provenance.matrixTitle', {
+              count: book.chapterCount,
+              unit:
+                book.chapterCount === 1
+                  ? t('provenance.chapterOne')
+                  : t('provenance.chapterMany'),
+            })}
           </span>
           <div className="vpv-legend-inline">
             <span className="vpv-legend-chip">
-              <span>Newer</span>
+              <span>{t('provenance.newer')}</span>
               <span className="vpv-age-swatch-bar" aria-hidden="true" />
-              <span>Older witness</span>
+              <span>{t('provenance.olderWitness')}</span>
             </span>
             <span className="vpv-legend-chip">
               <span className="vpv-terracotta-dot" aria-hidden="true" />
-              <span>Curated spotlight / textual note</span>
+              <span>{t('provenance.curatedLegend')}</span>
             </span>
           </div>
         </div>
 
-        <div className="vpv-chapter-grid" role="list" aria-label="Chapters">
+        <div className="vpv-chapter-grid" role="list" aria-label={t('provenance.chaptersAria')}>
           {chapters.map((ch) => {
             const meta = chapterMetaMap.get(ch);
             const hasSpotlight = (versesByChapter.get(ch)?.length ?? 0) > 0;
@@ -632,8 +633,13 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                 onBlur={() => setHoveredChapter(null)}
                 title={
                   meta
-                    ? `Ch. ${ch}: ${meta.oldestManuscriptSiglum} (${meta.dateDisplay}, ~${Math.round(meta.ageYears2026).toLocaleString()} yrs)`
-                    : `Chapter ${ch}`
+                    ? t('provenance.cellTitle', {
+                        ch,
+                        siglum: meta.oldestManuscriptSiglum,
+                        date: meta.dateDisplay,
+                        age: Math.round(meta.ageYears2026).toLocaleString(),
+                      })
+                    : t('provenance.chapterN', { ch })
                 }
                 aria-current={isSelected ? 'true' : undefined}
               >
@@ -649,17 +655,20 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
           <div className="vpv-chapter-banner-meta">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span className="eyebrow">
-                {hoveredChapter !== null ? `Previewing Chapter ${previewChapter}` : `Chapter ${previewChapter} Oldest Extant Witness`}
+                {hoveredChapter !== null
+                  ? t('provenance.previewing', { ch: previewChapter })
+                  : t('provenance.oldestExtant', { ch: previewChapter })}
               </span>
               {previewChapterCurated.length > 0 && (
                 <span className="vpv-mode-badge is-curated">
-                  {previewChapterCurated.length} spotlight{' '}
-                  {previewChapterCurated.length === 1 ? 'verse' : 'verses'}
+                  {previewChapterCurated.length === 1
+                    ? t('provenance.spotlightOne', { count: previewChapterCurated.length })
+                    : t('provenance.spotlightMany', { count: previewChapterCurated.length })}
                 </span>
               )}
               {previewMeta?.hasTextualVariantNote && (
                 <span className="vpv-mode-badge" style={{ color: 'var(--accent-assumption)', borderColor: 'rgba(179,75,58,0.35)' }}>
-                  Textual variant note
+                  {t('provenance.variantNote')}
                 </span>
               )}
             </div>
@@ -669,15 +678,23 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                 <strong>{previewMeta.oldestManuscriptName}</strong>{' '}
                 <span className="siglum">{previewMeta.oldestManuscriptSiglum}</span>{' '}
                 <span className="vpv-chapter-banner-sub">
-                  · {previewMeta.dateDisplay} (~{Math.round(previewMeta.ageYears2026).toLocaleString()} yrs old) ·{' '}
-                  {previewMeta.witnessCount} cataloged {previewMeta.witnessCount === 1 ? 'witness' : 'witnesses'}
+                  · {previewMeta.dateDisplay}{' '}
+                  {t('provenance.yrsOld', {
+                    age: Math.round(previewMeta.ageYears2026).toLocaleString(),
+                  })}{' '}
+                  ·{' '}
+                  {previewMeta.witnessCount === 1
+                    ? t('provenance.catalogedOne', { count: previewMeta.witnessCount })
+                    : t('provenance.catalogedMany', { count: previewMeta.witnessCount })}
                   {previewMeta.note ? ` — ${previewMeta.note}` : ''}
                 </span>
               </div>
             ) : (
               <div className="vpv-chapter-banner-sub" style={{ marginTop: 2 }}>
-                Oldest book-level witness: {book.oldestSourceDateDisplay} (~
-                {Math.round(book.oldestSourceAgeYears).toLocaleString()} yrs). Click to inspect chapter coverage.
+                {t('provenance.oldestBook', {
+                  date: book.oldestSourceDateDisplay,
+                  age: Math.round(book.oldestSourceAgeYears).toLocaleString(),
+                })}
               </div>
             )}
           </div>
@@ -688,7 +705,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
               className="btn-archival"
               onClick={() => onOpenManuscript(previewMeta.oldestManuscriptId)}
             >
-              Inspect {previewMeta.oldestManuscriptSiglum}
+              {t('provenance.inspect', { siglum: previewMeta.oldestManuscriptSiglum })}
             </button>
           )}
         </div>
@@ -699,18 +716,18 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         <div className="vpv-verse-controls">
           <div>
             <span className="eyebrow">
-              Verse Selector · {book.name} Chapter {selectedChapter}
+              {t('provenance.verseSelector', { book: book.name, ch: selectedChapter })}
             </span>
             <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 2 }}>
               {chapterCuratedList.length > 0
-                ? 'Select a highlighted spotlight verse or pick any verse number to inspect manuscript coverage.'
-                : 'Pick any verse number below to inspect chapter-level manuscript coverage and critical-text lineage.'}
+                ? t('provenance.pickCurated')
+                : t('provenance.pickAny')}
             </div>
           </div>
 
           <form className="vpv-verse-input-group" onSubmit={handleVerseInputSubmit}>
             <label htmlFor="vpv-verse-number" className="eyebrow" style={{ fontSize: '0.68rem' }}>
-              Jump to v.
+              {t('provenance.jumpToV')}
             </label>
             <input
               id="vpv-verse-number"
@@ -722,7 +739,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
               className="vpv-verse-input"
             />
             <button type="submit" className="btn-archival" style={{ padding: '5px 10px', fontSize: '0.78rem' }}>
-              Go
+              {t('provenance.go')}
             </button>
           </form>
         </div>
@@ -730,7 +747,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         {chapterCuratedList.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
             <span className="eyebrow" style={{ fontSize: '0.67rem', marginRight: 4 }}>
-              Ch. {selectedChapter} Spotlights:
+              {t('provenance.chSpotlights', { ch: selectedChapter })}
             </span>
             {chapterCuratedList.map((v) => {
               const isActive = activeCuratedVerse?.id === v.id;
@@ -758,7 +775,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
           </div>
         )}
 
-        <div className="vpv-verse-grid" aria-label={`Verses in ${book.name} ${selectedChapter}`}>
+        <div className="vpv-verse-grid" aria-label={t('provenance.versesIn', { ref: `${book.name} ${selectedChapter}` })}>
           {quickVerseNumbers.map((num) => {
             const curatedMatch = chapterCuratedList.find(
               (v) => num >= v.verse && num <= (v.verseEnd ?? v.verse)
@@ -780,9 +797,9 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                 onClick={() => handleSelectVerseNumber(num)}
                 title={
                   curatedMatch
-                    ? `${curatedMatch.reference} (Curated textual provenance)`
+                    ? t('provenance.curatedTitle', { ref: curatedMatch.reference })
                     : hasExactScroll
-                      ? `${book.name} ${selectedChapter}:${num} (Exact folio scroll letters)`
+                      ? t('provenance.exactTitle', { ref: `${book.name} ${selectedChapter}:${num}` })
                       : `${book.name} ${selectedChapter}:${num}`
                 }
               >
@@ -815,22 +832,23 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
           {activeCuratedVerse ? (
             <span className="vpv-mode-badge is-curated">
               <Sparkles size={12} />
-              Curated Scholarly Provenance
+              {t('provenance.curatedBadge')}
             </span>
           ) : (
             <span className="vpv-mode-badge is-coverage">
               <BookOpen size={12} />
-              Manuscript Coverage Provenance Chain
+              {t('provenance.coverageBadge')}
             </span>
           )}
         </div>
 
         <span style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
           {activeCuratedVerse
-            ? `Annotated witness readings, critical apparatus & ESV lineage`
-            : `Full ${translationLabel} text, original-language key words & ${
-                book.testament === 'OT' ? 'BHS' : 'NA28 / UBS5'
-              } witness coverage`}
+            ? t('provenance.curatedSub')
+            : t('provenance.coverageSub', {
+                tr: translationLabel,
+                ed: book.testament === 'OT' ? 'BHS' : 'NA28 / UBS5',
+              })}
         </span>
       </div>
 
@@ -850,13 +868,19 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
       />
 
       {/* 4-Stage Horizontal Provenance Pipeline */}
-      <div className="vpv-pipeline" role="region" aria-label={`${activeReference} 4-Stage Provenance Pipeline`}>
+      <div className="vpv-pipeline" role="region" aria-label={t('provenance.pipelineAria', { ref: activeReference })}>
         {/* STAGE 1: Original & Earliest Extant Scrolls */}
-        <section className="vpv-stage-col" aria-label="Stage 1: Original & Earliest Extant Scrolls">
+        <section className="vpv-stage-col" aria-label={t('provenance.stage1Aria')}>
           <div className="vpv-stage-head">
             <div className="vpv-stage-eyebrow-row">
               <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                Stage 01 · {stage1Witnesses.length} {stage1Witnesses.length === 1 ? 'Witness' : 'Witnesses'}
+                {t('provenance.stage1Eyebrow', {
+                  count: stage1Witnesses.length,
+                  unit:
+                    stage1Witnesses.length === 1
+                      ? t('provenance.witnessOne')
+                      : t('provenance.witnessMany'),
+                })}
               </span>
               {collapsibleWitnessKeys.length > 1 && (
                 <button
@@ -864,18 +888,17 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                   className="vpv-expand-all-btn"
                   onClick={handleToggleAllDetails}
                 >
-                  {allExpanded ? 'Collapse all' : 'Expand all'}
+                  {allExpanded ? t('provenance.collapseAll') : t('provenance.expandAll')}
                 </button>
               )}
             </div>
-            <h5 className="vpv-stage-title">Original &amp; Earliest Extant Scrolls</h5>
+            <h5 className="vpv-stage-title">{t('provenance.stage1Title')}</h5>
           </div>
 
           <div className="vpv-scroll-list">
             {stage1Witnesses.length === 0 ? (
               <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', padding: '6px 2px' }}>
-                No chapter-specific manuscript records loaded in this dataset slice for {book.name}{' '}
-                {selectedChapter}.
+                {t('provenance.noRecords', { book: book.name, ch: selectedChapter })}
               </div>
             ) : (
               stage1Witnesses.map((w, idx) => {
@@ -922,36 +945,36 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         {/* STAGE 2: Consolidated Critical Solution & Textual Assumptions */}
         <section
           className="vpv-stage-col"
-          aria-label="Stage 2: Consolidated Critical Solution & Textual Assumptions"
+          aria-label={t('provenance.stage2Aria')}
         >
           <div className="vpv-stage-head">
             <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-              Stage 02 · Critical Text
+              {t('provenance.stage2Eyebrow')}
             </span>
-            <h5 className="vpv-stage-title">Consolidated Solution &amp; Assumptions</h5>
+            <h5 className="vpv-stage-title">{t('provenance.stage2Title')}</h5>
           </div>
 
           {activeCuratedVerse ? (
             <>
               <div className="vpv-edition-card">
                 <span className="eyebrow" style={{ fontSize: '0.66rem' }}>
-                  Critical Edition
+                  {t('provenance.criticalEdition')}
                 </span>
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.35 }}>
                   {activeCuratedVerse.consolidatedSolution.edition}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                  <strong>Basis:</strong> {activeCuratedVerse.consolidatedSolution.textualBasis}
+                  <strong>{t('provenance.basis')}</strong> {activeCuratedVerse.consolidatedSolution.textualBasis}
                 </div>
               </div>
 
               <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
-                <strong style={{ color: 'var(--ink-primary)' }}>How Witnesses Reconcile:</strong>{' '}
+                <strong style={{ color: 'var(--ink-primary)' }}>{t('provenance.reconcile')}</strong>{' '}
                 {activeCuratedVerse.consolidatedSolution.scholarlyRationale}
               </div>
 
               {activeCuratedVerse.hasTextualAssumption ? (
-                <div className="vpv-assumption-box" role="note" aria-label="Textual Assumption Callout">
+                <div className="vpv-assumption-box" role="note" aria-label={t('provenance.assumptionAria')}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                     <span
                       style={{
@@ -964,10 +987,10 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                       }}
                     >
                       <AlertTriangle size={14} />
-                      Textual Assumption / Editorial Decision
+                      {t('provenance.assumptionTitle')}
                     </span>
                     <span className={`vpv-confidence-pill is-${activeCuratedVerse.confidenceLevel}`}>
-                      {CONFIDENCE_LABELS[activeCuratedVerse.confidenceLevel]}
+                      {t(`provenance.confidence.${activeCuratedVerse.confidenceLevel}`)}
                     </span>
                   </div>
 
@@ -1001,15 +1024,14 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                       }}
                     >
                       <CheckCircle2 size={14} />
-                      Direct Witness Consensus
+                      {t('provenance.consensus')}
                     </span>
                     <span className={`vpv-confidence-pill is-${activeCuratedVerse.confidenceLevel}`}>
-                      {CONFIDENCE_LABELS[activeCuratedVerse.confidenceLevel]}
+                      {t(`provenance.confidence.${activeCuratedVerse.confidenceLevel}`)}
                     </span>
                   </div>
                   <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                    No conjectural reconstruction or disputed omission affects the translation of{' '}
-                    {activeCuratedVerse.reference}.
+                    {t('provenance.noConjecture', { ref: activeCuratedVerse.reference })}
                   </p>
                 </div>
               )}
@@ -1018,27 +1040,31 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
             <>
               <div className="vpv-edition-card">
                 <span className="eyebrow" style={{ fontSize: '0.66rem' }}>
-                  Standard Critical Edition
+                  {t('provenance.standardEdition')}
                 </span>
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.35 }}>
                   {criticalEditionName}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                  <strong>Book Witness Profile:</strong> {sourceBasisSummary}
+                  <strong>{t('provenance.bookProfile')}</strong> {sourceBasisSummary}
                 </div>
               </div>
 
               <div style={{ fontSize: '0.81rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
                 {book.testament === 'OT'
-                  ? `For ${book.name} ${selectedChapter}:${selectedVerseNumber}, the ESV follows the diplomatic Masoretic Text of BHS (Leningrad Codex B19ᴬ), cross-checked against Dead Sea Scrolls and Septuagint witnesses where preserved.`
-                  : `For ${book.name} ${selectedChapter}:${selectedVerseNumber}, the ESV follows the eclectic NA28 / UBS5 critical Greek text weighing early papyri and 4th–5th century Alexandrian uncials.`}
+                  ? t('provenance.otBasis', {
+                      ref: `${book.name} ${selectedChapter}:${selectedVerseNumber}`,
+                    })
+                  : t('provenance.ntBasis', {
+                      ref: `${book.name} ${selectedChapter}:${selectedVerseNumber}`,
+                    })}
               </div>
 
               {chapterMeta?.hasTextualVariantNote || chapterMeta?.note ? (
                 <div className="vpv-assumption-box">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.81rem', color: '#963829' }}>
                     <AlertTriangle size={14} />
-                    Chapter-Level Scholarly Note
+                    {t('provenance.chapterNote')}
                   </div>
                   <p style={{ margin: 0, fontSize: '0.81rem', lineHeight: 1.45 }}>
                     {chapterMeta.note ?? book.textualAssumptionsSummary.summary}
@@ -1047,10 +1073,11 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
               ) : (
                 <div className="vpv-consensus-box">
                   <span style={{ fontWeight: 600, fontSize: '0.8rem', color: '#39553e' }}>
-                    Standard Critical Alignment
+                    {t('provenance.standardAlign')}
                   </span>
                   <p style={{ margin: 0, fontSize: '0.79rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
-                    Book-wide assumption profile: <strong>{book.textualAssumptionsSummary.assumptionLevel}</strong>.{' '}
+                    {t('provenance.bookProfileLevel')}{' '}
+                    <strong>{book.textualAssumptionsSummary.assumptionLevel}</strong>.{' '}
                     {book.textualAssumptionsSummary.summary}
                   </p>
                 </div>
@@ -1066,12 +1093,12 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         </div>
 
         {/* STAGE 3: Translation Efforts */}
-        <section className="vpv-stage-col" aria-label="Stage 3: Translation Efforts">
+        <section className="vpv-stage-col" aria-label={t('provenance.stage3Aria')}>
           <div className="vpv-stage-head">
             <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-              Stage 03 · English Lineage
+              {t('provenance.stage3Eyebrow')}
             </span>
-            <h5 className="vpv-stage-title">Translation Efforts</h5>
+            <h5 className="vpv-stage-title">{t('provenance.stage3Title')}</h5>
           </div>
 
           <div className="vpv-timeline">
@@ -1097,7 +1124,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                   {discovery && (
                     <span className="vpv-discovery-tag">
                       <Sparkles size={11} />
-                      Manuscript Discovery Impact
+                      {t('provenance.discoveryImpact')}
                     </span>
                   )}
 
@@ -1123,12 +1150,12 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         </div>
 
         {/* STAGE 4: English Text (ESV) */}
-        <section className="vpv-stage-col" aria-label="Stage 4: English Text (ESV)">
+        <section className="vpv-stage-col" aria-label={t('provenance.stage4Aria')}>
           <div className="vpv-stage-head">
             <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-              Stage 04 · Final Rendering
+              {t('provenance.stage4Eyebrow')}
             </span>
-            <h5 className="vpv-stage-title">English Text (ESV)</h5>
+            <h5 className="vpv-stage-title">{t('provenance.stage4Title')}</h5>
           </div>
 
           {activeCuratedVerse ? (
@@ -1139,7 +1166,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                 </span>
 
                 {comparableReadings.length > 0 && (
-                  <div className="vpv-toggle-group" role="tablist" aria-label="Reading comparison mode">
+                  <div className="vpv-toggle-group" role="tablist" aria-label={t('provenance.compareAria')}>
                     <button
                       type="button"
                       role="tab"
@@ -1147,7 +1174,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                       className={`vpv-toggle-btn ${stage4View === 'esv' ? 'is-active' : ''}`}
                       onClick={() => setStage4View('esv')}
                     >
-                      ESV Text
+                      {t('provenance.esvText')}
                     </button>
                     <button
                       type="button"
@@ -1158,7 +1185,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <GitCompare size={11} />
-                        Compare Readings
+                        {t('provenance.compareReadings')}
                       </span>
                     </button>
                   </div>
@@ -1179,7 +1206,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                   {activeCuratedVerse.esvFootnotes.length > 0 && (
                     <div className="vpv-footnotes-list">
                       <span className="eyebrow" style={{ fontSize: '0.66rem' }}>
-                        ESV Textual Footnotes
+                        {t('provenance.esvFootnotes')}
                       </span>
                       {activeCuratedVerse.esvFootnotes.map((fn, idx) => (
                         <div key={idx} style={{ lineHeight: 1.45 }}>
@@ -1204,7 +1231,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                     <div>{activeCuratedVerse.esvResult.renderingNote}</div>
                     {activeCuratedVerse.esvResult.footnoteExplanation && (
                       <div style={{ marginTop: 4 }}>
-                        <strong>Footnotes:</strong> {activeCuratedVerse.esvResult.footnoteExplanation}
+                        <strong>{t('provenance.footnotes')}</strong> {activeCuratedVerse.esvResult.footnoteExplanation}
                       </div>
                     )}
                   </div>
@@ -1213,7 +1240,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ padding: '9px 10px', background: 'var(--bg-parchment)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--rule-hairline)' }}>
                     <div className="eyebrow" style={{ fontSize: '0.65rem', marginBottom: 4 }}>
-                      ESV Main Text ({activeCuratedVerse.reference})
+                      {t('provenance.esvMain', { ref: activeCuratedVerse.reference })}
                     </div>
                     <div className="font-serif" style={{ fontSize: '1.08rem', lineHeight: 1.4 }}>
                       “{activeCuratedVerse.esvText}”
@@ -1260,7 +1287,10 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
           ) : (
             <div className="vpv-esv-card">
               <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                {translationLabel} Full Text · {book.name} {selectedChapter}:{selectedVerseNumber}
+                {t('provenance.fullText', {
+                  tr: translationLabel,
+                  ref: `${book.name} ${selectedChapter}:${selectedVerseNumber}`,
+                })}
               </span>
 
               {currentEnglishVerseText ? (
@@ -1283,14 +1313,17 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
               )}
 
               <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
-                Paired with ESV critical basis:{' '}
-                <strong>{book.testament === 'OT' ? 'BHS (Masoretic base)' : 'NA28 / UBS5 (Eclectic Greek)'}</strong>{' '}
-                under the chapter-level witness coverage shown in Stage 1.
+                {t('provenance.pairedWith')}{' '}
+                <strong>
+                  {book.testament === 'OT'
+                    ? t('provenance.otBase')
+                    : t('provenance.ntBase')}
+                </strong>{' '}
+                {t('provenance.underCoverage')}
               </p>
 
               <p style={{ margin: 0, fontSize: '0.79rem', color: 'var(--ink-muted)', lineHeight: 1.45 }}>
-                Full public-domain text ({translationLabel}) is provided alongside curated ESV
-                spotlight quotations and apparatus footnotes.
+                {t('provenance.publicDomain', { tr: translationLabel })}
               </p>
 
               {verses.length > 0 && (
@@ -1309,7 +1342,9 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                 >
                   <Sparkles size={13} />
                   <span>
-                    Jump to {chapterCuratedList[0]?.reference ?? verses[0].reference}
+                    {t('provenance.jumpTo', {
+                      ref: chapterCuratedList[0]?.reference ?? verses[0].reference,
+                    })}
                   </span>
                 </button>
               )}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../i18n';
 import {
   ArrowLeft,
   ArrowRight,
@@ -51,6 +52,7 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
   initialExampleId = null,
   onOpenLiveFolio,
 }) => {
+  const { t } = useLanguage();
   const initialIdx = useMemo(() => {
     if (!initialExampleId) return 0;
     const found = STORY_MANUSCRIPT_EXAMPLES.findIndex(
@@ -89,13 +91,12 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
     >
       <div className="sme-header">
         <div>
-          <span className="nh-essay-eyebrow">Real Archival Plates · Six Primary Witnesses</span>
+          <span className="nh-essay-eyebrow">{t('sme.eyebrow')}</span>
           <h3 id="sme-heading" className="sme-title">
-            Inspect the Physical Manuscripts Yourself
+            {t('sme.title')}
           </h3>
           <p className="sme-intro">
-            Step through six pivotal passages on high-resolution photographs of the surviving scrolls,
-            papyri, and uncial codices — then open any plate directly in the live verse reader.
+            {t('sme.intro')}
           </p>
         </div>
 
@@ -104,14 +105,14 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
           className={`sme-quiet-toggle ${quietReading ? 'is-active' : ''}`}
           onClick={() => setQuietReading((prev) => !prev)}
           data-testid="sme-quiet-toggle"
-          title="Toggle Quiet Reading mode (hide highlight boxes and commentary until tapped)"
+          title={t('sme.quietTitle')}
         >
           {quietReading ? <EyeOff size={13} /> : <Eye size={13} />}
-          <span>{quietReading ? 'Quiet Reading: On' : 'Quiet Reading: Off'}</span>
+          <span>{quietReading ? t('sme.quietOn') : t('sme.quietOff')}</span>
         </button>
       </div>
 
-      <div className="sme-tabs-bar" role="tablist" aria-label="Manuscript Examples">
+      <div className="sme-tabs-bar" role="tablist" aria-label={t('sme.tabsAria')}>
         {STORY_MANUSCRIPT_EXAMPLES.map((item, idx) => {
           const active = idx === activeIdx;
           return (
@@ -141,7 +142,7 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
             <p className="sme-exhibit-question">{example.question}</p>
           </div>
           <div className="sme-exhibit-step-counter font-mono">
-            Plate {activeIdx + 1} of {STORY_MANUSCRIPT_EXAMPLES.length}
+            {t('sme.plateOf', { n: activeIdx + 1, total: STORY_MANUSCRIPT_EXAMPLES.length })}
           </div>
         </div>
 
@@ -222,7 +223,7 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
                         )
                       }
                     >
-                      <span>Open in Reader</span>
+                      <span>{t('sme.openReader')}</span>
                       <ArrowRight size={12} />
                     </button>
                   </div>
@@ -242,14 +243,14 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
               data-testid="sme-reveal-insight-btn"
             >
               <Sparkles size={13} />
-              <span>Reveal Ink Box &amp; Textual Clue</span>
+              <span>{t('sme.reveal')}</span>
             </button>
           </div>
         ) : (
           <div className="sme-insight-box" data-testid="sme-insight-box">
             <div className="sme-insight-label">
               <ScrollText size={13} />
-              <span>What the Ink Shows</span>
+              <span>{t('sme.whatShows')}</span>
             </div>
             <p className="sme-insight-text">{example.insightSummary}</p>
           </div>
@@ -265,7 +266,7 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
               data-testid="sme-prev-btn"
             >
               <ArrowLeft size={14} />
-              <span>Previous</span>
+              <span>{t('sme.prev')}</span>
             </button>
             <button
               type="button"
@@ -276,7 +277,7 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
               }
               data-testid="sme-next-btn"
             >
-              <span>Next</span>
+              <span>{t('sme.next')}</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -296,7 +297,7 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
             }
           >
             <BookOpen size={14} />
-            <span>Open Live Folio in Reader</span>
+            <span>{t('sme.openLive')}</span>
             <ArrowRight size={14} />
           </button>
         </div>
