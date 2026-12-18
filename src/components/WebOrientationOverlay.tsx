@@ -5,6 +5,7 @@ import {
   NARRATIVE_ESSAY_HEADER,
 } from '../data/narrativeIntro';
 import '../styles/webOrientation.css';
+import { useLanguage } from '../i18n';
 
 export interface WebOrientationOverlayProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export function WebOrientationOverlay({
   onClose,
   onStartTour,
 }: WebOrientationOverlayProps): React.ReactElement | null {
+  const { t } = useLanguage();
   const [introIndex, setIntroIndex] = useState<number>(0);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
 
@@ -96,7 +98,7 @@ export function WebOrientationOverlay({
       className="wo-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Orientation: Story of the Bible"
+      aria-label={t('orient.dialogLabel')}
       data-testid="web-orientation-overlay"
       onClick={onClose}
     >
@@ -107,7 +109,7 @@ export function WebOrientationOverlay({
             className="wo-progress-bar"
             style={{ gridTemplateColumns: `repeat(${totalIntro}, minmax(0, 1fr))` }}
             role="tablist"
-            aria-label="Essay chapters"
+            aria-label={t('orient.chapters')}
           >
             {Array.from({ length: totalIntro }).map((_, idx) => {
               const isActive = idx === clampedIntro;
@@ -118,7 +120,7 @@ export function WebOrientationOverlay({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  aria-label={`Chapter ${idx + 1}: ${NARRATIVE_ESSAY_CHAPTERS[idx]?.title ?? ''}`}
+                  aria-label={t('orient.chapterAria', { n: idx + 1, title: NARRATIVE_ESSAY_CHAPTERS[idx]?.title ?? '' })}
                   className={`wo-progress-segment${isActive ? ' is-active' : ''}${
                     isVisited ? ' is-visited' : ''
                   }`}
@@ -133,7 +135,7 @@ export function WebOrientationOverlay({
           <div className="wo-header-row">
             <div className="wo-header-left">
               <span className="wo-counter" data-testid="web-orient-counter">
-                Chapter {activeChapter.roman} of VIII · {NARRATIVE_ESSAY_HEADER.eyebrow}
+                {t('orient.counter', { roman: activeChapter.roman })} · {NARRATIVE_ESSAY_HEADER.eyebrow}
               </span>
             </div>
 
@@ -143,7 +145,7 @@ export function WebOrientationOverlay({
               data-testid="web-orient-skip-btn"
               onClick={onClose}
             >
-              Skip
+              {t('orient.skip')}
             </button>
           </div>
         </header>
@@ -162,7 +164,7 @@ export function WebOrientationOverlay({
               aria-label={activeChapter.title}
             >
               <div className="wo-essay-kicker">
-                <span>Chapter {activeChapter.roman}</span>
+                <span>{t('orient.chapter', { roman: activeChapter.roman })}</span>
                 <span aria-hidden="true">·</span>
                 <span className="wo-essay-era">{activeChapter.era}</span>
               </div>
@@ -181,8 +183,8 @@ export function WebOrientationOverlay({
 
               <div className="wo-essay-hint">
                 {isLastIntro
-                  ? 'Ready to see how it works? Take a quick interactive tour inside the live app.'
-                  : 'Click right or press → for the next chapter.'}
+                  ? t('orient.hintLast')
+                  : t('orient.hintNext')}
               </div>
             </article>
           )}
@@ -198,7 +200,7 @@ export function WebOrientationOverlay({
             onClick={handlePrev}
           >
             <ArrowLeft size={14} />
-            <span>Back</span>
+            <span>{t('orient.back')}</span>
           </button>
 
           <div className="wo-footer-right">
@@ -210,7 +212,7 @@ export function WebOrientationOverlay({
                   data-testid="web-orient-home-btn"
                   onClick={onClose}
                 >
-                  <span>Explore on My Own</span>
+                  <span>{t('orient.exploreOwn')}</span>
                 </button>
                 {onStartTour && (
                   <button
@@ -220,7 +222,7 @@ export function WebOrientationOverlay({
                     onClick={onStartTour}
                   >
                     <Compass size={14} />
-                    <span>Take the Guided Tour</span>
+                    <span>{t('orient.takeTour')}</span>
                     <ArrowRight size={14} />
                   </button>
                 )}
@@ -232,7 +234,7 @@ export function WebOrientationOverlay({
                 data-testid="web-orient-next-btn"
                 onClick={handleNext}
               >
-                <span>Next</span>
+                <span>{t('orient.next')}</span>
                 <ArrowRight size={14} />
               </button>
             )}

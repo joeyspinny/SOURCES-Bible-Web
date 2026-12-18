@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../i18n';
 import { ArrowRight, BookOpen, CornerDownLeft, ScrollText, Search, Sparkles, X } from 'lucide-react';
 import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
 import {
@@ -108,6 +109,7 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
   onSelectManuscript,
   onOpenConcordance,
 }) => {
+  const { t } = useLanguage();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -422,8 +424,8 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
             setDropdownOpen(true);
           }}
           onKeyDown={handleInputKeyDown}
-          placeholder="Search books, manuscripts, or words…"
-          aria-label="Search books, manuscripts, or words"
+          placeholder={t('search.placeholder')}
+          aria-label={t('search.aria')}
           aria-expanded={dropdownOpen}
           aria-autocomplete="list"
           autoComplete="off"
@@ -440,13 +442,13 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
               inputRef.current?.focus();
               setDropdownOpen(true);
             }}
-            aria-label="Clear search"
-            title="Clear search"
+            aria-label={t('search.clear')}
+            title={t('search.clear')}
           >
             <X size={13} />
           </button>
         ) : (
-          <kbd className="unified-search-kbd" aria-hidden="true" title="Press / or ⌘K to search">
+          <kbd className="unified-search-kbd" aria-hidden="true" title={t('search.kbdHint')}>
             /
           </kbd>
         )}
@@ -458,7 +460,7 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
             type="button"
             className="unified-xray-pill-open"
             onClick={onReopenConcordance}
-            title="Open X-Ray Concordance drawer"
+            title={t('search.openXray')}
           >
             <span className="b3d-xray-dot" aria-hidden="true" />
             <span>X-Ray: {activeXRayLabel}</span>
@@ -468,8 +470,8 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
             className="unified-xray-pill-clear"
             data-testid="unified-xray-clear-btn"
             onClick={onClearXRay}
-            aria-label="Clear X-Ray Concordance filter"
-            title="Clear X-Ray filter"
+            aria-label={t('search.clearXrayAria')}
+            title={t('search.clearXray')}
           >
             <X size={11} />
           </button>
@@ -481,13 +483,13 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
           className="unified-search-dropdown"
           ref={listRef}
           role="listbox"
-          aria-label="Unified search results"
+          aria-label={t('search.results')}
           data-testid="unified-search-dropdown"
         >
           {!trimmed ? (
             <div className="unified-quickstart" data-testid="unified-search-quickstart">
               <div className="unified-quickstart-head">
-                <span>Jump to any book, passage, manuscript, or biblical word</span>
+                <span>{t('search.quickstart')}</span>
                 <span className="unified-quickstart-keys">⌘K · /</span>
               </div>
               <div className="unified-quickstart-chips">
@@ -510,7 +512,7 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
             <>
               {hasSectionA && (
                 <div className="unified-section" data-testid="unified-section-passages">
-                  <div className="unified-section-label">Books &amp; Passages</div>
+                  <div className="unified-section-label">{t('search.sectionBooks')}</div>
 
                   {directPassage && (() => {
                     const idx = nextFlatIndex();
@@ -588,7 +590,7 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
 
               {hasSectionB && (
                 <div className="unified-section" data-testid="unified-section-manuscripts">
-                  <div className="unified-section-label">Manuscripts &amp; Sigla</div>
+                  <div className="unified-section-label">{t('search.sectionManuscripts')}</div>
                   {manuscriptMatches.map((ms) => {
                     const idx = nextFlatIndex();
                     const isActive = idx === activeIndex;
@@ -630,8 +632,8 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
               {hasSectionC && (
                 <div className="unified-section" data-testid="unified-section-words">
                   <div className="unified-section-label">
-                    <span>Words, Hebrew, Greek &amp; Strong&apos;s</span>
-                    {wordPreviewLoading && <span className="unified-section-status">Searching…</span>}
+                    <span>{t('search.sectionWords')}</span>
+                    {wordPreviewLoading && <span className="unified-section-status">{t('search.searching')}</span>}
                   </div>
 
                   {wordPreviewItems.map((item) => {
@@ -730,8 +732,8 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
 
               {!hasSectionA && !hasSectionB && !hasSectionC && (
                 <div className="unified-empty">
-                  Type a book, verse (e.g. <em>John 3:16</em>), manuscript (<em>1QIsa</em>), or word
-                  (<em>light</em>, <em>G3870</em>).
+                  {t('search.empty1')} <em>John 3:16</em>{t('search.empty2')}<em>1QIsa</em>{t('search.empty3')}
+                  (<em>{t('search.emptyWord')}</em>, <em>G3870</em>).
                 </div>
               )}
             </>

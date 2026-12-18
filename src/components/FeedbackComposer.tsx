@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from '../i18n';
 import {
   CheckCircle2,
   Copy,
@@ -1240,6 +1241,7 @@ export function FeedbackComposer({
   triggerPosition,
   hideTriggerOnMobile = false,
 }: FeedbackComposerProps): React.ReactElement {
+  const { t } = useLanguage();
   const [isCapturing, setIsCapturing] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [screenshot, setScreenshot] = useState<CapturedScreenshot | null>(null);
@@ -1815,8 +1817,8 @@ export function FeedbackComposer({
           data-feedback-ignore="true"
           data-pos={triggerPosition || 'web-default'}
           onClick={() => void handleOpenComposer()}
-          aria-label="Send annotated feedback"
-          title="Report issue or send feedback"
+          aria-label={t('feedback.openAria')}
+          title={t('feedback.openTitle')}
         >
           <MessageSquarePlus size={17} />
         </button>
@@ -1828,13 +1830,13 @@ export function FeedbackComposer({
           data-feedback-ignore="true"
           role="dialog"
           aria-modal="true"
-          aria-label="Annotated Feedback Studio"
+          aria-label={t('feedback.studio')}
           onClick={handleCloseComposer}
         >
           <div className="fb-panel" onClick={(e) => e.stopPropagation()}>
             <div className="fb-header">
               <div className="fb-title-group">
-                <h2 className="fb-title">Send Feedback</h2>
+                <h2 className="fb-title">{t('feedback.send')}</h2>
                 <div className="fb-context-line">{contextSummary}</div>
               </div>
               <div className="fb-header-actions">
@@ -1842,8 +1844,8 @@ export function FeedbackComposer({
                   type="button"
                   className={`fb-icon-btn${showOpsDrawer ? ' fb-icon-btn--active' : ''}`}
                   onClick={() => setShowOpsDrawer((v) => !v)}
-                  aria-label="Configure Ops server URL"
-                  title="Ops server URL settings"
+                  aria-label={t('feedback.opsConfigure')}
+                  title={t('feedback.opsSettings')}
                 >
                   <Settings size={14} />
                 </button>
@@ -1851,7 +1853,7 @@ export function FeedbackComposer({
                   type="button"
                   className="fb-icon-btn"
                   onClick={handleCloseComposer}
-                  aria-label="Close feedback studio"
+                  aria-label={t('feedback.close')}
                 >
                   <X size={15} />
                 </button>
@@ -1867,10 +1869,10 @@ export function FeedbackComposer({
                     value={opsInput}
                     onChange={(e) => setOpsInput(e.target.value)}
                     placeholder="https://sources-bible-ops.sources-bible.workers.dev"
-                    aria-label="Ops server endpoint URL"
+                    aria-label={t('feedback.opsEndpoint')}
                   />
                   <button type="button" className="fb-ops-save-btn" onClick={handleSaveOpsUrl}>
-                    {opsInput.trim() ? 'Save URL' : 'Reset'}
+                    {opsInput.trim() ? t('feedback.saveUrl') : t('feedback.reset')}
                   </button>
                 </div>
               )}
@@ -1889,7 +1891,7 @@ export function FeedbackComposer({
                       rel="noreferrer"
                       className="fb-result-link"
                     >
-                      View tracking issue <ExternalLink size={11} style={{ display: 'inline' }} />
+                      {t('feedback.viewIssue')} <ExternalLink size={11} style={{ display: 'inline' }} />
                     </a>
                   )}
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
@@ -1898,7 +1900,7 @@ export function FeedbackComposer({
                       className="fb-ops-save-btn"
                       onClick={handleCloseComposer}
                     >
-                      Done
+                      {t('feedback.done')}
                     </button>
                   </div>
                 </div>
@@ -1907,7 +1909,7 @@ export function FeedbackComposer({
                   {screenshot && screenshot.dataUrl && (
                     <div className="fb-canvas-section">
                       <div className="fb-toolbar">
-                        <div className="fb-ink-group" role="group" aria-label="Annotation ink color">
+                        <div className="fb-ink-group" role="group" aria-label={t('feedback.inkColor')}>
                           {INK_COLORS.map((c) => (
                             <button
                               key={c.id}
@@ -1915,8 +1917,8 @@ export function FeedbackComposer({
                               className={`fb-ink-btn${inkColor === c.hex ? ' fb-ink-btn--active' : ''}`}
                               data-testid={`feedback-color-${c.id}`}
                               onClick={() => setInkColor(c.hex)}
-                              aria-label={`${c.label} ink`}
-                              title={`${c.label} ink`}
+                              aria-label={t('feedback.ink', { color: t(`feedback.color.${c.id}`) })}
+                              title={t('feedback.ink', { color: t(`feedback.color.${c.id}`) })}
                             >
                               <span
                                 className="fb-ink-swatch"
@@ -1924,7 +1926,7 @@ export function FeedbackComposer({
                               />
                             </button>
                           ))}
-                          <span className="fb-draw-hint">Circle or highlight on screen</span>
+                          <span className="fb-draw-hint">{t('feedback.drawHint')}</span>
                         </div>
 
                         <div className="fb-canvas-actions">
@@ -1936,7 +1938,7 @@ export function FeedbackComposer({
                             disabled={strokes.length === 0}
                           >
                             <Undo2 size={12} />
-                            <span>Undo</span>
+                            <span>{t('feedback.undo')}</span>
                           </button>
                           <button
                             type="button"
@@ -1946,7 +1948,7 @@ export function FeedbackComposer({
                             disabled={strokes.length === 0}
                           >
                             <Trash2 size={12} />
-                            <span>Clear</span>
+                            <span>{t('feedback.clear')}</span>
                           </button>
                         </div>
                       </div>
@@ -1955,7 +1957,7 @@ export function FeedbackComposer({
                         <div className="fb-canvas-stack">
                           <img
                             src={screenshot.dataUrl}
-                            alt="Captured app screen"
+                            alt={t('feedback.screenshotAlt')}
                             className="fb-screenshot-img"
                           />
                           <canvas
@@ -1974,7 +1976,7 @@ export function FeedbackComposer({
                     </div>
                   )}
 
-                  <div className="fb-cats-row" role="group" aria-label="Feedback category">
+                  <div className="fb-cats-row" role="group" aria-label={t('feedback.category')}>
                     {CATEGORIES.map((cat) => (
                       <button
                         key={cat}
@@ -1983,7 +1985,7 @@ export function FeedbackComposer({
                         data-testid={`feedback-cat-${cat.toLowerCase()}`}
                         onClick={() => setCategory(cat)}
                       >
-                        {cat}
+                        {t(`feedback.cat.${cat}`)}
                       </button>
                     ))}
                   </div>
@@ -1999,12 +2001,12 @@ export function FeedbackComposer({
                         <>
                           <span className="fb-voice-dot" aria-hidden="true" />
                           <Square size={12} />
-                          <span>Stop · {formatTimer(recordSeconds)}</span>
+                          <span>{t('feedback.stop')} · {formatTimer(recordSeconds)}</span>
                         </>
                       ) : (
                         <>
                           <Mic size={13} />
-                          <span>{audioDataUrl ? 'Re-record Voice' : 'Record Voice Note'}</span>
+                          <span>{audioDataUrl ? t('feedback.rerecord') : t('feedback.record')}</span>
                         </>
                       )}
                     </button>
@@ -2016,7 +2018,7 @@ export function FeedbackComposer({
                           type="button"
                           className="fb-mini-btn"
                           onClick={handleClearAudio}
-                          aria-label="Remove voice note"
+                          aria-label={t('feedback.removeVoice')}
                         >
                           <Trash2 size={12} />
                         </button>
@@ -2028,7 +2030,7 @@ export function FeedbackComposer({
 
                   {transcript && (
                     <div className="fb-transcript-box">
-                      <strong>Transcript:</strong> {transcript}
+                      <strong>{t('feedback.transcript')}</strong> {transcript}
                     </div>
                   )}
 
@@ -2037,7 +2039,7 @@ export function FeedbackComposer({
                     data-testid="feedback-text-input"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="What happened or what would make this better?"
+                    placeholder={t('feedback.placeholder')}
                   />
 
                   {submitError && (
@@ -2050,7 +2052,7 @@ export function FeedbackComposer({
                         type="button"
                         className="fb-mini-btn"
                         onClick={() => void handleDownloadPng()}
-                        title="Download annotated screenshot PNG"
+                        title={t('feedback.downloadPng')}
                       >
                         <Download size={12} />
                         <span>PNG</span>
@@ -2060,7 +2062,7 @@ export function FeedbackComposer({
                           type="button"
                           className="fb-mini-btn"
                           onClick={() => void handleDownloadBundle()}
-                          title="Download feedback JSON bundle"
+                          title={t('feedback.downloadJson')}
                         >
                           <Download size={12} />
                           <span>JSON</span>
@@ -2070,10 +2072,10 @@ export function FeedbackComposer({
                         type="button"
                         className="fb-mini-btn"
                         onClick={() => void handleCopySummary()}
-                        title="Copy feedback summary"
+                        title={t('feedback.copySummary')}
                       >
                         <Copy size={12} />
-                        <span>{copiedSummary ? 'Copied' : 'Copy'}</span>
+                        <span>{copiedSummary ? t('feedback.copied') : t('feedback.copy')}</span>
                       </button>
                     </div>
 
@@ -2085,7 +2087,7 @@ export function FeedbackComposer({
                       onClick={() => void handleSubmit()}
                     >
                       <Send size={13} />
-                      <span>{submitting ? 'Sending...' : 'Send Feedback'}</span>
+                      <span>{submitting ? t('feedback.sending') : t('feedback.send')}</span>
                     </button>
                   </div>
                 </>

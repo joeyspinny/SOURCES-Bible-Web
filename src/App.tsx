@@ -80,6 +80,7 @@ import type { ParsedScriptureRef } from './utils/commentaryRefs';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
 import { telemetry } from './utils/telemetry';
 import type { BookAnalysis, ManuscriptTradition } from './types/bible';
+import { useLanguage } from './i18n';
 
 type TopSection = 'explore' | 'sources' | 'story';
 type ExploreMode = 'visual' | 'table';
@@ -123,6 +124,7 @@ function getInitialOrientationState(): { isOpen: boolean; startTour: boolean } {
 }
 
 export function App(): React.ReactElement {
+  const { lang, setLang, t } = useLanguage();
   const { dataset, isUsingCompiledDataset, booksById, manuscriptsById, versesByBookId } =
     useBibleData();
 
@@ -1315,8 +1317,8 @@ export function App(): React.ReactElement {
             type="button"
             className="brand-button"
             onClick={handleReturnHome}
-            title="SOURCES Bible — Home (Back to Canon)"
-            aria-label="SOURCES Bible — Home (Back to Canon)"
+            title={t('app.home')}
+            aria-label={t('app.home')}
             data-testid="home-canon-btn"
           >
             <h1
@@ -1347,7 +1349,7 @@ export function App(): React.ReactElement {
           </button>
         </div>
 
-        <nav className="view-switcher" aria-label="Primary Navigation">
+        <nav className="view-switcher" aria-label={t('app.nav.primary')}>
           <button
             type="button"
             className={`view-tab ${!campaignHubOpen && topSection === 'explore' ? 'is-active' : ''}`}
@@ -1355,7 +1357,7 @@ export function App(): React.ReactElement {
             data-testid="nav-explore"
           >
             <Compass size={14} />
-            <span>Explore</span>
+            <span>{t('app.nav.explore')}</span>
           </button>
           <button
             type="button"
@@ -1364,7 +1366,7 @@ export function App(): React.ReactElement {
             data-testid="nav-sources"
           >
             <ScrollText size={14} />
-            <span>Sources</span>
+            <span>{t('app.nav.sources')}</span>
           </button>
           <button
             type="button"
@@ -1373,7 +1375,7 @@ export function App(): React.ReactElement {
             data-testid="nav-story"
           >
             <BookOpen size={14} />
-            <span>Story</span>
+            <span>{t('app.nav.story')}</span>
           </button>
           <button
             type="button"
@@ -1388,12 +1390,12 @@ export function App(): React.ReactElement {
             data-testid="web-nav-campaigns"
             title={
               campaignsAwaitingCount > 0
-                ? `${campaignsAwaitingCount} proposals awaiting a 2nd human witness`
-                : 'Open Scripture Pixels Validation Campaigns'
+                ? t('app.nav.campaignsAwaiting', { count: campaignsAwaitingCount })
+                : t('app.nav.campaignsOpen')
             }
           >
             <CheckCircle2 size={14} />
-            <span>Campaigns</span>
+            <span>{t('app.nav.campaigns')}</span>
             {campaignsAwaitingCount > 0 && (
               <span className="view-tab-dot" aria-hidden="true" />
             )}
@@ -1431,21 +1433,36 @@ export function App(): React.ReactElement {
               className="header-pill-btn"
               onClick={handleOpenIntro}
               data-testid="header-intro-btn"
-              title="Read the narrative introduction"
+              title={t('app.header.introTitle')}
             >
               <Sparkles size={13} />
-              <span>Intro</span>
+              <span>{t('app.header.intro')}</span>
             </button>
             <button
               type="button"
               className={`header-pill-btn ${isTourActive ? 'is-active' : ''}`}
               onClick={handleStartGuidedTour}
               data-testid="header-tour-btn"
-              title="Take a step-by-step interactive tour in the live app"
+              title={t('app.header.tourTitle')}
             >
               <Navigation size={13} />
-              <span>Guided Tour</span>
+              <span>{t('app.header.tour')}</span>
             </button>
+          </div>
+          <div className="lang-switcher" role="group" aria-label={t('app.lang.label')} data-testid="lang-switcher">
+            {(['en', 'es'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                className={`lang-btn ${lang === l ? 'is-active' : ''}`}
+                aria-pressed={lang === l}
+                onClick={() => setLang(l)}
+                lang={l}
+                title={l === 'en' ? 'English' : 'Español'}
+              >
+                {l.toUpperCase()}
+              </button>
+            ))}
           </div>
         </div>
       </header>
