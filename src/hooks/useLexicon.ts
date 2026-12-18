@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLanguage, type Lang } from '../i18n';
 
 export interface LexiconEntry {
   strongs: string;        // e.g. "G1057"
@@ -13,6 +14,13 @@ export interface LexiconEntry {
 }
 
 export type LexiconShard = Record<string, LexiconEntry>;
+
+export interface SpanishLexiconGloss {
+  shortDef: string;
+  glosses: string[];
+}
+
+export type SpanishLexiconShard = Record<string, SpanishLexiconGloss>;
 
 const STRONGS_CLEAN_RE = /^(?:STRONGS?\s*:?\s*)?([HG])?0*(\d+)[A-Z]*$/i;
 
@@ -50,9 +58,17 @@ function getBaseLexiconUrl(): string {
   return `${base.endsWith('/') ? base : `${base}/`}lexicon`;
 }
 
+function getBaseSpanishLexiconUrl(): string {
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base.endsWith('/') ? base : `${base}/`}lexicon-es`;
+}
+
 // Module-level shard cache & in-flight request deduplication
 const shardCache = new Map<string, LexiconShard>();
 const shardInFlight = new Map<string, Promise<LexiconShard>>();
+
+const esShardCache = new Map<string, SpanishLexiconShard>();
+const esShardInFlight = new Map<string, Promise<SpanishLexiconShard>>();
 
 async function loadLexiconShard(shardKey: string): Promise<LexiconShard> {
   const cached = shardCache.get(shardKey);
@@ -79,6 +95,38 @@ async function loadLexiconShard(shardKey: string): Promise<LexiconShard> {
   return promise;
 }
 
+async function loadSpanishLexiconShard(shardKey: string): Promise<SpanishLexiconShard> {
+  const cached = esShardCache.get(shardKey);
+  if (cached) return cached;
+
+  const pending = esShardInFlight.get(shardKey);
+  if (pending) return pending;
+
+  const url = `${getBaseSpanishLexiconUrl()}/${shardKey}.json`;
+  const promise = fetch(url)
+    .then(async (res) => {
+      if (!res.ok) {
+        const empty: SpanishLexiconShard = {};
+        esShardCache.set(shardKey, empty);
+        return empty;
+      }
+      const data = (await res.json()) as SpanishLexiconShard;
+      esShardCache.set(shardKey, data ?? {});
+      return data ?? {};
+    })
+    .catch(() => {
+      const empty: SpanishLexiconShard = {};
+      esShardCache.set(shardKey, empty);
+      return empty;
+    })
+    .finally(() => {
+      esShardInFlight.delete(shardKey);
+    });
+
+  esShardInFlight.set(shardKey, promise);
+  return promise;
+}
+
 function getCachedEntrySync(strongs?: string | null): LexiconEntry | null {
   if (!strongs) return null;
   const hasExplicitPrefix = /^\s*(?:STRONGS?\s*:?\s*)?[HG]/i.test(strongs);
@@ -101,6 +149,87 @@ function getCachedEntrySync(strongs?: string | null): LexiconEntry | null {
   }
 
   return null;
+}
+
+function getCachedSpanishGlossSync(strongs?: string | null): SpanishLexiconGloss | null {
+  if (!strongs) return null;
+  const hasExplicitPrefix = /^\s*(?:STRONGS?\s*:?\s*)?[HG]/i.test(strongs);
+  const primaryCode = normalizeStrongs(strongs, 'G');
+  if (!primaryCode) return null;
+
+  const primaryShard = esShardCache.get(getShardKey(primaryCode));
+  if (primaryShard?.[primaryCode]) {
+    return primaryShard[primaryCode];
+  }
+
+  if (!hasExplicitPrefix) {
+    const hebrewFallback = normalizeStrongs(strongs, 'H');
+    if (hebrewFallback) {
+      const hebrewShard = esShardCache.get(getShardKey(hebrewFallback));
+      if (hebrewShard?.[hebrewFallback]) {
+        return hebrewShard[hebrewFallback];
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Load Spanish glosses & short definitions for a batch of Strong's codes.
+ * Deduplicates shard fetches and fails gracefully to `{}` if any shard is missing.
+ */
+export async function loadSpanishGlossesForStrongs(
+  codes: string[]
+): Promise<Record<string, SpanishLexiconGloss>> {
+  if (!codes || codes.length === 0) return {};
+
+  const shardKeys = new Set<string>();
+  const lookups: Array<{ primary: string; hebrewFallback: string | null }> = [];
+
+  for (const raw of codes) {
+    if (!raw) continue;
+    const hasExplicitPrefix = /^\s*(?:STRONGS?\s*:?\s*)?[HG]/i.test(raw);
+    const primary = normalizeStrongs(raw, 'G');
+    if (!primary) continue;
+    shardKeys.add(getShardKey(primary));
+
+    let hebrewFallback: string | null = null;
+    if (!hasExplicitPrefix) {
+      const h = normalizeStrongs(raw, 'H');
+      if (h) {
+        hebrewFallback = h;
+        shardKeys.add(getShardKey(h));
+      }
+    }
+    lookups.push({ primary, hebrewFallback });
+  }
+
+  if (shardKeys.size === 0) return {};
+
+  const shardEntries = await Promise.all(
+    Array.from(shardKeys).map(async (key) => [key, await loadSpanishLexiconShard(key)] as const)
+  );
+  const loadedShards = new Map<string, SpanishLexiconShard>(shardEntries);
+
+  const result: Record<string, SpanishLexiconGloss> = {};
+  for (const { primary, hebrewFallback } of lookups) {
+    const primaryShard = loadedShards.get(getShardKey(primary));
+    const hit = primaryShard?.[primary];
+    if (hit) {
+      result[primary] = hit;
+      continue;
+    }
+    if (hebrewFallback) {
+      const hShard = loadedShards.get(getShardKey(hebrewFallback));
+      const hHit = hShard?.[hebrewFallback];
+      if (hHit) {
+        result[hebrewFallback] = hHit;
+      }
+    }
+  }
+
+  return result;
 }
 
 /**
@@ -135,12 +264,23 @@ export async function fetchLexiconEntry(strongs: string): Promise<LexiconEntry |
 /**
  * React hook returning `{ entry, loading }` for a Strong's code with instant
  * synchronous reads once its shard is cached.
+ * When UI language is `'es'`, overlays `entry.shortDef` with the Spanish `shortDef`
+ * when available (falling back to English).
  */
-export function useLexiconEntry(strongs?: string | null): {
+export function useLexiconEntry(
+  strongs?: string | null,
+  langOverride?: Lang
+): {
   entry: LexiconEntry | null;
   loading: boolean;
 } {
-  const [entry, setEntry] = useState<LexiconEntry | null>(() => getCachedEntrySync(strongs));
+  const { lang: ctxLang } = useLanguage();
+  const effectiveLang = langOverride ?? ctxLang;
+
+  const [baseEntry, setBaseEntry] = useState<LexiconEntry | null>(() => getCachedEntrySync(strongs));
+  const [esGloss, setEsGloss] = useState<SpanishLexiconGloss | null>(() =>
+    effectiveLang === 'es' ? getCachedSpanishGlossSync(strongs) : null
+  );
   const [loading, setLoading] = useState<boolean>(() => {
     if (!strongs || !normalizeStrongs(strongs)) return false;
     return getCachedEntrySync(strongs) === null;
@@ -148,14 +288,14 @@ export function useLexiconEntry(strongs?: string | null): {
 
   useEffect(() => {
     if (!strongs || !normalizeStrongs(strongs)) {
-      setEntry(null);
+      setBaseEntry(null);
       setLoading(false);
       return;
     }
 
     const syncHit = getCachedEntrySync(strongs);
     if (syncHit) {
-      setEntry(syncHit);
+      setBaseEntry(syncHit);
       setLoading(false);
       return;
     }
@@ -165,13 +305,13 @@ export function useLexiconEntry(strongs?: string | null): {
     fetchLexiconEntry(strongs)
       .then((result) => {
         if (!cancelled) {
-          setEntry(result);
+          setBaseEntry(result);
           setLoading(false);
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setEntry(null);
+          setBaseEntry(null);
           setLoading(false);
         }
       });
@@ -180,6 +320,46 @@ export function useLexiconEntry(strongs?: string | null): {
       cancelled = true;
     };
   }, [strongs]);
+
+  useEffect(() => {
+    if (effectiveLang !== 'es' || !strongs || !normalizeStrongs(strongs)) {
+      setEsGloss(null);
+      return;
+    }
+
+    const syncEs = getCachedSpanishGlossSync(strongs);
+    if (syncEs) {
+      setEsGloss(syncEs);
+      return;
+    }
+
+    let cancelled = false;
+    loadSpanishGlossesForStrongs([strongs])
+      .then((map) => {
+        if (cancelled) return;
+        const primary = normalizeStrongs(strongs, 'G');
+        const hFallback = normalizeStrongs(strongs, 'H');
+        setEsGloss(map[primary] ?? map[hFallback] ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setEsGloss(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [strongs, effectiveLang]);
+
+  const entry = useMemo<LexiconEntry | null>(() => {
+    if (!baseEntry) return null;
+    if (effectiveLang === 'es' && esGloss?.shortDef?.trim()) {
+      return {
+        ...baseEntry,
+        shortDef: esGloss.shortDef.trim(),
+      };
+    }
+    return baseEntry;
+  }, [baseEntry, effectiveLang, esGloss]);
 
   return { entry, loading };
 }

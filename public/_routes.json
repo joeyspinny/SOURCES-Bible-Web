@@ -7,6 +7,7 @@
     "/images/*",
     "/bible-text/*",
     "/lexicon/*",
+    "/lexicon-es/*",
     "/pixel-map/*",
     "/search-index/*",
     "/og-meta.json",

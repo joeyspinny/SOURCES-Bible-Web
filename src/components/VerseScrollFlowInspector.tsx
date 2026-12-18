@@ -37,7 +37,7 @@ import type {
   VerseProvenance,
 } from '../types/bible';
 import type { OriginalVerseData } from '../hooks/useBibleText';
-import { getBuiltinTranslationMeta } from '../data/translationCatalog';
+import { getBuiltinTranslationMeta, isSpanishTranslation } from '../data/translationCatalog';
 import {
   useFolioIndex,
   resolveHebrewFolioForVerse,
@@ -56,7 +56,19 @@ import {
   type PixelWordEntry,
   type PixelWordQuery,
 } from '../hooks/usePixelLookup';
-import { useLexiconEntry, normalizeStrongs } from '../hooks/useLexicon';
+import {
+  useLexiconEntry,
+  normalizeStrongs,
+  loadSpanishGlossesForStrongs,
+  type SpanishLexiconGloss,
+} from '../hooks/useLexicon';
+import {
+  fetchJitSpanishAlignment,
+  getCachedJitSpanishAlignment,
+  matchSpanishWordByStrongs,
+  tokenizeUnicodeText,
+  SPANISH_STOP_WORDS,
+} from '../utils/spanishWordAlign';
 import { useHistoricalVerseExamples } from '../hooks/useHistoricalTranslations';
 import { TRADITION_META } from '../constants/traditions';
 import { getBookBindingPalette } from '../constants/bookBindings';
@@ -713,42 +725,7 @@ function buildEnglishCandidates(
 }
 
 function tokenizeEnglishText(text: string): EnglishToken[] {
-  const tokens: EnglishToken[] = [];
-  const regex = /([A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*)/g;
-  let lastIndex = 0;
-  let wordCounter = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      tokens.push({
-        text: text.slice(lastIndex, match.index),
-        isWord: false,
-        clean: '',
-        tokenIdx: -1,
-      });
-    }
-    const rawWord = match[0];
-    tokens.push({
-      text: rawWord,
-      isWord: true,
-      clean: rawWord.toLowerCase().replace(/[^a-z0-9]/g, ''),
-      tokenIdx: wordCounter,
-    });
-    wordCounter += 1;
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    tokens.push({
-      text: text.slice(lastIndex),
-      isWord: false,
-      clean: '',
-      tokenIdx: -1,
-    });
-  }
-
-  return tokens;
+  return tokenizeUnicodeText(text);
 }
 
 function deriveAncientFallback(text: string, isHebrew: boolean): string {
@@ -1119,6 +1096,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onReturnFromCrossRef,
 }) => {
   const { t } = useLanguage();
+  const isSpanishVerse = isSpanishTranslation(translationId);
   const activeSpixDatasets = spixDatasets && spixDatasets.length > 0 ? spixDatasets : SPIX_DATASETS;
   const spixDataset = useMemo(
     () => findSpixDatasetForPassage(book.id, chapter, verse, activeSpixDatasets),
@@ -2329,6 +2307,146 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const displayedEnglishText = englishText ?? curatedProvenance?.esvText ?? null;
   const activeEnglishLabel = translationLabel;
 
+  const [esLexiconMap, setEsLexiconMap] = useState<Record<string, SpanishLexiconGloss>>({});
+  const [esLexiconLoadedKey, setEsLexiconLoadedKey] = useState<string>('');
+  const [jitEsAlignments, setJitEsAlignments] = useState<Record<string, string[]>>({});
+  const jitRequestedKeyRef = useRef<string>('');
+
+  const spanishVerseKey = `${translationId}:${book.id}:${chapter}:${verse}`;
+
+  useEffect(() => {
+    if (!isSpanishVerse) {
+      setEsLexiconMap({});
+      setEsLexiconLoadedKey('');
+      return;
+    }
+
+    const codes = new Set<string>();
+    for (const item of allKeyWordItems) {
+      if (item.strongs) codes.add(item.strongs);
+    }
+    for (const w of originalVerse?.words ?? []) {
+      if (w.strongs) codes.add(w.strongs);
+    }
+
+    if (codes.size === 0) {
+      setEsLexiconMap({});
+      setEsLexiconLoadedKey(spanishVerseKey);
+      return;
+    }
+
+    let cancelled = false;
+    loadSpanishGlossesForStrongs(Array.from(codes))
+      .then((map) => {
+        if (!cancelled) {
+          setEsLexiconMap(map);
+          setEsLexiconLoadedKey(spanishVerseKey);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEsLexiconMap({});
+          setEsLexiconLoadedKey(spanishVerseKey);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isSpanishVerse, spanishVerseKey, allKeyWordItems, originalVerse]);
+
+  useEffect(() => {
+    if (!isSpanishVerse || !displayedEnglishText || allKeyWordItems.length === 0) {
+      setJitEsAlignments({});
+      return;
+    }
+
+    const cached = getCachedJitSpanishAlignment(translationId, book.id, chapter, verse);
+    if (cached) {
+      setJitEsAlignments(cached);
+      return;
+    }
+    setJitEsAlignments({});
+  }, [isSpanishVerse, translationId, book.id, chapter, verse, displayedEnglishText, allKeyWordItems.length]);
+
+  useEffect(() => {
+    if (!isSpanishVerse || !displayedEnglishText || allKeyWordItems.length === 0) return;
+    if (esLexiconLoadedKey !== spanishVerseKey) return;
+    if (Object.keys(jitEsAlignments).length > 0) return;
+
+    const nonParticleItems = allKeyWordItems.filter((item) => {
+      const g = (item.gloss || '').replace(/[\[\]()]/g, '').trim().toLowerCase();
+      if (!g) return false;
+      const first = g.split(/\s+/)[0] ?? '';
+      return !ENGLISH_STOP_WORDS.has(first) && g !== 'obj';
+    });
+
+    let matchedCount = 0;
+    for (const item of nonParticleItems) {
+      if (
+        matchSpanishWordByStrongs(
+          displayedEnglishText,
+          { strongs: item.strongs, gloss: item.gloss },
+          esLexiconMap,
+        ).length > 0
+      ) {
+        matchedCount += 1;
+      }
+    }
+
+    const coverage = nonParticleItems.length > 0 ? matchedCount / nonParticleItems.length : 1;
+    const activeMissing =
+      Boolean(activeWord) &&
+      matchSpanishWordByStrongs(
+        displayedEnglishText,
+        { strongs: activeStrongsCode ?? activeWord?.strongs, gloss: activeWord?.gloss },
+        esLexiconMap,
+      ).length === 0;
+
+    if (coverage >= 0.75 && !activeMissing) return;
+
+    const reqKey = `${spanishVerseKey}:${allKeyWordItems.length}`;
+    if (jitRequestedKeyRef.current === reqKey) return;
+    jitRequestedKeyRef.current = reqKey;
+
+    let cancelled = false;
+    fetchJitSpanishAlignment({
+      translationId,
+      bookId: book.id,
+      chapter,
+      verse,
+      verseText: displayedEnglishText,
+      words: allKeyWordItems.map((item, idx) => ({
+        index: idx,
+        orig: item.orig,
+        strongs: item.strongs,
+        gloss: item.gloss,
+      })),
+    }).then((alignments) => {
+      if (!cancelled && alignments && Object.keys(alignments).length > 0) {
+        setJitEsAlignments(alignments);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isSpanishVerse,
+    spanishVerseKey,
+    esLexiconLoadedKey,
+    esLexiconMap,
+    jitEsAlignments,
+    displayedEnglishText,
+    allKeyWordItems,
+    activeWord,
+    activeStrongsCode,
+    translationId,
+    book.id,
+    chapter,
+    verse,
+  ]);
+
   const englishTokens = useMemo(
     () => (displayedEnglishText ? tokenizeEnglishText(displayedEnglishText) : []),
     [displayedEnglishText],
@@ -2337,28 +2455,55 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   const englishCandidates = useMemo(() => {
     const targetGloss = activePixelWord?.gloss ?? activeWord?.gloss ?? '';
     const targetPhrase = activePixelWord?.englishPhraseMatch ?? activeWord?.englishPhraseMatch;
+
+    if (isSpanishVerse && displayedEnglishText) {
+      const jitPhrases = jitEsAlignments[String(activeWordIndex)] ?? [];
+      const strongsMatches = matchSpanishWordByStrongs(
+        displayedEnglishText,
+        { strongs: activeStrongsCode ?? activeWord?.strongs, gloss: targetGloss },
+        esLexiconMap,
+      );
+      const combined = Array.from(new Set([...jitPhrases, ...strongsMatches]));
+      if (combined.length > 0) return combined;
+    }
+
     if (!targetGloss && !targetPhrase) return [];
     return buildEnglishCandidates(targetPhrase, targetGloss);
-  }, [activePixelWord, activeWord]);
+  }, [
+    activePixelWord,
+    activeWord,
+    activeWordIndex,
+    activeStrongsCode,
+    isSpanishVerse,
+    displayedEnglishText,
+    jitEsAlignments,
+    esLexiconMap,
+  ]);
 
   const relatedEnglishTokenIndices = useMemo(() => {
     const set = new Set<number>();
     if (!displayedEnglishText || englishCandidates.length === 0) return set;
 
     const cleanCandidates = englishCandidates
-      .flatMap((c) => c.toLowerCase().split(/\s+/))
-      .map((c) => c.replace(/[^a-z0-9]/g, ''))
-      .filter((c) => c.length >= 2);
+      .flatMap((c) => tokenizeUnicodeText(c))
+      .filter((t) => t.isWord && t.clean.length >= 2)
+      .map((t) => t.clean);
 
     for (const tok of englishTokens) {
       if (!tok.isWord || !tok.clean) continue;
+      if (isSpanishVerse && SPANISH_STOP_WORDS.has(tok.clean)) continue;
       if (cleanCandidates.includes(tok.clean)) {
         set.add(tok.tokenIdx);
         continue;
       }
       if (tok.clean.length >= 4) {
+        const prefixLen = isSpanishVerse ? 4 : 5;
         for (const cand of cleanCandidates) {
-          if (cand.length >= 4 && (cand.startsWith(tok.clean.slice(0, 5)) || tok.clean.startsWith(cand.slice(0, 5)))) {
+          if (
+            cand.length >= 4 &&
+            (cand.startsWith(tok.clean.slice(0, prefixLen)) ||
+              tok.clean.startsWith(cand.slice(0, prefixLen)))
+          ) {
             set.add(tok.tokenIdx);
             break;
           }
@@ -2366,7 +2511,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       }
     }
     return set;
-  }, [displayedEnglishText, englishCandidates, englishTokens]);
+  }, [displayedEnglishText, englishCandidates, englishTokens, isSpanishVerse]);
 
   const handleClickEnglishWord = (tok: EnglishToken) => {
     if (!tok.isWord || !tok.clean) return;
@@ -2392,6 +2537,50 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         englishPhraseMatch: wd.englishPhraseMatch || query.englishPhraseMatch,
       };
     };
+
+    // In Spanish mode, map the clicked Spanish token back to its Hebrew/Greek word
+    // via JIT alignments first, then via Strong's Spanish glosses.
+    if (isSpanishVerse) {
+      let matchedSpanishItem: KeyWordBridgeItem | undefined;
+      for (const [idxStr, phrases] of Object.entries(jitEsAlignments)) {
+        const idx = Number.parseInt(idxStr, 10);
+        if (!Number.isFinite(idx) || !allKeyWordItems[idx]) continue;
+        const hasTok = (phrases ?? []).some((p) =>
+          tokenizeUnicodeText(p).some((pt) => pt.isWord && pt.clean === tok.clean),
+        );
+        if (hasTok) {
+          matchedSpanishItem = allKeyWordItems[idx];
+          break;
+        }
+      }
+
+      if (!matchedSpanishItem && !SPANISH_STOP_WORDS.has(tok.clean)) {
+        matchedSpanishItem = allKeyWordItems.find(
+          (item) =>
+            matchSpanishWordByStrongs(
+              tok.text,
+              { strongs: item.strongs, gloss: item.gloss },
+              esLexiconMap,
+            ).length > 0,
+        );
+      }
+
+      if (matchedSpanishItem) {
+        enrichFromWordEntry(matchedSpanishItem);
+      } else if (!SPANISH_STOP_WORDS.has(tok.clean) && originalVerse?.words) {
+        const origMatch = originalVerse.words.find(
+          (w) =>
+            matchSpanishWordByStrongs(
+              tok.text,
+              { strongs: w.strongs, gloss: w.gloss },
+              esLexiconMap,
+            ).length > 0,
+        );
+        if (origMatch) {
+          enrichFromWordEntry(origMatch);
+        }
+      }
+    }
 
     // Helper: enrich query from critical originalVerse.words (read-only) so Strong's & Hebrew root
     // can match Qumran orthography even when an English translation word differs from a wordBox gloss.
