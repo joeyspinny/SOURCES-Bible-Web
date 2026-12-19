@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { createPortal } from 'react-dom';
-import { BookOpen, Check, ExternalLink, Layers, Link2, MapPin, Maximize2, Minimize2, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ExternalLink, Layers, Link2, MapPin, Maximize2, Minimize2, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
 import type { SpixDatasetDescriptor } from '../types/spix';
 import { getTraditionColor } from '../constants/traditions';
@@ -10,6 +10,30 @@ import { assetUrl } from '../utils/assetUrl';
 import { buildDeepLinkUrl, copyTextToClipboard } from '../utils/deepLink';
 import { SPIX_DATASETS, findSpixDatasetsForManuscript } from '../utils/spixStore';
 import type { SourceShareCardPayload } from '../utils/shareCardGenerator';
+import {
+  getLastReadCodexFolio,
+  type SupportedCodexId,
+} from '../hooks/useCodexFolioData';
+
+const CODEX_READER_META: Record<SupportedCodexId, { subtitle: string }> = {
+  'codex-vaticanus': {
+    subtitle: '284 NT folios · Matt–Heb 9:14',
+  },
+  'leningrad-codex': {
+    subtitle: '920 OT folios · Gen–Neh',
+  },
+  'codex-sinaiticus': {
+    subtitle: '266 NT folios · Complete NT (Matt–Rev)',
+  },
+};
+
+function isSupportedCodexId(id: string): id is SupportedCodexId {
+  return (
+    id === 'codex-vaticanus' ||
+    id === 'leningrad-codex' ||
+    id === 'codex-sinaiticus'
+  );
+}
 
 export interface ManuscriptModalProps {
   manuscript: Manuscript | null;
@@ -19,6 +43,12 @@ export interface ManuscriptModalProps {
   onClose: () => void;
   onSelectBook: (bookId: string) => void;
   onOpenShareCard?: (payload: SourceShareCardPayload) => void;
+  onOpenCodexReader?: (
+    codexId: SupportedCodexId,
+    initialFolio?: string | null,
+    originLabel?: string,
+  ) => void;
+  codexReaderOpen?: boolean;
 }
 
 export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
@@ -29,6 +59,8 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
   onClose,
   onSelectBook,
   onOpenShareCard,
+  onOpenCodexReader,
+  codexReaderOpen = false,
 }) => {
   const [isZoomed, setIsZoomed] = useState(false);
   const { t, lang } = useLanguage();
@@ -45,6 +77,13 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
     if (!manuscript) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (
+          codexReaderOpen ||
+          e.defaultPrevented ||
+          document.querySelector('.codex-reader-overlay')
+        ) {
+          return;
+        }
         if (isZoomed) {
           setIsZoomed(false);
         } else {
@@ -54,13 +93,15 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isZoomed, manuscript, onClose]);
+  }, [codexReaderOpen, isZoomed, manuscript, onClose]);
 
   if (!manuscript) return null;
 
   const traditionColor = getTraditionColor(manuscript.tradition);
   const hasDisplayableImage = Boolean(manuscript.imagePath) && !imgFailed;
   const sourceDeepLink = buildDeepLinkUrl({ source: manuscript.id });
+  const codexOriginLabel =
+    (manuscript as Manuscript & { shortName?: string }).shortName || manuscript.name;
 
   const handleCopySourceLink = async () => {
     const ok = await copyTextToClipboard(sourceDeepLink);
@@ -166,6 +207,47 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Primary Source-First Codex Reader CTA Bar (Journey B) */}
+        {isSupportedCodexId(manuscript.id) &&
+          onOpenCodexReader &&
+          (() => {
+            const codexId = manuscript.id;
+            const codexMeta = CODEX_READER_META[codexId];
+            const savedFolio = getLastReadCodexFolio(codexId);
+            return (
+              <div className="codex-modal-cta-bar" data-testid="source-codex-cta-bar">
+                <button
+                  type="button"
+                  className="codex-modal-open-btn"
+                  data-testid="source-open-codex-btn"
+                  onClick={() => onOpenCodexReader(codexId, null, codexOriginLabel)}
+                >
+                  <span className="codex-modal-open-icon" aria-hidden="true">
+                    <BookOpen size={17} />
+                  </span>
+                  <span className="codex-modal-open-copy">
+                    <span className="codex-modal-open-title">Open &amp; Read Codex</span>
+                    <span className="codex-modal-open-sub">{codexMeta.subtitle}</span>
+                  </span>
+                  <ArrowRight size={16} className="codex-modal-open-arrow" aria-hidden="true" />
+                </button>
+
+                {savedFolio && (
+                  <button
+                    type="button"
+                    className="codex-modal-resume-btn"
+                    data-testid="source-resume-codex-btn"
+                    onClick={() => onOpenCodexReader(codexId, savedFolio, codexOriginLabel)}
+                    aria-label={`Resume reading at ${savedFolio}`}
+                  >
+                    <span>Resume {savedFolio}</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            );
+          })()}
 
         {/* Body */}
         <div

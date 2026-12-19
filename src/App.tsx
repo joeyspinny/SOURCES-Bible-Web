@@ -30,12 +30,18 @@ import { BboxFixToastTray } from './components/BboxFixToastTray';
 import { ConcordanceDrawer } from './components/ConcordanceDrawer';
 import { ScripturePixelsDrawer } from './components/ScripturePixelsDrawer';
 import { CampaignHub } from './components/CampaignHub';
+import { CodexReaderView } from './components/CodexReaderView';
+import {
+  CODEX_FOLIO_PIVOT_EVENT,
+  type CodexFolioPivotPayload,
+} from './components/VerseScrollFlowInspector';
 import { UnifiedSearchBox } from './components/UnifiedSearchBox';
 import { fetchCampaignsList } from './utils/campaignApi';
 import {
   useConcordanceSearch,
   type ConcordanceMode,
 } from './hooks/useConcordanceSearch';
+import type { SupportedCodexId } from './hooks/useCodexFolioData';
 import type { PixelWordQuery } from './hooks/usePixelLookup';
 import type { SpixDatasetDescriptor } from './types/spix';
 import {
@@ -89,6 +95,18 @@ const TRADITION_OPTION_IDS = ['pre_dss_hebrew','dead_sea_scrolls','masoretic','s
 type TopSection = 'explore' | 'sources' | 'story';
 type ExploreMode = 'visual' | 'table';
 type BookMode = 'overview' | 'read';
+
+interface CodexReaderState {
+  codexId: SupportedCodexId;
+  initialFolio?: string | null;
+  initialVerse?: {
+    bookId: string;
+    chapter: number;
+    verse: number;
+    wordIndex?: number;
+  } | null;
+  originLabel?: string;
+}
 
 type SortField =
   | 'order'
@@ -276,6 +294,15 @@ export function App(): React.ReactElement {
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
 
   const [activeManuscriptId, setActiveManuscriptId] = useState<string | null>(initialValidSourceId);
+  const [codexReaderState, setCodexReaderState] = useState<CodexReaderState | null>(() =>
+    initialDeepLink.codex
+      ? {
+          codexId: initialDeepLink.codex,
+          initialFolio: initialDeepLink.folio ?? null,
+          originLabel: 'SOURCES Bible',
+        }
+      : null,
+  );
   const [showMethodologyModal, setShowMethodologyModal] = useState(false);
 
   const [concordanceOpen, setConcordanceOpen] = useState(false);
@@ -366,6 +393,8 @@ export function App(): React.ReactElement {
     syncDeepLinkUrl({
       game: campaignHubOpen ? 'campaign' : null,
       campaign: campaignHubOpen ? campaignSlug : null,
+      codex: codexReaderState?.codexId ?? null,
+      folio: codexReaderState?.initialFolio ?? null,
       book: campaignHubOpen ? null : zoomedBookId,
       mode: !campaignHubOpen && zoomedBookId ? bookMode : undefined,
       section: !campaignHubOpen && !zoomedBookId && topSection !== 'explore' ? topSection : undefined,
@@ -385,6 +414,7 @@ export function App(): React.ReactElement {
   }, [
     campaignHubOpen,
     campaignSlug,
+    codexReaderState,
     zoomedBookId,
     bookMode,
     topSection,
@@ -403,6 +433,15 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseDeepLink(window.location.search, window.location.pathname);
+      if (parsed.codex) {
+        setCodexReaderState({
+          codexId: parsed.codex,
+          initialFolio: parsed.folio ?? null,
+          originLabel: 'SOURCES Bible',
+        });
+      } else {
+        setCodexReaderState(null);
+      }
       if (parsed.game === 'campaign') {
         setCampaignHubOpen(true);
         if (parsed.campaign) setCampaignSlug(parsed.campaign);
@@ -493,7 +532,7 @@ export function App(): React.ReactElement {
   }, [zoomedBook]);
 
   const activeTelemetryScreen = useMemo(() => {
-    if (activeManuscriptId) return 'codex';
+    if (codexReaderState || activeManuscriptId) return 'codex';
     if (zoomedBookId && bookMode === 'read' && readVerse !== null) {
       return verseInspectorTab === 'witnesses' ? 'witnesses' : 'provenance';
     }
@@ -505,6 +544,7 @@ export function App(): React.ReactElement {
   }, [
     activeManuscriptId,
     bookMode,
+    codexReaderState,
     exploreMode,
     readVerse,
     topSection,
@@ -514,6 +554,16 @@ export function App(): React.ReactElement {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    if (codexReaderState) {
+      const codexLabel =
+        codexReaderState.codexId === 'leningrad-codex'
+          ? 'Leningrad Codex'
+          : codexReaderState.codexId === 'codex-sinaiticus'
+            ? 'Codex Sinaiticus'
+            : 'Codex Vaticanus';
+      document.title = `${codexLabel} · Continuous Reader | SOURCES Bible`;
+      return;
+    }
     if (activeManuscript) {
       document.title = `${activeManuscript.name} (${activeManuscript.siglum}) | SOURCES Bible`;
       return;
@@ -549,6 +599,7 @@ export function App(): React.ReactElement {
     activeManuscript,
     bookMode,
     campaignHubOpen,
+    codexReaderState,
     exploreMode,
     readVerse,
     selectedChapter,
@@ -568,12 +619,13 @@ export function App(): React.ReactElement {
       bookId: zoomedBookId ?? selectedBookId,
       chapter: zoomedBookId && bookMode === 'read' ? selectedChapter : null,
       verse: zoomedBookId && bookMode === 'read' ? readVerse : null,
-      sourceId: activeManuscriptId,
+      sourceId: codexReaderState?.codexId ?? activeManuscriptId,
     });
   }, [
     activeManuscriptId,
     activeTelemetryScreen,
     bookMode,
+    codexReaderState,
     readVerse,
     selectedBookId,
     selectedChapter,
@@ -602,7 +654,7 @@ export function App(): React.ReactElement {
   useEffect(() => {
     if (!showMethodologyModal && !concordanceOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || codexReaderState) return;
       if (showMethodologyModal) {
         e.preventDefault();
         setShowMethodologyModal(false);
@@ -615,7 +667,7 @@ export function App(): React.ReactElement {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [concordanceOpen, showMethodologyModal]);
+  }, [codexReaderState, concordanceOpen, showMethodologyModal]);
 
   const handleSelectTradition = (tradition: ManuscriptTradition | null) => {
     setSelectedTradition((prev) => {
@@ -1227,6 +1279,97 @@ export function App(): React.ReactElement {
     []
   );
 
+  const handleOpenCodexFromSource = useCallback(
+    (
+      codexId: SupportedCodexId,
+      initialFolio?: string | null,
+      originLabel?: string,
+    ) => {
+      const fallbackLabel =
+        codexId === 'leningrad-codex'
+          ? 'Leningrad Codex'
+          : codexId === 'codex-sinaiticus'
+            ? 'Codex Sinaiticus'
+            : 'Codex Vaticanus';
+      setCodexReaderState({
+        codexId,
+        initialFolio: initialFolio ?? null,
+        initialVerse: null,
+        originLabel: originLabel || fallbackLabel,
+      });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const onPivot = (e: Event) => {
+      const detail = (e as CustomEvent<CodexFolioPivotPayload>).detail;
+      if (!detail?.codexId || !detail?.initialFolio) return;
+      setCodexReaderState({
+        codexId: detail.codexId,
+        initialFolio: detail.initialFolio,
+        initialVerse: detail.initialVerse,
+        originLabel: detail.originLabel,
+      });
+    };
+    window.addEventListener(CODEX_FOLIO_PIVOT_EVENT, onPivot);
+    return () => window.removeEventListener(CODEX_FOLIO_PIVOT_EVENT, onPivot);
+  }, []);
+
+  const handleCloseCodexReader = useCallback(() => {
+    setCodexReaderState(null);
+  }, []);
+
+  const handleSwitchCodex = useCallback(
+    (
+      nextCodexId: SupportedCodexId,
+      initialVerse?: { bookId: string; chapter: number; verse: number },
+    ) => {
+      setCodexReaderState((prev) => ({
+        codexId: nextCodexId,
+        initialFolio: null,
+        initialVerse: initialVerse ?? null,
+        originLabel: prev?.originLabel,
+      }));
+    },
+    [],
+  );
+
+  const handleJumpToVerseFromCodex = useCallback(
+    (bookId: string, chapter: number, verse: number) => {
+      setCodexReaderState(null);
+      handleJumpToPassage(bookId, chapter, verse);
+    },
+    [handleJumpToPassage],
+  );
+
+  const handleOpenCampaignFromCodex = useCallback((_manuscriptId: string) => {
+    setCodexReaderState(null);
+    setIsTourActive(false);
+    setIsOrientationOpen(false);
+    setActiveManuscriptId(null);
+    setCampaignHubOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenWordSearchFromCodex = useCallback(
+    (payload: { query: string; strongs?: string }) => {
+      setCodexReaderState(null);
+      const trimmed = payload.query.trim();
+      if (payload.strongs) {
+        handleOpenXRayForStrongs(payload.strongs, trimmed || undefined);
+        return;
+      }
+      const isHebrew = /[\u0590-\u05FF]/.test(trimmed);
+      const isGreek = /[\u0370-\u03FF\u1F00-\u1FFF]/.test(trimmed);
+      handleOpenUnifiedConcordance({
+        query: trimmed,
+        mode: isHebrew ? 'hebrew' : isGreek ? 'greek' : 'english',
+      });
+    },
+    [handleOpenUnifiedConcordance, handleOpenXRayForStrongs],
+  );
+
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
   };
@@ -1526,7 +1669,8 @@ export function App(): React.ReactElement {
               showMethodologyModal ||
               isOrientationOpen ||
               Boolean(activeManuscriptId) ||
-              Boolean(shareCardPayload)
+              Boolean(shareCardPayload) ||
+              Boolean(codexReaderState)
             }
             onClose={() => setCampaignHubOpen(false)}
             onExploreConcordance={(q) =>
@@ -2270,7 +2414,7 @@ export function App(): React.ReactElement {
                   onOpenBook={handleEnterBook}
                   exploreMode={exploreMode}
                   onChangeExploreMode={setExploreMode}
-                  paused={Boolean(bookTransition)}
+                  paused={Boolean(bookTransition || codexReaderState)}
                   tourHighlightBookId={isTourActive && tourStepIndex === 0 ? 'isaiah' : null}
                   heatmapCounts={activeHeatmapCounts}
                   heatmapLabel={concordanceState.activeLabel || debouncedConcordanceQuery || null}
@@ -2497,6 +2641,8 @@ export function App(): React.ReactElement {
         onClose={() => setActiveManuscriptId(null)}
         onSelectBook={(bookId) => handleEnterBook(bookId)}
         onOpenShareCard={(payload) => setShareCardPayload(payload)}
+        onOpenCodexReader={handleOpenCodexFromSource}
+        codexReaderOpen={Boolean(codexReaderState)}
       />
 
       {showMethodologyModal && (
@@ -2725,18 +2871,40 @@ export function App(): React.ReactElement {
 
       <BboxFixToastTray />
 
+      {codexReaderState && (
+        <CodexReaderView
+          isOpen={true}
+          codexId={codexReaderState.codexId}
+          initialFolio={codexReaderState.initialFolio}
+          initialVerse={codexReaderState.initialVerse}
+          originLabel={codexReaderState.originLabel}
+          onClose={handleCloseCodexReader}
+          onSwitchCodex={handleSwitchCodex}
+          onJumpToEnglishVerse={handleJumpToVerseFromCodex}
+          onOpenCampaign={handleOpenCampaignFromCodex}
+          onOpenWordSearch={handleOpenWordSearchFromCodex}
+        />
+      )}
+
       <FeedbackComposer
         app="web"
         triggerPosition="web-default"
-        hideTriggerOnMobile={campaignHubOpen}
+        hideTrigger={Boolean(codexReaderState)}
+        hideTriggerOnMobile={campaignHubOpen || Boolean(codexReaderState)}
         context={{
-          stage: campaignHubOpen ? 'campaign_hub' : zoomedBook ? `book_${bookMode}` : `${topSection}:${exploreMode}`,
+          stage: codexReaderState
+            ? 'codex_reader'
+            : campaignHubOpen
+              ? 'campaign_hub'
+              : zoomedBook
+                ? `book_${bookMode}`
+                : `${topSection}:${exploreMode}`,
           screen: activeTelemetryScreen,
           bookId: zoomedBookId ?? selectedBookId,
           bookName: (zoomedBook ?? selectedBook)?.name ?? null,
           chapter: zoomedBookId && bookMode === 'read' ? selectedChapter : null,
           verse: zoomedBookId && bookMode === 'read' ? readVerse : null,
-          sourceId: activeManuscriptId,
+          sourceId: codexReaderState?.codexId ?? activeManuscriptId,
           sourceName: activeManuscript?.name ?? null,
         }}
       />

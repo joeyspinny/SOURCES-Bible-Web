@@ -193,6 +193,28 @@ test('parseDeepLink supports ?game=campaign and ?campaign=<slug>', () => {
   assert.equal(implicit.hasDeepLink, true);
 });
 
+test('parseDeepLink supports ?codex=<id> and optional &folio=<folio>', () => {
+  const vat = deepLink.parseDeepLink('?codex=codex-vaticanus&folio=p.1349', '/');
+  assert.equal(vat.codex, 'codex-vaticanus');
+  assert.equal(vat.folio, 'p.1349');
+  assert.equal(vat.hasDeepLink, true);
+
+  const len = deepLink.parseDeepLink('?codex=LENINGRAD-CODEX&folio=312v', '/');
+  assert.equal(len.codex, 'leningrad-codex');
+  assert.equal(len.folio, '312v');
+  assert.equal(len.hasDeepLink, true);
+
+  const sin = deepLink.parseDeepLink('?codex=codex-sinaiticus', '/');
+  assert.equal(sin.codex, 'codex-sinaiticus');
+  assert.equal(sin.folio, undefined);
+  assert.equal(sin.hasDeepLink, true);
+
+  const invalid = deepLink.parseDeepLink('?codex=unknown-ms&folio=1r', '/');
+  assert.equal(invalid.codex, undefined);
+  assert.equal(invalid.folio, undefined);
+  assert.equal(invalid.hasDeepLink, false);
+});
+
 test('campaignApi helpers sanitize contributor names and format spix patch export URLs', () => {
   assert.equal(campaignApi.sanitizeContributorName('  Sarah\n<K.>  '), 'Sarah K.');
   assert.match(campaignApi.deriveScholarHandle('ss_test_123'), /^Scribe #\d{3}$/);

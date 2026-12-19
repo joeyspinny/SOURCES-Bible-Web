@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "qa:codex": "node scripts/qa_web_codex_reader.mjs"
   },
   "dependencies": {
     "html2canvas": "^1.4.1",

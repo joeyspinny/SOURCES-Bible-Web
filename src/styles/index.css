@@ -3784,7 +3784,6 @@ a:hover {
   }
 }
 
-
 /* Language switcher (EN/ES) */
 .lang-switcher {
   display: inline-flex;
@@ -3811,3 +3810,198 @@ a:hover {
   background: rgba(255, 255, 255, 0.14);
 }
 .lang-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* ==========================================================================
+   Source-First Continuous Codex Reader — Entry CTAs (Journey B & Journey A)
+   ========================================================================== */
+.codex-modal-cta-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.codex-modal-open-btn {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid #c5973b;
+  background: linear-gradient(145deg, #3c2c16 0%, #2a1e0e 58%, #1e1509 100%);
+  color: #fff6de;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    0 6px 18px rgba(24, 18, 12, 0.16),
+    inset 0 1px 0 rgba(255, 236, 178, 0.24);
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    filter 150ms ease;
+}
+
+.codex-modal-open-btn:hover {
+  transform: translateY(-1px);
+  border-color: #e0b354;
+  box-shadow:
+    0 10px 24px rgba(24, 18, 12, 0.22),
+    inset 0 1px 0 rgba(255, 242, 200, 0.34);
+  filter: brightness(1.05);
+}
+
+.codex-modal-open-btn:active {
+  transform: scale(0.99);
+}
+
+.codex-modal-open-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(246, 200, 95, 0.16);
+  border: 1px solid rgba(246, 200, 95, 0.4);
+  color: #f6c85f;
+}
+
+.codex-modal-open-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.codex-modal-open-title {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff6de;
+}
+
+.codex-modal-open-sub {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.25;
+  color: rgba(255, 242, 212, 0.8);
+}
+
+.codex-modal-open-arrow {
+  flex-shrink: 0;
+  color: #f6c85f;
+}
+
+.codex-modal-resume-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  min-height: 46px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(154, 108, 28, 0.45);
+  background: linear-gradient(180deg, #fdf9ef 0%, #f4ead4 100%);
+  color: #4f360d;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-subtle);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 120ms ease;
+}
+
+.codex-modal-resume-btn:hover {
+  border-color: #b88628;
+  background: linear-gradient(180deg, #fffdf6 0%, #f7eedb 100%);
+  color: #2c1d05;
+}
+
+.codex-modal-resume-btn:active {
+  transform: scale(0.98);
+}
+
+.vsf-codex-pivot-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vsf-codex-pivot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 5px 12px;
+  min-height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 134, 40, 0.58);
+  background: linear-gradient(135deg, #3c2c16 0%, #24190b 100%);
+  color: #fde9b3;
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(28, 20, 10, 0.14);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 110ms ease,
+    filter 140ms ease;
+}
+
+.vsf-codex-pivot-btn:hover {
+  border-color: #dfb152;
+  color: #fff6de;
+  box-shadow: 0 4px 12px rgba(28, 20, 10, 0.22);
+  filter: brightness(1.06);
+}
+
+.vsf-codex-pivot-btn:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 640px) {
+  .codex-modal-cta-bar {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .codex-modal-open-btn {
+    padding: 9px 12px;
+    gap: 10px;
+  }
+
+  .codex-modal-open-title {
+    font-size: 0.88rem;
+  }
+
+  .codex-modal-open-sub {
+    font-size: 0.7rem;
+  }
+
+  .codex-modal-resume-btn {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .vsf-codex-pivot-btn {
+    margin-left: 0;
+  }
+}

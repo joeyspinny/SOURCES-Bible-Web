@@ -37,6 +37,7 @@ export interface FeedbackComposerProps {
   context: FeedbackContextInfo;
   captureRootSelector?: string;
   triggerPosition?: string;
+  hideTrigger?: boolean;
   hideTriggerOnMobile?: boolean;
 }
 
@@ -1239,6 +1240,7 @@ export function FeedbackComposer({
   context,
   captureRootSelector,
   triggerPosition,
+  hideTrigger = false,
   hideTriggerOnMobile = false,
 }: FeedbackComposerProps): React.ReactElement {
   const { t } = useLanguage();
@@ -1809,7 +1811,7 @@ export function FeedbackComposer({
 
   return (
     <>
-      {!isOpen && (
+      {!isOpen && !hideTrigger && (
         <button
           type="button"
           className={`fb-trigger-btn${isCapturing ? ' fb-trigger-btn--busy' : ''}${hideTriggerOnMobile ? ' fb-trigger-btn--hide-mobile' : ''}`}

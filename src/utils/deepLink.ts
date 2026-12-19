@@ -2,6 +2,11 @@ import { VALID_TRANSLATION_IDS, normalizeTranslationId } from '../data/translati
 
 export type VerseInspectorTab = 'scroll' | 'spix' | 'witnesses';
 
+export type SupportedCodexId =
+  | 'codex-vaticanus'
+  | 'leningrad-codex'
+  | 'codex-sinaiticus';
+
 export interface DeepLinkState {
   book?: string;
   mode?: 'overview' | 'read';
@@ -9,6 +14,8 @@ export interface DeepLinkState {
   storyExampleId?: string;
   game?: string;
   campaign?: string;
+  codex?: SupportedCodexId;
+  folio?: string;
   ch?: number;
   v?: number;
   w?: string;
@@ -27,6 +34,8 @@ export interface BuildDeepLinkParams {
   storyExampleId?: string | null;
   game?: string | null;
   campaign?: string | null;
+  codex?: SupportedCodexId | null;
+  folio?: string | null;
   ch?: number | null;
   v?: number | null;
   w?: string | number | null;
@@ -39,6 +48,18 @@ export interface BuildDeepLinkParams {
 
 function normalizeBookSlug(raw: string): string {
   return decodeURIComponent(raw).trim().toLowerCase();
+}
+
+function parseCodexParam(raw: string | null): SupportedCodexId | undefined {
+  const clean = raw?.trim().toLowerCase();
+  if (
+    clean === 'codex-vaticanus' ||
+    clean === 'leningrad-codex' ||
+    clean === 'codex-sinaiticus'
+  ) {
+    return clean;
+  }
+  return undefined;
 }
 
 export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
@@ -62,6 +83,9 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
   const w = (params.get('word') ?? params.get('w'))?.trim() || undefined;
   const ms = params.get('ms')?.trim() || undefined;
   let source = params.get('source')?.trim() || undefined;
+
+  const codex = parseCodexParam(params.get('codex'));
+  const folio = codex ? params.get('folio')?.trim() || undefined : undefined;
 
   const rawT = params.get('t')?.trim().toLowerCase();
   const t = rawT && VALID_TRANSLATION_IDS.has(rawT) ? normalizeTranslationId(rawT) : undefined;
@@ -90,7 +114,7 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     .split('/')
     .filter(Boolean);
 
-  if (cleanPath.length > 0 && !rawBook && !source && !section && !game) {
+  if (cleanPath.length > 0 && !rawBook && !source && !codex && !section && !game) {
     const first = normalizeBookSlug(cleanPath[0]);
     if (first === 'story') {
       section = 'story';
@@ -120,7 +144,7 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
   }
 
   const hasDeepLink = Boolean(
-    rawBook || source || section === 'story' || section === 'sources' || game === 'campaign',
+    rawBook || source || codex || section === 'story' || section === 'sources' || game === 'campaign',
   );
 
   return {
@@ -130,6 +154,8 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     storyExampleId,
     game,
     campaign,
+    codex,
+    folio,
     ch,
     v,
     w,
@@ -154,6 +180,12 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
   const q = new URLSearchParams();
   if (params.source) {
     q.set('source', params.source);
+  }
+  if (params.codex) {
+    q.set('codex', params.codex);
+    if (params.folio) {
+      q.set('folio', params.folio);
+    }
   }
   if (params.game === 'campaign') {
     q.set('game', 'campaign');

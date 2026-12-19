@@ -10,6 +10,7 @@ import {
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   Calendar,
@@ -49,6 +50,7 @@ import {
   resolveGreekFolioForVerse,
   type ResolvedVerseFolio,
 } from '../hooks/useFolioIndex';
+import type { SupportedCodexId } from '../hooks/useCodexFolioData';
 import {
   useVersePixels,
   findBestMatchingWordIndices,
@@ -137,6 +139,50 @@ const CloudOfWitnessesPanel = React.lazy(() =>
   import('./CloudOfWitnessesPanel').then((m) => ({ default: m.CloudOfWitnessesPanel })),
 );
 
+export interface CodexFolioPivotPayload {
+  codexId: SupportedCodexId;
+  initialFolio: string;
+  initialVerse: {
+    bookId: string;
+    chapter: number;
+    verse: number;
+    wordIndex?: number;
+  };
+  originLabel: string;
+}
+
+export const CODEX_FOLIO_PIVOT_EVENT = 'sources-open-codex-folio';
+
+function isSupportedCodexId(id?: string | null): id is SupportedCodexId {
+  return (
+    id === 'codex-vaticanus' ||
+    id === 'leningrad-codex' ||
+    id === 'codex-sinaiticus'
+  );
+}
+
+function extractCodexFolio(
+  manuscriptId?: string | null,
+  rawFolioOrLabel?: string | null,
+): { codexId: SupportedCodexId; folio: string } | null {
+  const rawId = (manuscriptId || '').trim().toLowerCase();
+  if (!isSupportedCodexId(rawId)) return null;
+  const raw = (rawFolioOrLabel || '').trim();
+  if (!raw || raw === '—' || raw === '-') return null;
+
+  if (rawId === 'codex-vaticanus') {
+    const exact = raw.match(/^p\.?\s*(\d{1,4})$/i);
+    if (exact) return { codexId: rawId, folio: `p.${exact[1]}` };
+    const inLabel = raw.match(/\bp\.?\s*(\d{1,4})\b/i);
+    return inLabel ? { codexId: rawId, folio: `p.${inLabel[1]}` } : null;
+  }
+
+  const exact = raw.match(/^(?:fol\.?\s*|f\.?\s*)?0*(\d{1,3}[rv])$/i);
+  if (exact) return { codexId: rawId, folio: exact[1].toLowerCase() };
+  const inLabel = raw.match(/\b0*(\d{1,3}[rv])\b/i);
+  return inLabel ? { codexId: rawId, folio: inLabel[1].toLowerCase() } : null;
+}
+
 export interface VerseInspectSnapshot {
   wordParam: string | null;
   witnessId: string | null;
@@ -166,6 +212,7 @@ export interface VerseScrollFlowInspectorProps {
   crossRefDepth?: number;
   spixDatasets?: SpixDatasetDescriptor[];
   onOpenSpixDrawer?: (datasetId: string, chapter?: number, verse?: number) => void;
+  onOpenCodexFolio?: (payload: CodexFolioPivotPayload) => void;
   onInspectStateChange?: (snapshot: VerseInspectSnapshot) => void;
   onSelectManuscript: (manuscriptId: string) => void;
   onSelectTradition?: (tradition: ManuscriptTradition) => void;
@@ -1096,6 +1143,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   crossRefDepth = 0,
   spixDatasets,
   onOpenSpixDrawer,
+  onOpenCodexFolio,
   onInspectStateChange,
   onSelectManuscript,
   onSelectTradition,
@@ -4198,6 +4246,52 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     );
   };
 
+  const openCodexFullFolio = (codexId: SupportedCodexId, folio: string) => {
+    const globalWordIdx =
+      allKeyWordItems.length > 0 ? columnWordStartOffset + activeWordIndex : undefined;
+    const payload: CodexFolioPivotPayload = {
+      codexId,
+      initialFolio: folio,
+      initialVerse: {
+        bookId: book.id,
+        chapter,
+        verse,
+        ...(globalWordIdx !== undefined && globalWordIdx >= 0
+          ? { wordIndex: globalWordIdx }
+          : {}),
+      },
+      originLabel: `${book.name} ${chapter}:${verse}`,
+    };
+    if (onOpenCodexFolio) {
+      onOpenCodexFolio(payload);
+    } else if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent<CodexFolioPivotPayload>(CODEX_FOLIO_PIVOT_EVENT, { detail: payload }),
+      );
+    }
+  };
+
+  const renderReadFullFolioBtn = (
+    manuscriptId?: string | null,
+    rawFolioOrLabel?: string | null,
+  ) => {
+    const target = extractCodexFolio(manuscriptId, rawFolioOrLabel);
+    if (!target) return null;
+    return (
+      <button
+        type="button"
+        className="vsf-codex-pivot-btn"
+        data-testid="rps-open-codex-folio-btn"
+        onClick={() => openCodexFullFolio(target.codexId, target.folio)}
+        title={`Open continuous folio ${target.folio} in Codex Reader`}
+      >
+        <BookOpen size={13} aria-hidden="true" />
+        <span>Read Full Folio ({target.folio})</span>
+        <ArrowRight size={13} aria-hidden="true" />
+      </button>
+    );
+  };
+
   // =========================================================================
   // WAVE 6 + ABOVE-THE-FOLD PIXEL STAGE & CONTRIBUTOR BBOX FIXER
   // =========================================================================
@@ -4540,6 +4634,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   Lines {splitLines.join(' → ')} linked
                 </span>
               )}
+
+              {renderReadFullFolioBtn(witness.manuscriptId, witness.folio)}
             </div>
 
             {viewMode === 'zoomed' ? (
@@ -5262,6 +5358,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
         <div className="vsf-viewer-grid">
           <div className="vsf-scroll-stage">
+            {(() => {
+              const btn = renderReadFullFolioBtn(
+                activeHighlight.manuscriptId,
+                activeHighlight.folioLabel,
+              );
+              return btn ? <div className="vsf-codex-pivot-row">{btn}</div> : null;
+            })()}
             <div className="vsf-scroll-frame">
               <div
                 ref={attachFolioViewportRef}
@@ -5505,6 +5608,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   })}
                 </div>
               )}
+
+              {renderReadFullFolioBtn(resolved.manuscriptId, resolved.folio)}
             </div>
 
             <div className="vsf-scroll-frame">
