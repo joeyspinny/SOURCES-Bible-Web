@@ -16,6 +16,7 @@ import {
 } from '../hooks/useConcordanceSearch';
 import '../styles/concordance.css';
 import { useLanguage } from '../i18n';
+import { localizeBookAbbr, localizeBookName, localizeCategory } from '../i18n/bibleBooks';
 
 export interface ConcordanceDrawerProps {
   isOpen: boolean;
@@ -122,7 +123,7 @@ function renderHighlightedText(text: string, ranges: MatchedRange[]): React.Reac
 }
 
 const CanonicalSparkbar: React.FC<{ buckets: CanonicalSparkBucket[] }> = ({ buckets }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   if (!buckets || buckets.length === 0) return null;
   const maxCount = Math.max(1, ...buckets.map((b) => b.count));
 
@@ -135,11 +136,12 @@ const CanonicalSparkbar: React.FC<{ buckets: CanonicalSparkBucket[] }> = ({ buck
       <div className="xray-spark-bars">
         {buckets.map((b) => {
           const heightPct = b.count > 0 ? Math.max(14, Math.round((b.count / maxCount) * 100)) : 4;
+          const label = localizeCategory(b.label, lang);
           return (
             <div
               key={b.id}
               className="xray-spark-col"
-              title={t('concordance.sparkTooltip', { label: b.label, count: b.count, pct: b.percentage, books: b.booksCount })}
+              title={t('concordance.sparkTooltip', { label, count: b.count, pct: b.percentage, books: b.booksCount })}
             >
               <span className="xray-spark-count">{b.count}</span>
               <div className="xray-spark-track">
@@ -151,7 +153,7 @@ const CanonicalSparkbar: React.FC<{ buckets: CanonicalSparkBucket[] }> = ({ buck
                   }}
                 />
               </div>
-              <span className="xray-spark-label">{b.label}</span>
+              <span className="xray-spark-label">{label}</span>
             </div>
           );
         })}
@@ -179,7 +181,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
   onShowShelfHeatmap,
   onClose,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [bookSort, setBookSort] = useState<'freq' | 'canon'>('freq');
   const [expandedDef, setExpandedDef] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -571,7 +573,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
             {activeBookEntry && (
               <div className="xray-translit-banner" style={{ padding: '6px 10px' }}>
                 <span>
-                  {t('concordance.shelfFilter')} <strong>{activeBookEntry.name}</strong> ({activeBookEntry.count}{' '}
+                  {t('concordance.shelfFilter')} <strong>{localizeBookName(activeBookEntry.bookId, lang)}</strong> ({activeBookEntry.count}{' '}
                   {activeBookEntry.count === 1 ? t('concordance.hit') : t('concordance.hits')})
                 </span>
                 <button
@@ -647,7 +649,7 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                         className={`xray-book-pill ${active ? 'is-active' : ''}`}
                         onClick={() => onChangeBookFilter(active ? null : item.bookId)}
                       >
-                        <span>{item.abbr}</span>
+                        <span>{localizeBookAbbr(item.bookId, lang)}</span>
                         <span className="xray-book-count">{item.count}</span>
                       </button>
                     );
@@ -727,7 +729,9 @@ export const ConcordanceDrawer: React.FC<ConcordanceDrawerProps> = ({
                         item.testament === 'OT' ? 'is-ot' : 'is-nt'
                       }`}
                     />
-                    <span className="xray-verse-ref">{item.ref}</span>
+                    <span className="xray-verse-ref">
+                      {localizeBookName(item.bookId, lang)} {item.chapter}:{item.verse}
+                    </span>
                     {item.originalMatch && (
                       <span className="xray-verse-orig-chip">
                         <span className={isHebrewOrAramaic ? 'xray-rtl' : undefined}>

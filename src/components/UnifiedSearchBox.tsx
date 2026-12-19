@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
+import {
+  BIBLE_BOOKS_I18N,
+  localizeTestament,
+  localizeTradition,
+} from '../i18n/bibleBooks';
 import { ArrowRight, BookOpen, CornerDownLeft, ScrollText, Search, Sparkles, X } from 'lucide-react';
-import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
+import { getTraditionColor } from '../constants/traditions';
 import {
   useConcordancePreview,
   type ConcordanceMode,
@@ -9,6 +14,7 @@ import {
 } from '../hooks/useConcordanceSearch';
 import type { BookAnalysis, Manuscript } from '../types/bible';
 import {
+  normalizeUnifiedSearchText,
   parseDirectPassageQuery,
   searchBooks,
   searchManuscripts,
@@ -93,6 +99,54 @@ const QUICK_START_CHIPS: Array<{
   },
 ];
 
+const BILINGUAL_BOOK_LOOKUP: Map<string, string> = (() => {
+  const map = new Map<string, string>();
+  for (const b of BIBLE_BOOKS_I18N) {
+    for (const alias of [b.id, b.enName, b.enAbbr, b.esName, b.esAbbr]) {
+      const norm = normalizeUnifiedSearchText(alias).replace(/\./g, '').trim();
+      if (norm) map.set(norm, b.id);
+    }
+  }
+  return map;
+})();
+
+function parseBilingualPassageFallback(
+  rawQuery: string,
+  booksById: Record<string, BookAnalysis>,
+): DirectPassageMatch | null {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return null;
+  const m =
+    /^([1-3]?\s*[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F.\s]*?)\s+(\d{1,3})(?:[:.\s]+(\d{1,3}))?(?:\s*[-–]\s*\d{1,3})?$/.exec(
+      trimmed,
+    );
+  if (!m) return null;
+  const rawBook = normalizeUnifiedSearchText(m[1]).replace(/\./g, '').trim();
+  const chapter = Number.parseInt(m[2], 10);
+  const verse = m[3] ? Number.parseInt(m[3], 10) : undefined;
+  if (!Number.isFinite(chapter) || chapter < 1) return null;
+  if (verse !== undefined && (!Number.isFinite(verse) || verse < 1 || verse > 176)) return null;
+
+  let bookId = BILINGUAL_BOOK_LOOKUP.get(rawBook) ?? null;
+  if (!bookId && rawBook.length >= 3) {
+    const candidates = BIBLE_BOOKS_I18N.filter(
+      (b) =>
+        normalizeUnifiedSearchText(b.esName).startsWith(rawBook) ||
+        normalizeUnifiedSearchText(b.enName).startsWith(rawBook),
+    );
+    if (candidates.length === 1) bookId = candidates[0].id;
+  }
+  if (!bookId) return null;
+  const book = booksById[bookId];
+  if (!book || chapter > book.chapterCount) return null;
+  return {
+    book,
+    chapter,
+    verse,
+    label: verse !== undefined ? `${book.name} ${chapter}:${verse}` : `${book.name} ${chapter}`,
+  };
+}
+
 export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
   query,
   onChangeQuery,
@@ -109,7 +163,7 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
   onSelectManuscript,
   onOpenConcordance,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -119,18 +173,44 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
   const trimmed = query.trim();
 
   const directPassage: DirectPassageMatch | null = useMemo(
-    () => parseDirectPassageQuery(trimmed, books, booksById),
+    () =>
+      parseDirectPassageQuery(trimmed, books, booksById) ??
+      parseBilingualPassageFallback(trimmed, booksById),
     [trimmed, books, booksById],
   );
 
   const bookMatches = useMemo(() => {
     if (!trimmed) return [];
     const results = searchBooks(trimmed, books, 4);
+    const seen = new Set(results.map((b) => b.id));
+    if (results.length < 4) {
+      const q = normalizeUnifiedSearchText(trimmed);
+      for (const entry of BIBLE_BOOKS_I18N) {
+        if (seen.has(entry.id)) continue;
+        const enN = normalizeUnifiedSearchText(entry.enName);
+        const esN = normalizeUnifiedSearchText(entry.esName);
+        const enA = normalizeUnifiedSearchText(entry.enAbbr);
+        const esA = normalizeUnifiedSearchText(entry.esAbbr);
+        if (
+          enN.includes(q) ||
+          esN.includes(q) ||
+          enA === q ||
+          esA === q
+        ) {
+          const book = booksById[entry.id];
+          if (book) {
+            results.push(book);
+            seen.add(entry.id);
+            if (results.length >= 4) break;
+          }
+        }
+      }
+    }
     if (directPassage) {
       return results.filter((b) => b.id !== directPassage.book.id).slice(0, 2);
     }
     return results;
-  }, [trimmed, books, directPassage]);
+  }, [trimmed, books, booksById, directPassage]);
 
   const manuscriptMatches = useMemo(() => {
     if (!trimmed || directPassage?.verse !== undefined) return [];
@@ -537,11 +617,19 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
                           <div className="unified-item-title-row">
                             <span className="unified-item-title font-serif">{directPassage.label}</span>
                             <span className="unified-item-badge is-gold">
-                              {directPassage.verse !== undefined ? 'Direct Verse Jump' : 'Chapter Jump'}
+                              {directPassage.verse !== undefined
+                                ? lang === 'es'
+                                  ? 'Ir al versículo'
+                                  : 'Direct Verse Jump'
+                                : lang === 'es'
+                                  ? 'Ir al capítulo'
+                                  : 'Chapter Jump'}
                             </span>
                           </div>
                           <div className="unified-item-sub">
-                            {directPassage.book.testament} · Oldest witness {directPassage.book.oldestSourceDateDisplay}
+                            {localizeTestament(directPassage.book.testament, lang)} ·{' '}
+                            {lang === 'es' ? 'Testigo más antiguo' : 'Oldest witness'}{' '}
+                            {directPassage.book.oldestSourceDateDisplay}
                           </div>
                         </div>
                         <span className="unified-item-enter" aria-hidden="true">
@@ -573,11 +661,20 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
                         <div className="unified-item-body">
                           <div className="unified-item-title-row">
                             <span className="unified-item-title font-serif">{book.name}</span>
-                            <span className="unified-item-badge">{book.testament}</span>
+                            <span className="unified-item-badge">
+                              {localizeTestament(book.testament, lang)}
+                            </span>
                           </div>
                           <div className="unified-item-sub">
                             {book.category} · {book.chapterCount}{' '}
-                            {book.chapterCount === 1 ? 'ch' : 'chs'} · Oldest witness{' '}
+                            {lang === 'es'
+                              ? book.chapterCount === 1
+                                ? 'cap.'
+                                : 'caps.'
+                              : book.chapterCount === 1
+                                ? 'ch'
+                                : 'chs'}{' '}
+                            · {lang === 'es' ? 'Testigo más antiguo' : 'Oldest witness'}{' '}
                             {book.oldestSourceDateDisplay}
                           </div>
                         </div>
@@ -619,7 +716,7 @@ export const UnifiedSearchBox: React.FC<UnifiedSearchBoxProps> = ({
                             <span className="unified-siglum-badge">{ms.siglum}</span>
                           </div>
                           <div className="unified-item-sub">
-                            {getTraditionLabel(ms.tradition)} · {ms.dateDisplay} · {ms.language}
+                            {localizeTradition(ms.tradition, lang)} · {ms.dateDisplay} · {ms.language}
                           </div>
                         </div>
                         <ArrowRight size={13} className="unified-item-arrow" aria-hidden="true" />

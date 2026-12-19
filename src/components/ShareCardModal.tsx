@@ -8,6 +8,7 @@ import {
   type ShareCardPayload,
 } from '../utils/shareCardGenerator';
 import { copyTextToClipboard } from '../utils/deepLink';
+import { localizeBookName } from '../i18n/bibleBooks';
 
 export interface ShareCardModalProps {
   payload: ShareCardPayload | null;
@@ -15,7 +16,7 @@ export interface ShareCardModalProps {
 }
 
 export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [format, setFormat] = useState<ShareCardFormat>('slide');
   const [rendering, setRendering] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -97,7 +98,11 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({ payload, onClose
 
   const modalTitle =
     payload.kind === 'verse'
-      ? t('share.titleVerse', { bookName: payload.bookName, chapter: payload.chapter, verse: payload.verse })
+      ? t('share.titleVerse', {
+          bookName: localizeBookName(payload.bookId || payload.bookName, lang),
+          chapter: payload.chapter,
+          verse: payload.verse,
+        })
       : t('share.titleMs', { name: payload.name });
 
   const content = (

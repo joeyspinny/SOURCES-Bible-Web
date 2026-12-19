@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
-import { useLanguage } from '../i18n';
+import { useLanguage, type Lang } from '../i18n';
+import { localizeBookName, localizeTradition } from '../i18n/bibleBooks';
+import {
+  useLocalizedInsights,
+  useLocalizedIntermediarySources,
+} from '../i18n/localizedData';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -79,7 +84,6 @@ import {
   type ScrollWordRegion,
 } from '../data/scrollHighlights';
 import {
-  INTERMEDIARY_SOURCE_CATEGORY_LABELS,
   getContributingBookshelfForVerse,
   getIntermediarySourceById,
   type IntermediarySourceBook,
@@ -361,13 +365,17 @@ function buildIntermediarySourceFromManuscript(
   bookName: string,
   chapter: number,
   verse: number,
+  lang: Lang = 'en',
 ): IntermediarySourceBook {
   const isDss = isDeadSeaScrollSource(ms.id, ms.tradition);
   const isPreDss = ms.tradition === 'pre_dss_hebrew';
   const isPapyrus = ms.tradition === 'nt_papyri';
   const isLxx = ms.tradition === 'septuagint';
   const shortSiglum = ms.siglum.split('(')[0].trim() || ms.name;
-  const traditionLabel = TRADITION_META[ms.tradition]?.label ?? ms.tradition;
+  const traditionLabel =
+    lang === 'es'
+      ? localizeTradition(ms.tradition, 'es')
+      : (TRADITION_META[ms.tradition]?.label ?? ms.tradition);
 
   const spineColor = isDss || isPreDss ? '#8b5a2b' : isPapyrus ? '#8c6520' : isLxx ? '#1e565c' : '#3a4a5e';
   const coverColor = isDss || isPreDss ? '#653f1c' : isPapyrus ? '#634614' : isLxx ? '#143d42' : '#263342';
@@ -1095,7 +1103,17 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onNavigateToCrossRef,
   onReturnFromCrossRef,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const insightsEs = useLocalizedInsights();
+  const {
+    categoryLabels: localizedIntermediaryCategoryLabels,
+    sources: localizedIntermediarySources,
+  } = useLocalizedIntermediarySources();
+  const intermediarySourcesById = useMemo(
+    () => new Map(localizedIntermediarySources.map((s) => [s.id, s])),
+    [localizedIntermediarySources],
+  );
+  const displayBookName = localizeBookName(book.id, lang);
   const isSpanishVerse = isSpanishTranslation(translationId);
   const activeSpixDatasets = spixDatasets && spixDatasets.length > 0 ? spixDatasets : SPIX_DATASETS;
   const spixDataset = useMemo(
@@ -1149,10 +1167,31 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return sortPixelWitnessesOldestFirst(filtered, false);
   }, [deduplicatedPixelWitnesses, isOT, manuscriptsById]);
 
-  const allExactHighlights: ExactFolioHighlight[] = useMemo(
-    () => getExactFolioHighlightsForVerse(book.id, chapter, verse),
-    [book.id, chapter, verse],
-  );
+  const allExactHighlights: ExactFolioHighlight[] = useMemo(() => {
+    const raw = getExactFolioHighlightsForVerse(book.id, chapter, verse);
+    if (lang !== 'es' || !insightsEs) return raw;
+    return raw.map((h) => {
+      const esKey = `${h.manuscriptId}::${h.verseKeys[0]}`;
+      const esH = insightsEs.scrollHighlights.exactFolios[esKey];
+      if (!esH) return h;
+      return {
+        ...h,
+        imageCredit: esH.imageCredit || h.imageCredit,
+        folioLabel: esH.folioLabel || h.folioLabel,
+        scriptDescription: esH.scriptDescription || h.scriptDescription,
+        regions: h.regions.map((r) => {
+          const esR = esH.regions?.[r.id];
+          if (!esR) return r;
+          return {
+            ...r,
+            label: esR.label || r.label,
+            englishGloss: esR.englishGloss || r.englishGloss,
+            letterGuide: esR.letterGuide ?? r.letterGuide,
+          };
+        }),
+      };
+    });
+  }, [book.id, chapter, verse, lang, insightsEs]);
 
   const sameLanguageExactHighlights: ExactFolioHighlight[] = useMemo(() => {
     const filtered = allExactHighlights.filter((h) =>
@@ -1321,7 +1360,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         ? bookCov.verseRanges.join('; ')
         : bookCov?.chapters && bookCov.chapters.length > 0
           ? `Chapters ${bookCov.chapters[0]}–${bookCov.chapters[bookCov.chapters.length - 1]}`
-          : `${book.name} ${chapter}:${verse}`;
+          : `${displayBookName} ${chapter}:${verse}`;
 
     return {
       manuscript: candidate,
@@ -1333,7 +1372,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       caveBadge,
       coverageSummary,
     };
-  }, [ultraEarlyAttesting, hasExactPixelDss, oldestExactPhotoInfo, isOT, book.id, book.name, chapter, verse]);
+  }, [ultraEarlyAttesting, hasExactPixelDss, oldestExactPhotoInfo, isOT, book.id, displayBookName, chapter, verse]);
 
   const getWitnessAgeComparison = (
     witnessId: string,
@@ -2177,7 +2216,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       chapter,
       verse,
       exactIds,
-    );
+    ).map((src) => intermediarySourcesById.get(src.id) ?? src);
 
     const combinedShelf = [...baseShelf];
     const existingIds = new Set(combinedShelf.map((s) => s.id));
@@ -2188,7 +2227,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     );
     if (ultraPrimaryMs && !existingIds.has(ultraPrimaryMs.id)) {
       combinedShelf.unshift(
-        buildIntermediarySourceFromManuscript(ultraPrimaryMs, book.name, chapter, verse),
+        buildIntermediarySourceFromManuscript(ultraPrimaryMs, displayBookName, chapter, verse, lang),
       );
       existingIds.add(ultraPrimaryMs.id);
     }
@@ -2199,7 +2238,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         const ms = manuscriptsById.get(w.manuscriptId);
         if (ms && ms.tradition === 'nt_papyri' && !existingIds.has(ms.id)) {
           combinedShelf.unshift(
-            buildIntermediarySourceFromManuscript(ms, book.name, chapter, verse),
+            buildIntermediarySourceFromManuscript(ms, displayBookName, chapter, verse, lang),
           );
           existingIds.add(ms.id);
         }
@@ -2231,6 +2270,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     return { contributingBookshelf: sortedShelf, exactIntermediaryIdSet: exactMatchedShelfIds };
   }, [
     book,
+    displayBookName,
+    lang,
+    intermediarySourcesById,
     chapter,
     verse,
     isOT,
@@ -2245,19 +2287,31 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
   const activeBookshelfSource = useMemo(() => {
     if (!activeBookshelfSourceId) return null;
-    const direct = getIntermediarySourceById(activeBookshelfSourceId);
+    const direct =
+      intermediarySourcesById.get(activeBookshelfSourceId) ??
+      getIntermediarySourceById(activeBookshelfSourceId);
     if (direct) return direct;
     const ms = manuscriptsById.get(activeBookshelfSourceId);
     if (ms) {
-      return buildIntermediarySourceFromManuscript(ms, book.name, chapter, verse);
+      return buildIntermediarySourceFromManuscript(ms, displayBookName, chapter, verse, lang);
     }
     return null;
-  }, [activeBookshelfSourceId, manuscriptsById, book.name, chapter, verse]);
+  }, [activeBookshelfSourceId, intermediarySourcesById, manuscriptsById, displayBookName, chapter, verse, lang]);
 
-  const textualCriticismInsight = useMemo(
-    () => getTextualCriticismInsight(book.id, chapter, verse),
-    [book.id, chapter, verse],
-  );
+  const textualCriticismInsight = useMemo(() => {
+    const raw = getTextualCriticismInsight(book.id, chapter, verse);
+    if (!raw || lang !== 'es' || !insightsEs) return raw;
+    const esTc = insightsEs.textualCriticism[`${book.id}:${chapter}:${verse}`];
+    if (!esTc) return raw;
+    return {
+      ...raw,
+      headline: esTc.headline || raw.headline,
+      whatToObserveInImages: esTc.whatToObserveInImages ?? raw.whatToObserveInImages,
+      textualInsight: esTc.textualInsight || raw.textualInsight,
+      whatItMeans: esTc.whatItMeans || raw.whatItMeans,
+      witnessesCompared: esTc.witnessesCompared ?? raw.witnessesCompared,
+    };
+  }, [book.id, chapter, verse, lang, insightsEs]);
 
   const criticalTextDisplay =
     originalVerse?.text ||
@@ -3194,12 +3248,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
     const sharePayload: VerseShareCardPayload = {
       kind: 'verse',
-      bookName: book.name,
+      bookName: displayBookName,
       bookId: book.id,
       chapter,
       verse,
       translationLabel: activeEnglishLabel,
-      englishText: displayedEnglishText || `${book.name} ${chapter}:${verse}`,
+      englishText: displayedEnglishText || `${displayBookName} ${chapter}:${verse}`,
       accentColor: pal.leather,
       goldColor: pal.gold,
       scrollLetters: activePixelWord?.fullAncient || activePixelWord?.ancient || activeWord?.ancient || '',
@@ -3496,11 +3550,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           imageWidth: witness.imageWidth || 1200,
           imageHeight: witness.imageHeight || 800,
           bookId: book.id,
-          bookName: book.name,
+          bookName: displayBookName,
           chapter,
           verse,
           wordIdx,
-          origWord: wd.orig || `${book.name} ${chapter}:${verse}`,
+          origWord: wd.orig || `${displayBookName} ${chapter}:${verse}`,
           ancientWord: wd.fullAncient || wd.ancient || wd.orig || '',
           translit: wd.translit || '',
           gloss: wd.gloss || '',
@@ -3590,7 +3644,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     const partOfSpeech = lexiconEntry?.partOfSpeech || '';
     const shortDef = lexiconEntry?.shortDef || '';
     const glossDisplay = opts.gloss || activeWord?.gloss || '';
-    const wordInsights = getWordInsights({
+    const rawWordInsights = getWordInsights({
       strongs: strongsLabel || activeStrongsCode,
       originalWord: opts.originalForm || lexiconEntry?.lemma || null,
       ancientWord: opts.scrollLetters || null,
@@ -3598,6 +3652,45 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       manuscriptId: opts.manuscriptId ?? null,
       language: opts.language ?? (opts.isGreek ? 'Greek' : 'Hebrew'),
     });
+    const wordInsights =
+      rawWordInsights && lang === 'es' && insightsEs
+        ? {
+            ...rawWordInsights,
+            scribalNotes: rawWordInsights.scribalNotes.map((note) => {
+              const esNote = insightsEs.wordInsights.scribalNotes[note.id];
+              if (!esNote) return note;
+              return {
+                ...note,
+                badge: esNote.badge || note.badge,
+                title: esNote.title || note.title,
+                body: esNote.body || note.body,
+                highlightForms: esNote.highlightForms ?? note.highlightForms,
+              };
+            }),
+            wordFamily: rawWordInsights.wordFamily
+              ? (() => {
+                  const fam = rawWordInsights.wordFamily;
+                  const esFam = insightsEs.wordInsights.wordFamilies[fam.id];
+                  if (!esFam) return fam;
+                  return {
+                    ...fam,
+                    title: esFam.title || fam.title,
+                    badge: esFam.badge || fam.badge,
+                    summary: esFam.summary || fam.summary,
+                    relatedWords: fam.relatedWords.map((rw) => {
+                      const esRw = esFam.relatedWords?.[rw.strongs];
+                      if (!esRw) return rw;
+                      return {
+                        ...rw,
+                        englishLabel: esRw.englishLabel || rw.englishLabel,
+                        nuance: esRw.nuance || rw.nuance,
+                      };
+                    }),
+                  };
+                })()
+              : null,
+          }
+        : rawWordInsights;
 
     return (
       <div className="vsf-loupe-word-study" data-testid="vsf-loupe-word-study">
@@ -3969,7 +4062,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             >
               <img
                 src={assetUrl(ems.imagePath)}
-                alt={`${ems.name} (${ems.siglum}) — authentic Qumran Dead Sea Scroll photograph attesting ${book.name} ${chapter}:${verse}`}
+                alt={`${ems.name} (${ems.siglum}) — authentic Qumran Dead Sea Scroll photograph attesting ${displayBookName} ${chapter}:${verse}`}
                 className="vsf-qumran-photo-img"
                 data-testid="vsf-qumran-priority-img"
                 loading="eager"
@@ -3989,11 +4082,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             </div>
 
             <h4 className="vsf-earliest-banner-title">
-              {ems.name} — Attests {book.name} {chapter}:{verse}
+              {ems.name} — Attests {displayBookName} {chapter}:{verse}
             </h4>
 
             <p className="vsf-earliest-banner-note">
-              {conciseNote} Preserves {book.name}: <strong>{coverageSummary}</strong> ({ems.language} · {ems.script}).
+              {conciseNote} Preserves {displayBookName}: <strong>{coverageSummary}</strong> ({ems.language} · {ems.script}).
             </p>
 
             {otherEarlyWitnesses.length > 0 && (
@@ -4098,7 +4191,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       <div className="vsf-omitted-callout" role="note">
         <AlertTriangle size={14} />
         <span>
-          <strong>{t('vsf.textualNote')}</strong> {t('vsf.omittedPre', { ref: `${book.name} ${chapter}:${verse}` })}{' '}
+          <strong>{t('vsf.textualNote')}</strong> {t('vsf.omittedPre', { ref: `${displayBookName} ${chapter}:${verse}` })}{' '}
           <strong>{names}</strong> {t('vsf.omittedPost')}
         </span>
       </div>
@@ -4351,7 +4444,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     className="vsf-inline-text-btn"
                     onClick={() => onSelectTradition(ms.tradition)}
                   >
-                    {traditionMeta.label}
+                    {localizeTradition(ms.tradition, lang)}
                   </button>
                 </>
               ) : null}
@@ -4480,7 +4573,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     >
                       <img
                         src={assetUrl(witness.imagePath)}
-                        alt={`${witness.manuscriptName} ${witness.folio} zoomed to ${book.name} ${chapter}:${verse}`}
+                        alt={`${witness.manuscriptName} ${witness.folio} zoomed to ${displayBookName} ${chapter}:${verse}`}
                         className="vsf-zoom-crop-img"
                         draggable={false}
                         onLoad={(e) => handleImageLoad(witness.imagePath, e)}
@@ -4674,7 +4767,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                             }}
                           >
                             <span className="vsf-hebrew-locator-tag">
-                              {book.name} {chapter}:{verse} · Col. {witness.column}
+                              {displayBookName} {chapter}:{verse} · Col. {witness.column}
                             </span>
                           </div>
                         )}
@@ -5079,7 +5172,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             <div className="vsf-loupe-viewport vsf-loupe-viewport-compact">
               <img
                 src={assetUrl(witness.imagePath)}
-                alt={`Magnified ink strokes for ${primaryWd?.orig || book.name}`}
+                alt={`Magnified ink strokes for ${primaryWd?.orig || displayBookName}`}
                 className="vsf-loupe-zoom-img"
                 style={{
                   width: `${loupe.scale * 100}%`,
@@ -5150,7 +5243,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     className="vsf-inline-text-btn"
                     onClick={() => onSelectTradition(ms.tradition)}
                   >
-                    {traditionMeta.label} ({ms.dateDisplay})
+                    {localizeTradition(ms.tradition, lang)} ({ms.dateDisplay})
                   </button>
                 </>
               ) : null}
@@ -5348,7 +5441,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           <div className="vsf-section-title-group">
             <div className="vsf-linear-kicker">{kickerText}</div>
             <h3 className="vsf-section-title">
-              {resolved.manuscriptName} · fol. {resolved.folio} ({book.name}{' '}
+              {resolved.manuscriptName} · fol. {resolved.folio} ({displayBookName}{' '}
               {resolved.verseRangeLabel})
             </h3>
             <p className="vsf-section-subtitle">
@@ -5362,7 +5455,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                     className="vsf-inline-text-btn"
                     onClick={() => onSelectTradition(ms.tradition)}
                   >
-                    {traditionMeta.label}
+                    {localizeTradition(ms.tradition, lang)}
                   </button>
                 </>
               ) : null}
@@ -5401,7 +5494,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         }
                         title={
                           isEstimated
-                            ? t('vsf.estCol', { ref: `${book.name} ${chapter}:${verse}` })
+                            ? t('vsf.estCol', { ref: `${displayBookName} ${chapter}:${verse}` })
                             : t('vsf.panTo', { label: opt.label })
                         }
                       >
@@ -5431,7 +5524,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   <div className="vsf-scroll-canvas">
                     <img
                       src={assetUrl(resolved.imagePath)}
-                      alt={`${resolved.manuscriptName} fol. ${resolved.folio} — ${book.name} ${resolved.verseRangeLabel}`}
+                      alt={`${resolved.manuscriptName} fol. ${resolved.folio} — ${displayBookName} ${resolved.verseRangeLabel}`}
                       className="vsf-scroll-img"
                       draggable={false}
                       onLoad={(e) => handleImageLoad(resolved.imagePath, e)}
@@ -5449,7 +5542,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         >
                           <span className="vsf-hebrew-locator-tag">
                             {columnOverride === null || columnOverride === resolved.columnIndex
-                              ? `Est. ${activeCol.label} · ${book.name} ${chapter}:${verse}`
+                              ? `Est. ${activeCol.label} · ${displayBookName} ${chapter}:${verse}`
                               : `${activeCol.label} (panning)`}
                           </span>
                         </div>
@@ -5529,13 +5622,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       return (
         <section className="vsf-linear-section" aria-label={t('vsf.pixelLoading')}>
           <p className="vsf-linear-note-line">
-            Loading manuscript coordinates for {book.name} {chapter}:{verse}…
+            Loading manuscript coordinates for {displayBookName} {chapter}:{verse}…
           </p>
         </section>
       );
     }
 
-    const verseRefLabel = `${book.name} ${chapter}:${verse}`;
+    const verseRefLabel = `${displayBookName} ${chapter}:${verse}`;
     const omittedNames = omittedInWitnesses
       .map((id) => manuscriptsById.get(id)?.name || id)
       .join(', ');
@@ -5564,7 +5657,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             Contributing Sources Bookshelf · {contributingBookshelf.length} Sources (Oldest-First)
           </span>
           <h3 className="vsf-section-title">
-            Sources Contributing to {book.name} {chapter}:{verse}
+            Sources Contributing to {displayBookName} {chapter}:{verse}
           </h3>
         </div>
       </div>
@@ -5622,8 +5715,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
   const renderSourceModal = () => {
     if (!activeBookshelfSource) return null;
-    const categoryLabel = INTERMEDIARY_SOURCE_CATEGORY_LABELS[activeBookshelfSource.category];
-    const verseBackLabel = t('vsf.backTo', { ref: `${book.name} ${chapter}:${verse}` });
+    const categoryLabel = localizedIntermediaryCategoryLabels[activeBookshelfSource.category];
+    const verseBackLabel = t('vsf.backTo', { ref: `${displayBookName} ${chapter}:${verse}` });
 
     const modalNode = (
       <div
@@ -5935,7 +6028,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           </blockquote>
         ) : (
           <p className="vsf-linear-note-line">
-            English verse text unavailable for {book.name} {chapter}:{verse}.
+            English verse text unavailable for {displayBookName} {chapter}:{verse}.
           </p>
         )}
 
@@ -6173,14 +6266,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               Historical English Translations · 1526 → Today
             </span>
             <h3 className="vsf-section-title">
-              How {book.name} {chapter}:{verse} Reads Across Earlier English Bibles
+              How {displayBookName} {chapter}:{verse} Reads Across Earlier English Bibles
             </h3>
           </div>
         </div>
 
         {historicalLoading && historicalExamples.length === 0 ? (
           <p className="vsf-linear-note-line">
-            Loading earlier English translations for {book.name} {chapter}:{verse}…
+            Loading earlier English translations for {displayBookName} {chapter}:{verse}…
           </p>
         ) : (
           <div className="vsf-hist-linear-list">
@@ -6269,7 +6362,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         const cov = qms.coverage.find((c) => c.bookId.toLowerCase() === book.id.toLowerCase());
         const covLabel = cov?.verseRanges?.length
           ? cov.verseRanges.join('; ')
-          : `${book.name} ${chapter}:${verse}`;
+          : `${displayBookName} ${chapter}:${verse}`;
         const lightboxNode = (
           <div
             className="vsf-qumran-lightbox-backdrop"
@@ -6327,7 +6420,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                   <p className="vsf-qumran-lightbox-provenance">
                     <strong>{t('vsf.qumranSurviving')}</strong> {t('vsf.attests')}{' '}
                     <strong>
-                      {book.name} {chapter}:{verse}
+                      {displayBookName} {chapter}:{verse}
                     </strong>{' '}
                     {t('vsf.preserves', { cov: covLabel })} {qms.repository}.
                   </p>

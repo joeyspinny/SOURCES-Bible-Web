@@ -1,10 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../i18n';
 import { ArrowRight, Compass } from 'lucide-react';
-import {
-  NARRATIVE_ESSAY_CHAPTERS,
-  NARRATIVE_ESSAY_HEADER,
-} from '../data/narrativeIntro';
+import { useLocalizedNarrativeIntro } from '../i18n/localizedData';
 import { StoryManuscriptExamples } from './StoryManuscriptExamples';
 import '../styles/webOrientation.css';
 
@@ -30,6 +27,8 @@ export function NarrativeHistoryView({
   onOpenLiveFolio,
 }: NarrativeHistoryViewProps): React.ReactElement {
   const { t } = useLanguage();
+  const { header: NARRATIVE_ESSAY_HEADER, chapters: NARRATIVE_ESSAY_CHAPTERS } =
+    useLocalizedNarrativeIntro();
   return (
     <article className="nh-essay-shell" aria-labelledby="nh-essay-title">
       <header className="nh-essay-header">

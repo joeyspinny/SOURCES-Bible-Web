@@ -1,11 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
-import {
-  NARRATIVE_ESSAY_CHAPTERS,
-  NARRATIVE_ESSAY_HEADER,
-} from '../data/narrativeIntro';
 import '../styles/webOrientation.css';
 import { useLanguage } from '../i18n';
+import { useLocalizedNarrativeIntro } from '../i18n/localizedData';
 
 export interface WebOrientationOverlayProps {
   isOpen: boolean;
@@ -22,6 +19,8 @@ export function WebOrientationOverlay({
   onStartTour,
 }: WebOrientationOverlayProps): React.ReactElement | null {
   const { t } = useLanguage();
+  const { header: NARRATIVE_ESSAY_HEADER, chapters: NARRATIVE_ESSAY_CHAPTERS } =
+    useLocalizedNarrativeIntro();
   const [introIndex, setIntroIndex] = useState<number>(0);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
 

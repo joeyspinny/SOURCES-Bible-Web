@@ -26,7 +26,7 @@ import type {
   VerseScrollWitness,
   VerseTranslationStep,
 } from '../types/bible';
-import { TRADITION_META, getTraditionColor, getTraditionLabel } from '../constants/traditions';
+import { getTraditionColor } from '../constants/traditions';
 import {
   DEFAULT_TRANSLATIONS,
   useBibleManifest,
@@ -36,6 +36,7 @@ import {
 import { getExactFolioHighlightsForVerse } from '../data/scrollHighlights';
 import { VerseScrollFlowInspector } from './VerseScrollFlowInspector';
 import { useLanguage } from '../i18n';
+import { localizeBookName, localizeCategory, localizeTradition } from '../i18n/bibleBooks';
 import '../styles/canonZoom.css';
 
 export interface CanonZoomExplorerProps {
@@ -337,7 +338,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
   onSelectTradition,
   onOpenBookFlow,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const booksMap = useMemo(() => {
     const map = new Map<string, BookAnalysis>();
     for (const b of books) map.set(b.id, b);
@@ -527,6 +528,8 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
       if (!q) return true;
       const matchesBook =
         normalizeSearchText(book.name).includes(q) ||
+        normalizeSearchText(localizeBookName(book.id, 'en')).includes(q) ||
+        normalizeSearchText(localizeBookName(book.id, 'es')).includes(q) ||
         normalizeSearchText(book.abbreviation).includes(q) ||
         normalizeSearchText(book.category).includes(q) ||
         normalizeSearchText(book.id).includes(q);
@@ -1005,7 +1008,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
               {filteredBooks.length === 0 ? (
                 <div className="archival-panel empty-state">
                   {t('canonzoom.l1.emptyBefore', { q: searchQuery })}
-                  <strong>Isaiah</strong>
+                  <strong>{localizeBookName('isaiah', lang)}</strong>
                   {t('canonzoom.l1.emptyMid')}
                   <strong>P52</strong>
                   {t('canonzoom.l1.emptyAfter')}
@@ -1025,7 +1028,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         <div className="cz-shelves-grid">
                           {OT_SHELVES.map((shelf) => {
                             const shelfBooks = filteredBooks.filter(
-                              (b) => b.testament === 'OT' && shelf.categories.includes(b.category)
+                              (b) =>
+                                b.testament === 'OT' &&
+                                shelf.categories.includes(localizeCategory(b.category, 'en') as BookCategory)
                             );
                             if (shelfBooks.length === 0) return null;
                             return (
@@ -1058,10 +1063,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                             <span
                                               className="cz-tradition-dot"
                                               style={{ backgroundColor: getTraditionColor(primaryTrad) }}
-                                              title={getTraditionLabel(primaryTrad)}
+                                              title={localizeTradition(primaryTrad, lang)}
                                               aria-hidden="true"
                                             />
-                                            <span className="cz-book-name">{book.name}</span>
+                                            <span className="cz-book-name">{localizeBookName(book.id, lang)}</span>
                                           </span>
                                           {spotlightCount > 0 && (
                                             <span
@@ -1110,7 +1115,9 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                         <div className="cz-shelves-grid">
                           {NT_SHELVES.map((shelf) => {
                             const shelfBooks = filteredBooks.filter(
-                              (b) => b.testament === 'NT' && shelf.categories.includes(b.category)
+                              (b) =>
+                                b.testament === 'NT' &&
+                                shelf.categories.includes(localizeCategory(b.category, 'en') as BookCategory)
                             );
                             if (shelfBooks.length === 0) return null;
                             return (
@@ -1143,10 +1150,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                                             <span
                                               className="cz-tradition-dot"
                                               style={{ backgroundColor: getTraditionColor(primaryTrad) }}
-                                              title={getTraditionLabel(primaryTrad)}
+                                              title={localizeTradition(primaryTrad, lang)}
                                               aria-hidden="true"
                                             />
-                                            <span className="cz-book-name">{book.name}</span>
+                                            <span className="cz-book-name">{localizeBookName(book.id, lang)}</span>
                                           </span>
                                           {spotlightCount > 0 && (
                                             <span
@@ -1198,10 +1205,10 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                       {t('canonzoom.l2.eyebrow', {
                         order: activeBook.order,
                         testament: activeBook.testament === 'OT' ? t('canonzoom.ot') : t('canonzoom.nt'),
-                        category: activeBook.category,
+                        category: localizeCategory(activeBook.category, lang),
                       })}
                     </div>
-                    <h2 className="cz-book-display-title">{activeBook.name}</h2>
+                    <h2 className="cz-book-display-title">{localizeBookName(activeBook.id, lang)}</h2>
                     <p className="cz-survival-summary">
                       {buildLaySurvivalSummary(
                         activeBook,
@@ -1475,7 +1482,7 @@ export const CanonZoomExplorer: React.FC<CanonZoomExplorerProps> = ({
                               {t('canonzoom.yrsOld', { n: Math.round(ms.ageYears2026).toLocaleString() })}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: tradColor, fontWeight: 600 }}>
-                              {TRADITION_META[ms.tradition]?.label ?? ms.tradition}
+                              {localizeTradition(ms.tradition, lang)}
                             </div>
                           </div>
                         </button>

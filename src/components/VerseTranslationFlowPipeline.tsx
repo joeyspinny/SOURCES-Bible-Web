@@ -23,6 +23,7 @@ import type {
 } from '../types/bible';
 import '../styles/verseProvenance.css';
 import { useLanguage } from '../i18n';
+import { localizeBookName } from '../i18n/bibleBooks';
 
 export interface VerseTranslationFlowPipelineProps {
   book: BookAnalysis;
@@ -167,7 +168,8 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
   manuscriptsById,
   onOpenManuscript,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const displayBookName = localizeBookName(book.id, lang);
   const [stage4View, setStage4View] = useState<'main' | 'compare'>('main');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
@@ -283,13 +285,13 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
         readingEnglish: null,
         verseSpecificNote: null,
         genericSummary: ms.summary,
-        notes: t('pipeline.coversNote', { summary: ms.summary, ranges, book: book.name }),
+        notes: t('pipeline.coversNote', { summary: ms.summary, ranges, book: displayBookName }),
       });
     }
 
     witnesses.sort((a, b) => b.ageYears2026 - a.ageYears2026 || a.label.localeCompare(b.label));
     return witnesses;
-  }, [curatedVerse, book.id, book.manuscriptIds, book.name, chapterMeta, manuscriptsById, chapter, t]);
+  }, [curatedVerse, book.id, book.manuscriptIds, displayBookName, chapterMeta, manuscriptsById, chapter, t]);
 
   const timelineSteps: VerseTranslationStep[] = useMemo(() => {
     if (curatedVerse) {
@@ -307,7 +309,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
 
   const activeReference = curatedVerse
     ? curatedVerse.reference
-    : `${book.name} ${chapter}:${verse}`;
+    : `${displayBookName} ${chapter}:${verse}`;
 
   const passageKey = `${book.id}:${chapter}:${verse}`;
   const getWitnessDetailKey = (w: DisplayWitness, idx: number) =>
@@ -385,7 +387,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
           <div className="vpv-scroll-list">
             {stage1Witnesses.length === 0 ? (
               <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', padding: '6px 2px' }}>
-                {t('pipeline.s1.empty', { book: book.name, chapter })}
+                {t('pipeline.s1.empty', { book: displayBookName, chapter })}
               </div>
             ) : (
               stage1Witnesses.map((w, idx) => {
@@ -539,8 +541,8 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
 
               <div style={{ fontSize: '0.81rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
                 {book.testament === 'OT'
-                  ? t('pipeline.otFollow', { ref: `${book.name} ${chapter}:${verse}` })
-                  : t('pipeline.ntFollow', { ref: `${book.name} ${chapter}:${verse}` })}
+                  ? t('pipeline.otFollow', { ref: `${displayBookName} ${chapter}:${verse}` })
+                  : t('pipeline.ntFollow', { ref: `${displayBookName} ${chapter}:${verse}` })}
               </div>
 
               {chapterMeta?.hasTextualVariantNote || chapterMeta?.note ? (
@@ -773,7 +775,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
           ) : (
             <div className="vpv-esv-card">
               <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
-                {t('pipeline.textOf', { label: translationLabel, ref: `${book.name} ${chapter}:${verse}` })}
+                {t('pipeline.textOf', { label: translationLabel, ref: `${displayBookName} ${chapter}:${verse}` })}
               </span>
 
               {englishText ? (
@@ -791,7 +793,7 @@ export const VerseTranslationFlowPipeline: React.FC<VerseTranslationFlowPipeline
                     borderLeft: '2px solid var(--rule-strong)',
                   }}
                 >
-                  {book.name} {chapter}:{verse}
+                  {displayBookName} {chapter}:{verse}
                 </div>
               )}
 

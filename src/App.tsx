@@ -43,20 +43,14 @@ import {
   findSpixDatasetsForBook,
   loadSpixManifestDatasets,
 } from './utils/spixStore';
-import { getStoryExampleForBook } from './data/storyManuscriptExamples';
 import {
   getCollectionById,
   getCollectionForManuscript,
   getCollectionsForTradition,
   getTraditionColor,
-  getTraditionLabel,
 } from './constants/traditions';
 import { getBookBindingPalette } from './constants/bookBindings';
 import { buildGoldFoilSvgString, getBookHologram } from './data/holograms';
-import {
-  formatFriendlyAssumptionLevel,
-  getBookReadableOverview,
-} from './data/bookOverviews';
 import { assetUrl } from './utils/assetUrl';
 import {
   buildPixelWordQueryFromTarget,
@@ -79,9 +73,16 @@ import type { CrossRefOrigin } from './components/CloudOfWitnessesPanel';
 import type { ParsedScriptureRef } from './utils/commentaryRefs';
 import type { ShareCardPayload } from './utils/shareCardGenerator';
 import { telemetry } from './utils/telemetry';
-import type { BookAnalysis, ManuscriptTradition } from './types/bible';
+import type { BookAnalysis, Manuscript, ManuscriptTradition, VerseProvenance } from './types/bible';
 import { defaultTranslationForLang } from './data/translationCatalog';
 import { useLanguage } from './i18n';
+import {
+  getLocalizedAssumptionLevel,
+  getLocalizedBookOverview,
+  useLocalizedDataset,
+  useLocalizedStoryManuscriptExamples,
+} from './i18n/localizedData';
+import { localizeTestament, localizeTradition } from './i18n/bibleBooks';
 
 const TRADITION_OPTION_IDS = ['pre_dss_hebrew','dead_sea_scrolls','masoretic','septuagint','samaritan_pentateuch','syriac_peshitta','latin_vulgate','nt_papyri','alexandrian_uncials','byzantine_western'] as const;
 
@@ -128,8 +129,33 @@ function getInitialOrientationState(): { isOpen: boolean; startTour: boolean } {
 
 export function App(): React.ReactElement {
   const { lang, setLang, t } = useLanguage();
-  const { dataset, isUsingCompiledDataset, booksById, manuscriptsById, versesByBookId } =
-    useBibleData();
+  const { dataset: rawDataset, isUsingCompiledDataset } = useBibleData();
+  const dataset = useLocalizedDataset(rawDataset);
+  const { getForBook: getStoryExampleForBook } = useLocalizedStoryManuscriptExamples();
+
+  const booksById = useMemo(() => {
+    const map: Record<string, BookAnalysis> = {};
+    for (const b of dataset.books) map[b.id] = b;
+    return map;
+  }, [dataset.books]);
+
+  const manuscriptsById = useMemo(() => {
+    const map: Record<string, Manuscript> = {};
+    for (const m of dataset.manuscripts) map[m.id] = m;
+    return map;
+  }, [dataset.manuscripts]);
+
+  const versesByBookId = useMemo(() => {
+    const map: Record<string, VerseProvenance[]> = {};
+    for (const v of dataset.verseProvenances) {
+      if (!map[v.bookId]) map[v.bookId] = [];
+      map[v.bookId].push(v);
+    }
+    for (const id of Object.keys(map)) {
+      map[id].sort((a, b) => a.chapter - b.chapter || a.verse - b.verse);
+    }
+    return map;
+  }, [dataset.verseProvenances]);
 
   const initialDeepLink = useMemo(
     () =>
@@ -1694,9 +1720,10 @@ export function App(): React.ReactElement {
                 </div>
 
                 {(() => {
-                  const readableOverview = getBookReadableOverview(zoomedBook.id);
-                  const friendlyVariance = formatFriendlyAssumptionLevel(
-                    zoomedBook.textualAssumptionsSummary.assumptionLevel
+                  const readableOverview = getLocalizedBookOverview(zoomedBook.id, lang);
+                  const friendlyVariance = getLocalizedAssumptionLevel(
+                    zoomedBook.textualAssumptionsSummary.assumptionLevel,
+                    lang
                   );
                   const oldestMs = manuscriptsById[zoomedBook.oldestSourceManuscriptId] ?? null;
 
@@ -2143,7 +2170,7 @@ export function App(): React.ReactElement {
                     className={`collection-chip-btn ${selectedCollectionId === null ? 'is-active' : ''}`}
                     onClick={() => setSelectedCollectionId(null)}
                   >
-                    {t('app.allOf', { label: getTraditionLabel(traditionFilter) })}
+                    {t('app.allOf', { label: localizeTradition(traditionFilter, lang) })}
                   </button>
                   {activeTraditionCollections.map((col) => (
                     <button
@@ -2201,7 +2228,7 @@ export function App(): React.ReactElement {
                             className="eyebrow"
                             style={{ fontSize: '0.67rem', color: getTraditionColor(ms.tradition) }}
                           >
-                            {getTraditionLabel(ms.tradition)}
+                            {localizeTradition(ms.tradition, lang)}
                           </span>
                           <span className="siglum" style={{ fontSize: '0.72rem' }}>
                             {ms.siglum}
@@ -2324,7 +2351,7 @@ export function App(): React.ReactElement {
                         className={`collection-chip-btn ${selectedCollectionId === null ? 'is-active' : ''}`}
                         onClick={() => setSelectedCollectionId(null)}
                       >
-                        {t('app.allOf', { label: getTraditionLabel(traditionFilter) })}
+                        {t('app.allOf', { label: localizeTradition(traditionFilter, lang) })}
                       </button>
                       {activeTraditionCollections.map((col) => (
                         <button
@@ -2402,7 +2429,7 @@ export function App(): React.ReactElement {
                             </div>
                           </td>
                           <td style={{ color: 'var(--ink-secondary)' }}>
-                            {book.testament} · {book.category}
+                            {localizeTestament(book.testament, lang)} · {book.category}
                           </td>
                           <td className="font-mono">{book.chapterCount}</td>
                           <td>

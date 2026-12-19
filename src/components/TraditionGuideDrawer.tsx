@@ -9,8 +9,8 @@ import {
   TRADITION_META,
   getCollectionsForTradition,
   getTraditionColor,
-  getTraditionLabel,
 } from '../constants/traditions';
+import { localizeTradition } from '../i18n/bibleBooks';
 import '../styles/traditionGuide.css';
 
 export interface TraditionGuideDrawerProps {
@@ -42,7 +42,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [internalCollectionId, setInternalCollectionId] = useState<string | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const isCollectionControlled = selectedCollectionId !== undefined;
   const effectiveCollectionId = isCollectionControlled
@@ -206,7 +206,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
                 aria-hidden="true"
               />
               <span className="eyebrow" style={{ color: traditionColor }}>
-                {t('tgd.eyebrow', { label: getTraditionLabel(tradition) })}
+                {t('tgd.eyebrow', { label: localizeTradition(tradition, lang) })}
               </span>
               {meta?.shortLabel && <span className="siglum">{meta.shortLabel}</span>}
             </div>
@@ -256,7 +256,7 @@ export const TraditionGuideDrawer: React.FC<TraditionGuideDrawerProps> = ({
                   aria-pressed={!activeCollection}
                   onClick={() => handleSelectCollection(null)}
                 >
-                  <span>{t('tgd.allTrad', { label: getTraditionLabel(tradition) })}</span>
+                  <span>{t('tgd.allTrad', { label: localizeTradition(tradition, lang) })}</span>
                   <span className="tgd-collection-chip-count">{traditionManuscripts.length}</span>
                 </button>
 

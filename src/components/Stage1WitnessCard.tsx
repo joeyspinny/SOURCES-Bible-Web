@@ -3,6 +3,7 @@ import { useLanguage } from '../i18n';
 import { ExternalLink } from 'lucide-react';
 import { assetUrl } from '../utils/assetUrl';
 import { TRADITION_META, getTraditionColor } from '../constants/traditions';
+import { localizeTradition } from '../i18n/bibleBooks';
 import type { VerseScrollWitness } from '../types/bible';
 
 export type PreservationBadgeKind = 'intact' | 'fragmentary' | 'lacuna' | 'variant';
@@ -56,8 +57,11 @@ export const Stage1WitnessCard: React.FC<Stage1WitnessCardProps> = ({
   onInspect,
 }) => {
   const traditionColor = getTraditionColor(witness.tradition);
-  const { t } = useLanguage();
-  const traditionShort = TRADITION_META[witness.tradition]?.shortLabel ?? witness.tradition;
+  const { t, lang } = useLanguage();
+  const traditionShort =
+    lang === 'es'
+      ? localizeTradition(witness.tradition, 'es')
+      : (TRADITION_META[witness.tradition]?.shortLabel ?? witness.tradition);
   const hasDetails = Boolean(
     witness.originalLanguage || witness.script || witness.genericSummary
   );

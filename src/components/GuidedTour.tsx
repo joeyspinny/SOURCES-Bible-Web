@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import '../styles/guidedTour.css';
 import { useLanguage } from '../i18n';
+import { localizeBookName } from '../i18n/bibleBooks';
 
 export type GuidedTourStepId =
   | 'select-book'
@@ -484,7 +485,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
   onReturnHome,
   onEnsureCanonView,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [spotRect, setSpotRect] = useState<RectBox | null>(null);
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -927,7 +928,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
   const copy = currentStep.getCopy(
     {
       bookId: zoomedBookId ?? selectedBookId,
-      bookName: zoomedBookName ?? 'Isaiah',
+      bookName: localizeBookName(zoomedBookId ?? zoomedBookName ?? 'isaiah', lang),
       chapter: selectedChapter,
       verse: readVerse,
       hasLightWord,

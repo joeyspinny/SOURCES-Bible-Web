@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom';
 import { BookOpen, Check, ExternalLink, Layers, Link2, MapPin, Maximize2, Minimize2, Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookAnalysis, Manuscript } from '../types/bible';
 import type { SpixDatasetDescriptor } from '../types/spix';
-import { getTraditionColor, getTraditionLabel } from '../constants/traditions';
+import { getTraditionColor } from '../constants/traditions';
+import { localizeTradition } from '../i18n/bibleBooks';
 import { assetUrl } from '../utils/assetUrl';
 import { buildDeepLinkUrl, copyTextToClipboard } from '../utils/deepLink';
 import { SPIX_DATASETS, findSpixDatasetsForManuscript } from '../utils/spixStore';
@@ -30,7 +31,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
   onOpenShareCard,
 }) => {
   const [isZoomed, setIsZoomed] = useState(false);
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [imgFailed, setImgFailed] = useState(false);
   const [copiedSourceLink, setCopiedSourceLink] = useState(false);
 
@@ -76,7 +77,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
       manuscriptId: manuscript.id,
       name: manuscript.name,
       siglum: manuscript.siglum,
-      traditionLabel: getTraditionLabel(manuscript.tradition),
+      traditionLabel: localizeTradition(manuscript.tradition, lang),
       traditionColor,
       dateDisplay: manuscript.dateDisplay,
       ageYears: Math.round(manuscript.ageYears2026),
@@ -117,7 +118,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
               <span className="eyebrow" style={{ color: traditionColor }}>
-                {getTraditionLabel(manuscript.tradition)}
+                {localizeTradition(manuscript.tradition, lang)}
               </span>
               <span className="siglum">{manuscript.siglum}</span>
               <span className="font-mono" style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
@@ -226,7 +227,7 @@ export const ManuscriptModal: React.FC<ManuscriptModalProps> = ({
                   }}
                 >
                   <span className="eyebrow" style={{ color: traditionColor }}>
-                    {getTraditionLabel(manuscript.tradition)}
+                    {localizeTradition(manuscript.tradition, lang)}
                   </span>
                   <span
                     className="font-mono"

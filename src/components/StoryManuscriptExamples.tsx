@@ -9,11 +9,9 @@ import {
   ScrollText,
   Sparkles,
 } from 'lucide-react';
-import {
-  STORY_MANUSCRIPT_EXAMPLES,
-  type StoryWitnessPlate,
-} from '../data/storyManuscriptExamples';
+import type { StoryWitnessPlate } from '../data/storyManuscriptExamples';
 import { assetUrl } from '../utils/assetUrl';
+import { useLocalizedStoryManuscriptExamples } from '../i18n/localizedData';
 
 export interface StoryManuscriptExamplesProps {
   initialExampleId?: string | null;
@@ -53,13 +51,14 @@ export const StoryManuscriptExamples: React.FC<StoryManuscriptExamplesProps> = (
   onOpenLiveFolio,
 }) => {
   const { t } = useLanguage();
+  const { examples: STORY_MANUSCRIPT_EXAMPLES } = useLocalizedStoryManuscriptExamples();
   const initialIdx = useMemo(() => {
     if (!initialExampleId) return 0;
     const found = STORY_MANUSCRIPT_EXAMPLES.findIndex(
       (ex) => ex.id === initialExampleId.toLowerCase() || ex.bookId === initialExampleId.toLowerCase(),
     );
     return found >= 0 ? found : 0;
-  }, [initialExampleId]);
+  }, [initialExampleId, STORY_MANUSCRIPT_EXAMPLES]);
 
   const [activeIdx, setActiveIdx] = useState<number>(initialIdx);
   const [quietReading, setQuietReading] = useState<boolean>(false);

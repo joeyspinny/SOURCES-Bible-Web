@@ -30,6 +30,8 @@ import {
 import { buildDeepLinkUrl } from '../utils/deepLink';
 import { telemetry } from '../utils/telemetry';
 import { useLanguage } from '../i18n';
+import { localizeBookName } from '../i18n/bibleBooks';
+import { useLocalizedWitnesses } from '../i18n/localizedData';
 import '../styles/cloudOfWitnesses.css';
 
 export interface CrossRefOrigin {
@@ -107,12 +109,55 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   onReturnFromCrossRef,
   onWitnessAction,
 }) => {
-  const { t } = useLanguage();
-  const verseRef = `${book.name} ${chapter}:${verse}`;
-  const curated = useMemo(
-    () => getCuratedWitnessesForVerse(book.id, chapter, verse),
-    [book.id, chapter, verse],
-  );
+  const { t, lang } = useLanguage();
+  const witnessesEs = useLocalizedWitnesses();
+  const displayBookName = localizeBookName(book.id || book.name, lang);
+  const verseRef = `${displayBookName} ${chapter}:${verse}`;
+  const verseKey = `${book.id}:${chapter}:${verse}`;
+  const curated = useMemo(() => {
+    const raw = getCuratedWitnessesForVerse(book.id, chapter, verse);
+    if (!raw || lang !== 'es' || !witnessesEs) return raw;
+    const esP = witnessesEs.passageWitnesses[verseKey];
+    if (!esP) return raw;
+    return {
+      ...raw,
+      reference: esP.reference || raw.reference,
+      title: esP.title || raw.title,
+      faultLine:
+        raw.faultLine && esP.faultLine
+          ? {
+              ...raw.faultLine,
+              headline: esP.faultLine.headline || raw.faultLine.headline,
+              consensus: esP.faultLine.consensus || raw.faultLine.consensus,
+              faultLine: esP.faultLine.faultLine || raw.faultLine.faultLine,
+            }
+          : raw.faultLine,
+      witnesses: raw.witnesses.map((w) => {
+        const esW = esP.witnesses?.[w.id];
+        if (!esW) return w;
+        return {
+          ...w,
+          author: esW.author || w.author,
+          dates: esW.dates || w.dates,
+          traditionLabel: esW.traditionLabel || w.traditionLabel,
+          citation: esW.citation || w.citation,
+          quote: esW.quote || w.quote,
+          contextNote: esW.contextNote || w.contextNote,
+        };
+      }),
+      livingEchoes: raw.livingEchoes?.map((e) => {
+        const esE = esP.livingEchoes?.[e.id];
+        if (!esE) return e;
+        return {
+          ...e,
+          ministryLabel: esE.ministryLabel || e.ministryLabel,
+          title: esE.title || e.title,
+          format: esE.format || e.format,
+          contextNote: esE.contextNote ?? e.contextNote,
+        };
+      }),
+    };
+  }, [book.id, chapter, verse, verseKey, lang, witnessesEs]);
 
   const normalizedEnglishText = useMemo(
     () => (englishText ? normalizeVerseEchoQuote(englishText) : null),
@@ -132,8 +177,6 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
   const [showAllSpecificEchoes, setShowAllSpecificEchoes] = useState<boolean>(false);
   const [showBookEchoes, setShowBookEchoes] = useState<boolean>(false);
   const commentatorItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
-
-  const verseKey = `${book.id}:${chapter}:${verse}`;
 
   const trackAction = (actionLabel: string, sourceId?: string) => {
     telemetry.trackWitnessAction(actionLabel, book.id, chapter, verse, sourceId);
@@ -256,10 +299,21 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
     return set;
   }, [curated]);
 
-  const echoesList = useMemo(
-    () => getLivingEchoesForPassage(book.id, chapter, curated?.livingEchoes),
-    [book.id, chapter, curated?.livingEchoes],
-  );
+  const echoesList = useMemo(() => {
+    const raw = getLivingEchoesForPassage(book.id, chapter, curated?.livingEchoes);
+    if (lang !== 'es' || !witnessesEs) return raw;
+    return raw.map((e) => {
+      const esE = witnessesEs.dynamicLivingEchoes?.[e.id];
+      if (!esE) return e;
+      return {
+        ...e,
+        ministryLabel: esE.ministryLabel || e.ministryLabel,
+        title: esE.title || e.title,
+        format: esE.format || e.format,
+        contextNote: esE.contextNote ?? e.contextNote,
+      };
+    });
+  }, [book.id, chapter, curated?.livingEchoes, lang, witnessesEs]);
 
   const specificEchoes = useMemo(
     () => echoesList.filter((e) => e.specificity === 'verse' || e.specificity === 'chapter'),
@@ -310,7 +364,12 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
       if (seg.type === 'text') {
         return <React.Fragment key={`txt-${idx}`}>{seg.text}</React.Fragment>;
       }
-      const displayRefText = formatScriptureRefDisplay(seg.text, seg.ref);
+      const displayRefText =
+        lang === 'es'
+          ? `${localizeBookName(seg.ref.bookId, 'es')} ${seg.ref.chapter}:${seg.ref.verse}${
+              seg.ref.endVerse && seg.ref.endVerse > seg.ref.verse ? `-${seg.ref.endVerse}` : ''
+            }`
+          : formatScriptureRefDisplay(seg.text, seg.ref);
       const href =
         buildDeepLinkUrl({
           book: seg.ref.bookId,
@@ -395,7 +454,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
             <ArrowLeft size={13} aria-hidden="true" />
             <span>
               {t('witnesses.backTo', {
-                book: crossRefOrigin.bookName,
+                book: localizeBookName(crossRefOrigin.bookId || crossRefOrigin.bookName, lang),
                 chapter: crossRefOrigin.chapter,
                 verse: crossRefOrigin.verse,
               })}
@@ -475,6 +534,8 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
         <section className="cow-witness-list" aria-label={t('witnesses.curatedAria')}>
           {curated.witnesses.map((w) => {
             const meta = WITNESS_ERA_META[w.era];
+            const eraLabel =
+              (lang === 'es' ? witnessesEs?.eraMeta?.[w.era]?.label : undefined) ?? meta.label;
             const matchingLiveEntry = liveEntryByAuthor.get(
               normalizeWitnessAuthorName(w.author),
             );
@@ -503,7 +564,7 @@ export const CloudOfWitnessesPanel: React.FC<CloudOfWitnessesPanelProps> = ({
                             style={{ backgroundColor: meta.color }}
                             aria-hidden="true"
                           />
-                          {meta.label}
+                          {eraLabel}
                         </span>
                         <span className="cow-author-dates">{w.dates}</span>
                         <span className="cow-author-tradition">{w.traditionLabel}</span>

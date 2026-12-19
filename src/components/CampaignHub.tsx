@@ -47,6 +47,8 @@ import {
 import { formatManuscriptWordScript } from '../utils/wordValidationApi';
 import '../styles/campaignHub.css';
 import { useLanguage } from '../i18n';
+import { localizeBookName } from '../i18n/bibleBooks';
+import { useLocalizedInsights } from '../i18n/localizedData';
 
 type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -608,7 +610,8 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onExploreConcordance,
   onCampaignUpdated,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const insightsEs = useLocalizedInsights();
   const voterUid = useMemo(() => getCampaignVoterUid(), []);
   const scholarHandle = useMemo(() => deriveScholarHandle(voterUid), [voterUid]);
 
@@ -1201,7 +1204,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       targetItem.manuscriptId,
       targetItem.language,
     );
-    const refLabel = `${targetItem.bookName} ${targetItem.chapter}:${targetItem.verse}`;
+    const refLabel = `${localizeBookName(targetItem.bookId || targetItem.bookName, lang)} ${targetItem.chapter}:${targetItem.verse}`;
 
     try {
       const res = await submitCampaignVote({
@@ -1501,14 +1504,50 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
 
   const wordInsights = useMemo<WordInsightBundle | null>(() => {
     if (!activeItem) return null;
-    return getWordInsights({
+    const raw = getWordInsights({
       originalWord: activeItem.origWord,
       ancientWord: activeItem.ancientWord,
       gloss: activeItem.gloss,
       manuscriptId: activeItem.manuscriptId,
       language: activeItem.language,
     });
-  }, [activeItem]);
+    if (!raw || lang !== 'es' || !insightsEs) return raw;
+    return {
+      ...raw,
+      scribalNotes: raw.scribalNotes.map((note) => {
+        const esNote = insightsEs.wordInsights.scribalNotes[note.id];
+        if (!esNote) return note;
+        return {
+          ...note,
+          badge: esNote.badge || note.badge,
+          title: esNote.title || note.title,
+          body: esNote.body || note.body,
+          highlightForms: esNote.highlightForms ?? note.highlightForms,
+        };
+      }),
+      wordFamily: raw.wordFamily
+        ? (() => {
+            const esFam = insightsEs.wordInsights.wordFamilies[raw.wordFamily.id];
+            if (!esFam) return raw.wordFamily;
+            return {
+              ...raw.wordFamily,
+              title: esFam.title || raw.wordFamily.title,
+              badge: esFam.badge || raw.wordFamily.badge,
+              summary: esFam.summary || raw.wordFamily.summary,
+              relatedWords: raw.wordFamily.relatedWords.map((rw) => {
+                const esRw = esFam.relatedWords?.[rw.strongs];
+                if (!esRw) return rw;
+                return {
+                  ...rw,
+                  englishLabel: esRw.englishLabel || rw.englishLabel,
+                  nuance: esRw.nuance || rw.nuance,
+                };
+              }),
+            };
+          })()
+        : null,
+    };
+  }, [activeItem, lang, insightsEs]);
 
   const insightChipLabel = useMemo(
     () => buildInsightChipLabel(wordInsights, t),
@@ -1840,7 +1879,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             >
               <img
                 src={assetUrl(activeItem.imagePath)}
-                alt={`${activeItem.manuscriptName} · ${activeItem.bookName} ${activeItem.chapter}:${activeItem.verse}`}
+                alt={`${activeItem.manuscriptName} · ${localizeBookName(activeItem.bookId || activeItem.bookName, lang)} ${activeItem.chapter}:${activeItem.verse}`}
                 className="ch-pixel-img"
                 draggable={false}
               />
@@ -2575,7 +2614,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   {/* Row 1: Ref + Insight + Verse button */}
                   <div className="ch-mobile-ref-line">
                     <span className="ch-verse-ref" data-testid="ch-verse-ref">
-                      {activeItem.bookName} {activeItem.chapter}:{activeItem.verse} ·{' '}
+                      {localizeBookName(activeItem.bookId || activeItem.bookName, lang)} {activeItem.chapter}:{activeItem.verse} ·{' '}
                       {activeItem.manuscriptName}
                     </span>
                     <div className="ch-mobile-ref-actions">
@@ -2809,7 +2848,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   <div className="ch-verse-card" data-testid="ch-verse-header">
                     <div className="ch-verse-meta-row">
                       <span className="ch-verse-ref" data-testid="ch-verse-ref">
-                        {activeItem.bookName} {activeItem.chapter}:{activeItem.verse} ·{' '}
+                        {localizeBookName(activeItem.bookId || activeItem.bookName, lang)} {activeItem.chapter}:{activeItem.verse} ·{' '}
                         {activeItem.manuscriptName}
                       </span>
                       <span className="ch-verse-folio">
@@ -3036,7 +3075,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                                     originalWord: rw.lemma,
                                     transliteration: rw.translit,
                                     gloss: rw.englishLabel,
-                                    sourceVerseRef: `${activeItem.bookName} ${activeItem.chapter}:${activeItem.verse}`,
+                                    sourceVerseRef: `${localizeBookName(activeItem.bookId || activeItem.bookName, lang)} ${activeItem.chapter}:${activeItem.verse}`,
                                   });
                                 }}
                               >
@@ -3605,7 +3644,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               <div className="ch-verse-card">
                 <div className="ch-verse-meta-row">
                   <span className="ch-verse-ref">
-                    {activeItem.bookName} {activeItem.chapter}:{activeItem.verse} ·{' '}
+                    {localizeBookName(activeItem.bookId || activeItem.bookName, lang)} {activeItem.chapter}:{activeItem.verse} ·{' '}
                     {activeItem.manuscriptName}
                   </span>
                   <span className="ch-verse-folio">
@@ -3683,7 +3722,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                             originalWord: rw.lemma,
                             transliteration: rw.translit,
                             gloss: rw.englishLabel,
-                            sourceVerseRef: `${activeItem.bookName} ${activeItem.chapter}:${activeItem.verse}`,
+                            sourceVerseRef: `${localizeBookName(activeItem.bookId || activeItem.bookName, lang)} ${activeItem.chapter}:${activeItem.verse}`,
                           });
                         }}
                       >

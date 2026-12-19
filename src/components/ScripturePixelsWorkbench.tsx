@@ -62,6 +62,7 @@ import {
 } from '../utils/spixExporters';
 import '../styles/scripturePixels.css';
 import { useLanguage } from '../i18n';
+import { localizeBookName } from '../i18n/bibleBooks';
 
 export interface ScripturePixelsWorkbenchProps {
   mode: 'verse' | 'drawer';
@@ -119,7 +120,7 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
   onOpenFullDrawer,
   onOpenManuscriptRecord,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const lbl = (group: string, value: string, fallback: string) => {
     const k = `spix.${group}.${value}`;
     const r = t(k);
@@ -1041,7 +1042,12 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
               <Layers size={13} />
               <span>
                 {activeDescriptor.isCompleteBook
-                  ? t('spix.browseFull', { book: activeDescriptor.bookName })
+                  ? t('spix.browseFull', {
+                      book: localizeBookName(
+                        activeDescriptor.bookId || activeDescriptor.bookName,
+                        lang,
+                      ),
+                    })
                   : t('spix.openFolioExplorer')}
               </span>
             </button>

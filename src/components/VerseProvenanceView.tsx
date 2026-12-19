@@ -31,6 +31,7 @@ import {
 import { getExactFolioHighlightsForVerse } from '../data/scrollHighlights';
 import { VerseScrollFlowInspector } from './VerseScrollFlowInspector';
 import { useLanguage } from '../i18n';
+import { localizeBookName } from '../i18n/bibleBooks';
 import '../styles/verseProvenance.css';
 
 export interface VerseProvenanceViewProps {
@@ -173,7 +174,8 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
   onSelectTradition,
   translationId = 'bsb',
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const displayBookName = localizeBookName(book.id, lang);
   const [hoveredChapter, setHoveredChapter] = useState<number | null>(null);
   const [selectedVerseNumber, setSelectedVerseNumber] = useState<number>(1);
   const [verseInputText, setVerseInputText] = useState<string>('1');
@@ -486,13 +488,13 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         readingEnglish: null,
         verseSpecificNote: null,
         genericSummary: ms.summary,
-        notes: t('provenance.synthNotes', { summary: ms.summary, ranges, book: book.name }),
+        notes: t('provenance.synthNotes', { summary: ms.summary, ranges, book: displayBookName }),
       });
     }
 
     witnesses.sort((a, b) => b.ageYears2026 - a.ageYears2026 || a.label.localeCompare(b.label));
     return witnesses;
-  }, [activeCuratedVerse, book.id, book.manuscriptIds, book.name, chapterMeta, manuscriptsById, selectedChapter, t]);
+  }, [activeCuratedVerse, book.id, book.manuscriptIds, displayBookName, chapterMeta, manuscriptsById, selectedChapter, t]);
 
   // Stage 3 timeline (sorted chronologically)
   const timelineSteps: VerseTranslationStep[] = useMemo(() => {
@@ -512,7 +514,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
 
   const activeReference = activeCuratedVerse
     ? activeCuratedVerse.reference
-    : `${book.name} ${selectedChapter}:${selectedVerseNumber}`;
+    : `${displayBookName} ${selectedChapter}:${selectedVerseNumber}`;
 
   const passageKey = `${book.id}:${selectedChapter}:${selectedVerseNumber}`;
   const getWitnessDetailKey = (w: DisplayWitness, idx: number) =>
@@ -716,7 +718,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
         <div className="vpv-verse-controls">
           <div>
             <span className="eyebrow">
-              {t('provenance.verseSelector', { book: book.name, ch: selectedChapter })}
+              {t('provenance.verseSelector', { book: displayBookName, ch: selectedChapter })}
             </span>
             <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 2 }}>
               {chapterCuratedList.length > 0
@@ -775,7 +777,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
           </div>
         )}
 
-        <div className="vpv-verse-grid" aria-label={t('provenance.versesIn', { ref: `${book.name} ${selectedChapter}` })}>
+        <div className="vpv-verse-grid" aria-label={t('provenance.versesIn', { ref: `${displayBookName} ${selectedChapter}` })}>
           {quickVerseNumbers.map((num) => {
             const curatedMatch = chapterCuratedList.find(
               (v) => num >= v.verse && num <= (v.verseEnd ?? v.verse)
@@ -799,8 +801,8 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                   curatedMatch
                     ? t('provenance.curatedTitle', { ref: curatedMatch.reference })
                     : hasExactScroll
-                      ? t('provenance.exactTitle', { ref: `${book.name} ${selectedChapter}:${num}` })
-                      : `${book.name} ${selectedChapter}:${num}`
+                      ? t('provenance.exactTitle', { ref: `${displayBookName} ${selectedChapter}:${num}` })
+                      : `${displayBookName} ${selectedChapter}:${num}`
                 }
               >
                 {num}
@@ -898,7 +900,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
           <div className="vpv-scroll-list">
             {stage1Witnesses.length === 0 ? (
               <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', padding: '6px 2px' }}>
-                {t('provenance.noRecords', { book: book.name, ch: selectedChapter })}
+                {t('provenance.noRecords', { book: displayBookName, ch: selectedChapter })}
               </div>
             ) : (
               stage1Witnesses.map((w, idx) => {
@@ -1053,10 +1055,10 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
               <div style={{ fontSize: '0.81rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
                 {book.testament === 'OT'
                   ? t('provenance.otBasis', {
-                      ref: `${book.name} ${selectedChapter}:${selectedVerseNumber}`,
+                      ref: `${displayBookName} ${selectedChapter}:${selectedVerseNumber}`,
                     })
                   : t('provenance.ntBasis', {
-                      ref: `${book.name} ${selectedChapter}:${selectedVerseNumber}`,
+                      ref: `${displayBookName} ${selectedChapter}:${selectedVerseNumber}`,
                     })}
               </div>
 
@@ -1289,7 +1291,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
               <span className="eyebrow" style={{ fontSize: '0.67rem' }}>
                 {t('provenance.fullText', {
                   tr: translationLabel,
-                  ref: `${book.name} ${selectedChapter}:${selectedVerseNumber}`,
+                  ref: `${displayBookName} ${selectedChapter}:${selectedVerseNumber}`,
                 })}
               </span>
 
@@ -1308,7 +1310,7 @@ export const VerseProvenanceView: React.FC<VerseProvenanceViewProps> = ({
                     borderLeft: '2px solid var(--rule-strong)',
                   }}
                 >
-                  {book.name} {selectedChapter}:{selectedVerseNumber}
+                  {displayBookName} {selectedChapter}:{selectedVerseNumber}
                 </div>
               )}
 

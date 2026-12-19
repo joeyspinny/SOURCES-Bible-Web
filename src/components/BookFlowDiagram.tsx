@@ -11,8 +11,8 @@ import type {
 import {
   getCollectionForManuscript,
   getTraditionColor,
-  getTraditionLabel,
 } from '../constants/traditions';
+import { localizeTradition } from '../i18n/bibleBooks';
 import { assetUrl } from '../utils/assetUrl';
 
 export interface BookFlowDiagramProps {
@@ -265,7 +265,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
   }, [hoveredLinkKey, hoveredNodeId, layout.adjacency, layout.positionedLinks]);
 
   const activePositionedNode = hoveredNodeId ? layout.positionedById[hoveredNodeId] ?? null : null;
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const activeNodeInfo = activePositionedNode?.node ?? null;
   const activeNodeCollection = activeNodeInfo?.manuscriptId
     ? getCollectionForManuscript(activeNodeInfo.manuscriptId)
@@ -347,7 +347,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                 className="legend-swatch"
                 style={{ backgroundColor: getTraditionColor(trad) }}
               />
-              <span>{getTraditionLabel(trad)}</span>
+              <span>{localizeTradition(trad, lang)}</span>
             </span>
           ))}
           {activeBranches.collections.map((col) => (
@@ -592,7 +592,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                 activePositionedNode.effectiveTradition !== 'editorial_assumption' &&
                 activePositionedNode.effectiveTradition !== 'translation' && (
                   <span className="flow-caption-pill">
-                    {getTraditionLabel(activePositionedNode.effectiveTradition)}
+                    {localizeTradition(activePositionedNode.effectiveTradition, lang)}
                   </span>
                 )}
               {activeNodeCollection && (
@@ -720,7 +720,7 @@ export const BookFlowDiagram: React.FC<BookFlowDiagramProps> = ({
                         className="eyebrow"
                         style={{ fontSize: '0.64rem', color: getTraditionColor(ms.tradition) }}
                       >
-                        {getTraditionLabel(ms.tradition)}
+                        {localizeTradition(ms.tradition, lang)}
                       </span>
                       <ExternalLink size={11} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
                     </div>

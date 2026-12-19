@@ -10,8 +10,8 @@ import {
   getCollectionById,
   getCollectionsForTradition,
   getTraditionColor,
-  getTraditionLabel,
 } from '../constants/traditions';
+import { localizeTestament, localizeTradition } from '../i18n/bibleBooks';
 import { getBookBindingPalette } from '../constants/bookBindings';
 import { getOrCreateBookGoldTextures } from '../utils/bookBindingTextures';
 import '../styles/bible3d.css';
@@ -373,7 +373,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
   onOpenXRayBook,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [layoutMode] = useState<LayoutMode>('canonical');
@@ -2812,7 +2812,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
           </div>
 
           {activeFocusTradition && drilldownCollections.length > 0 && (
-            <div className="b3d-collection-bar is-inline" role="group" aria-label={t('b3d.colsAria', { label: getTraditionLabel(activeFocusTradition) })}>
+            <div className="b3d-collection-bar is-inline" role="group" aria-label={t('b3d.colsAria', { label: localizeTradition(activeFocusTradition, lang) })}>
               <button
                 type="button"
                 className={`b3d-collection-pill ${!activeCollection ? 'is-active' : ''}`}
@@ -2824,7 +2824,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                   style={{ backgroundColor: getTraditionColor(activeFocusTradition) }}
                   aria-hidden="true"
                 />
-                <span>{t('b3d.allTrad', { label: getTraditionLabel(activeFocusTradition) })}</span>
+                <span>{t('b3d.allTrad', { label: localizeTradition(activeFocusTradition, lang) })}</span>
               </button>
               {drilldownCollections.map((col) => {
                 const isColActive = activeCollection?.id === col.id;
@@ -2901,7 +2901,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                       color: 'var(--ink-muted)',
                     }}
                   >
-                    <span>#{book.order} · {book.testament}</span>
+                    <span>#{book.order} · {localizeTestament(book.testament, lang)}</span>
                     {hitCount > 0 && (
                       <span
                         className="b3d-fallback-xray-pill"
@@ -3140,7 +3140,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
         <div
           className="b3d-collection-bar"
           role="group"
-          aria-label={t('b3d.subcolsAria', { label: getTraditionLabel(activeFocusTradition) })}
+          aria-label={t('b3d.subcolsAria', { label: localizeTradition(activeFocusTradition, lang) })}
           data-testid="b3d-collection-bar"
           onMouseEnter={() => setHoveredTraditionNow(activeFocusTradition)}
           onMouseLeave={() => scheduleClearHoveredTradition()}
@@ -3165,7 +3165,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               style={{ backgroundColor: getTraditionColor(activeFocusTradition) }}
               aria-hidden="true"
             />
-            <span>{t('b3d.allTrad', { label: getTraditionLabel(activeFocusTradition) })}</span>
+            <span>{t('b3d.allTrad', { label: localizeTradition(activeFocusTradition, lang) })}</span>
           </button>
 
           {drilldownCollections.map((col) => {
@@ -3199,7 +3199,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
               type="button"
               className="b3d-collection-guide-btn"
               onClick={() => onSelectTradition(activeFocusTradition)}
-              title={t('b3d.openGuide', { label: getTraditionLabel(activeFocusTradition) })}
+              title={t('b3d.openGuide', { label: localizeTradition(activeFocusTradition, lang) })}
               data-testid="b3d-collection-open-guide"
             >
               <span>{t('b3d.guide')}</span>
@@ -3216,7 +3216,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 setHoveredTraditionNow(null);
                 handleSelectCollection(null);
               }}
-              aria-label={t('b3d.collapseTrad', { label: getTraditionLabel(activeFocusTradition) })}
+              aria-label={t('b3d.collapseTrad', { label: localizeTradition(activeFocusTradition, lang) })}
               title={t('b3d.collapse')}
             >
               <X size={12} />
@@ -3250,7 +3250,7 @@ export const Bible3DScene: React.FC<Bible3DSceneProps> = ({
                 />
                 <span>
                   {TRADITION_META[getDominantTradition(tooltipBook) ?? 'masoretic']?.shortLabel ??
-                    getTraditionLabel(getDominantTradition(tooltipBook))}
+                    localizeTradition(getDominantTradition(tooltipBook) ?? 'masoretic', lang)}
                   {tooltipBook.sourcePercentages[0]
                     ? ` (${tooltipBook.sourcePercentages[0].percentage}%)`
                     : ''}

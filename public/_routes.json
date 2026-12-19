@@ -4,6 +4,7 @@
   "exclude": [
     "/assets/*",
     "/data/*",
+    "/data-es/*",
     "/images/*",
     "/bible-text/*",
     "/lexicon/*",

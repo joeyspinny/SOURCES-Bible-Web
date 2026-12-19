@@ -7,6 +7,7 @@ import type {
   ManuscriptTradition,
 } from '../types/bible';
 import { getTraditionColor } from '../constants/traditions';
+import { localizeTestament } from '../i18n/bibleBooks';
 import { Bible3DScene } from './Bible3DScene';
 import '../styles/continuousStage.css';
 
@@ -55,7 +56,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
   onClearHeatmap,
   onOpenXRayBook,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
 
   const booksById = useMemo(() => {
@@ -107,7 +108,7 @@ export const ContinuousBibleStage: React.FC<ContinuousBibleStageProps> = ({
         >
           <div className="cbs-book-dock-title-col">
             <div className="eyebrow" style={{ fontSize: '0.64rem' }}>
-              #{selectedBook.order} · {selectedBook.testament} · {selectedBook.category}
+              #{selectedBook.order} · {localizeTestament(selectedBook.testament, lang)} · {selectedBook.category}
             </div>
             <h2 className="font-serif cbs-book-dock-title">{selectedBook.name}</h2>
           </div>

@@ -56,6 +56,7 @@ import type { PixelWordQuery } from '../hooks/usePixelLookup';
 import type { VerseShareCardPayload } from '../utils/shareCardGenerator';
 import '../styles/continuousStage.css';
 import { useLanguage } from '../i18n';
+import { useLocalizedTranslationCatalog } from '../i18n/localizedData';
 
 export interface XRayMatchContext {
   label: string;
@@ -187,7 +188,24 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
 }) => {
   const { t: tr, lang } = useLanguage();
   const { manifest } = useBibleManifest();
-  const availableTranslations = manifest?.translations ?? DEFAULT_TRANSLATIONS;
+  const localizedCatalog = useLocalizedTranslationCatalog();
+  const availableTranslations = useMemo(() => {
+    const raw = manifest?.translations ?? DEFAULT_TRANSLATIONS;
+    if (lang !== 'es') return raw;
+    const byId = new Map(localizedCatalog.map((entry) => [entry.id, entry]));
+    return raw.map((t) => {
+      const es = byId.get(t.id);
+      if (!es) return t;
+      return {
+        ...t,
+        name: es.name || t.name,
+        license: es.license || t.license,
+        description: es.description || t.description,
+        attributionText: es.attributionText || t.attributionText,
+        psalmNumberingNote: es.psalmNumberingNote ?? t.psalmNumberingNote,
+      };
+    });
+  }, [manifest?.translations, lang, localizedCatalog]);
   const requestedTranslationId = normalizeTranslationId(translationId);
   const [latestSnapshot, setLatestSnapshot] = useState<VerseInspectSnapshot | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);

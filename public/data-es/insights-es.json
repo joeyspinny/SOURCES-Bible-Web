@@ -1,0 +1,2227 @@
+{
+  "textualCriticism": {
+    "genesis:1:1": {
+      "headline": "Líneas de la creación sin puntuar a lo largo de 1,050 años",
+      "whatToObserveInImages": "Compare 4QGenᵍ (c. 50 a. C.) en cuero oscuro con el Códice de Leningrado fol. 1v (1008 d. C.): las mismas consonantes hebreas exactas (\"בראשית ברא אלהים את השמים ואת הארץ\") aparecen en ambos, mientras que el Códice de Leningrado añade pequeños puntos vocálicos (niqqud) y marcas de entonación.",
+      "textualInsight": "Antes de que los masoretas medievales añadieran los puntos vocálicos, las consonantes hebreas sin puntuar de Génesis 1:1 podían leerse ya sea como una apertura absoluta y contundente (\"En el principio, Dios creó...\") o como una cláusula temporal (\"Cuando Dios comenzó a crear...\"). Tanto el 4QGenᵍ como la Septuaginta confirman que la redacción consonántica estaba fijada mucho antes del primer siglo.",
+      "whatItMeans": "Ya sea que una Biblia moderna imprima \"En el principio\" o señale \"Cuando Dios comenzó\" en un margen, ambas lecturas provienen de las mismas letras hebreas antiguas conservadas intactas desde Qumrán hasta hoy.",
+      "witnessesCompared": [
+        "4QGenᵍ (c. 50 a. C.)",
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta"
+      ]
+    },
+    "genesis:4:8": {
+      "headline": "La invitación faltante de Caín al campo",
+      "whatToObserveInImages": "En el Códice de Leningrado fol. 3r, busque el verbo \"ויאמר\" (\"Y Caín dijo a su hermano Abel\") seguido inmediatamente por una marca de pausa masorética (paseq) y \"y cuando estaban en el campo\", sin palabras habladas entre ellos.",
+      "textualInsight": "El texto hebreo masorético dice que Caín \"dijo\" (wayyomer) a Abel sin registrar lo que habló. El Pentateuco samaritano, la Septuaginta, la Peshitta siríaca y la Vulgata latina proporcionan la breve línea \"Salgamos al campo\", la cual pudo haberse perdido temprano en la copia hebrea o haber sido añadida por traductores antiguos para suavizar la narración.",
+      "whatItMeans": "Esta es la primera nota al pie textual en muchas Biblias en inglés: traducciones como la ESV mantienen el texto masorético en la línea principal e imprimen transparentemente la lectura de las versiones antiguas abajo.",
+      "witnessesCompared": [
+        "Códice de Leningrado (1008 d. C.)",
+        "Pentateuco samaritano",
+        "Septuaginta (Códice Alejandrino)",
+        "Peshitta siríaca"
+      ]
+    },
+    "exodus:3:14": {
+      "headline": "“YO SOY EL QUE SOY” y el eco griego del ser",
+      "whatToObserveInImages": "En el Códice de Leningrado fol. 32v, observe la frase hebrea repetida \"אהיה אשר אהיה\" (Ehyeh Asher Ehyeh) enmarcada por pequeños puntos vocálicos tiberienses y notas marginales de la Masorá que salvaguardan la inusual secuencia verbal.",
+      "textualInsight": "Los manuscritos hebreos coinciden en la enigmática frase imperfecta \"Ehyeh Asher Ehyeh\", que puede traducirse como \"YO SOY EL QUE SOY\" o \"SERÉ LO QUE SERÉ\". Los primeros traductores griegos en la Septuaginta la tradujeron filosóficamente como \"Yo soy el que es\" (Ἐγώ εἰμι ὁ ὤν), dando forma a siglos de reflexión judía y cristiana.",
+      "whatItMeans": "Las letras hebreas en sí mismas son completamente estables; la rica variedad en las notas al pie refleja la profundidad del nombre del pacto de Dios: tanto la presencia activa (\"Estaré con vosotros\") como la existencia propia y atemporal.",
+      "witnessesCompared": [
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta",
+        "Tárgum Onqelos"
+      ]
+    },
+    "exodus:20:2": {
+      "headline": "El Papiro Nash: Los Diez Mandamientos antes de Jesús",
+      "whatToObserveInImages": "Compare el Papiro Nash del siglo II a. C. (roto) con el Códice de Leningrado fol. 43r: en el papiro, letras cuadradas y nítidas premasoréticas deletrean el Decálogo sin puntos vocálicos ni números de versículos, combinando Éxodo 20 y Deuteronomio 5 para la oración diaria.",
+      "textualInsight": "El Papiro Nash (c. 150 a. C.) es una hoja devocional que combina los Diez Mandamientos con el Shemá. Su texto mezcla frases de Éxodo 20 y Deuteronomio 5 y coincide estrechamente con la Septuaginta en detalles menores de orden (como poner \"no cometerás adulterio\" antes de \"no matarás\"), a la vez que preserva intacta la redacción central del pacto.",
+      "whatItMeans": "Incluso antes de que se descubrieran los Rollos del Mar Muerto, el Papiro Nash demostró cuán profundamente estaban arraigados los Diez Mandamientos en la adoración judía cotidiana más de un siglo antes de Cristo.",
+      "witnessesCompared": [
+        "Papiro Nash (c. 150 a. C.)",
+        "4QpaleoExodᵐ (c. 100 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "numbers:6:24": {
+      "headline": "Las palabras bíblicas más antiguas jamás encontradas: El rollo de plata KH2",
+      "whatToObserveInImages": "Observe la tira de plata horizontal oxidada de Ketef Hinnom KH2 (c. 600 a. C.) junto con el Códice de Leningrado fol. 78r: finas letras en paleohebreo trazadas con estilete deletrean \"יברכך יהוה\" (\"Que YHWH te bendiga\") en escritura del Primer Templo 400 años antes de los Rollos del Mar Muerto.",
+      "textualInsight": "Descubiertos en una cueva funeraria de Jerusalén de la época de Jeremías, los diminutos amuletos de plata KH1 y KH2 conservan la Bendición Sacerdotal en una escritura hebrea arcaica preexílica. Aunque ligeramente condensada como amuleto protector, la petición inicial coincide casi palabra por palabra con el hebreo masorético.",
+      "whatItMeans": "Estas diminutas hojas de plata enrolladas son nuestro fragmento físico más antiguo sobreviviente de la redacción bíblica, tendiendo un puente de más de 2,600 años hacia la misma bendición que aún se pronuncia hoy.",
+      "witnessesCompared": [
+        "Ketef Hinnom KH1 & KH2 (c. 600 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "numbers:6:25": {
+      "headline": "“Haga resplandecer Su rostro” grabado en plata del Primer Templo",
+      "whatToObserveInImages": "A lo largo de la franja central brillante de Ketef Hinnom KH2, trace los finos trazos en paleohebreo de \"יאר יהוה פניו\" (\"Que YHWH haga resplandecer Su rostro\"), y luego compare las consonantes hebreas idénticas en el Códice de Leningrado fol. 78r.",
+      "textualInsight": "En KH2, el escriba condensó ligeramente la cláusula intermedia después de \"gracia\" en comparación con el texto litúrgico más completo en el Códice de Leningrado y KH1. Los estudiosos textuales reconocen esto como una abreviatura deliberada para un amuleto más que como una edición bíblica diferente; el nombre del pacto YHWH y la metáfora del rostro resplandeciente no han cambiado.",
+      "whatItMeans": "Ver la misma oración hebrea grabada en plata antes de que Babilonia destruyera Jerusalén demuestra que la Bendición Sacerdotal ya era una Escritura muy apreciada en la era del Primer Templo de Judá.",
+      "witnessesCompared": [
+        "Ketef Hinnom KH2 (c. 600 a. C.)",
+        "Ketef Hinnom KH1 (c. 600 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "numbers:6:26": {
+      "headline": "Shalom sellado en un amuleto de 2,600 años de antigüedad",
+      "whatToObserveInImages": "Cerca del fragmento inferior desprendido de Ketef Hinnom KH2, observe las tres consonantes arcaicas \"שלם\" (sh-l-m, \"paz\" / shalom), que coinciden con \"שָׁלוֹם\" en la columna con puntos vocálicos del Códice de Leningrado fol. 78r.",
+      "textualInsight": "Note cómo Ketef Hinnom escribe \"shalom\" de forma defectiva como tres letras (שלם) sin la letra vocálica intermedia waw (ו), mientras que el texto masorético posterior lo escribe en su forma plena como שלום. Ese cambio ortográfico es una huella clásica del auténtico hebreo preexílico del Primer Templo.",
+      "whatItMeans": "Pequeñas huellas ortográficas como el ש-ל-ם defectivo confirman la extraordinaria antigüedad del rollo de plata, situando la palabra final \"paz\" directamente en los días de los reyes de Judá.",
+      "witnessesCompared": [
+        "Ketef Hinnom KH2 (c. 600 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "deuteronomy:6:4": {
+      "headline": "Las dos letras sobredimensionadas del Shemá",
+      "whatToObserveInImages": "Observe de cerca el Códice de Leningrado fol. 103r: la letra final ayin (ע) de \"שְׁמַע\" (\"Escucha\") y la letra final dalet (ד) de \"אֶחָד\" (\"Uno\") están dibujadas notablemente más grandes que cada letra circundante, mientras que el Papiro Nash de arriba introduce el Shemá con un prólogo litúrgico de estilo griego.",
+      "textualInsight": "Los escribas masoréticos ampliaron deliberadamente esas dos consonantes (ע y ד), que juntas deletrean \"עד\" (\"testigo\"), y advirtieron a los copistas que nunca confundieran la dalet (ד, \"uno\", echad) con la letra de apariencia similar resh (ר, \"otro\" dios, acher). Mientras tanto, el Papiro Nash añade un versículo introductorio (\"Estos son los estatutos y juicios...\") conservado en la Septuaginta.",
+      "whatItMeans": "Esas dos letras de tinta sobredimensionadas muestran cómo los escribas protegieron la confesión fundamental de Israel de un solo Dios contra incluso un desliz de copia de un solo trazo.",
+      "witnessesCompared": [
+        "Papiro Nash (c. 150 a. C.)",
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta"
+      ]
+    },
+    "deuteronomy:32:8": {
+      "headline": "Los Rollos del Mar Muerto restauran «hijos de Dios»",
+      "whatToObserveInImages": "En el Códice de Leningrado, fol. 118v, las palabras finales del versículo 8 dicen «בני ישראל» («hijos de Israel»). Compárese esto con el antiguo fragmento del Rollo del Mar Muerto 4QDeutʲ y la Septuaginta, que en su lugar preservan «בני אלהים» («hijos de Dios» / seres celestiales).",
+      "textualInsight": "La mayoría de los críticos textuales concluyen que «hijos de Dios» (atestiguado de forma independiente en 4QDeutʲ y en los primeros manuscritos de la Septuaginta) era la lectura poética original en el Cántico de Moisés, y que los copistas posteriores la alteraron a «hijos de Israel» para protegerse contra malentendidos politeístas.",
+      "whatItMeans": "Este es uno de los lugares más claros donde el descubrimiento de los Rollos del Mar Muerto llevó a las traducciones modernas (como la RVR, NVI y DHH) a actualizar la lectura hebrea medieval y restaurar la antigua línea poética.",
+      "witnessesCompared": [
+        "4QDeutʲ (c. 50 d. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "deuteronomy:32:43": {
+      "headline": "Ocho líneas en Qumrán frente a cuatro en el Texto Masorético",
+      "whatToObserveInImages": "En el Códice de Leningrado, fol. 119r, el Cántico de Moisés concluye suavemente en dos semicolumnas poéticas, preservando cuatro cláusulas breves en el versículo 43, que es la mitad de la longitud del final más completo de ocho líneas preservado en 4QDeutᵠ y la Septuaginta.",
+      "textualInsight": "El fragmento 4QDeutᵠ de la Cueva 4 (c. 50 a. C.) confirma que la alabanza final más larga («¡Alegraos, oh cielos, con él, y postrénense ante él todos los dioses/ángeles...») no fue un invento griego cristiano; ya existía en hebreo antes del Nuevo Testamento. De hecho, Hebreos 1:6 cita exactamente esa línea de la tradición más larga.",
+      "whatItMeans": "Comparar Qumrán con Leningrado muestra cómo los autores del Nuevo Testamento pudieron citar una versión hebrea/griega antigua y auténtica de Deuteronomio que los manuscritos hebreos medievales posteriores habían acortado.",
+      "witnessesCompared": [
+        "4QDeutᵠ (c. 50 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "1-samuel:17:4": {
+      "headline": "¿Medía Goliat seis codos o cuatro codos?",
+      "whatToObserveInImages": "En el Códice de Leningrado, fol. 159r, observe el número hebreo «שש אמות וזרת» («seis codos y un palmo», casi 2,97 m). El antiguo Rollo del Mar Muerto 4QSamᵃ, Josefo y la Septuaginta leen en su lugar «cuatro codos y un palmo» (alrededor de 2,06 m).",
+      "textualInsight": "Tanto 4QSamᵃ (c. 50 a. C.) como la Septuaginta pre cristiana registran de manera independiente la altura de Goliat como «cuatro codos y un palmo», lo cual seguía siendo una estatura imponente sobre los antiguos israelitas (cuya altura promedio rondaba los 1,60 m). La tradición hebrea posterior pudo haber aumentado el número a «seis codos» o transmitido una cifra numérica distinta.",
+      "whatItMeans": "Cualquiera de las dos medidas hace de Goliat un formidable guerrero campeón, mientras que 4QSamᵃ permite a los lectores modernos comprender por qué muchas Biblias imprimen «seis codos» con una nota a pie de página que cita los Rollos del Mar Muerto y la Septuaginta.",
+      "witnessesCompared": [
+        "4QSamᵃ (c. 50 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "1-kings:11:2": {
+      "headline": "Ediciones hebreas y griegas de la corte de Salomón",
+      "whatToObserveInImages": "En el Códice de Leningrado, fol. 192v, mire las tres pulcras columnas masoréticas que muestran el inicio de 1 Reyes 11 junto con pequeñas notas marginales de la masorá que señalan referencias cruzadas a las advertencias de Deuteronomio sobre los matrimonios.",
+      "textualInsight": "En los libros de los Reyes, la Septuaginta (3 Reyes) refleja con frecuencia una edición literaria hebrea más antigua que organiza los párrafos y los resúmenes reales de manera ligeramente diferente al Texto Masorético. En 1 Reyes 11:1-5, el texto griego enumera las esposas extranjeras de Salomón y cita la advertencia del pacto en una secuencia ligeramente más condensada y reordenada.",
+      "whatItMeans": "La advertencia central contra la lealtad dividida es idéntica en ambas tradiciones, mientras que la comparación de los libros de los Reyes masorético y de la Septuaginta ofrece una ventana excepcional para ver cómo se editaban las historias de la corte de Israel en la antigüedad.",
+      "witnessesCompared": [
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta (Códice Vaticano y Códice Alejandrino)"
+      ]
+    },
+    "psalms:22:16": {
+      "headline": "«Como león» frente a «Han traspasado» (una sola letra)",
+      "whatToObserveInImages": "En el Códice de Leningrado, fol. 369v (dos columnas poéticas), la palabra anterior a «mis manos y mis pies» se escribe «כָּאֲרִי» (ka’ari, «como león») terminando en una yod (י) corta, lo cual difiere por un solo trazo vertical de «כארו» (ka’aru, «traspasaron»), que termina en waw (ו).",
+      "textualInsight": "En la caligrafía judía y de los Rollos del Mar Muerto, la yod (י) y la waw (ו) pueden parecer casi idénticas. El rollo de los Salmos de Nahal Hever (5/6HevPs, c. 50 d. C.) preserva la grafía con waw (כארו, coincidiendo con la Septuaginta «cercaron/traspasaron», ὤρυξαν), mientras que los manuscritos masoréticos preservan «como león», dejando una cláusula incompleta a menos que se sobreentienda un verbo.",
+      "whatItMeans": "Un solo trazo de pluma separa dos lecturas drásticamente distintas del lamento de David; las traducciones modernas imprimen con transparencia «han traspasado» mientras añaden una nota a pie de página sobre el hebreo masorético «como león».",
+      "witnessesCompared": [
+        "Salmos de Nahal Hever (5/6HevPs, c. 50 d. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "psalms:23:1": {
+      "headline": "Un salmo del pastor inalterado a través de los milenios",
+      "whatToObserveInImages": "En el Códice de Leningrado, fol. 369v, observe cómo la disposición poética cambia a una esticometría equilibrada de dos columnas (a diferencia de los libros en prosa), con el sobrescrito «מזמור לדוד» («Salmo de David») y la línea inicial «יהוה רעי לא אחסר» («Jehová es mi pastor; nada me faltará»).",
+      "textualInsight": "El Salmo 23 está atestiguado con una uniformidad notable en los fragmentos de Qumrán (4QPsᶜ), la Septuaginta, la Peshitta siriaca y los códices masoréticos medievales. A aparte de pequeñas opciones de división poética (y de si el v. 6 dice «por largos días» o «para siempre»), el texto muestra prácticamente cero variación significativa.",
+      "whatItMeans": "El poema más querido del Salterio nos llega sin incertidumbre textual; su línea inicial en el año 1008 d. C. se lee palabra por palabra exactamente igual que en el mundo antiguo.",
+      "witnessesCompared": [
+        "4QPsᶜ",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "psalms:119:105": {
+      "headline": "Nun séxtuple: Arquitectura acróstica en el pergamino",
+      "whatToObserveInImages": "Mire el Códice de Leningrado, fol. 392r: el copista presenta el Salmo 119 en dos columnas poéticas disciplinadas, y cada una de las líneas de esta estrofa de ocho versículos comienza visualmente con la letra hebrea nun (נ), incluyendo «נֵר־לְרַגְלִי דְבָרֶךָ» («Lámpara es a mis pies tu palabra»).",
+      "textualInsight": "El Salmo 119 es un enorme acróstico alfabético de 176 versículos (22 estrofas de 8 líneas cada una), y el Gran Rollo de los Salmos 11QPsᵃ de Qumrán conserva grandes tramos del mismo con la misma estructura de letras séxtuple. Esa cuadrícula alfabética integrada actuaba como un método de verificación de errores para los copistas antiguos.",
+      "whatItMeans": "El diseño alfabético del poeta no solo embellecía la meditación en las Escrituras, sino que ayudó a mantener intacta cada estrofa durante más de dos mil años.",
+      "witnessesCompared": [
+        "Gran Rollo de los Salmos 11QPsᵃ (c. 1–50 d. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "psalms:145:13": {
+      "headline": "El versículo con nun que faltaba, restaurado por Qumrán",
+      "whatToObserveInImages": "En el Códice de Leningrado, fol. 396r, el Salmo 145 avanza a lo largo del alfabeto hebreo, desde la mem (מ, v. 13a) directamente hasta la samekh (ס, v. 14), ¡saltándose la letra nun (נ)! Compárese esto con el Gran Rollo de los Salmos 11QPsᵃ y la Septuaginta, que conservan la línea con nun que faltaba.",
+      "textualInsight": "El Salmo 145 es un acróstico alfabético donde cada versículo comienza con la siguiente letra hebrea, pero el Texto Masorético medieval perdió el versículo con la letra nun (נ). En 1956, la Cueva 11 de Qumrán rindió el rollo 11QPsᵃ que contenía la línea hebrea faltante que comienza con nun: «Fiel [Ne’eman] es Dios en sus palabras, y misericordioso en todas sus obras», lo que coincide con la Septuaginta, la versión siriaca y un manuscrito hebreo medieval.",
+      "whatItMeans": "Las traducciones modernas (RVR, NVI, DHH, NTV) restauran ahora esa línea que faltó durante tanto tiempo justo dentro de Salmos 145:13, uno de los descubrimientos más célebres de los Rollos del Mar Muerto en toda la Biblia.",
+      "witnessesCompared": [
+        "Gran Rollo de los Salmos 11QPsᵃ (c. 1–50 d. C.)",
+        "Septuaginta (Códice Sinaítico)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "proverbs:1:1": {
+      "headline": "Diseño poético y encabezados de la sabiduría antigua",
+      "whatToObserveInImages": "En el fol. 409v del Códice de Leningrado, note cómo el libro de Job termina en el margen derecho y Proverbios comienza claramente con \"מִשְׁלֵי שְׁלֹמֹה\" (\"Los proverbios de Salomón\") en el diseño poético de dos columnas reservado en el códice para Job, Salmos y Proverbios.",
+      "textualInsight": "Aunque el encabezado inicial en Proverbios 1:1 es constante entre los testigos hebreos y griegos, comparar el Texto Masorético y la Septuaginta en todo Proverbios revela capítulos posteriores (especialmente los cap. 24–31) ordenados en una secuencia diferente, lo que muestra cómo las colecciones de sabiduría circulaban en múltiples ediciones ordenadas antes de alcanzar su forma canónica final.",
+      "whatItMeans": "Los escribas masoréticos señalaron visualmente a Proverbios como poesía sagrada al cambiar el formato de la página justo en este folio, preservando tanto sus palabras como su estructura artística.",
+      "witnessesCompared": [
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta (Códice Vaticano)"
+      ]
+    },
+    "ecclesiastes:3:1": {
+      "headline": "Un tiempo para cada cosa: 4QQohᵃ confirma a Qohelet",
+      "whatToObserveInImages": "En el fol. 426r del Códice de Leningrado, lea el ritmo poético simétrico de \"לַכֹּל זְמָן\" (\"Para todo hay un tiempo\") en tres columnas de estilo en prosa, tal como los diminutos fragmentos de Qumrán (4QQohᵃ, c. 175–150 a. C.) confirman el vocabulario hebreo tardío distintivo del libro siglos antes.",
+      "textualInsight": "Antes de los Rollos del Mar Muerto, algunos eruditos se preguntaban si Eclesiastés había sido escrito muy tarde o traducido del arameo. El fragmento 4QQohᵃ (copiado alrededor de 175–150 a. C.) demostró que el texto hebreo de Eclesiastés ya circulaba en el siglo II a. C. con virtualmente la misma redacción que se ve en el Códice de Leningrado.",
+      "whatItMeans": "El famoso poema sobre el tiempo en el capítulo 3 nos llega firme e inalterado desde la Judea preasmonea hasta las Biblias en español modernas.",
+      "witnessesCompared": [
+        "4QQoheletᵃ (c. 175–150 a. C.)",
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta"
+      ]
+    },
+    "song-of-solomon:4:1": {
+      "headline": "La miniantología de Qumrán frente al Cantar canónico completo",
+      "whatToObserveInImages": "Observe los fols. 423v–424r del Códice de Leningrado, donde el texto completo del Cantar de los Cantares 4 fluye sin interrupción a través de limpias columnas masoréticas. Por el contrario, el Rollo del Mar Muerto 4QCantᵇ (c. 30–1 a. C.) salta directamente del 4:3 al 4:8, omitiendo los versículos intermedios.",
+      "textualInsight": "En Qumrán, los manuscritos 4QCantᵃ y 4QCantᵇ omiten secciones enteras del Cantar de los Cantares (4QCantᵇ omite 3:6–8 y 4:4–7, terminando en 5:1). Los eruditos textuales reconocen estos rollos no como copias defectuosas de un libro más corto, sino como antologías personales o litúrgicas selectas que extraen letras de amor favoritas del Cantar canónico completo.",
+      "whatItMeans": "Las omisiones en 4QCantᵇ muestran a lectores antiguos que llevaban selecciones de bolsillo abreviadas del Cantar de los Cantares, mientras que el Códice de Leningrado y la Septuaginta preservan el poema completo.",
+      "witnessesCompared": [
+        "4QCantᵇ (c. 30–1 a. C.)",
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta"
+      ]
+    },
+    "isaiah:1:1": {
+      "headline": "Columna inicial del Gran Rollo de Isaías de 24 pies",
+      "whatToObserveInImages": "Compare el Gran Rollo de Isaías 1QIsaᵃ Col. 1 (c. 125 a. C.) —observe la hoja de cuero inicial oscurecida y desgastada y la escritura asmonea sin puntuar— con el fol. 220v del Códice de Leningrado (1008 d. C.), donde Isaías comienza inmediatamente después de las líneas de cierre de 2 Reyes.",
+      "textualInsight": "1QIsaᵃ es el único libro bíblico completo recuperado intacto de las cuevas de Qumrán: 17 hojas de cuero cosidas que se extienden por 24 pies (7.3 metros). Desde la Columna 1 (\"La visión de Isaías hijo de Amoz...\"), coincide palabra por palabra con el texto consonántico masorético en Isaías 1:1, aunque utiliza letras auxiliares de vocales más completas (ortografía plena).",
+      "whatItMeans": "Ver la primera columna de 1QIsaᵃ junto al Códice de Leningrado le permite observar 1,130 años de transmisión continua del hebreo de un solo vistazo.",
+      "witnessesCompared": [
+        "Gran Rollo de Isaías 1QIsaᵃ (c. 125 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "isaiah:7:14": {
+      "headline": "Almá en Qumrán y Parthenos en griego",
+      "whatToObserveInImages": "Compare 1QIsaᵃ Col. 6 (c. 125 a. C.) con el fol. 223r del Códice de Leningrado (1008 d. C.): ambos manuscritos hebreos leen exactamente la palabra \"העלמה\" (ha-almá, \"la joven / virgen\"), aunque 1QIsaᵃ escribe el verbo \"y él/uno llamará\" (וקרא) donde Leningrado escribe \"y ella/tú llamarás\" (וְקָרָאת).",
+      "textualInsight": "Mucho antes del cristianismo, los traductores judíos de la Septuaginta tradujeron el hebreo almá (\"joven en edad de casarse\") con la palabra griega específica parthenos (\"virgen\"), la traducción exacta que cita Mateo 1:23. Mientras tanto, 1QIsaᵃ confirma que \"ha-almá\" estuvo firmemente en el texto hebreo siglos antes de Jesús.",
+      "whatItMeans": "Tanto Qumrán como los masoretas atestiguan el idéntico sustantivo hebreo, mientras que la antigua traducción griega explica por qué Mateo y la mayoría de las Biblias en inglés y español lo traducen como \"la virgen\".",
+      "witnessesCompared": [
+        "Gran Rollo de Isaías 1QIsaᵃ (c. 125 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "isaiah:33:1": {
+      "headline": "A través del salto de columna: 1QIsaᵃ aclara un verbo raro",
+      "whatToObserveInImages": "¡Mire 1QIsaᵃ Col. 26 (abajo) y Col. 27 (arriba) justo al lado del fol. 232r del Códice de Leningrado: Isaías 33:1 se divide a través de la costura de la columna de Qumrán! Cerca de la parte superior de la Col. 27, 1QIsaᵃ escribe \"cuando acabes\" como \"ככלותך\" (del verbo común kalah), mientras que Leningrado lee la forma única \"כַּנְּלֹתְךָ\" señalada por una nota masorética.",
+      "textualInsight": "En toda la Biblia hebrea, la forma verbal kannelotekha aparece solo aquí en Isaías 33:1, lo cual desconcertó a los gramáticos medievales. El Gran Rollo de Isaías conserva la ortografía familiar kekallotekha (\"cuando hayas acabado\"), confirmando el sentido exacto (\"cuando termines de traicionar\") sin alterar una sola idea en el versículo.",
+      "whatItMeans": "Cuando una palabra hebrea antigua ocurre solo una vez en la Biblia, un Rollo del Mar Muerto mil años más antiguo a menudo interviene como una linterna lingüística, confirmando lo que el versículo siempre ha significado.",
+      "witnessesCompared": [
+        "Gran Rollo de Isaías 1QIsaᵃ Col. 26–27 (c. 125 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "isaiah:40:3": {
+      "headline": "Puntuación sin puntos: dónde se sitúa el desierto",
+      "whatToObserveInImages": "Compare 1QIsaᵃ Col. 33 con el fol. 235r del Códice de Leningrado: observe el espaciado de secciones del escriba de Qumrán y las pequeñas marcas de corrección interlineal alrededor del inicio de Isaías 40, y note que 1QIsaᵃ NO tiene ningún punto de puntuación entre \"clama\" y \"en el desierto\".",
+      "textualInsight": "Sin las marcas de acentuación masoréticas (que Leningrado agregó en 1008 d. C.), el hebreo sin puntos \"קול קורא במדבר פנו דרך יהוה\" se equilibra naturalmente en la poesía como \"Voz que clama: ‘En el desierto preparad el camino de SEÑOR’\" (según la RV/ESV). Sin embargo, la Septuaginta y los cuatro Evangelios (Mt 3:3, Mr 1:3) hacen una pausa después de \"desierto\": \"Voz de uno que clama en el desierto: ‘Preparad...’\"",
+      "whatItMeans": "Ninguna lectura altera una sola letra hebrea; la diferencia proviene puramente de dónde los lectores antiguos colocaron la pausa en un rollo sin puntuación.",
+      "witnessesCompared": [
+        "Gran Rollo de Isaías 1QIsaᵃ Col. 33 (c. 125 a. C.)",
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta / Evangelios"
+      ]
+    },
+    "isaiah:53:5": {
+      "headline": "\"Herido por nuestras transgresiones\" a lo largo de 1,130 años",
+      "whatToObserveInImages": "Coloque 1QIsaᵃ Col. 44 (c. 125 a. C.) junto al fol. 241r del Códice de Leningrado (1008 d. C.): busque las letras waws (ו) adicionales de ayuda vocálica en la escritura sin puntos de 1QIsaᵃ (\"מחולל... מדוכא\") en comparación con las letras más dispersas de Leningrado rodeadas por diminutos puntos vocálicos tiberienses.",
+      "textualInsight": "En uno de los pasajes más examinados de toda la Biblia hebrea, 1QIsaᵃ y el Códice de Leningrado coinciden en cada palabra y afirmación teológica: que el Siervo fue herido por nuestras transgresiones y molido por nuestras iniquidades. Las únicas diferencias visibles son las grafías de vocales más completas de Qumrán (matres lectionis).",
+      "whatItMeans": "A lo largo de más de once siglos de copia manual, Isaías 53:5 demuestra la asombrosa fidelidad de la tradición de manuscritos hebreos.",
+      "witnessesCompared": [
+        "Gran Rollo de Isaías 1QIsaᵃ Col. 44 (c. 125 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "isaiah:53:11": {
+      "headline": "Los Rollos del Mar Muerto restauran «luz» (אוֹר)",
+      "whatToObserveInImages": "Observa de cerca 1QIsaᵃ Col. 44 (c. 125 a. C.) en comparación con el Códice de Leningrado fol. 241r (1008 d. C.): en 1QIsaᵃ, la palabra corta de tres letras «אור» («luz») se distingue claramente después de «יראה» («él verá»), mientras que el Códice de Leningrado pasa directamente de «él verá» a «y quedará satisfecho».",
+      "textualInsight": "En el Texto Masorético, al verbo «él verá» le falta un objeto («a causa de la aflicción de su alma, verá y quedará satisfecho»). No solo 1QIsaᵃ, sino también 1QIsaᵇ, 4QIsaᵈ y la Septuaginta pre 얼마나 (nota: preservado como en la fuente, pero el original dice pre-Christian Septuagint -> Septuaginta pre cristiana) incluyen «luz» (אוֹר): «verá la luz y quedará satisfecho», lo que explica cómo el Siervo emerge del sufrimiento hacia la vida.",
+      "whatItMeans": "Casi todas las Biblias modernas principales en inglés restauran «luz» directamente en el texto (NIV, NLT, CSB, NRSV) o destacan la lectura de los Rollos del Mar Muerto y la Septuaginta en su nota al pie (ESV).",
+      "witnessesCompared": [
+        "1QIsaᵃ Col. 44 (c. 125 a. C.)",
+        "1QIsaᵇ (c. 50 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "isaiah:61:1": {
+      "headline": "1QIsaᵃ y la línea griega que Jesús citó en Nazaret",
+      "whatToObserveInImages": "Compara 1QIsaᵃ Col. 49 (c. 125 a. C.) con el Códice de Leningrado fol. 243v (1008 d. C.): ambos manuscritos hebreos leen de forma idéntica desde «רוח אדני יהוה עלי» («El Espíritu del Señor DIOS está sobre mí») hasta «la apertura de la prisión a los que están atados».",
+      "textualInsight": "Tanto los manuscritos de Qumrán como los masoréticos conservan la línea exacta en hebreo («la apertura de la prisión/los ojos a los cautivos»). La Septuaginta tradujo ese modismo como «recuperación de la vista a los ciegos» (τυφλοῖς ἀνάβλεψιν), lo cual Lucas 4:18 conserva cuando Jesús lee el rollo de Isaías en la sinagoga de Nazaret.",
+      "whatItMeans": "Comparar el rollo de Isaías de Qumrán con la Septuaginta muestra cómo los lectores judíos del primer siglo entendían la imaginería de «apertura» de Isaías tanto como sanidad física y liberación espiritual.",
+      "witnessesCompared": [
+        "1QIsaᵃ Col. 49 (c. 125 a. C.)",
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta (Lucas 4:18)"
+      ]
+    },
+    "jeremiah:29:11": {
+      "headline": "Una amada promesa en medio de dos ediciones de Jeremías",
+      "whatToObserveInImages": "En el Códice de Leningrado fol. 261v, nota la limpia disposición de tres columnas de Jeremías 29:11 («כי אנכי ידעתי את המחשבת...» — «Porque yo sé los pensamientos que tengo acerca de vosotros») flanqueada por notas al margen masoréticas que cuentan palabras raras.",
+      "textualInsight": "El libro de Jeremías en su conjunto circuló en dos ediciones antiguas: una edición hebrea más corta (atestiguada por los fragmentos de Qumrán 4QJerᵇ y 4QJerᵈ y traducida en la Septuaginta, aproximadamente una séptima parte más corta) y la edición masorética más completa. Sorprendentemente, el capítulo 29:11 en sí mismo aparece en ambas ediciones con la misma promesa de paz y un futuro (más corto solo por variaciones menores en los títulos de los versículos circundantes).",
+      "whatItMeans": "Incluso en el libro del Antiguo Testamento con las diferencias estructurales más amplias entre las ediciones griega y hebrea, esta preciada promesa de esperanza se mantiene firmemente atestiguada.",
+      "witnessesCompared": [
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "4QJerᵇ / 4QJerᵈ"
+      ]
+    },
+    "ezekiel:37:3": {
+      "headline": "¿Huesos secos antes o después de Gog? El orden del Papiro 967",
+      "whatToObserveInImages": "En el Códice de Leningrado fol. 296r, Ezequiel 37 («¿Vivirán estos huesos?») sigue directamente después de la promesa de un nuevo corazón en el capítulo 36. En nuestro testigo griego más antiguo de Ezequiel, el Papiro Chester Beatty IX–X (Rahlfs 967, c. 200 d. C.), ¡los capítulos 38–39 preceden al capítulo 37!",
+      "textualInsight": "Mientras que la redacción de Ezequiel 37:3 en sí misma se mantiene estable entre los testigos hebreos (MasEzek en Masada, Leningrado) y griegos, el Papiro 967 revela que una temprana edición griega pre-cristiana omitió 36:23b–38 y colocó el Valle de los Huesos Secos (cap. 37) después de la batalla de Gog (caps. 38–39), vinculando la resurrección directamente con la liberación final de Israel.",
+      "whatItMeans": "Ver el Papiro 967 junto con el Códice de Leningrado ilumina cómo los escribas a veces agrupaban las visiones proféticas temáticamente mientras dejaban las visiones mismas intactas.",
+      "witnessesCompared": [
+        "Papiro Chester Beatty IX–X (Rahlfs 967, c. 200 d. C.)",
+        "MasEzek (c. 50 a. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "daniel:7:13": {
+      "headline": "El «Hijo del Hombre» en arameo confirmado en Qumrán",
+      "whatToObserveInImages": "En el Códice de Leningrado fol. 444r, lee la frase en arameo «כבר אנש» («como un hijo de hombre») cerca de la parte superior de la columna, escrita exactamente en la misma escritura aramea cuadrada utilizada para el hebreo, con puntos vocálicos masoréticos añadidos.",
+      "textualInsight": "Ocho rollos de Daniel de Qumrán (4QDanᵃ⁻ᵉ, 1QDanᵃ⁻ᵇ, pap6QDan) —algunos copiados apenas una generación después de los eventos de Antíoco Epífanes— conservan el cambio de Daniel del hebreo al arameo en 2:4b–7:28 y confirman la redacción de «uno como un hijo de hombre» que viene con las nubes del cielo (aunque la traducción del griego antiguo tiene una famosa variante preposicional «como el Anciano de Días» en una familia de manuscritos).",
+      "whatItMeans": "Los fragmentos de Daniel de Qumrán anclan el título en arameo que Jesús usó más a menudo para sí mismo, mostrando que circulaba en Judea mucho antes del Nuevo Testamento.",
+      "witnessesCompared": [
+        "4QDanᵃ (c. 50 a. C.)",
+        "Papiro Chester Beatty IX–X (c. 200 d. C.)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "habakkuk:2:4": {
+      "headline": "«Su fidelidad» frente a «Mi fidelidad» en 1QpHab",
+      "whatToObserveInImages": "En el Códice de Leningrado fol. 316v, la palabra final de Habacuc 2:4 termina con un sufijo de tercera persona: «באמונתו» («por su fidelidad / fe»). En el Pesher de Habacuc de Qumrán (1QpHab, Col. VIII), el comentarista cita el versículo y lo aplica directamente a la lealtad hacia el Maestro de Justicia.",
+      "textualInsight": "Leningrado y 1QpHab leen ambos «por su fe(fidelidad)» (emunato en hebreo), mientras que la Septuaginta lee «por mi fidelidad» (ἐκ πίστεώς μου, cambiando la waw final ו por yod י), y Pablo en Romanos 1:17 y Gálatas 3:11 lo cita sin ningún pronombre («el justo vivirá por la fe») para resaltar la confianza en la promesa de Dios.",
+      "whatItMeans": "Comparar 1QpHab, Leningrado y Pablo muestra cómo una rica palabra hebrea (emunah —«confianza firme / fidelidad»—) sirvió de puente entre el comentario de Qumrán y el corazón del evangelio del Nuevo Testamento.",
+      "witnessesCompared": [
+        "Pesher de Habacuc 1QpHab (c. 25 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "malachi:4:2": {
+      "headline": "Capítulo 3:20 en hebreo y las listas masoréticas del final del rollo",
+      "whatToObserveInImages": "Mira el Códice de Leningrado fol. 326r: verás los versículos finales de Malaquías (etiquetados como 3:19–24 en las Biblias hebreas, que las Biblias en inglés numeran como 4:1–6), seguidos inmediatamente por ordenadas listas estadísticas masoréticas que cuentan los versículos y el punto medio de los Doce Profetas.",
+      "textualInsight": "La redacción de Malaquías 4:2 («el sol de justicia se levantará con salud en sus alas») es estable a través de los fragmentos de Qumrán (4QXIIᵃ, 4QXIIᶜ), la Septuaginta y el Códice de Leningrado. Solo difiere el límite del capítulo: las divisiones de capítulos latinas medievales separaron los últimos seis versículos como el «Capítulo 4», mientras que los manuscritos hebreos los mantienen dentro del Capítulo 3.",
+      "whatItMeans": "Los números de capítulos y versículos son útiles marcadores añadidos más de un milenio después de que la Biblia fuera escrita, y no forman parte de la tinta original en el rollo.",
+      "witnessesCompared": [
+        "4QXIIᵃ (c. 150 a. C.)",
+        "Códice de Leningrado fol. 326r (1008 d. C.)",
+        "Septuaginta"
+      ]
+    },
+    "joshua:8:30": {
+      "headline": "4QJoshᵃ traslada la escena del altar cuatro capítulos antes",
+      "whatToObserveInImages": "En el Códice de Leningrado, Josué 8:30 («Entonces Josué edificó un altar en el monte Ebal») se encuentra justo después de la derrota de Hai, mientras que nuestro testigo más antiguo, 4QJoshᵃ (c. 100 a. C.), coloca esta misma ceremonia inmediatamente después de Josué 4:18, tan pronto como Israel cruza el Jordán.",
+      "textualInsight": "Nota cómo tres tradiciones antiguas ubican este pasaje en tres lugares diferentes: 4QJoshᵃ lo sitúa antes del capítulo 5, el Texto Masorético lo sitúa después de 8:29, y la Septuaginta lo sitúa después de 9:2. Los tres conservan la misma ceremonia de renovación del pacto, dispuesta de manera diferente por los antiguos editores.",
+      "whatItMeans": "4QJoshᵃ nos ofrece un vistazo excepcional de cómo los rollos antiguos ocasionalmente organizaban un episodio histórico intacto en una coyuntura narrativa diferente.",
+      "witnessesCompared": [
+        "4QJoshᵃ (c. 100 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "judges:6:7": {
+      "headline": "4QJudgᵃ omite los versículos 7–10 y pasa directamente al llamado de Gedeón",
+      "whatToObserveInImages": "En el Códice de Leningrado, Jueces 6:7–10 registra a un profeta anónimo advirtiendo a Israel antes de que el ángel se encuentre con Gedeón en el v. 11. En el rollo 4QJudgᵃ de la Cueva 4 (c. 50 a. C.), el texto salta directamente del versículo 6 al versículo 11 sin los vv. 7–10.",
+      "textualInsight": "Los eruditos debaten si 4QJudgᵃ preserva una edición anterior y más corta de la historia de Gedeón antes de que se incorporara un discurso editorial posterior, o si el ojo de un amanuense de Qumrán omitió limpiamente un salto de párrafo. De cualquier modo, los versículos circundantes coinciden palabra por palabra.",
+      "whatItMeans": "Los pequeños fragmentos de Qumrán como 4QJudgᵃ ayudan a los historiadores a rastrear cómo se compilaron y preservaron los libros históricos de Israel.",
+      "witnessesCompared": [
+        "4QJudgᵃ (c. 50 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "1-samuel:11:1": {
+      "headline": "4QSamᵃ restaura el párrafo inicial faltante del capítulo 11",
+      "whatToObserveInImages": "En el Códice de Leningrado, Nahas el amonita aparece abruptamente en 1 Samuel 11:1 sin explicación. El antiguo rollo del Mar Muerto 4QSamᵃ (y el historiador Josefo) preservan un prólogo completo de cuatro oraciones que explica cómo Nahas ya les había sacado el ojo derecho a los vecinos de Galaad antes de llegar a Yabes de Galaad.",
+      "textualInsight": "Sin 4QSamᵃ, la exigencia de Nahas en 11:2 («sacaros a todos el ojo derecho») suena repentina e inexplicada. El rollo de Samuel de la Cueva 4 aporta los antecedentes exactos que se perdieron durante la copia hebrea temprana, mostrando por qué Nahas no había perdonado a nadie excepto a los 7000 fugitivos que huyeron a Yabes de Galaad.",
+      "whatItMeans": "Varias traducciones modernas (como la NRSV y la CSB, además de las notas al pie de la ESV) incluyen este párrafo recuperado de Qumrán para que los lectores puedan seguir la narrativa sin tropiezos.",
+      "witnessesCompared": [
+        "4QSamᵃ (c. 50 a. C.)",
+        "Josefo (Antigüedades 6.68–71)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "2-samuel:24:13": {
+      "headline": "¿Siete años de hambre o tres? 4QSamᵃ coincide con Crónicas",
+      "whatToObserveInImages": "En el Códice de Leningrado, Gad le ofrece a David «siete años de hambre» (2 Sam 24:13), mientras que el relato paralelo en 1 Crónicas 21:12 dice «tres años de hambre». ¡Tanto 4QSamᵃ como la Septuaginta dicen «tres años» aquí mismo en 2 Samuel!",
+      "textualInsight": "Un patrón simétrico de «tres años / tres meses / tres días» encaja con el pasaje paralelo en 1 Crónicas 21:12, y 4QSamᵃ demuestra que «tres años» figuraba en una copia hebrea temprana de Samuel, lo que significa que el número «sete» en el texto masorético posterior de Samuel probablemente se deslizó por un error de copista.",
+      "whatItMeans": "Aquí los Rollos del Mar Muerto y la Septuaginta resuelven una aparente contradicción entre Samuel y Crónicas, lo que lleva a la ESV y a varias biblias modernas a adoptar «tres años» directamente.",
+      "witnessesCompared": [
+        "4QSamᵃ (c. 50 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "job:13:15": {
+      "headline": "«No tengo esperanza» frente a «En él esperaré» (Kethib/Qere)",
+      "whatToObserveInImages": "En el Códice de Leningrado, las consonantes escritas de Job 13:15 forman la palabra «לא» (lo, «no»—«Aunque él me matare, no tengo esperanza»), mientras que la pequeña nota marginal masorética (Qere) dirige al lector a pronunciar la palabra de idéntica sonoridad «לו» («en él»—«en él esperaré»).",
+      "textualInsight": "En hebreo, לא («no») y לו («en/para él») suenan exactamente igual y difieren por una sola letra (álef frente a vav). Los masoretas preservaron el rígido texto escrito (Kethib) a la vez que registraron la lectura tradicional de esperanza (Qere) en el margen; una clásica preservación doble.",
+      "whatItMeans": "Ya sea que Job exprese una desesperación desafiante o una confianza terca, ambas posibilidades provienen directamente de los copistas judíos que preservaron dos formas antiguas de escuchar la misma línea.",
+      "witnessesCompared": [
+        "Kethib/Qere del Códice de Leningrado (1008 d. C.)",
+        "Septuaginta",
+        "Peshitta siriaca"
+      ]
+    },
+    "psalms:110:3": {
+      "headline": "«Montes santos» frente a «Vestiduras santas» (Dalet frente a Resh)",
+      "whatToObserveInImages": "En el Códice de Leningrado, observe las letras hebreas casi idénticas dalet (ד) y resh (ר) en «בהדרי־קדש» («en esplendores/vestiduras santas») frente a «בהררי־קדש» («sobre los montes de santidad»), que difieren únicamente por un pequeño saliente en la esquina.",
+      "textualInsight": "Algunos manuscritos hebreos, Símaco y Jerónimo leen «esplendores/vestiduras de santidad» (בהדרי), mientras que la línea masorética principal dice «montes santos» (בהררי), y la Septuaginta traduce la segunda mitad del versículo como «desde el vientre antes de la estrella de la mañana te engendré».",
+      "whatItMeans": "Observar cuán juntas están la dalet (ד) y la resh (ר) en la escritura hebrea cuadrada le permite ver de primera mano por qué los editores cuidadosos comparan múltiples familias de manuscritos.",
+      "witnessesCompared": [
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Otros manuscritos hebreos"
+      ]
+    },
+    "isaiah:21:8": {
+      "headline": "1QIsaᵃ corrige «león» por «vigía» (הרא frente a אריה)",
+      "whatToObserveInImages": "En la col. 17 de 1QIsaᵃ (c. 125 a. C.), el centinela en la torre es llamado «הרא» («el que vio / el vigía»), mientras que el Códice de Leningrado dice «אריה» («un león»), un intercambio de dos letras que desconcertó a los lectores antiguos.",
+      "textualInsight": "En el texto masorético de Leningrado, Isaías 21:8 dice torpemente: «Y un león clamó: Sobre la torre de vigilancia estoy...», ¡un animal extraño en una torre militar! 1QIsaᵃ y la Peshitta siriaca preservan «el vigía / vidente» (הרא), lo cual encaja perfectamente con el contexto del centinela.",
+      "whatItMeans": "Las traducciones modernas (ESV, NIV, NRSV, CSB) siguen aquí a 1QIsaᵃ y traducen «Entonces clamó el que vio [o el vigía]», acreditando a los Rollos del Mar Muerto en el margen.",
+      "witnessesCompared": [
+        "Gran Rollo de Isaías 1QIsaᵃ Col. 17 (c. 125 a. C.)",
+        "Peshitta siriaca",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "isaiah:45:2": {
+      "headline": "Dalet frente a Resh: «Lugares escabrosos» frente a «Montes»",
+      "whatToObserveInImages": "Compare la Col. 38 de 1QIsaᵃ con el Códice de Leningrado: 1QIsaᵃ dice «והררים» («y montes / lugares altos», con dos letras resh רר), mientras que Leningrado dice «והדורים» («lugares escabrosos/torcidos», con una dalet ד), difiriendo de nuevo por un diminuto trazo en la esquina.",
+      "textualInsight": "La palabra masorética hadurim no aparece en ninguna otra parte de la Biblia, mientras que «montes» (hararim) en 1QIsaᵃ y la Septuaginta tiene un claro sentido poético («Iré delante de ti y allanaré los montes»).",
+      "whatItMeans": "Ver que 1QIsaᵃ y la Septuaginta coinciden en «montes» proporciona a los traductores modernos un sólido respaldo antiguo para traducir con claridad la promesa de Ciro de despejar el camino.",
+      "witnessesCompared": [
+        "1QIsaᵃ Col. 38 (c. 125 a. C.)",
+        "Septuaginta",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "isaiah:49:24": {
+      "headline": "«Cautivos del tirano» restaurado por 1QIsaᵃ",
+      "whatToObserveInImages": "En la col. 41 de 1QIsaᵃ, busque «עריץ» («tirano / despiadado»), que coincide con el versículo 25 justo debajo de este, mientras que el Códice de Leningrado dice «צדיק» («un hombre justo»), creando un acertijo frente al versículo siguiente.",
+      "textualInsight": "Isaías 49:24 pregunta: «¿Será quitado el botín al valiente, o será rescatado el cautivo de un [justo / tirano]?». El versículo 25 responde inmediatamente usando la palabra «tirano» (עריץ). 1QIsaᵃ, el siriaco y la Vulgata también preservan «tirano» en el v. 24, lo que coincide con el paralelismo poético.",
+      "whatItMeans": "La ESV y la mayoría de las traducciones modernas adoptan directamente el «tirano» de 1QIsaᵃ para que el poema hebreo de dos líneas mantenga su simetría natural.",
+      "witnessesCompared": [
+        "1QIsaᵃ Col. 41 (c. 125 a. C.)",
+        "Peshitta siriaca",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "jeremiah:10:11": {
+      "headline": "Una polémica en arameo incrustada en un rollo hebreo",
+      "whatToObserveInImages": "En el Códice de Leningrado, Jeremías 10:11 parece escritura hebrea común, pero su idioma cambia a mitad de capítulo al arameo imperial («Los dioses que no hicieron los cielos y la tierra perecerán...»), confirmado en el 4QJerᵇ (c. 175 a. C.).",
+      "textualInsight": "Jeremías 10:11 es el único versículo de Jeremías escrito en arameo —el idioma internacional de Babilonia—, lo que daba a los exiliados una respuesta preparada para hablar con sus vecinos babilonios. Cabe destacar que el fragmento 4QJerᵇ de la Cueva 4 confirma que la edición más breve de Jeremías (que coincide con la Septuaginta y carece de los vv. 6-8 y 10) ya contenía este versículo en arameo.",
+      "whatItMeans": "Los antiguos rollos de Judea preservaron el cambio multilingüe exacto para que los exiliados pudieran responder a la idolatría en la propia lengua del imperio.",
+      "witnessesCompared": [
+        "4QJerᵇ (c. 175 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "jeremiah:33:14": {
+      "headline": "El pasaje faltante más largo en el Jeremías griego (vv. 14–26)",
+      "whatToObserveInImages": "En el Códice de Leningrado, Jeremías 33:14–26 promete un «Renuevo justo» del linaje de David y un pacto inquebrantable, pero los trece versículos están completamente ausentes en la Septuaginta (Códice Vaticano y Alejandrino).",
+      "textualInsight": "La omisión de 33:14–26 es la brecha continua más larga entre el Jeremías griego y el hebreo. La mayoría de los eruditos cree que la Septuaginta fue traducida de una edición hebrea anterior y más corta de Jeremías antes de que estos versículos (que hacen eco de los cap. 23:5–6) se unieran al capítulo 33 en la edición más completa preservada por los masoretas.",
+      "whatItMeans": "Esta comparación revela cómo los rollos proféticos fueron editados y preservados cuidadosamente a través de dos comunidades judías antiguas distintas.",
+      "witnessesCompared": [
+        "Códice de Leningrado (1008 d. C.)",
+        "Septuaginta (Códice Vaticano)"
+      ]
+    },
+    "ezekiel:36:25": {
+      "headline": "El Papiro 967 omite 36:23b–38 y reordena los huesos secos",
+      "whatToObserveInImages": "En el Códice de Leningrado, Ezequiel 36:25–26 («Esparciré sobre vosotros agua limpia... y os daré un corazón nuevo») conduce directamente al Valle de los Huesos Secos. En el Papiro Chester Beatty IX–X (c. 200 d. C.), los versículos 23b–38 faltan por completo, quizás debido a un giro accidental de página o a una edición griega anterior.",
+      "textualInsight": "Dado que todos los principales manuscritos hebreos y el resto de la tradición griega contienen los versículos 36:23b–38, la mayoría de los críticos textuales consideran que la brecha del Papiro 967 es una paráblepsis mecánica (salto visual) en un antepasado griego temprano donde los capítulos 38–39 también se encontraban antes del capítulo 37.",
+      "whatItMeans": "Comparar el Papiro 967 con otros testigos muestra cómo los eruditos distinguen un desliz aislado de un copista de una lectura generalizada.",
+      "witnessesCompared": [
+        "Papiro Chester Beatty IX–X (c. 200 d. C.)",
+        "Códice Vaticano",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "amos:9:12": {
+      "headline": "«Remonte de Edom» frente a «Resto de la humanidad» en Hechos 15",
+      "whatToObserveInImages": "En el Códice de Leningrado, Amós 9:12 dice «ירשו את שארית אדום» («para que posean el remanente de Edom»). Si cambias una letra hebrea (w por d) y añades las vocales de otra manera, obtienes la lectura de la Septuaginta: «para que el resto de la humanidad [אדם, Adán] busque [ידרשו] al Señor», ¡lo cual cita Jacobo en Hechos 15:17!",
+      "textualInsight": "En el hebreo sin puntuar, «Edom» (אדום) y «la humanidad/Adán» (אדם) comparten exactamente las mismas tres consonantes base, y «poseer» (ירשו) difiere por una sola letra de «buscar» (ידרשו). Los antiguos traductores griegos leyeron esas consonantes como una promesa universal para todas las naciones, y Lucas registra a Jacobo citando esa misma redacción griega en el Concilio de Jerusalén.",
+      "whatItMeans": "Ver cuán cerca se sitúan esas consonantes hebreas explica por qué el Antiguo Testamento en griego sonaba tan naturalmente acogedor para los creyentes gentiles en Hechos.",
+      "witnessesCompared": [
+        "MurXII (c. 125 d. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "malachi:2:16": {
+      "headline": "4QXIIᵃ frente al Texto Masorético sobre el divorcio",
+      "whatToObserveInImages": "En el Códice de Leningrado, Malaquías 2:16 dice famosamente «כי שנא שלח» (literalmente «Porque él/yo aborrece(o) el divorcio»). El Rollo del Mar Muerto 4QXIIᵃ (c. 150 a. C.) dice «כי אם שנא שלח» («Si la aborreces, despídela»), lo que coincide con la cláusula condicional de la Septuaginta.",
+      "textualInsight": "Las consonantes hebreas de Malaquías 2:16 son notoriamente comprimidas y ambiguas («él aborrece» frente a «yo aborrezco» frente a «si uno aborrece»). Los eruditos modernos examinan el 4QXIIᵃ, la Septuaginta y la puntuación masorética lado a lado para sopesar si el versículo condena el divorcio rotundamente o reprende el divorcio descuidado seguido de violencia.",
+      "whatItMeans": "Es por eso que las biblias cuidadosas en inglés imprimen ambas opciones abiertamente en sus notas a pie de página, porque el propio hebreo antiguo permite más de un análisis gramatical.",
+      "witnessesCompared": [
+        "4QXIIᵃ (c. 150 a. C.)",
+        "Septuaginta (Códice Vaticano)",
+        "Códice de Leningrado (1008 d. C.)"
+      ]
+    },
+    "matthew:6:13": {
+      "headline": "La doxología del Padrenuestro en el Sinaítico y el Vaticano",
+      "whatToObserveInImages": "Observe el Códice Sinaítico fol. 202v y el Códice Vaticano p. 1241 justo arriba: ambos manuscritos del siglo IV terminan el Padrenuestro limpiamente en «líbranos del mal» (ΑΠΟ ΤΟΥ ΠΟΝΗΡΟΥ), SIN «Porque tuyo es el reino, y el poder, y la gloria, por todos los siglos. Amén».",
+      "textualInsight": "Los papiros antiguos, el Sinaítico, el Vaticano, el Códice Bezae, la Vulgata latina y los primeros comentarios de la iglesia (Tertuliano, Orígenes, Cipriano) terminan Mateo 6:13 en «del mal». A medida que los cristianos oraban el Padrenuestro en la adoración —haciendo eco de la bendición de David en 1 Crónicas 29:11—, los escribas añadieron gradualmente la doxología final en los manuscritos bizantinos posteriores.",
+      "whatItMeans": "Las traducciones modernas omiten la doxología del texto principal (o la colocan en notas a pie de página) para reflejar la redacción original de Mateo, mientras que las iglesias todavía atesoran el rezar juntas esas palabras históricas de cierre.",
+      "witnessesCompared": [
+        "Códice Vaticano (c. 325–350 d. C.)",
+        "Códice Sinaítico (c. 350 d. C.)",
+        "Códice Bezae (c. 400 d. C.)"
+      ]
+    },
+    "matthew:17:21": {
+      "headline": "Un versículo tomado prestado de Marcos 9:29 por la memoria de los escribas",
+      "whatToObserveInImages": "Consulte el Códice Sinaítico y el Códice Vaticano: Mateo 17 salta directamente del versículo 20 («nada os será imposible») al versículo 22 («Estando ellos en Galilea»); el versículo 21 no está allí.",
+      "textualInsight": "El versículo 21 («Pero este género no sale sino con oración y ayuno») está ausente en el Sinaítico (mano original), el Vaticano y los primeros testigos egipcios y siríacos. Los copistas que conocían la historia paralela de Marcos (Marcos 9:29) casi con certeza escribieron esa frase memorable en el margen de Mateo, y los escribas posteriores la introdujeron en el texto.",
+      "whatItMeans": "Eliminar el v. 21 del texto principal de Mateo no quita la enseñanza de Jesús de la Biblia; ¡permanece exactamente donde pertenece en Marcos 9:29!",
+      "witnessesCompared": [
+        "Códice Vaticano (c. 325–350 d. C.)",
+        "Códice Sinaítico* (c. 350 d. C.)",
+        "Códice Bezae"
+      ]
+    },
+    "matthew:27:49": {
+      "headline": "Incluso el Vaticano y el Sinaítico tienen una adición armonizada",
+      "whatToObserveInImages": "Sorprendentemente, dentro del Códice Vaticano y el Códice Sinaítico en Mateo 27:49, los escribas insertaron una frase que dice: «Y otro, tomando una lanza, le horadó el costado, y salió agua y sangre», ¡antes de que Jesús muriera!",
+      "textualInsight": "Esa frase proviene de Juan 19:34 (donde la lanzada ocurre DESPUÉS de la muerte de Jesús). Aunque nuestros dos unciales más grandes del siglo IV comparten esta armonización temprana, el Códice Alejandrino, el Bezae y la mayoría de los testigos la omiten, lo que demuestra que los críticos textuales sopesan CADA manuscrito de manera crítica en lugar de seguir ciegamente a cualquier códice individual.",
+      "whatItMeans": "Ningún manuscrito antiguo es infalible; comparar cientos de copias de distintas regiones detecta incluso las primeras armonizaciones hechas por escribas bienintencionados.",
+      "witnessesCompared": [
+        "Códice Vaticano",
+        "Códice Sinaítico",
+        "Códice Alejandrino",
+        "Códice Bezae"
+      ]
+    },
+    "mark:1:1": {
+      "headline": "Falta del «Hijo de Dios» en las contracciones sagradas (Nomina Sacra)",
+      "whatToObserveInImages": "Observe el Códice Vaticano (p. 1277) frente al Códice Sinaítico (fol. 217v): en la escritura continua en MAYÚSCULAS sin espacios, el Vaticano presenta seis contracciones sagradas con barra superior («ΙΥ ΧΥ ΥΥ ΘΥ» — Jesucristo, Hijo de Dios), ¡mientras que el primer amanuense del Sinaítico escribió solo «ΙΥ ΧΥ» y un corrector añadió «ΥΥ ΘΥ» sobre la línea!",
+      "textualInsight": "Los primeros cristianos abreviaban los títulos sagrados (como ΙΗΣΟΥ ΧΡΙΣΤΟΥ ΥΙΟΥ ΘΕΟΥ → ΙΥ ΧΥ ΥΥ ΘΥ) con terminaciones -ΟΥ coincidentes. La vista de un copista podía saltar fácilmente desde ΧΥ directamente más allá de ΥΥ ΘΥ («salto visual» u homoioteleuton), lo que explica por qué la mano original del Sinaítico carecía de «Hijo de Dios» mientras que el Vaticano y la mayoría de los testigos lo preservan.",
+      "whatItMeans": "Observar esas diminutas abreviaturas de dos letras con barra superior en el Sinaítico y el Vaticano muestra de un vistazo tanto la reverencia de los copistas por los títulos de Cristo como la facilidad con la que ocurría un simple salto visual.",
+      "witnessesCompared": [
+        "Códice Vaticano p. 1277 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 217v (c. 350 d. C.)"
+      ]
+    },
+    "mark:16:8": {
+      "headline": "La famosa columna en blanco en el Códice Vaticano",
+      "whatToObserveInImages": "¡Mire a la derecha el Códice Vaticano (p. 1303)! En la columna central, Marcos termina abruptamente en «ΕΦΟΒΟΥΝΤΟ ΓΑΡ» («porque tenían miedo»), seguido de puntos decorativos y «ΚΑΤΑ ΜΑΡΚΟΝ», y toda la tercera columna está completamente EN BLANCO, ¡la única columna en blanco en todo el Nuevo Testamento del Vaticano!",
+      "textualInsight": "Normalmente, el Vaticano comienza el siguiente libro bíblico justo al inicio de la columna siguiente (como lo hace el Códice Sinaítico en el fol. 228r, iniciando Lucas inmediatamente después de Marcos 16:8). Al dejar una columna entera en blanco, el copista del siglo IV del Vaticano señaló que sabía de la existencia de finales más largos en otras copias, aunque decidió no incluirlos.",
+      "whatItMeans": "Esa columna de pergamino vacía es una de las pistas visuales más dramáticas en la erudición bíblica, ya que preserva ante sus ojos el final abrupto más antiguo del Evangelio de Marcos.",
+      "witnessesCompared": [
+        "Códice Vaticano p. 1303 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 228r (c. 350 d. C.)"
+      ]
+    },
+    "mark:16:9": {
+      "headline": "Dónde aparece Marcos 16:9–20 y dónde no",
+      "whatToObserveInImages": "En el Códice Sinaítico (fol. 228r) y el Vaticano (p. 1303), Marcos concluye limpiamente en 16:8 y pasa directamente a Lucas; los versículos 9–20 están ausentes. En contraste, el Códice Washingtoniano (c. 400 d. C.) y el Códice Alejandrino sí incluyen los vv. 9–20 (¡e incluso el Washingtoniano añade un párrafo único tras el v. 14!).",
+      "textualInsight": "Marcos 16:9–20 no se encuentra en nuestros dos manuscritos completos más antiguos de los Evangelios (Vaticano y Sinaítico), ni en los manuscritos siríacos y armenios tempranos, ni en los primeros comentaristas cristianos (Clemente, Orígenes, Eusebio). Por otro lado, códices posteriores del siglo V y padres de la iglesia como Ireneo (c. 180 d. C.) conocían el final largo, y un manuscrito preserva en su lugar un final más breve de dos frases.",
+      "whatItMeans": "Las Biblias colocan corchetes y notas claras alrededor de Marcos 16:9–20 para que cada lector sepa tanto que está ausente en nuestros manuscritos más antiguos como que ha sido valorado por la tradición de la Iglesia desde el siglo II.",
+      "witnessesCompared": [
+        "Códice Vaticano (termina en 16:8)",
+        "Códice Sinaítico (termina en 16:8)",
+        "Códice Washingtoniano (c. 400 d. C.)",
+        "Códice Alejandrino (c. 425 d. C.)"
+      ]
+    },
+    "luke:2:14": {
+      "headline": "«Paz, buena voluntad para con los hombres» frente a «Paz entre aquellos con quienes él se complace»",
+      "whatToObserveInImages": "Observe de cerca el Códice Vaticano (p. 1307) y el Códice Sinaítico (fol. 229v): al final mismo del cántico de los ángeles, ambos unciales del siglo IV terminan con una sigma final adicional («ΕΥΔΟΚΙΑΣ» — «de [su] buena voluntad»), y no con «ΕΥΔΟΚΙΑ» («buena voluntad»).",
+      "textualInsight": "Una única letra final sigma (Σ) separa la frase «paz, buena voluntad para con los hombres» (εὐδοκία, presente en copias bizantinas posteriores que respaldan la versión Reina-Valera tradicional) de «paz entre las personas de su favor / con quienes él se complace» (εὐδοκίας, presente en el Sinaítico, Vaticano, Alejandrino, Beza y la Vulgata latina).",
+      "whatItMeans": "Esa diminuta terminación de una sola letra en nuestras Biblias griegas más antiguas es la razón por la cual las traducciones modernas dicen «paz entre aquellos con quienes él se complace», coincidiendo con el querido himno latino Gloria in excelsis Deo.",
+      "witnessesCompared": [
+        "Códice Vaticano p. 1307 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 229v (c. 350 d. C.)",
+        "Códice Alejandrino"
+      ]
+    },
+    "luke:22:43": {
+      "headline": "Sudor como grandes gotas de sangre: marcado en el Sinaítico, ausente en el Vaticano",
+      "whatToObserveInImages": "En el Códice Sinaítico (fol. 244v), Lucas 22:43–44 («un ángel del cielo que le fortalecía... su sudor era como grandes gotas de sangre») está presente; ¡y observe los puntos y marcas marginales antiguos donde manos posteriores debatieron si debían eliminarlo o conservarlo! Mientras tanto, el 𝔓75 y el Códice Vaticano omiten los vv. 43–44.",
+      "textualInsight": "Los testigos alejandrinos tempranos (𝔓75, c. 200 d. C.; Vaticano; Alejandrino) carecen del ángel confortador y del sudor sangriento en Getsemaní, aunque escritores del siglo II como Justino Mártir (c. 155 d. C.) e Ireneo (c. 180 d. C.) ya los citan. Algunos eruditos piensan que los copistas ortodoxos omitieron los vv. 43–44 porque la idea de un ángel fortaleciendo a Jesús les resultaba desconcertante; otros creen que ingresaron en el texto de Lucas tempranamente a través de la tradición oral.",
+      "whatItMeans": "Debido a que la evidencia está sumamente equilibrada y es notablemente antigua, las ediciones críticas colocan Lucas 22:43–44 entre doble corchete, mientras que las Biblias modernas los conservan en el texto acompañados de una nota al pie sincera.",
+      "witnessesCompared": [
+        "Papiro 𝔓75 (c. 200 d. C.)",
+        "Códice Vaticano (omite)",
+        "Códice Sinaítico fol. 244v (incluye)",
+        "Códice Beza"
+      ]
+    },
+    "luke:23:34": {
+      "headline": "«Padre, perdónalos»: ausente en el 𝔓75 y el Vaticano, presente en el Sinaítico",
+      "whatToObserveInImages": "Compare el Códice Vaticano (p. 1347), que salta directamente desde «le crucificaron» hasta «y echaron suertes», con el Códice Sinaítico (fol. 245v), que preserva la oración de Jesús: «ΠΡ ΑΦΕΣ ΑΥΤΟΙΣ...» («Padre, perdónalos, porque no saben lo que hacen»), ¡empleando la contracción sagrada ΠΡ para «Padre»!",
+      "textualInsight": "La oración de Jesús desde la cruz está ausente en el Papiro 𝔓75 (c. 200 d. C.), en el Vaticano (B) y en el Códice Beza (D*), pero se encuentra presente en el Sinaítico original, el Códice Efremi, el latín antiguo y el siríaco antiguo, y ya es repetida por Hegesipo e Ireneo en el siglo II. Muchos eruditos sospechan que copistas con tendencias antijudías tempranas la omitieron; otros la consideran una adición oral temprana.",
+      "whatItMeans": "Ver al Vaticano y al Sinaítico en desacuerdo lado a lado explica por qué las ediciones críticas ponen la frase entre doble corchete mientras que las Biblias en inglés y español la conservan con una clara nota marginal.",
+      "witnessesCompared": [
+        "Papiro 𝔓75 (c. 200 d. C.)",
+        "Códice Vaticano p. 1347 (omite)",
+        "Códice Sinaítico fol. 245v (incluye)"
+      ]
+    },
+    "john:1:1": {
+      "headline": "Scriptio Continua y Nomina Sacra a lo largo de tres siglos",
+      "whatToObserveInImages": "Deslice a través del 𝔓66 (c. 200 d. C.), el Códice Vaticano (p. 1349), el Códice Sinaítico (fol. 247r) y el Códice Beza: cada testigo escribe en griego mayúsculas continuo SIN espacios entre las palabras (ΕΝΑΡΧΗΗΝΟΛΟΓΟΣ), ¡y contrae «Dios» al nomen sacrum de dos letras «ΘΣ» / «ΘΝ» con una barra superior!",
+      "textualInsight": "A pesar de abarcar Egipto y el Mediterráneo en general desde alrededor del 200 d. C. hasta el 400 d. C., el 𝔓66, el 𝔓75, el Vaticano, el Sinaítico y el Beza coinciden palabra por palabra en la proclamación inicial del Evangelio de Juan: «En el principio era el Verbo, y el Verbo era con Dios, y el Verbo era Dios».",
+      "whatItMeans": "Deslizarse a través de cuatro fotografías antiguas de Juan 1:1 permite ver con los propios ojos cuán notablemente estable es el comienzo del Evangelio de Juan y cómo los primeros copistas honraron visualmente a «Dios» mediante contracciones sagradas.",
+      "witnessesCompared": [
+        "Papiro 𝔓66 (c. 200 d. C.)",
+        "Códice Vaticano p. 1349 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 247r (c. 350 d. C.)",
+        "Códice Beza (c. 400 d. C.)"
+      ]
+    },
+    "john:1:18": {
+      "headline": "«El único Dios» (ΘΣ) frente a «El único Hijo» (ΥΣ)",
+      "whatToObserveInImages": "Observe el Códice Vaticano (p. 1350) y el Códice Sinaítico (fol. 247r): ambos unciales del siglo IV contraen «Dios» en el nomen sacrum de dos letras «ΘΣ» dentro de la frase «ΜΟΝΟΓΕΝΗΣ ΘΣ» («el único Dios»), difiriendo por una sola letra de «ΥΣ» («Hijo») en manuscritos posteriores.",
+      "textualInsight": "Nuestros testigos alejandrinos más antiguos (𝔓66, 𝔓75, Sinaítico*, Vaticano, Efremi*) leen μονογενὴς θεός («el Dios único, que está en el seno del Padre»), mientras que el Códice Alejandrino y la gran mayoría de los manuscritos bizantinos posteriores leen ὁ μονογενὴς υἱός («el Hijo único», en consonancia con Juan 3:16). Debido a que ΘΣ y ΥΣ se veían muy similares como contracciones de dos letras, los copistas podían asimilar fácilmente el término más inusual «único Dios» al más familiar «único Hijo».",
+      "whatItMeans": "Las copias griegas más antiguas preservan una de las declaraciones más audaces sobre la deidad de Jesús en el Nuevo Testamento, razón por la cual las traducciones modernas dicen «el único Dios» (o «Dios, el unigénito») y anotan «único Hijo» al margen.",
+      "witnessesCompared": [
+        "Papiros 𝔓66 y 𝔓75 (c. 200 d. C.)",
+        "Códice Vaticano p. 1350 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 247r (c. 350 d. C.)",
+        "Códice Alejandrino (c. 425 d. C.)"
+      ]
+    },
+    "john:3:16": {
+      "headline": "Estabilidad inquebrantable en el versículo más citado del evangelio",
+      "whatToObserveInImages": "En el Códice Vaticano p. 1352 y el Códice Sinaítico fol. 248r, note la nítida prosa uncial de tres y cuatro columnas con contracciones sagradas («ΘΣ» para Dios, «ΥΝ» para Hijo) y cero marcas de corrección marginal; ambos manuscritos coinciden hasta la última letra.",
+      "textualInsight": "Juan 3:16 se conserva en 𝔓66 (c. 200 d. C.), 𝔓75 (c. 200 d. C.), Sinaítico, Vaticano, Alejandrino y miles de copias posteriores prácticamente sin ninguna variación textual significativa (solo detalles menores de ortografía o de artículos en manuscritos tardíos). La palabra griega monogenēs («unigénito / único») es idéntica en todos los testigos antiguos.",
+      "whatItMeans": "El versículo más famoso del Nuevo Testamento no tiene ni una sola palabra disputada; se mantiene firme desde los papiros egipcios del siglo II hasta todas las traducciones actuales.",
+      "witnessesCompared": [
+        "Papiros 𝔓66 y 𝔓75 (c. 200 d. C.)",
+        "Códice Vaticano p. 1352",
+        "Códice Sinaítico fol. 248r"
+      ]
+    },
+    "john:5:4": {
+      "headline": "El ángel que agita el agua: Ausente en las copias más antiguas",
+      "whatToObserveInImages": "En el Códice Sinaítico y el Códice Vaticano (así como en 𝔓66 y 𝔓75), Juan 5 salta directamente de la multitud enferma en el v. 3a («que esperaban el movimiento del agua» también está ausente en B/𝔓66/𝔓75) al hombre paralítico en el v. 5; el versículo 4 no está allí.",
+      "textualInsight": "El versículo 4 explica la creencia local de que un ángel agitaba el estanque de Betesda y sanaba a la primera persona que entraba. Debido a que está ausente en 𝔓66, 𝔓75, el Sinaítico, el Vaticano y el Códice Bezae (y muestra una concentración inusualmente alta de palabras no joánicas), los eruditos coinciden en que comenzó como una nota marginal explicativa sobre por qué el inválido necesitaba que alguien lo metiera en el agua (v. 7).",
+      "whatItMeans": "Omitir el versículo 4 en las traducciones modernas hace visible el salto en la numeración (v. 3 → v. 5) para que los lectores vean de inmediato dónde ingresó alguna vez una útil nota al pie antigua en el texto.",
+      "witnessesCompared": [
+        "Papiros 𝔓66 y 𝔓75 (c. 200 d. C.)",
+        "Códice Vaticano",
+        "Códice Sinaítico",
+        "Códice Alejandrino"
+      ]
+    },
+    "john:7:53": {
+      "headline": "La mujer atrapada en adulterio: Ausente antes del Códice Bezae",
+      "whatToObserveInImages": "En el Códice Sinaítico y el Códice Vaticano, a Juan 7:52 («Ningún profeta surge de Galilea») le sigue en la misma línea Juan 8:12 («Nuevamente Jesús les habló, diciendo: “Yo soy la luz del mundo”»); no hay rastro de 7:53–8:11 en ninguna parte de la columna.",
+      "textualInsight": "Juan 7:53–8:11 (la Perícopa de la Adúltera) no se encuentra en nuestros papiros más antiguos (𝔓66, 𝔓75), ni en el Sinaítico, Vaticano, Alejandrino, Efrremi, Washingtonianus ni en los primeros padres griegos. Aparece por primera vez en el Códice Bezae (c. 400 d. C.) y en copias medievales posteriores; algunas de las cuales lo marcan con asteriscos u óbelos, lo ubican al final de Juan ¡o incluso lo insertan después de Lucas 21:38!",
+      "whatItMeans": "La mayoría de los eruditos creen que esta historia profundamente compasiva de Jesús es un auténtico recuerdo oral temprano sobre él, conservado por la tradición de la iglesia aunque no formaba parte originalmente del rollo escrito de Juan.",
+      "witnessesCompared": [
+        "Papiros 𝔓66 y 𝔓75 (omiten)",
+        "Códice Vaticano y Sinaítico (omiten)",
+        "Códice Bezae (c. 400 d. C., incluye)"
+      ]
+    },
+    "john:8:1": {
+      "headline": "Una historia flotante en los manuscritos antiguos de los evangelios",
+      "whatToObserveInImages": "Observe el espacio en el Códice Sinaítico y el Códice Vaticano: ninguno de los códices del siglo IV contiene Juan 8:1–11 («Jesús fue al Monte de los Olivos... El que esté sin pecado...»).",
+      "textualInsight": "Cuando los escribas finalmente añadieron Juan 7:53–8:11 en los manuscritos a partir del siglo V, su redacción varió más salvajemente que la de casi cualquier otro párrafo de los Evangelios, y una familia de manuscritos medievales lo colocó en Lucas en lugar de en Juan. Ambos hechos son características clásicas de una historia independiente insertada posteriormente en el Evangelio de Juan.",
+      "whatItMeans": "Los corchetes y notas alrededor de 7:53–8:11 permiten a los lectores atesorar la misericordia de Jesús («Ni yo te condeno; vete, y desde ahora no peques más») al tiempo que comprenden su singular trayectoria manuscrita.",
+      "witnessesCompared": [
+        "Códice Vaticano y Sinaítico (omiten)",
+        "Códice Bezae (c. 400 d. C.)",
+        "Minúsculas de las familias 1 y 13"
+      ]
+    },
+    "john:18:31": {
+      "headline": "𝔓52 Recto: Nuestro fragmento más antiguo conservado del Nuevo Testamento",
+      "whatToObserveInImages": "Compare el Papiro 𝔓52 Recto (c. 125 d. C.), del tamaño de una tarjeta de crédito, con el Códice Vaticano p. 1377 y el Códice Sinaítico fol. 258v arriba: en el frente rasgado de la hoja de papiro egipcio, letras literales mayúsculas y audaces deletrean «...ΟΙ ΙΟΥΔΑΙΟΙ ΗΜΕΙΝ ΟΥΚ ΕΞΕΣΤΙΝ ΑΠΟΚΤΕΝΑΙ...» («Los judíos le dijeron: “A nosotros no nos es lícito dar muerte a nadie”»).",
+      "textualInsight": "Copiado dentro de aproximadamente una generación de la vida de Juan, el Papiro Rylands 𝔓52 demuestra dos enormes hechos históricos a la vez: el Evangelio de Juan ya circulaba en el Egipto provincial a principios del siglo II, ¡y los cristianos ya estaban usando el códice en hojas (escrito tanto en el frente como en el dorso) en lugar de un rollo! Sus letras supervivientes coinciden estrechamente con el Vaticano y el Sinaítico.",
+      "whatItMeans": "Midiendo apenas 3,5 por 2,5 pulgadas, el 𝔓52 le permite mirar directamente el fragmento más antiguo conservado del Nuevo Testamento, coincidiendo palabra por palabra con nuestros códices del siglo IV.",
+      "witnessesCompared": [
+        "Papiro 𝔓52 Recto (c. 125 d. C.)",
+        "Códice Vaticano p. 1377 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 258v (c. 350 d. C.)"
+      ]
+    },
+    "john:18:37": {
+      "headline": "𝔓52 Verso: «Para esto he nacido» al reverso de la hoja",
+      "whatToObserveInImages": "Voltee al reverso (Verso) del Papiro 𝔓52 justo arriba, junto al Vaticano p. 1377 y el Sinaítico fol. 258v: sobre las fibras verticales del papiro, distinga «ΕΙΣ ΤΟΥΤΟ ΓΕΓΕΝΝΗΜΑΙ» («Para este propósito he nacido») y «ΑΛΗΘΕΙΑ» («verdad»), con un inusual doble deletreo «ΕΙΣ ΤΟΥΤΟΥ» (eis toutou) por parte del escriba del siglo II.",
+      "textualInsight": "Debido a que el 𝔓52 contiene Juan 18:31–33 en el frente y 18:37–38 en el dorso, sabemos que provenía de una página de códice encuadernada, y el fragmento superviviente del v. 37 coincide con nuestros manuscritos del siglo IV, excepto por un ligero desliz ortográfico fonético (una υ extra en τουτο) y un recuento de espacios abreviado que sugiere que «al mundo» pudo haberse escrito una sola vez.",
+      "whatItMeans": "Incluso un pequeño papiro provincial del siglo II confirma que el testimonio de Jesús sobre la verdad ante Pilato estuvo en el Evangelio de Juan desde las primeras décadas.",
+      "witnessesCompared": [
+        "Papiro 𝔓52 Verso (c. 125 d. C.)",
+        "Códice Vaticano p. 1377 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 258v (c. 350 d. C.)"
+      ]
+    },
+    "acts:8:37": {
+      "headline": "La confesión del etíope: Ausente en el Vaticano y el Sinaítico",
+      "whatToObserveInImages": "Mire el Códice Vaticano y el Códice Sinaítico en Hechos 8: ambos códices del siglo IV pasan directamente del v. 36 («¿Qué impide que sea bautizado?») al v. 38 («Y mandó parar el carro»); no hay versículo 37.",
+      "textualInsight": "El versículo 37 («Y Felipe dijo: “Si crees de todo corazón, bien puedes”. Respondiendo, dijo: “Creo que Jesucristo es el Hijo de Dios”») no se encuentra en el 𝔓45, Vaticano, Sinaítico, Alejandrino, Efrremi y la mayoría bizantina. Aparece por primera vez en manuscritos bilingües occidentales del siglo VI (como el Códice Laudianus) como una confesión bautismal litúrgica añadida para explicar por qué Felipe lo bautizó inmediatamente.",
+      "whatItMeans": "Dejar el v. 37 en una nota al pie (como hacen las traducciones modernas) preserva el texto más antiguo de Hechos a la vez que honra una confesión cristiana primitiva que ya hace eco de la fe de los apóstoles.",
+      "witnessesCompared": [
+        "Papiro 𝔓45 (c. 250 d. C., omite)",
+        "Códice Vaticano y Sinaítico (omiten)",
+        "Códice Laudianus (siglo VI, incluye)"
+      ]
+    },
+    "romans:5:1": {
+      "headline": "Una vocal griega: «Tenemos paz» frente a «Tengamos paz»",
+      "whatToObserveInImages": "En el Códice Vaticano p. 1449 y el Códice Sinaítico fol. 262v arriba, note la omega (Ω) en lugar de la ómicron (Ο) en «ΕΙΡΗΝΗΝ ΕΧΩΜΕΝ» («tengamos paz»); dos letras O griegas que sonaban prácticamente idénticas cuando se leían en voz alta en el mundo romano.",
+      "textualInsight": "A pesar de que Sinaítico*, Vaticano*, Alejandrino, Efrremi y Bezae escriben la O larga (ἔχωμεν, «tengamos paz»), Pablo está resumiendo una realidad establecida («Justificados, pues, por la fe, tenemos [ἔχομεν] paz para con Dios»). Como la O larga y la O corta griegas se fusionaron en la pronunciación, los escribas que copiaban al oído escribieron fácilmente la exhortación en lugar de la afirmación.",
+      "whatItMeans": "Este es un ejemplo de manual en el que el contexto interno y la lógica de Pablo llevan a las traducciones modernas a preferir «tenemos paz», a la vez que consignan de manera transparente en una nota al pie la ortografía uncial del siglo IV.",
+      "witnessesCompared": [
+        "Códice Vaticano p. 1449 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 262v (c. 350 d. C.)",
+        "Códice Bezae (c. 400 d. C.)"
+      ]
+    },
+    "romans:8:1": {
+      "headline": "«Ninguna condenación»: Cláusula final posterior tomada del v. 4",
+      "whatToObserveInImages": "En el Códice Vaticano p. 1452 y el Códice Sinaítico fol. 263v, Romanos 8:1 termina de manera precisa en «los que están en Cristo Jesus» (ΤΟΙΣ ΕΝ ΧΩ ΙΥ); observe las contracciones sagradas ΧΩ ΙΥ con líneas superiores, y NINGUNA cláusula final adicional después de ellas.",
+      "textualInsight": "Los manuscritos bizantinos posteriores (y la Versión del Rey Jacobo) añaden «los que no andan conforme a la carne, sino conforme al Espíritu» al final de Romanos 8:1. Sin embargo, nuestros testigos más antiguos (Sinaítico*, Vaticano, Beza*, Claromontano*, copto) lo omiten, lo que muestra que un copista hizo eco accidentalmente del versículo 4 directamente en el versículo 1.",
+      "whatItMeans": "Leer el final original más corto de Pablo resalta la claridad incondicional de su declaración inicial: ahora no hay condenación para los que están en Cristo Jesús.",
+      "witnessesCompared": [
+        "Códice Vaticano p. 1452 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 263v (c. 350 d. C.)",
+        "Texto mayoritario bizantino"
+      ]
+    },
+    "romans:8:28": {
+      "headline": "¿«Todas las cosas ayudan a bien» o «Dios obra todas las cosas»?",
+      "whatToObserveInImages": "Compare el Códice Vaticano p. 1453 (que incluye la contracción sagrada «Ο ΘΣ» —«Dios»— después de «ayudan a bien») con el Códice Sinaítico fol. 264r (que omite «Dios» aquí, leyendo simplemente «todas las cosas ayudan a bien»).",
+      "textualInsight": "En griego, el verbo συνεργεῖ («ayuda a bien» u «obra conjuntamente») puede tener como sujeto ya sea a «todas las cosas» o a «Dios». El Papiro 𝔓46 (c. 200 d. C.), el Vaticano y el Alejandrino incluyen explícitamente a «Dios» (ὁ θεός) —«Dios obra todas las cosas juntamente para bien»—, mientras que el Sinaítico y los manuscritos posteriores omiten a «Dios», produciendo el clásico «todas las cosas ayudan a bien».",
+      "whatItMeans": "Ambas lecturas proclaman la providencia de Dios; traducciones modernas como la NVI y la ESV señalan la lectura de 𝔓46/Vaticano («Dios obra todas las cosas...») directamente en sus notas a pie de página.",
+      "witnessesCompared": [
+        "Papiro 𝔓46 (c. 200 d. C.)",
+        "Códice Vaticano p. 1453 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 264r (c. 350 d. C.)"
+      ]
+    },
+    "1-corinthians:13:3": {
+      "headline": "«Para ser quemado» vs. «Para que pueda gloriarme» (Θ vs. Χ)",
+      "whatToObserveInImages": "Mire la parte inferior de la columna central en el Códice Vaticano p. 1472 justo arriba: en unciales claros se lee «ΙΝΑ ΚΑΥΧΗΣΩΜΑΙ» («para que pueda gloriarme») con una kappa-upsilon-chi (Χ), y NO el posterior «ΚΑΥΘΗΣΩΜΑΙ» («para ser quemado») con una theta (Θ).",
+      "textualInsight": "Solo una letra separa los dos finales posibles de Pablo: καυχήσωμαι («para que pueda gloriarme», atestiguado por el Papiro 𝔓46 c. 200 d. C., el Sinaítico, el Vaticano y el 1739) frente a καυθήσωμαι («para ser quemado», en el Efraemi, el Claromontano y copias bizantinas). Los copistas posteriores que vivieron después de los martirios o que no estaban familiarizados con la relación de Pablo con la jactancia (1 Co 1:31; 9:15) probablemente cambiaron la Χ por la Θ.",
+      "whatItMeans": "Las ediciones críticas como el NA28 imprimen «para que pueda gloriarme», mientras que las Biblias en inglés y español adoptan la jactancia o mantienen lo tradicional «para ser quemado» con una nota a pie de página.",
+      "witnessesCompared": [
+        "Papiro 𝔓46 (c. 200 d. C.)",
+        "Códice Vaticano p. 1472 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 272r (c. 350 d. C.)",
+        "Códice Efraemi (c. 450 d. C.)"
+      ]
+    },
+    "ephesians:1:1": {
+      "headline": "¿Dirección en blanco? Se omite «en Éfeso» en las copias más antiguas",
+      "whatToObserveInImages": "Consulte el Códice Vaticano p. 1493 y el Códice Sinaítico fol. 280v arriba: en la primera línea de la carta, ambas manos originales dicen «ΤΟΙΣ ΑΓΙΟΙΣ ΤΟΙΣ ΟΥΣΙΝ ΚΑΙ ΠΙΣΤΟΙΣ» («a los santos que son [ ___ ] y fieles»), omitiendo «en Éfeso» (ΕΝ ΕΦΕΣΩ), ¡que correctores posteriores apretaron en el margen!",
+      "textualInsight": "El Papiro 𝔓46 (c. 200 d. C.), el Sinaítico* y el Vaticano* omiten «en Éfeso», creando un vacío gramatical justo donde pertenece el nombre de una ciudad («que son ___ y fieles»). Ese detalle sorprendente respalda la perspectiva académica de que Efesios circuló originalmente como una carta circular entre las iglesias asiáticas, y los mensajeros leían en voz alta el nombre de cada congregación.",
+      "whatItMeans": "Ver el vacío en el 𝔓46, el Vaticano y el Sinaítico ayuda a explicar por qué Pablo escribe a creyentes cuyos rostros no todos conocía personalmente; la carta fue escrita para ser ampliamente compartida entre las iglesias.",
+      "witnessesCompared": [
+        "Papiro 𝔓46 (c. 200 d. C.)",
+        "Códice Vaticano p. 1493* (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 280v* (c. 350 d. C.)"
+      ]
+    },
+    "1-timothy:3:16": {
+      "headline": "Vea a un copista posterior cambiar «El que» (ΟΣ) por «Dios» (ΘΣ)",
+      "whatToObserveInImages": "¡Haga zoom en la vista cercana del Códice Sinaítico fol. 294v justo arriba! En la línea 3, se pueden VER literalmente las letras del copista original del siglo IV «ΟΣ» («El que fue manifestado en la carne») y la línea curva de un diminuto corrector medieval dentro de la Ο más una barra arriba para convertir ΟΣ en «ΘΣ» («Dios»).",
+      "textualInsight": "Debido a que el Códice Vaticano perdió sus páginas finales después de Hebreos 9:14 y el Papiro 𝔓46 carece de las Pastorales, el Sinaítico, el Alejandrino y el Efraemi son cruciales aquí: los tres escribieron originalmente ΟΣ («El que», coincidiendo con las primeras cláusulas relativas hímnicas como Col 1:15). Solo siglos después los copistas agregaron los dos trazos que convirtieron a ΟΣ en la contracción sagrada ΘΣ («Dios»).",
+      "whatItMeans": "El versículo todavía celebra la encarnación de Cristo de principio a fin («manifestado en carne, justificado en el Espíritu...»), y el Sinaítico permite presenciar el trazo de tinta exacto en el que un corrector posterior alteró una sola letra.",
+      "witnessesCompared": [
+        "Códice Sinaítico fol. 294v* (c. 350 d. C.)",
+        "Códice Alejandrino* (c. 425 d. C.)",
+        "Códice Efraemi* (c. 450 d. C.)"
+      ]
+    },
+    "hebrews:2:9": {
+      "headline": "«Por la gracia de Dios» vs. «Aparte de Dios»",
+      "whatToObserveInImages": "En el Códice Vaticano p. 1513 y el Códice Sinaítico fol. 289r arriba, ambos manuscritos leen claramente «ΧΑΡΙΤΙ ΘΥ» («por la gracia de Dios») con la contracción sagrada ΘΥ, a diferencia de unos pocos testigos raros y citas patrísticas que dicen «ΧΩΡΙΣ ΘΥ» («aparte de Dios»).",
+      "textualInsight": "En griego, χάριτι θεοῦ («por la gracia de Dios», respaldado por el Papiro 𝔓46, el Sinaítico, el Vaticano, el Alejandrino y el Beza) difiere por solo unas pocas letras de χωρὶς θεοῦ («aparte de Dios», atestiguado en dos minúsculas griegas y citado por Orígenes, Jerónimo y escritores sirios). Algunos eruditos sospechan que se coló una glosa marginal sobre 1 Corintios 15:27 («todo sujeto excepto Dios»), o viceversa.",
+      "whatItMeans": "Prácticamente todas las Biblias modernas imprimen «por la gracia de Dios» respaldado por nuestro papiro y unciales más antiguos, mientras señalan en la nota al pie la sorprendente variante «aparte de Dios» (que hace eco del grito de abandono de Cristo).",
+      "witnessesCompared": [
+        "Papiro 𝔓46 (c. 200 d. C.)",
+        "Códice Vaticano p. 1513 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 289r (c. 350 d. C.)"
+      ]
+    },
+    "1-john:5:7": {
+      "headline": "La Comma Johanneum: ausente en todo códice griego antiguo",
+      "whatToObserveInImages": "Mire el Códice Vaticano p. 1441 y el Códice Sinaítico fol. 324r arriba: ambos manuscritos del siglo IV dicen simplemente «tres son los que dan testimonio: el Espíritu, el agua y la sangre», SIN mención de «el Padre, el Verbo y el Espíritu Santo» en el cielo.",
+      "textualInsight": "La expansión trinitaria conocida como la Comma Johanneum («en el cielo: el Padre, el Verbo y el Espíritu Santo, y estos tres son uno») está completamente ausente en CADA manuscrito griego anterior al siglo XIV, en toda versión antigua (siria, copta, armenia) e incluso en copias latinas tempranas como el Códice Amiatino. Comenzó como un comentario marginal latino alegórico en el norte de África/España y entró en la 3.ª edición griega de Erasmo (1522) bajo presión.",
+      "whatItMeans": "Omitir esta glosa latina tardía mantiene a 1 Juan 5:7-8 fiel a la redacción original del apóstol, mientras que la Trinidad permanece firmemente anclada en Mateo 28:19, 2 Corintios 13:14 y Juan 1.",
+      "witnessesCompared": [
+        "Códice Vaticano p. 1441 (c. 325–350 d. C.)",
+        "Códice Sinaítico fol. 324r (c. 350 d. C.)",
+        "Códice Amiatino (c. 700 d. C.)"
+      ]
+    },
+    "revelation:13:18": {
+      "headline": "666 vs. 616: El Papiro 𝔓115 muestra la rara variante 616",
+      "whatToObserveInImages": "¡Compare las tres fotografías justo arriba! En la lámina 3v del Papiro 𝔓115 (c. 275 d. C.), observe las tres letras numéricas griegas «ΧΙΣ» (616); en el Papiro 𝔓47 fol. 7r (c. 275 d. C.), observe «ΧΞϚ» (666); y en el Códice Sinaítico fol. 330r (c. 350 d. C.), ¡vea el 666 escrito con palabras griegas completas («ΕΞΑΚΟΣΙΟΙ ΕΞΗΚΟΝΤΑ ΕΞ»)!",
+      "textualInsight": "Ya en el siglo II, el Padre de la Iglesia Ireneo señaló que la mayoría de las copias buenas leían 666 mientras que algunas leían 616. Sorprendentemente, ambos números apuntan a la misma solución histórica en los valores de las letras hebreas (gematría): «Nerón César» (estilo griego) suma 666, mientras que «Neron César» estilo latino (eliminando la n final = 50) suma 616.",
+      "whatItMeans": "Ver el 𝔓115 (616) y el 𝔓47 (666) lado a lado del mismo siglo revela cómo los primeros lectores adaptaron un número simbólico críptico, mientras que las Biblias modernas mantienen el 666 y ponen el 616 a pie de página.",
+      "witnessesCompared": [
+        "Papiro 𝔓115 (c. 275 d. C. — lee 616)",
+        "Papiro 𝔓47 (c. 275 d. C. — lee 666)",
+        "Códice Sinaítico fol. 330r (c. 350 d. C. — lee 666)"
+      ]
+    },
+    "matthew:1:1": {
+      "headline": "Papiro 𝔓1: Nombres sagrados de dos letras en una apertura del siglo III",
+      "whatToObserveInImages": "En el Papiro 𝔓1 (c. 250 d. C.) anterior, observe a lo largo de las primeras líneas supervivientes las grafías \"ΙΥ ΧΥ\" (Jesucristo) escritas como nomina sacra contraídos con barras horizontales superiores, en un fluida scriptio continua.",
+      "textualInsight": "Descubierto en Oxirrinco, Egipto, 𝔓1 es nuestro fragmento más antiguo conservado del Evangelio de Mateo (Mt 1:1-9, 12, 14-20). Su texto coincide estrechamente con el Códice Vaticano, lo que confirma que la genealogía inicial de Mateo («Libro de la genealogía de Jesucristo, hijo de David, hijo de Abrahán») se encontraba firmemente establecida en las copias egipcias del siglo III.",
+      "whatItMeans": "Abrir el Evangelio de Mateo en una hoja de papiro del siglo III conecta la primera página del Nuevo Testamento directamente con la artesanía temprana del códice cristiano.",
+      "witnessesCompared": [
+        "Papiro 𝔓1 (c. 250 d. C.)",
+        "Códice Vaticano",
+        "Códice Sinaítico"
+      ]
+    },
+    "acts:20:28": {
+      "headline": "«Iglesia de Dios» frente a «Iglesia del Señor»",
+      "whatToObserveInImages": "Compare el Códice Sinaítico y el Códice Vaticano (que leen «ΤΗΝ ΕΚΚΛΗΣΙΑΝ ΤΟΥ ΘΥ» — «la iglesia de Dios», con la contracción sagrada ΘΥ) frente al Alejandrino y el de Beza (que leen «ΤΟΥ ΚΥ» — «del Señor»).",
+      "textualInsight": "Dado que «Dios» (ΘΥ) y «Señor» (ΚΥ) son contracciones de dos letras con una barra superior, los amanuenses discreparon sobre si Pablo llamó al rebaño «la iglesia de Dios, a la cual ganó por su propia sangre» (o «la sangre de su Propio»). El Sinaítico y el Vaticano llevan «de Dios», la cual las ediciones modernas adoptan como la lectura más difícil y original.",
+      "whatItMeans": "Cualquiera de las dos lecturas afirma el precioso costo de la redención de la iglesia, y las notas a pie de página muestran abiertamente la temprana división de dos letras entre ΘΥ y ΚΥ.",
+      "witnessesCompared": [
+        "Códice Vaticano",
+        "Códice Sinaítico",
+        "Códice Alejandrino",
+        "Códice de Beza"
+      ]
+    },
+    "romans:16:25": {
+      "headline": "Por qué la bendición final viaja a través de los capítulos 14, 15 y 16",
+      "whatToObserveInImages": "¡En el Papiro 𝔓46 (c. 200 d. C.), la gran doxología final de Pablo («Y al que puede fortalecerlos...») se encuentra al final del capítulo 15 en lugar del capítulo 16! En el Vaticano y el Sinaítico se ubica en 16:25-27, mientras que las copias bizantinas la sitúan después de 14:23.",
+      "textualInsight": "Observe cómo Romanos 16:25-27 migra a través de los manuscritos antiguos: aparece después de 16:23 (𝔓61, Sinaítico, Vaticano), después de 15:33 (𝔓46), después de 14:23 (la mayoría bizantina) y ¡hasta en AMBOS lugares en el Códice Alejandrino! Muchos eruditos piensan que una copia circular temprana y más corta de Romanos terminaba en el capítulo 14 antes de que circulara la carta completa de 16 capítulos a los romanos.",
+      "whatItMeans": "Ver los desplazamientos de la doxología explica por qué el Minúsculo 33 y nuestro papiro más antiguo conservan sus palabras exactas mientras las colocan en diferentes puntos de cierre.",
+      "witnessesCompared": [
+        "Papiro 𝔓46 (c. 200 d. C.)",
+        "Códice Vaticano",
+        "Códice Alejandrino",
+        "Minúsculo 33"
+      ]
+    },
+    "1-corinthians:14:34": {
+      "headline": "Presente en cada manuscrito, pero reubicada en las copias occidentales",
+      "whatToObserveInImages": "Observe el Códice Vaticano en 1 Corintios 14:33-34: en el margen junto al versículo hay un pequeño punto doble antiguo (distigma) que señala que un amanuense conocía aquí una cuestión textual, ¡mientras que los manuscritos occidentales (Claromontano, F, G) trasladan los vv. 34-35 más abajo, después del v. 40!",
+      "textualInsight": "Todo manuscrito griego superviviente de 1 Corintios contiene los vv. 34-35, por lo que no existe ningún testigo externo que los omita. Sin embargo, un pequeño grupo de manuscritos bilingües occidentales los coloca después del v. 40, y el distigma marginal del Vaticano demuestra que los eruditos antiguos también prestaron atención a ese empalme estructural.",
+      "whatItMeans": "Los puntos marginales antiguos, como los distigmai del Vaticano, actúan como diminutos marcapáginas académicos, revelando que los lectores del siglo IV también prestaban mucha atención a las diferencias entre los manuscritos.",
+      "witnessesCompared": [
+        "Papiro 𝔓46",
+        "Códice Vaticano (con distigma)",
+        "Códice Claromontano"
+      ]
+    },
+    "1-thessalonians:2:7": {
+      "headline": "«Gentiles» (ἤπιοι) frente a «Niños pequeños» (νήπιοι) por una sola letra N",
+      "whatToObserveInImages": "En el Códice Vaticano y en el Sinaítico*, la palabra anterior termina con la letra ni («ΕΓΕΝΗΘΗΜΕΝ») seguida inmediatamente de otra ni («ΝΗΠΙΟΙ» — «fuimos niños/infantes pequeños entre ustedes»), un clásico enigma de duplicación o pérdida de letras.",
+      "textualInsight": "En la escritura uncial continua y sin espacios (ΕΓΕΝΗΘΗΜΕΝΝΗΠΙΟΙ frente a ΕΓΕΝΗΘΗΜΕΝΗΠΙΟΙ), una sola letra N podía duplicarse fácilmente (ditografía) u omitirse (haplografía). El Sinaítico*, el Vaticano, el de Beza* y el 𝔓65 dicen «infantes/niños pequeños», mientras que el Alejandrino y correctores posteriores leen «gentiles», lo cual encaja con la metáfora de la madre nodriza en la segunda mitad del versículo.",
+      "whatItMeans": "Dado que ambas palabras parecen idénticas a excepción de una sola N en el límite de una palabra, las traducciones modernas imprimen «gentiles» (o «niños pequeños») con una nota clara que apunta a la otra lectura.",
+      "witnessesCompared": [
+        "Papiro 𝔓65",
+        "Códice Vaticano",
+        "Códice Sinaítico*",
+        "Códice Alejandrino"
+      ]
+    },
+    "hebrews:1:3": {
+      "headline": "La famosa reprimenda marginal del Vaticano: «¡Necio y bribón!»",
+      "whatToObserveInImages": "¡Observe de cerca el margen izquierdo del Códice Vaticano justo arriba! En «ΦΕΡΩΝ» («sustentando todas las cosas»), un corrector medieval cambió ΦΕΡΩΝ por «ΦΑΝΕΡΩΝ» («manifestando») y un amanuense posterior lo borró, restauró ΦΕΡΩΝ y lo regañó en el margen: «Ἀμαθέστατε καὶ κακέ, ἄφες τὸν παλαιόν, μὴ μεταποίει» («¡Necio y bribón, deja la lectura antigua en paz, no la cambies!»).",
+      "textualInsight": "En toda la historia de los manuscritos bíblicos, pocas notas al margen son tan humanas y memorables como la reconvención del Vaticano en Hebreos 1:3. El amanuense original del siglo IV escribió φέρων («sosteniendo/sustentando todas las cosas con la palabra de su poder», coincidiendo con el 𝔓46 y el Sinaítico); cuando un descuidador corrector medieval lo alteró a φανερῶν, un restaurador de vista aguda lo reprendió con tinta para siempre.",
+      "whatItMeans": "Ver a un amanuense real defender la lectura más antigua directamente en el margen del Códice Vaticano demuestra con cuánta ferocidad los copistas custodiaron la fidelidad textual a través de los siglos.",
+      "witnessesCompared": [
+        "Papiro 𝔓46 (c. 200 d. C.)",
+        "Códice Vaticano (c. 325-350 d. C.)",
+        "Códice Sinaítico (c. 350 d. C.)"
+      ]
+    },
+    "2-peter:3:10": {
+      "headline": "¿La tierra «será quemada» o «será descubierta / expuesta»?",
+      "whatToObserveInImages": "En el Papiro 𝔓72 (c. 300 d. C.), el Códice Vaticano y el Códice Sinaítico, 2 Pedro 3:10 termina con «ΕΥΡΕΘΗΣΕΤΑΙ» («será hallada / expuesta» ante el juicio de Dios) — NO con «ΚΑΤΑΚΑΗΣΕΤΑΙ» («será quemada»), que aparece en el Alejandrino y en copias bizantinas posteriores.",
+      "textualInsight": "El Papiro 𝔓72 (nuestro testigo más antiguo de 2 Pedro), el Sinaítico y el Vaticano coinciden en «será hallada» (lo que significa expuesta o descubierta ante la responsabilidad moral, no aniquilada). Los amanuenses posteriores, desconcertados por «será hallada», la sustituyeron por «será quemada» (haciendo eco de los elementos que se disuelven en la primera mitad del versículo).",
+      "whatItMeans": "Los testigos griegos más antiguos desplazan el clímax del versículo de la mera destrucción a la exposición moral ante Dios, razón por la cual las traducciones modernas como la NVI traducen ahora «será expuesta» e incluyen la nota al pie «quemada».",
+      "witnessesCompared": [
+        "Papiro 𝔓72 (c. 300 d. C.)",
+        "Códice Vaticano",
+        "Códice Sinaítico",
+        "Códice Alejandrino"
+      ]
+    },
+    "jude:1:5": {
+      "headline": "¿«Jesús» salvó a Israel de Egipto? El 𝔓72 y el Vaticano",
+      "whatToObserveInImages": "En el Códice Vaticano y en el Códice Alejandrino, Judas 5 lee la contracción sagrada «ΙΣ» («Jesús, habiendo salvado al pueblo de la tierra de Egipto»), mientras que el Códice Sinaítico lee «ΚΣ» («el Señor») y ¡el 𝔓72 escribe «ΘΣ ΧΣ» («Dios Cristo»)!",
+      "textualInsight": "La erudición crítica moderna (NA28/ECM) y las traducciones modernas adoptan ahora «Jesús» (respaldado por el Vaticano, el Alejandrino, el Minúsculo 33, el copto y la Vulgata) porque era mucho más probable que un amanuense suavizara la sorprendente afirmación de que «Jesús» guio el Éxodo a que la inventara.",
+      "whatItMeans": "Recuperar a «Jesús» en Judas 5 revela una asombrosa convicción cristiana primitiva: el Hijo preencarnado ya era el libertador salvador de Israel en el Éxodo.",
+      "witnessesCompared": [
+        "Papiro 𝔓72 (c. 300 d. C.)",
+        "Códice Vaticano",
+        "Códice Alejandrino",
+        "Códice Sinaítico"
+      ]
+    }
+  },
+  "wordInsights": {
+    "scribalNotes": {
+      "tetragrammaton-yhwh": {
+        "badge": "NOTA ESCRIBAL · TETRAGRAMATÓN",
+        "title": "Por qué el YHWH aparece como SEÑOR, Yahveh o Jehová",
+        "body": "El hebreo antiguo escribía cuatro consonantes: יהוה (YHWH). Por reverencia, los lectores judíos decían en voz alta Adonai («Señor»), por lo que los escribas masoretas posteriores colocaron los puntos vocálicos de Adonai debajo de YHWH como recordatorio. La combinación de ambos produjo «Jehová» en las Biblias tempranas, los eruditos reconstruyen «Yahveh», y la mayoría de las traducciones imprimen SEÑOR en versalitas.",
+        "highlightForms": [
+          "יהוה",
+          "YHWH",
+          "Adonai",
+          "LORD"
+        ]
+      },
+      "habit-dead-sea-scrolls": {
+        "badge": "HÁBITO MANUSCRITO · ROLLOS DEL MAR MUERTO",
+        "title": "Escritura hebrea sin puntos y paleohebrea",
+        "body": "Los escribas de Qumrán copiaron consonantes puras sin puntos vocálicos; los puntos vocálicos masoréticos se añadieron entre 700 y 1.000 años después. Algunos rollos también cambian a letras paleohebreas arcaicas exclusivamente al escribir el nombre de Dios de cuatro letras (יהוה), separándolo visualmente en el cuero.",
+        "highlightForms": [
+          "Unpointed Consonants",
+          "Paleo-Hebrew"
+        ]
+      },
+      "habit-masoretic-codex": {
+        "badge": "HÁBITO MANUSCRITO · CÓDICE MASORÉTICO",
+        "title": "Puntos vocálicos tiberienses y marcas de entonación",
+        "body": "Mientras preservaban intactas las consonantes antiguas, los escribas masoréticos medievales agregaron puntos vocálicos tiberienses microscópicos (niqqud) y acentos de canto musical (te’amim) arriba y abajo de las letras. Pequeñas notas marginales incluso recopilaban grafías raras para que cada generación pudiera pronunciar y copiar el texto fielmente.",
+        "highlightForms": [
+          "Niqqud",
+          "Te’amim"
+        ]
+      },
+      "nomina-sacra-g2424": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Por qué Jesús se escribe como ΙΣ / ΙΝ (Nomina Sacra)",
+        "body": "Los primeros escribas cristianos abreviaron Ἰησοῦς en dos letras con una barra horizontal superior: Ι̅Σ̅ (sujeto) o Ι̅Ν̅ (objeto); una práctica reverencial llamada nomina sacra («nombres sagrados»). Más allá de simplemente ahorrar pergamino, esta marca visible separaba los nombres santos en toda la página, haciéndose eco de la reverencia judía por el nombre de Dios.",
+        "highlightForms": [
+          "Ι̅Σ̅",
+          "Ι̅Ν̅",
+          "Ι̅Η̅",
+          "Ι̅Υ̅"
+        ]
+      },
+      "habit-uncial-scriptio-continua": {
+        "badge": "HÁBITO MANUSCRITO · SCRIPTIO CONTINUA",
+        "title": "Griego en mayúsculas sin espacios entre palabras",
+        "body": "Los códices unciales del siglo cuarto utilizan scriptio continua: letras griegas en MAYÚSCULAS continuas casi sin espacios ni puntuación. Debido a que los lectores antiguos leían las escrituras en voz alta en lugar de en silencio, los lectores entrenados vocalizaban las sílabas para escuchar el fraseo natural, convirtiendo las columnas de pergamino en una actuación hablada viva.",
+        "highlightForms": [
+          "Scriptio Continua",
+          "Uncial Majuscule"
+        ]
+      },
+      "nomina-sacra-g5547": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Por qué Cristo aparece como ΧΣ / ΧΝ (Nomina Sacra)",
+        "body": "Los manuscritos griegos contraen habitualmente Χριστός («Ungido») a Χ̅Σ̅, Χ̅Ν̅ o Χ̅Υ̅ coronados por una barra superior sagrada. Junto con Ι̅Σ̅ (Jesús), esta abreviatura estandarizada aparece en nuestros papiros más tempranos que se conservan y en los grandes códices del siglo cuarto, señalando visiblemente los títulos mesiánicos para los lectores públicos.",
+        "highlightForms": [
+          "Χ̅Σ̅",
+          "Χ̅Ν̅",
+          "Χ̅Υ̅"
+        ]
+      },
+      "habit-early-papyri": {
+        "badge": "HÁBITO MANUSCRITO · PAPIROS TEMPRANOS",
+        "title": "Mano continua en papiro de caña",
+        "body": "Los primeros escribas de papiros escribían en líneas ininterrumpidas a través de hojas tejidas de caña del Nilo, sin espacios entre palabras ni números de versículos modernos. Las marcas ocasionales de respiración, los puntos a mitad de línea o los cortos guiones horizontales ayudaban a los lectores de la comunidad a hacer pausas claras mientras leían cartas y evangelios en voz alta.",
+        "highlightForms": [
+          "Reed Papyrus",
+          "Unspaced Hand"
+        ]
+      },
+      "nomina-sacra-g2316": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Por qué Dios aparece como ΘΣ / ΘΝ (Nomina Sacra)",
+        "body": "Los escribas cristianos comprimieron Θεός («Dios») en Θ̅Σ̅, Θ̅Ν̅ o Θ̅Υ̅ con una línea horizontal encima de las letras. Los escribas de los siglos primero y segundo adaptaron este hábito al copiar tanto el Antiguo como el Nuevo Testamento griego, honrando visualmente el nombre de Dios sin alterar cómo se pronuncian.",
+        "highlightForms": [
+          "Θ̅Σ̅",
+          "Θ̅Ν̅",
+          "Θ̅Υ̅"
+        ]
+      },
+      "nomina-sacra-g2962": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Por qué el Señor aparece como ΚΣ / ΚΝ (Nomina Sacra)",
+        "body": "En las Biblias griegas, Κύριος («Señor») —utilizado tanto para el Tetragrámaton hebreo en la Septuaginta como para Jesús en el Nuevo Testamento— se contraía a Κ̅Σ̅, Κ̅Ν̅ o Κ̅Υ̅ con una barra superior. La señal visual ayudaba a los lectores a reconocer inmediatamente los títulos divinos sagrados a través de líneas sin espacios.",
+        "highlightForms": [
+          "Κ̅Σ̅",
+          "Κ̅Ν̅",
+          "Κ̅Υ̅"
+        ]
+      },
+      "nomina-sacra-g4151": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Por qué el Espíritu aparece como ΠΝΑ (Nomina Sacra)",
+        "body": "Cuando πνεῦμα («Espíritu») se refiere al Espíritu de Dios, los primeros escribas griegos a menudo lo abreviaban a tres letras con una barra superior: Π̅Ν̅Α̅ o Π̅Ν̅Σ̅. Notablemente, cuando la misma palabra griega significaba viento ordinario o aliento humano, los escribas con frecuencia escribían la palabra completa.",
+        "highlightForms": [
+          "Π̅Ν̅Α̅",
+          "Π̅Ν̅Σ̅"
+        ]
+      },
+      "nomina-sacra-g5207": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Por qué el Hijo aparece como ΥΣ / ΥΝ (Nomina Sacra)",
+        "body": "Los primeros manuscritos cristianos frecuentemente contraen υἱός («Hijo») a Υ̅Σ̅, Υ̅Ν̅ o Υ̅Υ̅ debajo de una barra superior sagrada cuando se refieren al Hijo de Dios. Junto con Padre, Señor y Espíritu, esta convención escribal pertenece al grupo central de nomina sacra compartido entre las primeras iglesias griegas.",
+        "highlightForms": [
+          "Υ̅Σ̅",
+          "Υ̅Ν̅",
+          "Υ̅Υ̅"
+        ]
+      },
+      "nomina-sacra-g3962": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Por qué el Padre aparece como ΠΗΡ (Nomina Sacra)",
+        "body": "Los escribas del Nuevo Testamento griego comúnmente acortaban πατήρ («Padre») a Π̅Η̅Ρ̅ o Π̅Ρ̅Σ̅ con una barra horizontal superior al dirigirse a Dios como Padre. Esta silenciosa marca gráfica señalaba reverencia de un vistazo mientras guiaba a los lectores de la comunidad a través de líneas continuas de letras mayúsculas sin espacios.",
+        "highlightForms": [
+          "Π̅Η̅Ρ̅",
+          "Π̅Ρ̅Σ̅"
+        ]
+      },
+      "nomina-sacra-g4716": {
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "title": "Cómo se contrajo la cruz (Σταυρός) en los papiros antiguos",
+        "body": "Incluso en los papiros de los siglos II y III como el P66 y el P75, los escribas trataban σταυρός («cruz») como un término sagrado, escribiendo Σ̅Τ̅Σ̅ o fusionando la tau y la ro en una pequeña ligadura en forma de cruz (el estaurograma). Es uno de los primeros símbolos visuales que se conservan en los manuscritos cristianos.",
+        "highlightForms": [
+          "Σ̅Τ̅Σ̅",
+          "⳨"
+        ]
+      }
+    },
+    "wordFamilies": {
+      "names-of-god": {
+        "title": "Nombres y títulos de Dios",
+        "badge": "PALABRAS RELACIONADAS · NOMBRES DIVINOS",
+        "summary": "En las Escrituras hebreas y griegas, cada título divino destaca una faceta distinta del carácter de Dios: desde la presencia pactual (YHWH) y la majestad (Elohim) hasta la autoridad soberana (Adonai, Kyrios).",
+        "relatedWords": {
+          "H3068": {
+            "englishLabel": "SEÑOR (YHWH)",
+            "nuance": "Nombre personal del pacto del Dios de Israel, traducido como SEÑOR en mayúsculas pequeñas en las Biblias en español."
+          },
+          "H0430": {
+            "englishLabel": "Dios",
+            "nuance": "Sustantivo en forma plural mayestática que resalta el poder creador y la autoridad suprema."
+          },
+          "H0136": {
+            "englishLabel": "Señor / Amo",
+            "nuance": "Título de señorío soberano, que también se pronuncia en voz alta por reverencia a YHWH."
+          },
+          "H0410": {
+            "englishLabel": "Dios (Poderoso)",
+            "nuance": "Antigua palabra semítica para Dios, que enfatiza la fuerza, el poder y la fidelidad."
+          },
+          "H7706": {
+            "englishLabel": "Todopoderoso",
+            "nuance": "Título patriarcal (El Shaddai), traducido tradicionalmente como «Dios Todopoderoso»."
+          },
+          "H5945": {
+            "englishLabel": "Altísimo",
+            "nuance": "Título poético y litúrgico (El Elyon) que celebra la exaltación suprema de Dios."
+          },
+          "G2316": {
+            "englishLabel": "Dios",
+            "nuance": "Palabra griega estándar para Dios tanto en la Septuaginta como en el Nuevo Testamento."
+          },
+          "G2962": {
+            "englishLabel": "Señor",
+            "nuance": "Título griego de autoridad; traduce tanto a Adonai como a YHWH en la Septuaginta."
+          }
+        }
+      },
+      "love-and-compassion": {
+        "title": "Palabras para amor y compasión",
+        "badge": "PALABRAS RELACIONADAS · AMOR Y COMPASIÓN",
+        "summary": "El griego distingue entre agapē (amor pactual y de entrega personal) y phileō (afecto personal cálido), mientras que el hebreo combina ahab (devoción sincera) con chesed (lealtad de pacto firme) y rachamim (misericordia entrañable).",
+        "relatedWords": {
+          "G0026": {
+            "englishLabel": "Amor (de entrega personal)",
+            "nuance": "Amor pactual y firme que elige el bien del prójimo, central en la ética del Nuevo Testamento."
+          },
+          "G0025": {
+            "englishLabel": "Amar (Pacto)",
+            "nuance": "Forma verbal de agapē: cuidado y lealtad activos, devotos y pactuales."
+          },
+          "G5368": {
+            "englishLabel": "Amor cálido / Afecto",
+            "nuance": "Afecto personal cálido, amistad y cercanía entrañable entre familiares o amigos."
+          },
+          "H2617": {
+            "englishLabel": "Amor inquebrantable",
+            "nuance": "Fidelidad de pacto infalible, bondad leal y misericordia devota."
+          },
+          "H0157": {
+            "englishLabel": "Amar",
+            "nuance": "Amplio verbo hebreo para el afecto personal profundo, el deleite y la devoción pactual."
+          },
+          "H7356": {
+            "englishLabel": "Compasión",
+            "nuance": "Derivado de la raíz para «vientre»: ternura profunda y visceral, y misericordia paternal."
+          }
+        }
+      },
+      "spirit-breath-soul": {
+        "title": "Espíritu, aliento y alma",
+        "badge": "PALABRAS RELACIONADAS · ESPÍRITU Y ALIENTO",
+        "summary": "Tanto el ruach hebreo como el pneuma griego unen tres ideas que el inglés (y español) separa —viento, aliento de vida y Espíritu—, mientras que nephesh y psychē describen a toda la persona viviente.",
+        "relatedWords": {
+          "H7307": {
+            "englishLabel": "Espíritu / Viento / Aliento",
+            "nuance": "Aire en movimiento, aliento que da vida o el Espíritu activo de Dios en la creación y la profecía."
+          },
+          "H5315": {
+            "englishLabel": "Alma / Ser viviente",
+            "nuance": "Garganta, aliento, apetito y toda la vida animada de una persona."
+          },
+          "H5397": {
+            "englishLabel": "Aliento de vida",
+            "nuance": "Respiración apacible de vida impartida por Dios (Génesis 2:7)."
+          },
+          "G4151": {
+            "englishLabel": "Espíritu / Viento / Aliento",
+            "nuance": "Contraparte griega de ruach: viento, aliento, espíritu humano o el Espíritu Santo."
+          },
+          "G5590": {
+            "englishLabel": "Alma / Vida",
+            "nuance": "A menudo traduce nephesh en la Septuaginta: la vida de uno, el yo interior o el alma."
+          }
+        }
+      },
+      "word-and-speech": {
+        "title": "Palabra, discurso y mensaje",
+        "badge": "PALABRAS RELACIONADAS · PALABRA Y DISCURSO",
+        "summary": "El término hebreo dabar significa tanto una palabra hablada como una acción concreta, reflejado en griego por logos (mensaje razonado o Palabra creadora) y rhēma (una expresión hablada específica).",
+        "relatedWords": {
+          "H1697": {
+            "englishLabel": "Palabra / Asunto / Hecho",
+            "nuance": "Palabra hablada, mensaje divino o un acontecimiento: el discurso visto como realidad activa."
+          },
+          "G3056": {
+            "englishLabel": "Palabra / Mensaje",
+            "nuance": "Mensaje ordenado, enseñanza o la Palabra divina anunciada en Juan 1:1."
+          },
+          "G4487": {
+            "englishLabel": "Palabra hablada / Dicho",
+            "nuance": "Una declaración, mandato o promesa específica expresada en el momento."
+          }
+        }
+      },
+      "faith-and-truth": {
+        "title": "Fe, confianza y verdad",
+        "badge": "PALABRAS RELACIONADAS · FE Y VERDAD",
+        "summary": "El emunah y el emet hebreos comparten una raíz que significa «firme, confiable, estable» —vinculando la verdad y la fidelidad—, mientras que el pistis griego abarca la confianza activa, la lealtad y la creencia segura.",
+        "relatedWords": {
+          "H0530": {
+            "englishLabel": "Fidelidad / Confianza",
+            "nuance": "Firmeza, fiabilidad y confianza leal; relacionado con la conocida palabra «Amén»."
+          },
+          "H0571": {
+            "englishLabel": "Verdad / Fiabilidad",
+            "nuance": "Lo que es firme, digno de confianza y duradero; veracidad probada en la acción."
+          },
+          "G4102": {
+            "englishLabel": "Fe / Confiabilidad",
+            "nuance": "Confianza segura, lealtad y fidelidad hacia Dios u otra persona."
+          },
+          "G0225": {
+            "englishLabel": "Verdad / Realidad",
+            "nuance": "Literalmente «inconcluso» o «no oculto»: verdad abierta, genuina y fidelidad a la realidad."
+          }
+        }
+      },
+      "grace-mercy-peace": {
+        "title": "Gracia, misericordia y paz",
+        "badge": "PALABRAS RELACIONADAS · GRACIA Y PAZ",
+        "summary": "A través de los Testamentos, *chen* y *charis* expresan favor inmerecido y belleza, *eleos* resalta el rescate compasivo, y *shalom* y *eirēnē* representan la plenitud y el bienestar.",
+        "relatedWords": {
+          "H2580": {
+            "englishLabel": "Gracia / Favor",
+            "nuance": "Aceptación bondadosa, amabilidad o favor de bienvenida que se muestra hacia otro."
+          },
+          "H7965": {
+            "englishLabel": "Paz / Plenitud",
+            "nuance": " Mucho más que la ausencia de guerra: florecimiento, integridad, armonía y bienestar."
+          },
+          "G5485": {
+            "englishLabel": "Gracia / Don",
+            "nuance": "Favor otorgado gratuitamente, amabilidad, generosidad y gratitud."
+          },
+          "G1656": {
+            "englishLabel": "Misericordia / Compasión",
+            "nuance": "Compasión activa que se extiende para aliviar a alguien necesitado o afligido."
+          },
+          "G1515": {
+            "englishLabel": "Paz / Armonía",
+            "nuance": "Traducción griega de *shalom*: paz, reconciliación y plenitud tranquila."
+          }
+        }
+      },
+      "heart-and-mind": {
+        "title": "Corazón, mente y ser interior",
+        "badge": "PALABRAS RELACIONADAS · CORAZÓN Y MENTE",
+        "summary": "En el hebreo bíblico, *lev* (corazón) es el centro del pensamiento, la memoria y la elección —no solo de la emoción—, mientras que el griego combina *kardia* (corazón) con *nous* (mente reflexiva).",
+        "relatedWords": {
+          "H3820": {
+            "englishLabel": "Corazón / Mente",
+            "nuance": "La persona interior: sede de la sabiduría, la voluntad moral, el pensamiento y la emoción."
+          },
+          "G2588": {
+            "englishLabel": "Corazón / Yo interior",
+            "nuance": "Núcleo de la vida interior: pensamientos, deseos, conciencia y devoción."
+          },
+          "G3563": {
+            "englishLabel": "Mente / Entendimiento",
+            "nuance": "Facultad de percepción, discernimiento y juicio moral reflexivo."
+          }
+        }
+      },
+      "light-glory-holiness": {
+        "title": "Luz, gloria y santidad",
+        "badge": "PALABRAS RELACIONADAS · LUZ Y GLORIA",
+        "summary": "El hebreo *kavod* evoca literalmente «peso» o majestad radiante, reflejada en el griego *doxa* (esplendor), mientras que *qadosh* y *hagios* describen lo que está apartado para un propósito sagrado.",
+        "relatedWords": {
+          "H0216": {
+            "englishLabel": "Luz",
+            "nuance": "Luz diurna física, amanecer y símbolo poético de vida, claridad y guía."
+          },
+          "G5457": {
+            "englishLabel": "Luz",
+            "nuance": "Radiantez, iluminación y claridad moral o espiritual."
+          },
+          "H3519": {
+            "englishLabel": "Gloria / Peso",
+            "nuance": "Proveniente de «pesado»: honor, majestad y la presencia radiante de Dios."
+          },
+          "G1391": {
+            "englishLabel": "Gloria / Esplendor",
+            "nuance": "Utilizado en la Septuaginta para *kavod*: brillo visible, honor y majestad."
+          },
+          "H6918": {
+            "englishLabel": "Santo / Apartado",
+            "nuance": "Dedicado, distinto y consagrado a la pureza sagrada de Dios."
+          },
+          "G0040": {
+            "englishLabel": "Santo / Consagrado",
+            "nuance": "Apartado para Dios; hace eco de *qadosh* a través de las Escrituras griegas."
+          }
+        }
+      },
+      "wisdom-and-knowledge": {
+        "title": "Sabiduría y conocimiento",
+        "badge": "PALABRAS RELACIONADAS · SABIDURÍA",
+        "summary": "El hebreo *chokmah* comienza con una destreza práctica y hábil antes de elevarse a la perspicacia moral, mientras que *da‘at* y *gnōsis* enfatizan el conocimiento relacional y vivencial en lugar de la teoría abstracta.",
+        "relatedWords": {
+          "H2451": {
+            "englishLabel": "Sabiduría / Destreza",
+            "nuance": "Habilidad práctica para vivir, maestría artística y reverencia discerniente."
+          },
+          "H1847": {
+            "englishLabel": "Conocimiento / Discernimiento",
+            "nuance": "Conocimiento personal y experiencial arraigado en una relación atenta."
+          },
+          "G4678": {
+            "englishLabel": "Sabiduría",
+            "nuance": "Amplia perspicacia, prudencia moral y comprensión de cómo se mantiene unida la vida."
+          },
+          "G1108": {
+            "englishLabel": "Conocimiento",
+            "nuance": "Reconocimiento directo, aprendizaje y familiaridad vivida con la verdad."
+          }
+        }
+      },
+      "salvation-and-redemption": {
+        "title": "Salvación, sanidad y redención",
+        "badge": "PALABRAS RELACIONADAS · SALVACIÓN Y SANIDAD",
+        "summary": "Las palabras bíblicas para la salvación entrelazan el rescate hacia una libertad espaciosa (*yeshuah*), la restauración de la plenitud (*rapha, sōzō*) y el rescate o liberación al estilo familiar (*ga’al*).",
+        "relatedWords": {
+          "H3444": {
+            "englishLabel": "Salvación / Liberación",
+            "nuance": "Rescate, victoria y alivio espacioso; comparte la raíz detrás del nombre Josué/Jesús."
+          },
+          "H7495": {
+            "englishLabel": "Sanar / Restaurar",
+            "nuance": "Sanar heridas físicas, restaurar la tierra y renovar vidas quebrantadas."
+          },
+          "H1350": {
+            "englishLabel": "Redimir",
+            "nuance": "Actuar como pariente redentor para recomprar, proteger y restaurar a la familia."
+          },
+          "G4991": {
+            "englishLabel": "Salvación / Rescate",
+            "nuance": "Liberación del peligro, preservación y plenitud espiritual duradera."
+          },
+          "G4982": {
+            "englishLabel": "Salvar / Sanar",
+            "nuance": "Utilizado en los Evangelios tanto para sanar cuerpos como para rescatar vidas."
+          }
+        }
+      }
+    },
+    "topics": {
+      "tetragrammaton-yhwh": {
+        "title": "Por qué YHWH aparece como SEÑOR, Yahvé o Jehová",
+        "badge": "NOTA ESCRIBAL · TETRAGRAMATÓN",
+        "summary": "El hebreo antiguo escribía cuatro consonantes: יהוה (YHWH). Por reverencia, los lectores judíos decían Adonai (\"Señor\") en voz alta, por lo que los escribas masoretas posteriores colocaron los puntos vocálicos de Adonai debajo de YHWH como recordatorio. Al combinar ambos se produjo \"Jehová\" en las Biblias antiguas, los eruditos reconstruyen \"Yahvé\", y la mayoría de las traducciones imprimen SEÑOR en versalitas."
+      },
+      "nomina-sacra-g2424": {
+        "title": "Por qué Jesús se escribe como ΙΣ / ΙΝ (Nomina Sacra)",
+        "badge": "NOTA ESCRIBAL · NOMINA SACRA",
+        "summary": "Los primeros escribas cristianos abreviaron Ἰησοῦς en dos letras con una barra horizontal superior: Ι̅Σ̅ (sujeto) o Ι̅Ν̅ (objeto), una práctica reverencial llamada nomina sacra (\"nombres sagrados\"). Más allá de simplemente ahorrar pergamino, esta marca visible distinguía los nombres santos en la página, haciendo eco de la reverencia judía por el nombre de Dios."
+      },
+      "habit-dead-sea-scrolls": {
+        "title": "Escritura hebrea sin puntuar y paleohebrea",
+        "badge": "HÁBITO MANUSCRITO · ROLLOS DEL MAR MUERTO",
+        "summary": "Los escribas de Qumrán copiaban consonantes puras sin puntos vocálicos; los puntos vocálicos masoréticos se añadieron entre 700 y 1.000 años después. Algunos rollos también cambian a letras paleohebreas arcaicas exclusivamente al escribir el nombre de Dios de cuatro letras (יהוה), separándolo visualmente en el cuero."
+      },
+      "habit-uncial-scriptio-continua": {
+        "title": "Griego en mayúsculas sin espacios entre palabras",
+        "badge": "HÁBITO MANUSCRITO · SCRIPTIO CONTINUA",
+        "summary": "Los códices unciales del siglo IV utilizan scriptio continua: letras griegas en MAYÚSCULAS continuas casi sin espacios ni puntuación. Como los lectores antiguos leían las escrituras en voz alta en lugar de en silencio, los lectores capacitados pronunciaban las sílabas para escuchar el fraseo natural, convirtiendo las columnas de pergamino en una actuación hablada viva."
+      },
+      "habit-masoretic-codex": {
+        "title": "Puntos vocálicos tiberienses y marcas de entonación",
+        "badge": "HÁBITO MANUSCRITO · CÓDICE MASORÉTICO",
+        "summary": "Mientras preservaban intactas las consonantes antiguas, los escribas masoretas medievales añadieron puntos vocálicos tiberienses microscópicos (niqqud) y acentos de canto musical (te'amim) encima y debajo de las letras. Pequeñas notas marginales incluso registraban grafías raras para que cada generación pudiera pronunciar y copiar el texto fielmente."
+      },
+      "topic-names-of-god": {
+        "title": "Nombres y títulos de Dios",
+        "badge": "PALABRAS RELACIONADAS · NOMBRES DIVINOS",
+        "summary": "A través de las Escrituras hebreas y griegas, cada título divino resalta una faceta distinta del carácter de Dios, desde la presencia del pacto (YHWH) y la majestad (Elohim) hasta la autoridad soberana (Adonai, Kyrios)."
+      },
+      "topic-love-and-compassion": {
+        "title": "Palabras para amor y compasión",
+        "badge": "PALABRAS RELACIONADAS · AMOR Y COMPASIÓN",
+        "summary": "El griego distingue agapē (amor de pacto, entregado a sí mismo) de phileō (afecto personal cálido), mientras que el hebreo combina ahab (devoción sincera) con chesed (lealtad de pacto firme) y rachamim (misericordia entrañable)."
+      },
+      "topic-spirit-breath-soul": {
+        "title": "Espíritu, aliento y alma",
+        "badge": "PALABRAS RELACIONADAS · ESPÍRITU Y ALIENTO",
+        "summary": "Tanto el ruach hebreo como el pneuma griego unen tres ideas que el inglés (y español) separa: viento, aliento de vida y Espíritu, mientras que nephesh y psychē describen a toda la persona viviente."
+      },
+      "topic-word-and-speech": {
+        "title": "Palabra, Discurso y Mensaje",
+        "badge": "PALABRAS RELACIONADAS · PALABRA Y DISCURSO",
+        "summary": "El término hebreo dabar significa tanto una palabra hablada como un hecho concreto, reflejado en griego por logos (mensaje razonado o Palabra creadora) y rhēma (una expresión hablada específica)."
+      },
+      "topic-faith-and-truth": {
+        "title": "Fe, Confianza y Verdad",
+        "badge": "PALABRAS RELACIONADAS · FE Y VERDAD",
+        "summary": "Los términos hebreos emunah y emet comparten una raíz que significa «firme, confiable, estable» —vinculando la verdad y la fidelidad—, mientras que el griego pistis abarca la confianza activa, la lealtad y la creencia firme."
+      },
+      "topic-grace-mercy-peace": {
+        "title": "Gracia, Misericordia y Paz",
+        "badge": "PALABRAS RELACIONADAS · GRACIA Y PAZ",
+        "summary": "A través de los Testamentos, chen y charis expresan favor inmerecido y hermosura, eleos destaca el rescate compasivo, y shalom junto con eirēnē representan la plenitud y el bienestar."
+      },
+      "topic-heart-and-mind": {
+        "title": "Corazón, Mente y Ser Interior",
+        "badge": "PALABRAS RELACIONADAS · CORAZÓN Y MENTE",
+        "summary": "En el hebreo bíblico, lev (corazón) es el centro del pensamiento, la memoria y la elección —no solo de la emoción—, mientras que el griego combina kardia (corazón) con nous (mente reflexiva)."
+      },
+      "topic-light-glory-holiness": {
+        "title": "Luz, Gloria y Santidad",
+        "badge": "PALABRAS RELACIONADAS · LUZ Y GLORIA",
+        "summary": "El término hebreo kavod evoca literalmente «peso» o majestad radiante, reflejado en el griego doxa (esplendor), mientras que qadosh y hagios describen lo que está apartado con un propósito sagrado."
+      },
+      "topic-wisdom-and-knowledge": {
+        "title": "Sabiduría y Conocimiento",
+        "badge": "PALABRAS RELACIONADAS · SABIDURÍA",
+        "summary": "El término hebreo chokmah comienza con la destreza práctica y artesanal antes de elevarse a la perspicacia moral, mientras que da‘at y gnōsis enfatizan el conocimiento relacional y vivencial por encima de la teoría abstracta."
+      },
+      "topic-salvation-and-redemption": {
+        "title": "Salvación, Sanidad y Redención",
+        "badge": "PALABRAS RELACIONADAS · SALVACIÓN Y SANIDAD",
+        "summary": "Las palabras bíblicas para la salvación entrelazan el rescate hacia una libertad espaciosa (yeshuah), la restauración de la integridad (rapha, sōzō) y el rescate o liberación de índole familiar (ga’al)."
+      }
+    }
+  },
+  "scrollHighlights": {
+    "exactFolios": {
+      "ketef-hinnom::numbers:6:24": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Rollo de plata KH2 de Ketef Hinnom, Museo de Israel",
+        "folioLabel": "Amuleto de plata KH2 de Ketef Hinnom — Números 6:24–26",
+        "scriptDescription": "aprox. 600 a. C. Escritura paleohebrea del Primer Templo grabada con un estilete sobre una fina lámina de plata martillada (leída de derecha a izquierda).",
+        "regions": {
+          "kh2-bless": {
+            "label": "v. 24 · Línea 5 — «Que [Él] te bendiga»",
+            "englishGloss": "Que Él te bendiga",
+            "letterGuide": "Busca a lo largo del pliegue horizontal central de la tira superior de plata los finos trazos capilares en paleohebreo grabados de derecha a izquierda."
+          },
+          "kh2-yhwh": {
+            "label": "v. 24 · Línea 6 — Nombre divino «el SEÑOR» (YHWH)",
+            "englishGloss": "el SEÑOR",
+            "letterGuide": "Justo debajo de la línea 5, en la franja oxidada más oscura, se encuentra el nombre divino de cuatro letras YHWH en letras arcaicas del Primer Templo."
+          },
+          "kh2-face": {
+            "label": "v. 25 · Líneas 7–9 — «haga resplandecer Su rostro»",
+            "englishGloss": "haga resplandecer el SEÑOR Su rostro",
+            "letterGuide": "A través de las bandas de plata brillante en el centro de la placa, las incisiones trazan «Que YHWH haga resplandecer Su rostro»."
+          },
+          "kh2-peace": {
+            "label": "v. 26 · Placa inferior — «te dé paz»",
+            "englishGloss": "paz",
+            "letterGuide": "Cerca del fragmento de plata inferior separado, las líneas de cierre de la Bendición Sacerdotal concluyen con la palabra para «paz» (shlm)."
+          }
+        }
+      },
+      "4qgen-g::genesis:1:1": {
+        "imageCredit": "Wikimedia Commons (CC0) — Fragmento de Rollo del Mar Muerto 4QGenᵍ (4Q7), IAA",
+        "folioLabel": "4QGénesisᵍ (4Q7) Fragmento 1 — Génesis 1:1–8",
+        "scriptDescription": "aprox. 50 a. C. Escritura hebrea cuadrada asmonea tardía sobre pergamino, escrita sin marcas vocálicas (leída de derecha a izquierda en el panel izquierdo).",
+        "regions": {
+          "4qgeng-heavens-earth": {
+            "label": "v. 1 · Línea 1 — «Dios [creó] los cielos y la tierra»",
+            "englishGloss": "Dios [creó] los cielos y la tierra",
+            "letterGuide": "Línea superior intacta del fragmento de cuero oscuro (panel izquierdo), que se lee de derecha a izquierda: «ʾlhym» (Dios) a la derecha, «hšmym» (los cielos) en el centro y «hʾrṣ» (la tierra) a la izquierda."
+          },
+          "4qgeng-spirit": {
+            "label": "v. 2 · Línea 2 — «El Espíritu de Dios se movía sobre las aguas»",
+            "englishGloss": "y el Espíritu de Dios se movía sobre la faz de las aguas",
+            "letterGuide": "Segunda línea completa directamente debajo de la línea 1: «wrwḥ» (y el Espíritu) comienza en el margen derecho, seguida por «ʾlhym» (Dios) y «hmym» (las aguas) cerca de la rotura central."
+          },
+          "4qgeng-light": {
+            "label": "v. 4 · Línea 3 — «la luz, que era buena»",
+            "englishGloss": "la luz, que [era] buena",
+            "letterGuide": "Tercera línea hacia abajo, justo encima de la grieta horizontal: letras cuadradas nítidas que dicen «ʾt hʾwr ky ṭwb» («la luz, que era buena»)."
+          }
+        }
+      },
+      "nash-papyrus::exodus:20:2": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Papiro Nash, Biblioteca de la Universidad de Cambridge",
+        "folioLabel": "Papiro Nash (MS Or. 233) — Decálogo litúrgico",
+        "scriptDescription": "aprox. 150 a. C. Hebreo cuadrado asmonea tardío sobre papiro egipcio, combinando Éxodo 20 y Deuteronomio 5 de derecha a izquierda.",
+        "regions": {
+          "nash-lord-god": {
+            "label": "Éxod 20:2 / Deut 5:6 · Línea 1 — «el SEÑOR tu Dios»",
+            "englishGloss": "el SEÑOR tu Dios, que",
+            "letterGuide": "Línea superior sobreviviente del papiro: observe las letras hebreas cuadradas abiertas «ʾlhyk» (tu Dios) y «ʾšr» (que) en el centro."
+          },
+          "nash-jealous": {
+            "label": "Éxod 20:5 / Deut 5:9 · Línea 5 — «porque yo, el SEÑOR tu Dios, soy un Dios celoso»",
+            "englishGloss": "porque yo, el SEÑOR tu Dios, soy un Dios celoso",
+            "letterGuide": "Quinta línea hacia abajo: lea de derecha a izquierda para localizar «yhwh ʾlhyk ʾl qnʾ» («el SEÑOR tu Dios, un Dios celoso»)."
+          },
+          "nash-vain": {
+            "label": "Éxod 20:7 / Deut 5:11 · Líneas 8–9 — «en vano... el SEÑOR»",
+            "englishGloss": "en vano, porque el SEÑOR no dejará sin castigo",
+            "letterGuide": "Justo debajo de la rotura horizontal estrecha del papiro, a casi un tercio de la parte superior: «lšwʾ» (en vano) se sitúa hacia el borde derecho."
+          }
+        }
+      },
+      "nash-papyrus::deuteronomy:6:4": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Papiro Nash, Biblioteca de la Universidad de Cambridge",
+        "folioLabel": "Papiro Nash (MS Or. 233) — El Shemá (Deut 6:4)",
+        "scriptDescription": "aprox. 150 a. C. Hebreo cuadrado asmonea tardío sobre papiro; el Shemá sigue directamente al Decálogo en la parte inferior de la hoja.",
+        "regions": {
+          "nash-statutes": {
+            "label": "Línea introductoria 22 — «Estos son los estatutos y los juicios»",
+            "englishGloss": "Estos son los estatutos que Moisés mandó",
+            "letterGuide": "En la pieza inferior separada, la línea superior introduce los estatutos de Moisés (¡coincidiendo con el prefacio de la Septuaginta a Deut 6:4!)."
+          },
+          "nash-shema": {
+            "label": "Deut 6:4 · Líneas inferiores — «Oye, Israel: El SEÑOR nuestro Dios, el SEÑOR uno es»",
+            "englishGloss": "Escucha, Israel: el SEÑOR nuestro Dios, el SEÑOR es uno",
+            "letterGuide": "Las líneas supervivientes más bajas en el fragmento inferior preservan las palabras iniciales de la confesión del Shemá de Israel."
+          }
+        }
+      },
+      "p-fouad-266::deuteronomy:32:3": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Papiro Fuad 266 (Rahlfs 848)",
+        "folioLabel": "P.Fouad 266 (Rahlfs 848) — Deuteronomio 32:3 (LXX con el YHWH hebreo)",
+        "scriptDescription": "aprox. 50 a. C. Papiro ptolemaico en griego de la Septuaginta que deja el nombre divino YHWH sin traducir en letras hebreas cuadradas dentro de las líneas griegas.",
+        "regions": {
+          "fouad-yhwh": {
+            "label": "v. 3 · Línea 7 — «el nombre del SEÑOR» (griego + hebreo יהוה)",
+            "englishGloss": "el nombre del SEÑOR",
+            "letterGuide": "En la columna central de papiro, mire de izquierda a derecha «ΤΟΝΟΜΑ» («el nombre») seguido inmediatamente por las cuatro letras hebreas «יהוה» (¡teñidas de rojo para mayor claridad!)."
+          },
+          "fouad-faithful-god": {
+            "label": "v. 4 · Líneas 10–11 — «Dios es fiel y sin iniquidad»",
+            "englishGloss": "un Dios fiel y sin",
+            "letterGuide": "Cuatro líneas debajo del Tetragrámaton, lea «ΘΣ ΠΙΣΤΟΣ ΚΑΙ» («un Dios fiel y...») en una pulcra caligrafía libraria griega del siglo I a. C."
+          }
+        }
+      },
+      "11qps-a::psalms:145:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Gran Rollo de los Salmos (11Q5 / 11QPsᵃ), Museo de Israel",
+        "folioLabel": "Gran Rollo de los Salmos (11QPsᵃ / 11Q5) Col. XVII — Salmo 145:1–2",
+        "scriptDescription": "aprox. 1–50 d. C. Hebreo cuadrado herodiano sobre pergamino, escribiendo el nombre divino YHWH en letras arcaicas paleohebreas (𐤉𐤄𐤅𐤄).",
+        "regions": {
+          "11qps-title": {
+            "label": "v. 1 · Línea 1 — «Oración de David: Te ensalzaré, YHWH»",
+            "englishGloss": "Una oración de David: Te ensalzaré, oh SEÑOR",
+            "letterGuide": "Columna media-derecha, justo debajo del espacio horizontal en blanco: lea de derecha a izquierda «tplh ldwyd ʾrwmmkh» («Una oración de David, Te ensalzaré»)."
+          },
+          "11qps-yhwh-paleo": {
+            "label": "v. 1 · Línea 1 — Tetragrámaton en paleohebreo (𐤉𐤄𐤅𐤄)",
+            "englishGloss": "el SEÑOR",
+            "letterGuide": "Observe las letras arcaicas paleohebreas inclinadas y puntiagudas en el medio de la línea 1: ¡el escriba de Qumrán cambió de escritura por reverencia cada vez que escribía el nombre de Dios!"
+          },
+          "11qps-bless-name": {
+            "label": "v. 2 · Línea 3 — «Cada día te bendeciré y alabaré tu nombre»",
+            "englishGloss": "Cada día te bendeciré y alabaré tu nombre por los siglos de los siglos",
+            "letterGuide": "Dos líneas más abajo en la misma columna, localice «wʾhllh šmkh lʿwlm wʿd» («y alabaré tu nombre por los siglos de los siglos») a lo largo del centro."
+          }
+        }
+      },
+      "1qisa-a::isaiah:53:10": {
+        "imageCredit": "Wikimedia Commons (Dominio público, foto de Ardon Bar Hama) — Museo de Israel, Jerusalén",
+        "folioLabel": "Gran Rollos de Isaías (1QIsaᵃ) Col. XLIV — Isaías 53:10–11",
+        "scriptDescription": "aprox. 125 a. C. Escritura cuadrada asmonea en hebreo sobre pergamino (se lee de derecha a izquierda). Conserva la famosa lectura de \"luz\" en Isa 53:11 adoptada por la ESV y la BSB.",
+        "regions": {
+          "1qisa-will-lord": {
+            "label": "v. 10 · Línea 14 — \"Con todo eso, Jehová quiso quebrantarlo\"",
+            "englishGloss": "y Jehová quiso quebrantarlo",
+            "letterGuide": "En el extremo izquierdo de la línea 14 (bajo el gran espacio de párrafo con sangría), lea de derecha a izquierda: \"wyhwh ḥpṣ dkʾw hḥly\"."
+          },
+          "1qisa-offspring": {
+            "label": "v. 10 · Línea 15 — \"cuando haya puesto su vida en expiación por el pecado, verá linaje\"",
+            "englishGloss": "si pones su alma como expiación por el pecado, verá descendencia",
+            "letterGuide": "Mitad derecha de la línea 15: \"ʾm tśym ʾšm npšw yrʾh zrʿ\" (\"verá su descendencia\")."
+          },
+          "1qisa-see-light": {
+            "label": "v. 11 · Línea 16 — \"verá la LUZ\" (יראה אור — ¡lectura de los Rollos del Mar Muerto!)",
+            "englishGloss": "a causa de la aflicción de su alma, verá la luz y quedará satisfecho",
+            "letterGuide": "Línea 16, mitad derecha: busque en el medio del recuadro \"yrʾh ʾwr\" (\"verá la LUZ\"), ¡la frase de dos palabras que falta en el Texto Masorético y que 1QIsaᵃ y la Septuaginta conservan!"
+          },
+          "1qisa-justify-many": {
+            "label": "v. 11 · Línea 17 — \"Mi siervo justo justificará a muchos\"",
+            "englishGloss": "por su conocimiento, mi siervo justo justificará a muchos",
+            "letterGuide": "Línea 17, mitad derecha directamente debajo de \"verá la luz\": \"bdʿtw yṣdyq ṣdyq ʿbdy lrbym\"."
+          }
+        }
+      },
+      "1qphab::habakkuk:1:12": {
+        "imageCredit": "Wikimedia Commons (Dominio público, Google Art Project) — Museo de Israel, Jerusalén",
+        "folioLabel": "Pesher de Habacuc (1QpHab) Cols. IV–V — Habacuc 1:12–13",
+        "scriptDescription": "aprox. 30–1 a. C. Escritura cuadrada protorrodiana temprana en pergamino, que alterna versículos proféticos con el \"pesher\" (interpretación) de Qumrán.",
+        "regions": {
+          "1qphab-god-paleo": {
+            "label": "v. 12 · Col. IV — \"Dios mío\" / \"a su Dios\" (con el pesher de los escribas abajo)",
+            "englishGloss": "a su Dios / mi Dios",
+            "letterGuide": "Columna del medio (Col. IV), línea 10 justo encima del espacio en el pergamino: observe la nítida escritura herodiana justo donde la cita hace la transición al comentario."
+          },
+          "1qphab-pure-eyes": {
+            "label": "v. 13 · Col. V Línea 2 — \"Muy limpio tienes los ojos para no ver el mal\"",
+            "englishGloss": "demasiado puro de ojos para mirar el mal y no puede contemplar la maldad",
+            "letterGuide": "Columna izquierda (Col. V), segunda línea completa desde arriba: lea de derecha a izquierda \"ṭhwr ʿynym mrʾwt brʿ\" (\"puro de ojos para ver el mal\")."
+          },
+          "1qphab-pesher": {
+            "label": "Pesher sobre v. 13 · Col. V Línea 3 — \"Su interpretación se refiere a...\"",
+            "englishGloss": "Su interpretación es que Dios no destruirá a su pueblo",
+            "letterGuide": "Directamente debajo de la línea 2: el comentario de Qumrán comienza con \"pšrw\" (\"su interpretación\"), mostrando cómo el rollo cita la Escritura línea por línea."
+          }
+        }
+      },
+      "leningrad-codex::genesis:15:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público, escaneo de USC Dornsife) — Biblioteca Nacional de Rusia",
+        "folioLabel": "Códice de Leningrado (B19ᴬ) fol. 8r — Génesis 15:1",
+        "scriptDescription": "1008 d. C. Escritura cuadrada tiberiana hebrea con puntos vocálicos completos (niqqud), marcas de entonación y Masorah marginal.",
+        "regions": {
+          "leningrad-gen15-1": {
+            "label": "Columna Central · Líneas 12–15 — \"vino la palabra de Jehová a Abram en visión\"",
+            "englishGloss": "Después de estas cosas vino la palabra de Jehová a Abram en visión",
+            "letterGuide": "Columna central, justo debajo de la interrupción de párrafo en blanco (\"setumah\"): lea de derecha a izquierda \"ʾḥr hdbrym hʾlh hyh dbr yhwh ʾl ʾbrm\" con los puntos vocálicos tiberianos completos."
+          }
+        }
+      },
+      "leningrad-codex::genesis:15:6": {
+        "imageCredit": "Wikimedia Commons (Dominio público, escaneo de USC Dornsife) — Biblioteca Nacional de Rusia",
+        "folioLabel": "Códice de Leningrado (B19ᴬ) fol. 8r — Génesis 15:6",
+        "scriptDescription": "1008 d. C. Escritura cuadrada tiberiana hebrea — el manuscrito completo más antiguo de la Biblia hebrea y texto base de la Biblia Hebraica.",
+        "regions": {
+          "leningrad-gen15-6": {
+            "label": "Columna Izquierda · Líneas 5–7 — \"Y creyó a Jehová, y le fue contado por justicia\"",
+            "englishGloss": "Y creyó en Jehová, y se lo contó por justicia",
+            "letterGuide": "Columna superior izquierda, líneas 5–7: mire la línea inferior del recuadro para \"whʾmn byhwh wyḥšbh lw ṣdqh\" (\"y creyó en YHWH, y se lo contó por justicia\")."
+          }
+        }
+      },
+      "aleppo-codex::deuteronomy:33:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Instituto Ben-Zvi / aleppocodex.org",
+        "folioLabel": "Códice de Alepo (Keter Aram Tzova) — Deuteronomio 33:1",
+        "scriptDescription": "aprox. 930 d. C. Códice masorético tiberiano maestro vocalizado por Aarón ben Aser, con pequeñas notas de la Masorah Parva entre columnas.",
+        "regions": {
+          "aleppo-deut33-1": {
+            "label": "Columna Derecha · Líneas 7–9 — \"Esta es la bendición con que bendijo Moisés\"",
+            "englishGloss": "Y esta es la bendición con la que bendijo Moisés, el varón de Dios",
+            "letterGuide": "Columna derecha, directamente debajo de la línea en blanco y el signo marginal de \"parashah\" (פ): \"wzʾt hbrkh ʾšr brk mšh ʾyš hʾlhym\"."
+          }
+        }
+      },
+      "aleppo-codex::deuteronomy:33:27": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Instituto Ben-Zvi / aleppocodex.org",
+        "folioLabel": "Códice de Alepo (Keter Aram Tzova) — Deuteronomio 33:27",
+        "scriptDescription": "aprox. 930 d. C. Escritura cuadrada tiberiana hebrea en tres columnas, famosa por la más alta precisión en la vocalización masorética.",
+        "regions": {
+          "aleppo-deut33-27": {
+            "label": "Columna Izquierda · Líneas 23–25 — \"El Dios eterno es tu refugio\"",
+            "englishGloss": "un refugio es el Dios eterno, y debajo están los brazos eternos",
+            "letterGuide": "Columna inferior izquierda: lea de derecha a izquierda \"mʿnh ʾlhy qdm wmtḥt zrʿt ʿwlm\" (\"el Dios eterno es un refugio, y debajo están los brazos eternos\")."
+          }
+        }
+      },
+      "p1::matthew:1:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Penn Museum, University of Pennsylvania",
+        "folioLabel": "Papiro 𝔓1 (P.Oxy. 2) Recto — Mateo 1:1-2",
+        "scriptDescription": "c. 250 d. C. Letra literaria en griego koiné sobre papiro, escrita en scriptio continua (sin espacios entre palabras) con líneas superiores que marcan abreviaturas sagradas (nomina sacra).",
+        "regions": {
+          "p1-book-genealogy": {
+            "label": "v. 1 · Línea 1 Izquierda — «El libro de la genealogía»",
+            "englishGloss": "registro/libro de la genealogía",
+            "letterGuide": "Línea superior intacta justo debajo del número de página \"α\": se lee de izquierda a derecha \"ΒΙΒΛΟΣΓΕΝΕΣΕΩΣ\" en letras unciales redondeadas en negrita."
+          },
+          "p1-nomina-sacra": {
+            "label": "v. 1 · Línea 1 Derecha — «de Jesucristo, hijo de David» (ΙΥ ΧΥ ΥΥ)",
+            "englishGloss": "de Jesucristo, hijo de David",
+            "letterGuide": "Mitad derecha de la línea 1: observe las barras horizontales de los amanuenses sobre \"ΙΥ ΧΥ ΥΥ\"—¡abreviatura cristiana temprana (nomina sacra) para Jesús, Cristo e Hijo!"
+          },
+          "p1-abraham-isaac": {
+            "label": "v. 2 · Líneas 2-3 — «Abraham engendró a Isaac; e Isaac engendró a Jacob»",
+            "englishGloss": "Abraham fue el padre de Isaac",
+            "letterGuide": "Líneas 2-3 directamente debajo: \"ΑΒΡΑΑΜ\" comienza la línea 2 e \"ΙΣΑΑΚ\" comienza la línea 3, uniendo la genealogía sin espacios."
+          }
+        }
+      },
+      "codex-vaticanus::matthew:1:23": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostolica Vaticana (Vat.gr.1209)",
+        "folioLabel": "Códice Vaticano (B / 03) — Mateo 1:23",
+        "scriptDescription": "c. 325–350 d. C. Nítida mayúscula bíblica a tres columnas sobre pergamino fino de vitela, escrita en letras mayúsculas continuas.",
+        "regions": {
+          "vat-matt1-virgin": {
+            "label": "Col. 1 · Líneas 4-6 — «He aquí, la virgen concebirá y dará a luz un hijo»",
+            "englishGloss": "He aquí, la virgen concebirá y dará a luz un hijo",
+            "letterGuide": "Columna izquierda, líneas 4-6 desde la parte superior: unciales cuadradas limpias que dicen \"ΙΔΟΥ Η ΠΑΡΘΕΝΟΣ ΕΝ ΓΑΣΤΡΙ ΕΞΕΙ\"."
+          },
+          "vat-matt1-immanuel": {
+            "label": "Col. 1 · Líneas 7-10 — «Emanuel (que significa, Dios con nosotros)»",
+            "englishGloss": "Emanuel, que significa Dios con nosotros",
+            "letterGuide": "Líneas 7-10 justo debajo: termina con \"ΜΕΘ ΗΜΩΝ Ο ΘΣ\" (\"con nosotros, Dios\"), utilizando el nomen sacrum de dos letras ΘΣ con barra superior."
+          }
+        }
+      },
+      "codex-sinaiticus::matthew:6:11": {
+        "imageCredit": "Wikimedia Commons (CC BY-SA 4.0) — British Library / Codex Sinaiticus Project",
+        "folioLabel": "Códice Sinaítico (א / 01) — El Padrenuestro (Mt 6:11-13)",
+        "scriptDescription": "c. 330–360 d. C. Mayúscula bíblica sobre pergamino. Note que Mateo 6:13 termina en «líbranos del mal» sin la doxología litúrgica posterior.",
+        "regions": {
+          "sin-matt6-bread": {
+            "label": "v. 11 · Col. 2 Parte superior — «Danos hoy nuestro pan de cada día»",
+            "englishGloss": "nuestro pan [de cada día] dánoslo hoy",
+            "letterGuide": "Parte superior de la columna derecha (pergamino brillante resaltado): las líneas 1-2 muestran claramente \"ΤΟΝ ΕΠΙΟΥΣΙΟΝ ΔΟΣ ΗΜΙΝ ΣΗΜΕΡΟΝ\"."
+          },
+          "sin-matt6-debts": {
+            "label": "v. 12 · Col. 2 Líneas 3-4 — «y perdónanos nuestras deudas»",
+            "englishGloss": "y perdónanos nuestras deudas",
+            "letterGuide": "Líneas 3-4 de la columna derecha: \"ΚΑΙ ΑΦΕΣ ΗΜΙΝ ΤΑ ΟΦΙΛΗΜΑΤΑ ΗΜΩΝ\"."
+          },
+          "sin-matt6-deliver": {
+            "label": "v. 13 · Col. 2 Líneas 8-11 — «no nos metas en tentación, mas líbranos del mal»",
+            "englishGloss": "y no nos metas en tentación, mas líbranos del mal",
+            "letterGuide": "Líneas 8-11 en la parte inferior del recuadro resaltado: después de \"ΑΠΟ ΤΟΥ ΠΟΝΗΡΟΥ\" (\"del mal\"), el siguiente versículo comienza inmediatamente \"ΕΑΝ ΓΑΡ ΑΦΗΤΕ...\" (Mt 6:14) ¡sin doxología!"
+          }
+        }
+      },
+      "codex-vaticanus::mark:16:8": {
+        "imageCredit": "Biblioteca Apostolica Vaticana (DigiVatLib, Vat.gr.1209 p. 1303)",
+        "folioLabel": "Códice Vaticano (B / 03) p. 1303 — Final de Marcos en 16:8",
+        "scriptDescription": "c. 325–350 d. C. Mayúscula bíblica a tres columnas. Marcos se detiene en 16:8 («porque tenían miedo») ¡seguido de una tercera columna en blanco sin precedentes!",
+        "regions": {
+          "vat-mark16-afraid": {
+            "label": "Col. 2 · Líneas 30-36 — «no dijeron nada a nadie, porque tenían miedo»",
+            "englishGloss": "y no dijeron nada a nadie, porque tenían miedo",
+            "letterGuide": "Parte inferior de la columna central: léase \"ΕΦΟΒΟΥΝΤΟ ΓΑΡ\" (\"porque tenían miedo\") seguido de puntos decorativos y el título del libro \"ΚΑΤΑ ΜΑΡΚΟΝ\"."
+          },
+          "vat-mark16-blank-col": {
+            "label": "Col. 3 · Famosa columna en blanco (vv. 9-20 omitidos)",
+            "englishGloss": "Según Marcos (columna en blanco dejada por el amanuense)",
+            "letterGuide": "A diferencia de cualquier otro lugar del Códice Vaticano, el amanuense dejó toda la tercera columna en blanco, probablemente consciente del final más largo (vv. 9-20) sin tenerlo en su ejemplar."
+          }
+        }
+      },
+      "codex-washingtonianus::mark:16:15": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Freer Gallery of Art, Smithsonian (Codex W / 032)",
+        "folioLabel": "Códice Washingtonianus (W / 032) — Marcos 16:14-15 (+ Logión de Freer)",
+        "scriptDescription": "c. 400 d. C. Uncial griega inclinada sobre pergamino procedente de Egipto, que preserva de manera única el Final Largo de Marcos con el «Logión de Freer» interpolado.",
+        "regions": {
+          "w032-mark16-15": {
+            "label": "Líneas 24-27 — «Id por todo el mundo y predicad el evangelio»",
+            "englishGloss": "Id por todo el mundo y predicad el evangelio a toda creación",
+            "letterGuide": "Cerca de la parte inferior de la página (líneas 24-27), justo después del diálogo único del Logión de Freer, léase \"ΑΛΛΑ ΠΟΡΕΥΘΕΝΤΕΣ ΕΙΣ ΤΟΝ ΚΟΣΜΟΝ ΑΠΑΝΤΑ\"."
+          }
+        }
+      },
+      "p75::luke:14:11": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostolica Vaticana (Hanna Papyrus 1)",
+        "folioLabel": "Papiro 𝔓75 (Papiro Hanna 1) — Lucas 14:11",
+        "scriptDescription": "c. 175–225 d. C. Nítida letra uncial alejandrina vertical sobre papiro; un gemelo textual notablemente cercano al Códice Vaticano.",
+        "regions": {
+          "p75-luke14-11": {
+            "label": "Líneas 26-29 — «todo el que se enaltece será humillado»",
+            "englishGloss": "porque todo el que se enaltece será humillado, y el que se humilla será enaltecido",
+            "letterGuide": "Tercio inferior de la columna de papiro (líneas 26-29): observe \"ΟΤΙ ΠΑΣ Ο ΥΨΩΝ ΕΑΥΤΟΝ ΤΑΠΕΙΝΩΘΗΣΕΤΑΙ\" en letras unciales rectas y pulcras."
+          }
+        }
+      },
+      "p66::john:1:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Fundación Martin Bodmer (P.Bodmer II, fol. 1r)",
+        "folioLabel": "Papiro 𝔓66 (P.Bodmer II) fol. 1r — Juan 1:1",
+        "scriptDescription": "c. 200 d. C. Minúscula literaria reformada sobre papiro, escrita sin espacios entre palabras (scriptio continua) bajo el título del evangelio.",
+        "regions": {
+          "p66-title": {
+            "label": "Línea de título — «Evangelio según Juan»",
+            "englishGloss": "Evangelio según Juan",
+            "letterGuide": "Línea de encabezado superior sobre la columna principal: «ΕΥΑΓΓΕΛΙΟΝ ΚΑΤΑ ΙΩΑΝΝΗΝ» marca la hoja inicial misma del códice."
+          },
+          "p66-in-beginning": {
+            "label": "Línea 1 Izquierda — «En el principio» (ΕΝ ΑΡΧΗ)",
+            "englishGloss": "En [el] principio",
+            "letterGuide": "Las primeras seis letras del texto principal a la izquierda: «Ε Ν Α Ρ Χ Η» (la E inicial se ubica en el margen izquierdo)."
+          },
+          "p66-was-word": {
+            "label": "Línea 1 Centro — «era el Verbo» (ΗΝ Ο ΛΟΓΟΣ)",
+            "englishGloss": "era el Verbo",
+            "letterGuide": "Directamente a la derecha de ΕΝΑΡΧΗ en la línea 1: «ΗΝ Ο ΛΟΓΟΣ»—nótese la Λ (lambda) triangular y la Ο (omicron) redonda de ΛΟΓΟΣ."
+          },
+          "p66-and-god-word": {
+            "label": "Línea 2 Izquierda — «y el Verbo era Dios» (ΚΑΙ ΘΣ ΗΝ Ο ΛΟΓΟΣ)",
+            "englishGloss": "y Dios era el Verbo",
+            "letterGuide": "Inicio de la línea 2: «ΚΑΙ ΘΣ ΗΝ Ο ΛΟΓΟΣ» con una barra superior sobre ΘΣ (¡abreviatura cristiana primitiva para «Dios»!)."
+          }
+        }
+      },
+      "codex-vaticanus::john:1:1": {
+        "imageCredit": "Biblioteca Apostolica Vaticana (DigiVatLib, Vat.gr.1209 p. 1349)",
+        "folioLabel": "Códice Vaticano (B / 03) p. 1349 — Juan 1:1",
+        "scriptDescription": "c. 325–350 d. C. Mayúsculas bíblicas sobre pergamino. La columna 2 cierra Lucas («ΚΑΤΑ ΛΟΥΚΑΝ») y la columna 3 abre Juan con una E iluminada posterior.",
+        "regions": {
+          "vat-john1-heading": {
+            "label": "Encabezado Col. 3 — «+ Según Juan +»",
+            "englishGloss": "Según Juan",
+            "letterGuide": "Margen superior derecho sobre las tres cruces rojas: «+ ΚΑΤΑ ΙΩΑΝΗΝ +» introduce el evangelio de Juan."
+          },
+          "vat-john1-text": {
+            "label": "Col. 3 · Líneas 1–4 — «En el principio era el Verbo... y el Verbo era Dios»",
+            "englishGloss": "En el principio era el Verbo, y el Verbo era con Dios, y el Verbo era Dios",
+            "letterGuide": "Primeras cuatro líneas de la columna derecha junto a la gran E decorada en azul y oro: note «ΘΝ» y «ΘΣ» abreviados con barras horizontales superiores."
+          }
+        }
+      },
+      "codex-bezae::john:1:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca de la Universidad de Cambridge (Códice Beza D / 05)",
+        "folioLabel": "Códice Beza (D / 05) — Juan 1:1 (Uncial griega por líneas de sentido)",
+        "scriptDescription": "c. 400 d. C. Códice bilingüe occidental (griego/latín) en pergamino, organizado en «líneas de sentido» legibles (cola et commata).",
+        "regions": {
+          "bezae-john1-line1": {
+            "label": "Línea 1 — «En el principio era el Verbo, y el Verbo era con Dios»",
+            "englishGloss": "En el principio era el Verbo, y el Verbo era con Dios",
+            "letterGuide": "Primerísima línea en la parte superior de la página de pergamino: unciales audaces del siglo V que terminan en «ΠΡΟΣ ΤΟΝ ΘΝ» con un espacio que separa las cláusulas."
+          },
+          "bezae-john1-line2": {
+            "label": "Línea 2 — «y el Verbo era Dios»",
+            "englishGloss": "y Dios era el Verbo",
+            "letterGuide": "Inicio de la línea 2: «ΚΑΙ ΘΣ ΗΝ Ο ΛΟΓΟΣ» directamente debajo de «ΕΝ ΑΡΧΗ»."
+          }
+        }
+      },
+      "p52::john:18:31": {
+        "imageCredit": "Wikimedia Commons (CC BY-SA 4.0, RylandsImaging) — Biblioteca John Rylands, Mánchester",
+        "folioLabel": "P.Rylands Gk. 457 (𝔓52) Recto — Juan 18:31–33",
+        "scriptDescription": "c. 125 d. C. Mano literaria en griego koiné del período romano; el fragmento físico más antiguo que se conserva del Nuevo Testamento.",
+        "regions": {
+          "p52-jews-to-us": {
+            "label": "v. 31 · Línea 1 — «Los judíos [dijeron]: “A nosotros [no nos es lícito]”»",
+            "englishGloss": "los judíos: a nosotros",
+            "letterGuide": "Línea superior intacta del texto: «ΟΙ ΙΟΥΔΑΙΟΙ» se encuentra a la izquierda de la brecha vertical del papiro y «ΗΜΕΙ[Ν]» («a nosotros») se ubica en la pestaña superior derecha."
+          },
+          "p52-no-one-word": {
+            "label": "vv. 31–32 · Línea 2 — «“[a nadie], para que la palabra...”»",
+            "englishGloss": "a nadie, para que la palabra",
+            "letterGuide": "Segunda línea: muy clara «ΟΥΔΕΝΑ ΙΝΑ Ο ΛΟΓ[ΟΣ]» («a nadie; para que la palabra...») extendiéndose directamente a través del fragmento."
+          },
+          "p52-signifying": {
+            "label": "v. 32 · Línea 3 — «[el cual] habló, dando a entender»",
+            "englishGloss": "habló, indicando/significando",
+            "letterGuide": "Tercera línea: se lee «[Ε]ΙΠΕΝ ΣΗΜΑΙΝΩ[Ν]» («habló, significando [de qué muerte]»)."
+          },
+          "p52-die-entered": {
+            "label": "vv. 32–33 · Línea 4 — «[que] muriera. Entró [de nuevo]»",
+            "englishGloss": "morir. Entró",
+            "letterGuide": "Cuarta línea: «[ΑΠΟ]ΘΝΗΣΚΕΙΝ ΕΙΣΗ[ΛΘΕΝ]» tiende un puente desde el final del v. 32 directamente hacia el v. 33."
+          },
+          "p52-praetorium": {
+            "label": "v. 33 · Línea 5 — «[Preto]rio [nuevamente] Pilato»",
+            "englishGloss": "Pretorio... Pilato",
+            "letterGuide": "Quinta línea en el vástago inferior angosto: letras claras «ΡΙΟΝ Ο Π» de «[πραιτώ]ριον ὁ Π[ιλᾶτος]»."
+          }
+        }
+      },
+      "p52::john:18:37": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca John Rylands, Mánchester (P.Ryl. Gk. 457 Verso)",
+        "folioLabel": "P.Rylands Gk. 457 (𝔓52) Verso — Juan 18:37–38",
+        "scriptDescription": "c. 125 d. C. Lado posterior (verso) de la misma hoja del códice, lo que demuestra que 𝔓52 provino de un códice temprano de dos caras en lugar de un rollo de una sola cara.",
+        "regions": {
+          "p52v-born": {
+            "label": "v. 37 · Línea 1 — «para esto he nacido»",
+            "englishGloss": "para esto he nacido",
+            "letterGuide": "Línea superior visible en el verso: «ΤΟ Γ[ΕΓΕ]Ν[ΝΗΜ]ΑΙ» de la respuesta de Jesús a Pilato."
+          },
+          "p52v-testify": {
+            "label": "v. 37 · Línea 2 — «para dar testimonio»",
+            "englishGloss": "para que yo testificara",
+            "letterGuide": "Segunda línea: muy clara «ΙΝΑ ΜΑΡΤ[ΥΡΗΣΩ]» («para que yo diera testimonio»)."
+          },
+          "p52v-truth": {
+            "label": "v. 37 · Línea 3 — «a la verdad» (ΤΗΣ ΑΛΗΘΕΙΑΣ)",
+            "englishGloss": "de/a la verdad",
+            "letterGuide": "Tercera línea: inconfundibles letras redondeadas «ΤΗΣ ΑΛΗΘΕ[ΙΑΣ]» justo en medio del papiro."
+          },
+          "p52v-pilate-asks": {
+            "label": "v. 38 · Línea 4 — «Pilato le dijo»",
+            "englishGloss": "él le dijo",
+            "letterGuide": "Cuarta línea: «ΛΕΓΕΙ ΑΥΤΩ» introduce la famosa pregunta de Pilato «¿Qué es la verdad?»"
+          }
+        }
+      },
+      "p46::romans:11:26": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Chester Beatty, Dublín (BP II ff. 15 & 90)",
+        "folioLabel": "Papiro 𝔓46 (P.Chester Beatty II) fol. 15v — Romanos 11:26",
+        "scriptDescription": "c. 200 d. C. Mano literaria reformada sobre papiro; el códice sobreviviente más antiguo de las cartas de Pablo.",
+        "regions": {
+          "p46-rom11-26": {
+            "label": "Hoja izquierda · Líneas 8–10 — «y de esta manera todo Israel será salvo»",
+            "englishGloss": "y así todo Israel será salvo, como está escrito: El Libertador vendrá de Sión",
+            "letterGuide": "Página de papiro de la mano izquierda, líneas 8–10: se lee «ΚΑΙ ΟΥΤΩΣ ΠΑΣ ΙΣΡΑΗΛ ΣΩΘΗΣΕΤΑΙ ΚΑΘΩΣ ΓΕΓΡΑΠΤΑΙ»."
+          }
+        }
+      },
+      "p46::philippians:4:19": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Chester Beatty, Dublín (BP II ff. 15 & 90)",
+        "folioLabel": "Papiro 𝔓46 (P. Chester Beatty II) fol. 90r — Filipenses 4:19",
+        "scriptDescription": "c. 200 d. C., códice en papiro paulino de un solo cuaderno; el folio 90 muestra el final de Filipenses fluyendo directamente hacia Colosenses.",
+        "regions": {
+          "p46-phil4-19": {
+            "label": "Hoja derecha · Líneas 10–12 — «mi Dios suplirá todas vuestras necesidades»",
+            "englishGloss": "Y mi Dios suplirá cada necesidad vuestra conforme a Sus riquezas",
+            "letterGuide": "Página de papiro derecha, parte media: observe el pequeño gancho curvo de espíritu/párrafo justo antes de «Ο ΔΕ ΘΣ ΜΟΥ ΠΛΗΡΩΣΕΙ ΠΑΣΑΝ ΧΡΕΙΑΝ ΥΜΩΝ»."
+          }
+        }
+      },
+      "p46::colossians:1:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Chester Beatty, Dublín (BP II ff. 15 & 90)",
+        "folioLabel": "Papiro 𝔓46 (P. Chester Beatty II) fol. 90r — Colosenses 1:1",
+        "scriptDescription": "c. 200 d. C., códice paulino; note el título de la epístola centrado «ΠΡΟΣ ΚΟΛΑΣΣΑΕΙΣ» que separa a Filipenses de Colosenses.",
+        "regions": {
+          "p46-col1-1": {
+            "label": "Parte inferior de la hoja derecha — «A los colosenses: Pablo, apóstol de Cristo Jesús»",
+            "englishGloss": "A los colosenses: Pablo, apóstol de Cristo Jesús",
+            "letterGuide": "Parte inferior de la hoja derecha bajo la línea divisoria horizontal: el encabezado centrado «ΠΡΟΣ ΚΟΛΑΣΣΑΕΙΣ» seguido de «ΠΑΥΛΟΣ ΑΠΟΣΤΟΛΟΣ ΧΡΥ ΙΗΣ»."
+          }
+        }
+      },
+      "minuscule-33::romans:16:25": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Nacional de Francia (BnF Gr. 14)",
+        "folioLabel": "Minúscula 33 («Reina de las Minúsculas») — Romanos 16:25",
+        "scriptDescription": "Siglo IX d. C., temprana cursiva/minúscula griega sobre pergamino con acentos, espíritus y separación de palabras, preservando lecturas alejandrinas.",
+        "regions": {
+          "m33-rom16-25": {
+            "label": "Líneas 20–22 — «Y al que puede fortaleceros por mi evangelio»",
+            "englishGloss": "Al que puede fortaleceros conforme a mi evangelio",
+            "letterGuide": "Cuarto inferior de la página de pergamino por encima del borde ondulado de cierre: ¡la Minúscula 33 coloca la doxología aquí en Romanos 16:25–27 en lugar de después del capítulo 14!"
+          }
+        }
+      },
+      "codex-vaticanus::1-corinthians:13:3": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostólica Vaticana (Vat.gr.1209)",
+        "folioLabel": "Códice Vaticano (B / 03) — 1 Corintios 13:3",
+        "scriptDescription": "c. 325–350 d. C. Mayúscula bíblica. Preserva «ΚΑΥΧΗΣΩΜΑΙ» («para que me gloríe») en lugar de la variante posterior «quemado» (καυθήσωμαι).",
+        "regions": {
+          "vat-1cor13-3": {
+            "label": "Col. 2 Inferior — «entregar mi cuerpo para que me gloríe» (ΚΑΥΧΗΣΩΜΑΙ)",
+            "englishGloss": "y si entrego mi cuerpo para que me gloríe",
+            "letterGuide": "Parte inferior de la columna central: las líneas 3–4 dicen «ΠΑΡΑΔΩ ΤΟ ΣΩΜΑ ΜΟΥ ΙΝΑ ΚΑΥΧΗΣΩΜΑΙ» («para que me gloríe»), seguidas de «ΑΓΑΠΗΝ ΔΕ ΜΗ ΕΧΩ ΟΥΔΕΝ ΩΦΕΛΟΥΜΑΙ» («pero no tengo amor, de nada me sirve»)."
+          }
+        }
+      },
+      "codex-vaticanus::1-corinthians:13:4": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostólica Vaticana (Vat.gr.1209)",
+        "folioLabel": "Códice Vaticano (B / 03) — 1 Corintios 13:4",
+        "scriptDescription": "c. 325–350 d. C. mayúscula bíblica a tres columnas sobre pergamino.",
+        "regions": {
+          "vat-1cor13-4": {
+            "label": "Col. 2 Inferior — «El amor es sufrido, es benigno»",
+            "englishGloss": "El amor es paciente, el amor es benigno",
+            "letterGuide": "Las últimas tres líneas en la parte inferior de la columna central: localice «Η ΑΓΑΠΗ ΜΑΚΡΟΘΥΜΕΙ ΧΡΗΣΤΕΥΕΤΑΙ» justo antes de que el versículo continúe en la parte superior de la columna 3."
+          }
+        }
+      },
+      "codex-vaticanus::1-corinthians:13:13": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostólica Vaticana (Vat.gr.1209)",
+        "folioLabel": "Códice Vaticano (B / 03) — 1 Corintios 13:13",
+        "scriptDescription": "c. 325–350 d. C. mayúscula bíblica a tres columnas sobre pergamino.",
+        "regions": {
+          "vat-1cor13-13": {
+            "label": "Col. 3 Inferior — «la fe, la esperanza y el amor... el mayor de estos es el amor»",
+            "englishGloss": "Ahora permanecen la fe, la esperanza, el amor, estos tres; pero el mayor de estos es el amor",
+            "letterGuide": "Columna derecha, quinta inferior: lea «ΝΥΝΙ ΔΕ ΜΕΝΕΙ ΠΙΣΤΙΣ ΕΛΠΙΣ ΑΓΑΠΗ ΤΑ ΤΡΙΑ ΤΑΥΤΑ ΜΕΙΖΩΝ ΔΕ ΤΟΥΤΩΝ Η ΑΓΑΠΗ»."
+          }
+        }
+      },
+      "codex-sinaiticus::1-timothy:3:16": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Británica / Codex Sinaiticus Project",
+        "folioLabel": "Códice Sinaítico (א / 01) — 1 Timoteo 3:16 («El cual» frente a «Dios»)",
+        "scriptDescription": "c. 330–360 d. C. Primer plano en pergamino que muestra el «ΟΣ» («El cual») original del escriba Y el «ΘΣ» («Dios») de un corrector posterior escrito con tinta justo encima.",
+        "regions": {
+          "sin-1tim-mystery": {
+            "label": "Líneas 1–2 — «el misterio de la piedad»",
+            "englishGloss": "el misterio de la piedad",
+            "letterGuide": "Dos líneas superiores: letras unciales nítidas que forman «ΤΟ ΤΗΣ ΕΥΣΕΒΕΙΑΣ» en la línea 1 y «ΜΥΣΤΗΡΙΟΝ» en la línea 2."
+          },
+          "sin-1tim-hos-theos": {
+            "label": "Línea 2 Derecha — «ΟΣ» («El cual») original con corrección «ΘΣ» («Dios») posterior arriba",
+            "englishGloss": "el cual [corrector posterior: Dios]",
+            "letterGuide": "Observe detenidamente el extremo derecho de la línea 2: el escriba original escribió «ΟΣ» («El cual»), y siglos más tarde un corrector añadió un pequeño «ΘΣ» («Dios») con una barra horizontal justo encima."
+          },
+          "sin-1tim-flesh": {
+            "label": "Líneas 3–4 — «manifestado en carne, ha sido justificado»",
+            "englishGloss": "fue manifestado en carne, fue justificado",
+            "letterGuide": "Dos líneas inferiores: «ΦΑΝΕΡΩΘΗ ΕΝ ΣΑΡ-» en la línea 3 que continúa en «-ΚΙ ΕΔΙΚΑΙΩΘΗ ΕΝ» en la línea 4."
+          }
+        }
+      },
+      "codex-vaticanus::hebrews:1:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostólica Vaticana (Vat.gr.1209)",
+        "folioLabel": "Códice Vaticano (B / 03) — Hebreos 1:1",
+        "scriptDescription": "c. 325–350 d. C. Mayúscula bíblica en pergamino; inicio de Hebreos (+ ΠΡΟΣ ΕΒΡΑΙΟΥΣ +).",
+        "regions": {
+          "vat-heb1-1": {
+            "label": "Col. 2 Arriba — «Dios, habiendo hablado muchas veces y de muchas maneras en otro tiempo a los padres por los profetas»",
+            "englishGloss": "En muchas partes y de muchas maneras en el pasado Dios habló a los padres en los profetas",
+            "letterGuide": "Parte superior de la columna central que comienza con la gran letra Π decorada en rojo y azul: lea hacia abajo a través de «ΛΑΛΗΣΑΣ ΤΟΙΣ ΠΑΤΡΑΣΙΝ ΕΝ ΤΟΙΣ ΠΡΟΦΗΤΑΙΣ»."
+          }
+        }
+      },
+      "codex-vaticanus::hebrews:1:3": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostólica Vaticana (Vat.gr.1209)",
+        "folioLabel": "Códice Vaticano (B / 03) — Hebreos 1:3 (con la famosa nota marginal)",
+        "scriptDescription": "c. 325–350 d. C. Mayúscula bíblica. En el margen izquierdo, un escriba medieval reprendió famosamente a otro corrector: «¡Necio y canalla, deja la lectura antigua, no la cambies!»",
+        "regions": {
+          "vat-heb1-3": {
+            "label": "Col. 2 · Líneas 9–14 — «sustentando todas las cosas con la palabra de su poder» (ΦΕΡΩΝ frente a ΦΑΝΕΡΩΝ)",
+            "englishGloss": "sustentando todas las cosas con la palabra de su poder",
+            "letterGuide": "Mire dentro de la columna central y su margen izquierdo: alguien cambió ΦΕΡΩΝ («sustentando») por ΦΑΝΕΡΩΝ («manifestando»), ¡y un lector posterior escribió la nota de reprimenda directamente en el margen!"
+          }
+        }
+      },
+      "p13::hebrews:3:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Británica / CSNTM (P.Oxy. 657)",
+        "folioLabel": "Papiro 𝔓13 (P.Oxy. 657) — Hebreos 3:1",
+        "scriptDescription": "c. 225–250 d. C. Caligrafía semicursiva griega escrita en el reverso de un rollo histórico romano reciclado.",
+        "regions": {
+          "p13-heb3-1": {
+            "label": "Líneas 12–13 — «considerad al apóstol y sumo sacerdote»",
+            "englishGloss": "considerad al apóstol y sumo sacerdote de nuestra confesión, a Jesús",
+            "letterGuide": "Justo encima de la rotura horizontal en el papiro: «ΚΑΤΑΝΟΗΣΑΤΕ ΤΟΝ ΑΠΟΣΤΟΛΟΝ» en la línea 12, que termina con el nomen sacrum «ΙΝ» (Jesús) en la línea 13."
+          }
+        }
+      },
+      "p13::hebrews:3:7": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Británica / CSNTM (P.Oxy. 657)",
+        "folioLabel": "Papiro 𝔓13 (P.Oxy. 657) — Hebreos 3:7–8",
+        "scriptDescription": "c. 225–250 d. C. Caligrafía semicursiva griega en papiro.",
+        "regions": {
+          "p13-heb3-7-8": {
+            "label": "Líneas 23–25 — «Si oyereis hoy su voz, no endurezcáis vuestros corazones»",
+            "englishGloss": "Hoy, si oyereis su voz, no endurezcáis vuestros corazones",
+            "letterGuide": "Cerca del fondo de la columna: «ΣΗΜΕΡΟΝ ΕΑΝ ΤΗΣ ΦΩΝΗΣ ΑΥΤΟΥ» continúa directamente en «ΜΗ ΣΚΛΗΡΥΝΗΤΕ ΤΑΣ ΚΑΡΔΙΑΣ ΥΜΩΝ»."
+          }
+        }
+      },
+      "p72::2-peter:1:1": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Biblioteca Apostólica Vaticana (P.Bodmer VIII)",
+        "folioLabel": "Papiro 𝔓72 (P.Bodmer VIII) — 2 Pedro 1:1",
+        "scriptDescription": "c. 300 d. C. Caligrafía griega semiliteraria en papiro; el testimonio más antiguo que se conserva de 1 y 2 Pedro (con una bendición de escriba en la página opuesta).",
+        "regions": {
+          "p72-title": {
+            "label": "Encabezado de la página derecha — «Segunda epístola de Pedro»",
+            "englishGloss": "Epístola 2 de Pedro",
+            "letterGuide": "Parte superior de la página de papiro derecha bajo el número de página ΚΓ (23): «ΠΕΤΡΟΥ ΕΠΙΣΤΟΛΗ Β»."
+          },
+          "p72-opening": {
+            "label": "Página derecha · Líneas 2–4 — «Simón Pedro, siervo y apóstol de Jesucristo»",
+            "englishGloss": "Simón Pedro, siervo y apóstol de Jesucristo",
+            "letterGuide": "Líneas 2–3 justo debajo del encabezado: ¡observe los raros nomina sacra de 3 letras «ΙΗΥ ΧΡΥ» con barras superiores!"
+          }
+        }
+      },
+      "p9::1-john:4:11": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Houghton Library, Universidad de Harvard (P.Oxy. 402)",
+        "folioLabel": "Papiro 𝔓9 (P.Oxy. 402) — 1 Juan 4:11",
+        "scriptDescription": "c. 250 d. C., uncial griega tosca en papiro: el manuscrito más antiguo que se conserva de 1 Juan.",
+        "regions": {
+          "p9-beloved-loved": {
+            "label": "Líneas 2–6 — «Amados, si Dios así nos ha amado»",
+            "englishGloss": "Amados, si así Dios nos amó",
+            "letterGuide": "Mitad superior del fragmento de papiro: observe «ΗΓΑΠΗΣΕΝ» («amó») y las amplias letras unciales a lo largo de las fibras centrales."
+          }
+        }
+      },
+      "p47::revelation:13:18": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Chester Beatty Library, Dublín (BP III fol. 7r)",
+        "folioLabel": "Papiro 𝔓47 (P.Chester Beatty III) fol. 7r — Apocalipsis 13:18 (666)",
+        "scriptDescription": "c. 250–300 d. C., letra de códice griega tosca: el testimonio extenso más antiguo de Apocalipsis, que escribe el número de la bestia como ΧΞϚ (666).",
+        "regions": {
+          "p47-wisdom": {
+            "label": "Línea 6 — «Aquí hay sabiduría» (ΩΔΕ Η ΣΟΦΙΑ ΕΣΤΙΝ)",
+            "englishGloss": "Aquí hay sabiduría",
+            "letterGuide": "Sexta línea hacia abajo desde el borde superior: lea «ΩΔΕ Η ΣΟΦΙΑ ΕΣΤΙΝ» en la mitad derecha de la línea."
+          },
+          "p47-calculate": {
+            "label": "Líneas 7–8 — «calcule el número de la bestia, porque es número de hombre»",
+            "englishGloss": "el que tiene entendimiento calcule el número de la bestia",
+            "letterGuide": "Líneas 7–8: ubique «ΨΗΦΙΣΑΤΩ ΤΟΝ ΑΡΙΘΜΟΝ» («calcule el número») y «ΑΝΘΡΩΠΟΥ» escrito como un nomen sacrum abreviado."
+          },
+          "p47-666": {
+            "label": "Línea 9 — «y es 666» (ΧΞϚ)",
+            "englishGloss": "y [el número] es 666",
+            "letterGuide": "Mitad izquierda de la línea 9: tres letras numerales griegas con una barra superior: «ΧΞϚ» (Chi = 600, Xi = 60, Stigma = 6 = 666)."
+          }
+        }
+      },
+      "p115::revelation:13:18": {
+        "imageCredit": "Wikimedia Commons (Dominio público) — Sackler Library, Oxford (P.Oxy. 4499 Lámina 3v)",
+        "folioLabel": "Papiro 𝔓115 (P.Oxy. 4499) Lámina 3v — Apocalipsis 13:18 (¡Variante 616!)",
+        "scriptDescription": "c. 275–300 d. C., mayúscula literaria alejandrina: famosa por preservar la rara variante antigua ΧΙC (616) en lugar de 666.",
+        "regions": {
+          "p115-man": {
+            "label": "Fragmento central-izquierdo · Línea 2 — «[número] de hombre» (ΑΝΟΥ)",
+            "englishGloss": "porque [es el número] de hombre",
+            "letterGuide": "En el fragmento de papiro central-izquierdo, la línea 2 muestra claramente «ΑΝΟΥ» con una barra superior, la forma abreviada de «hombre» (anthrōpou)."
+          },
+          "p115-616": {
+            "label": "Fragmento central-izquierdo · Línea 3 — «o 616» (ΧΙC)",
+            "englishGloss": "o 616 (famosa variante textual)",
+            "letterGuide": "Directamente debajo de ΑΝΟΥ en la línea 3: las letras nítidas «Χ Ι C» (Chi = 600, Iota = 10, Stigma = 6 = 616), ¡la misma variante que Ireneo de Lyon analizó en 180 d. C.!"
+          }
+        }
+      }
+    },
+    "scriptSpecimens": {
+      "ketef-hinnom": {
+        "scriptStyleLabel": "Grabado en plata en paleohebreo del Primer Templo (c. 600 a. C.)",
+        "scribalHandNote": "Letras microscópicas en paleohebreo incisas con un estilete metálico afilado sobre un amuleto de plata enrollado: el estilo de escritura bíblica más antiguo que se conserva."
+      },
+      "nash-papyrus": {
+        "scriptStyleLabel": "Hebreo cuadrado asmoneo tardío en papiro (c. 150 a. C.)",
+        "scribalHandNote": "Escritura hebrea temprana de tipo arameo cuadrado premasorética, escrita de derecha a izquierda con tinta de carbón y sin vocales."
+      },
+      "1qisa-a": {
+        "scriptStyleLabel": "Mano de rollo en hebreo cuadrado asmoneo (c. 125 a. C.)",
+        "scribalHandNote": "Letras hebreas cuadradas, uniformes y suspendidas que cuelgan debajo de líneas guía horizontales trazadas en seco sobre hojas de cuero cosidas."
+      },
+      "1qisa-b": {
+        "scriptStyleLabel": "Hebreo cuadrado herodiano temprano (c. 50 a. C.)",
+        "scribalHandNote": "Mano de libro herodiana formal y de espaciado apretado, cuyo texto consonántico coincide de manera notable con la tradición masorética posterior."
+      },
+      "1qphab": {
+        "scriptStyleLabel": "Hebreo herodiano temprano con YHWH en paleohebreo (c. 30 a. C.)",
+        "scribalHandNote": "Nítida escritura cuadrada herodiana sobre cuero curtido; cada vez que aparece el nombre divino YHWH, el escriba cambia a letras arcaicas en paleohebreo."
+      },
+      "4qgen-g": {
+        "scriptStyleLabel": "Hebreo cuadrado asmoneo tardío (c. 50 a. C.)",
+        "scribalHandNote": "Hebreo consonántico sin puntos entintado sobre pergamino delgado; compare las formas de las letras directamente con el texto hebreo sin puntos de este versículo."
+      },
+      "11qpaleolev": {
+        "scriptStyleLabel": "Mano de libro de la Torá en paleohebreo de Qumrán (s. I a. C.–d. C.)",
+        "scribalHandNote": "Escritura en paleohebreo preexílico deliberadamente arcaica, con puntos divisores de palabras utilizados por los escribas de Qumrán para rollos selectos de la Torá."
+      },
+      "11qps-a": {
+        "scriptStyleLabel": "Hebreo cuadrado herodiano con YHWH en paleohebreo (s. I d. C.)",
+        "scribalHandNote": "Mano espaciosa en pergamino con hebreo herodiano que preserva letras arcaicas en paleohebreo para el nombre divino YHWH."
+      },
+      "4qqoh-a": {
+        "scriptStyleLabel": "Hebreo cuadrado asmoneo tardío (c. 175–150 a. C.)",
+        "scribalHandNote": "Mano hebrea fluida y semiformal del s. II a. C.: la copia de Eclesiastés más antigua que se conserva."
+      },
+      "p-rylands-458": {
+        "scriptStyleLabel": "Mano de libro de la Septuaginta en griego ptolemaico (s. II a. C.)",
+        "scribalHandNote": "Uncial griego alejandrino precristiano en papiro, escrito en scriptio continua con pausas ocasionales de espaciado entre palabras."
+      },
+      "4qlxxlev-b": {
+        "scriptStyleLabel": "Mano de libro griega asmonea de Qumrán (s. I a. C.)",
+        "scribalHandNote": "Papiro de la Septuaginta griega encontrado en la Cueva 4 de Qumrán, que transcribe el nombre divino fonéticamente como ΙΑΩ."
+      },
+      "p-fouad-266": {
+        "scriptStyleLabel": "Griego ptolemaico + Tetragrámaton en hebreo (c. 50 a. C.)",
+        "scribalHandNote": "Unciales griegos precristianos redondeados que dejan un espacio para que un segundo escriba inserte el nombre divino en hebreo יהוה."
+      },
+      "chester-beatty-4-5": {
+        "scriptStyleLabel": "Mayúscula bíblica griega en papiro (s. III–IV d. C.)",
+        "scribalHandNote": "Letra de códice de la Septuaginta grande y legible sobre papiro, con una ligera inclinación hacia la derecha y abreviaturas cristianas de nomina sacra."
+      },
+      "chester-beatty-6": {
+        "scriptStyleLabel": "Caligrafía temprana de códice cristiano de la Septuaginta (s. II–III d. C.)",
+        "scribalHandNote": "Uncial griega a dos columnas sobre papiro; uno de los códices cristianos del Antiguo Testamento más antiguos que se conservan."
+      },
+      "chester-beatty-9-10": {
+        "scriptStyleLabel": "Caligrafía griega de la Septuaginta de principios del s. III",
+        "scribalHandNote": "Caligrafía clara y ligeramente informal en códice de papiro griego que preserva la Septuaginta prehexaplar de Ezequiel, Daniel y Ester."
+      },
+      "abisha-scroll": {
+        "scriptStyleLabel": "Grafía paleohebrea samaritana",
+        "scribalHandNote": "Alfabeto samaritano monumental —un descendiente vivo y directo de la grafía paleohebrea del Primer Templo— inscrito sobre pergamino."
+      },
+      "peshitta-5b1": {
+        "scriptStyleLabel": "Siríaco estrangelo del s. V (464 d. C.)",
+        "scribalHandNote": "Grafía siríaca estrangelo formal y angular, escrita de derecha a izquierda sobre vitela; el manuscrito bíblico fechado más antiguo en cualquier idioma."
+      },
+      "codex-amiatinus": {
+        "scriptStyleLabel": "Inscripción uncial latina insular (c. 716 d. C.)",
+        "scribalHandNote": "Letras unciales latinas redondeadas y solemnes sobre la famosa miniatura de Northumbria de Esdras copiando las Escrituras."
+      },
+      "cairo-codex-prophets": {
+        "scriptStyleLabel": "Hebreo masorético tiberiense y aparato masorético (895 d. C.)",
+        "scribalHandNote": "Hebreo tiberiense cuadrado con marcas de vocales y acentuación junto a intrincadas tablas masoréticas de recuento de versículos."
+      },
+      "aleppo-codex": {
+        "scriptStyleLabel": "Hebreo masorético tiberiense maestro (c. 930 d. C.)",
+        "scribalHandNote": "Caligrafía sobre vitela a tres columnas por Shlomo ben Buyaʿa y vocalizada por Aarón ben Asher; el estándar de oro de la puntuación masorética."
+      },
+      "leningrad-codex": {
+        "scriptStyleLabel": "Hebreo masorético tiberiense (1008 d. C.)",
+        "scribalHandNote": "Códice de vitela a tres columnas escrito en El Cairo por Samuel ben Jacob con vocales, acentos y notas al margen completas de Ben Asher."
+      },
+      "damascus-pentateuch": {
+        "scriptStyleLabel": "Códice en hebreo cuadrado tiberiense (c. 1000 d. C.)",
+        "scribalHandNote": "Caligrafía monumental oriental en pergamino con consonantes cuadradas marcadas, niqqud tiberiense delicado y masorah marginal."
+      },
+      "p52": {
+        "scriptStyleLabel": "Griego literario romano de principios del s. II (c. 125 d. C.)",
+        "scribalHandNote": "Mayúsculas griegas amplias y pausadas, escritas sin espacios sobre papiro; un clásico híbrido documental y literario de la época romana temprana."
+      },
+      "p98": {
+        "scriptStyleLabel": "Papiro griego de estilo documental del s. II",
+        "scribalHandNote": "Grafía griega redondeada e informal escrita en el reverso reutilizado de un rollo documental en Egipto."
+      },
+      "p137": {
+        "scriptStyleLabel": "Mayúscula literaria romana temprana (siglos II–III d. C.)",
+        "scribalHandNote": "Mayúsculas griegas compactas y erguidas sobre papiro de Oxirrinco con barras claras de nomina sacra encima."
+      },
+      "p46": {
+        "scriptStyleLabel": "Mayúscula literaria reformada (c. 200 d. C.)",
+        "scribalHandNote": "Caligrafía de libro griega elegante, ligeramente inclinada hacia adelante, con marcas ocasionales de pausa de sentido y nomina sacra cristianos estándar."
+      },
+      "p66": {
+        "scriptStyleLabel": "Mayúscula literaria reformada (c. 200 d. C.)",
+        "scribalHandNote": "Caligrafía profesional de códice griego sobre papiro, que muestra una clara scriptio continua y frecuentes autocorrecciones del copista."
+      },
+      "p75": {
+        "scriptStyleLabel": "Caligrafía alejandrina vertical estricta (c. 175–225 d. C.)",
+        "scribalHandNote": "Letras unciales altas, disciplinadas y erguidas con notable fidelidad textual, casi idénticas en estilo al Códice Vaticano un siglo después."
+      },
+      "p64-p67": {
+        "scriptStyleLabel": "Mayúscula bíblica temprana (c. 200 d. C.)",
+        "scribalHandNote": "Mayúsculas cuadradas, anchas y geométricas con un contraste deliberado entre trazos verticales gruesos y horizontales delgados."
+      },
+      "p32": {
+        "scriptStyleLabel": "Caligrafía literaria griega de principios del siglo III",
+        "scribalHandNote": "Letras unciales griegas anchas y redondeadas sobre papiro que preservan Tito con abreviaturas cristianas estándar."
+      },
+      "p23": {
+        "scriptStyleLabel": "Caligrafía literaria griega del siglo III (P.Oxy. 1229)",
+        "scribalHandNote": "Caligrafía de códice de Oxirrinco limpia y redondeada que preserva Santiago 1 en letras mayúsculas continuas."
+      },
+      "p87": {
+        "scriptStyleLabel": "Caligrafía griega semiliteraria del siglo III",
+        "scribalHandNote": "Caligrafía clara y práctica en papiro griego; el testigo superviviente más antiguo de la Carta a Filemón."
+      },
+      "p45": {
+        "scriptStyleLabel": "Mayúscula ovalada inclinada (c. 250 d. C.)",
+        "scribalHandNote": "Letras griegas pequeñas, vivaces e inclinadas hacia la derecha en páginas anchas de papiro, características de los copistas cristianos del siglo III."
+      },
+      "p1": {
+        "scriptStyleLabel": "Caligrafía literaria griega del siglo III (c. 250 d. C.)",
+        "scribalHandNote": "Letras unciales redondeadas y legibles con barras horizontales claras sobre nomina sacra (ΙΥ ΧΥ ΥΥ) en papiro de Oxirrinco."
+      },
+      "p13": {
+        "scriptStyleLabel": "Caligrafía de libro semicursiva del siglo III (c. 225–250 d. C.)",
+        "scribalHandNote": "Caligrafía de libro griega rápida, ligeramente ligada, escrita en múltiples columnas en el reverso de un rollo latino reutilizado."
+      },
+      "p30": {
+        "scriptStyleLabel": "Mayúscula literaria griega del siglo III",
+        "scribalHandNote": "Mayúsculas griegas erguidas de tamaño mediano sobre papiro que preservan 1 y 2 Tesalonicenses."
+      },
+      "p9": {
+        "scriptStyleLabel": "Uncial griego tosco del siglo III (aprox. 250 d. C.)",
+        "scribalHandNote": "Mayúsculas griegas irregulares de tinta espesa: una copia personal o de una iglesia local económica de 1 Juan."
+      },
+      "p47": {
+        "scriptStyleLabel": "Mano de códice griego tosco del siglo III (aprox. 250–300 d. C.)",
+        "scribalHandNote": "Mayúsculas rápidas, audaces y ligeramente desiguales en papiro, que conservan casi un tercio del Libro de Apocalipsis."
+      },
+      "p115": {
+        "scriptStyleLabel": "Mayúscula literaria alejandrina de finales del siglo III",
+        "scribalHandNote": "Mayúsculas griegas compactas y disciplinadas de Oxirrinco que conservan lecturas alejandrinas tempranas de Apocalipsis."
+      },
+      "p72": {
+        "scriptStyleLabel": "Mano de papiro griego semiliterario (aprox. 300 d. C.)",
+        "scribalHandNote": "Mano griega informal y personal en un códice antológico copto-cristiano de bolsillo que contiene 1-2 Pedro y Judas."
+      },
+      "codex-vaticanus": {
+        "scriptStyleLabel": "Mayúscula bíblica del siglo IV (vitela de 3 columnas)",
+        "scribalHandNote": "Exquisitos y sencillos unciales cuadrados escritos en tres columnas estrechas por página sobre fina vitela de piel de antílope o ternero."
+      },
+      "codex-sinaiticus": {
+        "scriptStyleLabel": "Mayúscula bíblica del siglo IV (vitela de 4 columnas)",
+        "scribalHandNote": "Mayúsculas griegas monumentales de cuatro columnas escritas en scriptio continua con ocasionales correcciones marginales diminutas por parte de amanuenses contemporáneos."
+      },
+      "codex-alexandrinus": {
+        "scriptStyleLabel": "Mayúscula bíblica del siglo V (vitela de 2 columnas)",
+        "scribalHandNote": "Unciales griegos anchos y majestuosos en dos columnas anchas con letras iniciales decorativas agrandadas que sobresalen en el margen izquierdo."
+      },
+      "codex-ephraemi": {
+        "scriptStyleLabel": "Subtexto uncial del siglo V (palimpsesto)",
+        "scribalHandNote": "Mira debajo de la oscura cursiva griega del siglo XII de Efrén el Sirio para distinguir las grandes mayúsculas azul-grisáceas claras del Evangelio del siglo V."
+      },
+      "codex-bezae": {
+        "scriptStyleLabel": "Uncial bilingüe de líneas de sentido del siglo V",
+        "scribalHandNote": "Mayúsculas griegas pesadas y anchas formateadas en líneas cortas basadas en el significado («líneas de sentido») frente a una traducción latina paralela."
+      },
+      "codex-washingtonianus": {
+        "scriptStyleLabel": "Cubierta pintada del siglo V (etiqueta en griego: ΜΑΡΚΟΣ)",
+        "scribalHandNote": "Encuadernación de madera pintada del Códice W que muestra las primeras letras unciales griegas cristianas del título («ΜΑΡΚΟΣ»); la vista del folio exacto de Marcos 16 muestra los unciales de vitela interiores."
+      },
+      "codex-claromontanus": {
+        "scriptStyleLabel": "Uncial griego-latino de líneas de sentido del siglo VI",
+        "scribalHandNote": "Mayúscula griega alta y elegante del siglo VI dispuesta en líneas de sentido poéticas con espíritus y acentos añadidos posteriormente."
+      },
+      "minuscule-33": {
+        "scriptStyleLabel": "Minúscula griega temprana del siglo IX",
+        "scribalHandNote": "Cursiva griega en minúscula fluida y conectada sobre vitela con acentos completos y espaciado entre palabras, que conserva un texto alejandrino notablemente antiguo."
+      }
+    }
+  }
+}
