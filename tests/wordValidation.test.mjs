@@ -39,6 +39,7 @@ registerHooks({
 const api = await import('../src/utils/wordValidationApi.ts');
 const deepLink = await import('../src/utils/deepLink.ts');
 const campaignApi = await import('../src/utils/campaignApi.ts');
+const opsCache = await import('../src/utils/opsCache.ts');
 
 const AI_BOX = { x: 10, y: 20, w: 8, h: 2 };
 const VALIDATED_BOX = { x: 11, y: 20.5, w: 8.2, h: 2.1 };
@@ -241,4 +242,473 @@ test('resolveWordBoxValidation surfaces Kraken CTC label and AI needs_review fla
   assert.equal(humanConfirmed.state, 'confirmed');
   assert.equal(humanConfirmed.badgeLabel, 'Confirmed');
 });
+
+function createMockSessionStorage() {
+  const store = new Map();
+  return {
+    get length() {
+      return store.size;
+    },
+    key(index) {
+      return Array.from(store.keys())[index] ?? null;
+    },
+    getItem(key) {
+      return store.has(key) ? store.get(key) : null;
+    },
+    setItem(key, value) {
+      store.set(key, String(value));
+    },
+    removeItem(key) {
+      store.delete(key);
+    },
+    clear() {
+      store.clear();
+    },
+  };
+}
+
+test('campaignApi caches GET /api/campaigns in memory + sessionStorage, deduplicates concurrent calls, and invalidates on mutations', async () => {
+  const origFetch = globalThis.fetch;
+  const origDateNow = Date.now;
+  const hadSessionStorage = 'sessionStorage' in globalThis;
+  const origSessionStorage = globalThis.sessionStorage;
+
+  const mockStorage = createMockSessionStorage();
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: mockStorage,
+  });
+
+  let fakeNow = 1_700_000_000_000;
+  Date.now = () => fakeNow;
+  opsCache.invalidateOpsCache();
+
+  let campaignsFetchCount = 0;
+  let detailFetchCount = 0;
+  let profileFetchCount = 0;
+  let shouldFailCampaigns = false;
+
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.endsWith('/api/campaigns') && (!init?.method || init.method === 'GET')) {
+      campaignsFetchCount += 1;
+      await new Promise((r) => setTimeout(r, 10));
+      if (shouldFailCampaigns) {
+        return new Response(JSON.stringify({ error: 'Upstream error' }), { status: 500 });
+      }
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          campaigns: [
+            {
+              ...campaignApi.DEFAULT_FEATURED_CAMPAIGN,
+              slug: 'advent-nativity',
+              featured: true,
+              awaitingSecondWitnessCount: campaignsFetchCount,
+            },
+          ],
+          globalStats: {
+            totalWords: 10,
+            confirmedWords: campaignsFetchCount,
+            proposedWords: 0,
+            flaggedWords: 0,
+            aiWords: 9,
+            pctComplete: 10,
+            contributorCount: 1,
+            totalVotes: campaignsFetchCount,
+          },
+          leaderboard: [],
+          activity: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (u.includes('/api/campaigns/advent-nativity')) {
+      detailFetchCount += 1;
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          campaign: campaignApi.DEFAULT_FEATURED_CAMPAIGN,
+          verses: [],
+          queue: [],
+          leaderboard: [],
+          globalLeaderboard: [],
+          recentActivity: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (u.includes('/api/contributors/profile') && (!init?.method || init.method === 'GET')) {
+      profileFetchCount += 1;
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          profile: {
+            voterUid: 'viewer_1',
+            displayName: `Scribe ${profileFetchCount}`,
+            verificationsCount: 1,
+            proposalsCount: 0,
+            confirmationsCount: 0,
+            xp: 10,
+            lastCampaign: 'advent-nativity',
+            updatedAt: fakeNow,
+            createdAt: fakeNow,
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (u.endsWith('/api/contributors/profile') && init?.method === 'POST') {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          profile: {
+            voterUid: 'viewer_1',
+            displayName: 'Updated Scribe',
+            verificationsCount: 1,
+            proposalsCount: 0,
+            confirmationsCount: 0,
+            xp: 10,
+            lastCampaign: 'advent-nativity',
+            updatedAt: fakeNow,
+            createdAt: fakeNow,
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (u.endsWith('/api/validations/vote') && init?.method === 'POST') {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          wordKey: 'w1',
+          status: 'validated',
+          displayState: 'validated',
+          displayBoxPct: AI_BOX,
+          effectiveBoxPct: AI_BOX,
+          aiBoxPct: AI_BOX,
+          yesVotes: 2,
+          noVotes: 0,
+          damagedVotes: 0,
+          flagged: false,
+          userVerdict: 'yes',
+          userProposedBoxPct: null,
+          proposals: [],
+          latestProposalBoxPct: null,
+          proposedByName: null,
+          proposedByUid: null,
+          confirmedByNames: ['Updated Scribe'],
+          needsSecondWitness: false,
+          validatedBoxPct: AI_BOX,
+          validatedBy: 'community_consensus',
+          xpEarned: 15,
+          promoted: true,
+          campaignSlug: 'advent-nativity',
+          contributor: null,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (u.endsWith('/api/validations/approve-verse') && init?.method === 'POST') {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          approvedCount: 3,
+          promotedCount: 1,
+          xpEarned: 30,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    throw new Error(`Unexpected fetch URL: ${u}`);
+  };
+
+  try {
+    // 1. Failed fetch must not poison cache
+    shouldFailCampaigns = true;
+    await assert.rejects(() => campaignApi.fetchCampaignsList(), /Upstream error/);
+    assert.equal(campaignsFetchCount, 1);
+    shouldFailCampaigns = false;
+
+    // 2. Concurrent calls (fetchCampaignsList + fetchCampaignsSummary) deduplicate to 1 network request
+    const [list1, list2, summary] = await Promise.all([
+      campaignApi.fetchCampaignsList(),
+      campaignApi.fetchCampaignsList(),
+      campaignApi.fetchCampaignsSummary(),
+    ]);
+    assert.equal(campaignsFetchCount, 2);
+    assert.equal(list1.campaigns[0].awaitingSecondWitnessCount, 2);
+    assert.equal(list2.campaigns[0].awaitingSecondWitnessCount, 2);
+    assert.equal(summary.awaitingSecondWitnessCount, 2);
+
+    // 3. Repeat calls within 60s hit memory cache
+    await campaignApi.fetchCampaignsList();
+    await campaignApi.fetchCampaignDetail('advent-nativity', 'viewer_1', 'exceptions', 80);
+    await campaignApi.fetchCampaignDetail('advent-nativity', 'viewer_1', 'exceptions', 80);
+    await campaignApi.fetchContributorProfile('viewer_1');
+    await campaignApi.fetchContributorProfile('viewer_1');
+    assert.equal(campaignsFetchCount, 2);
+    assert.equal(detailFetchCount, 1);
+    assert.equal(profileFetchCount, 1);
+
+    // 4. Clearing memory-only via simulated page reload still hits sessionStorage within 60s
+    // (Verify sessionStorage holds cached entries and expires after 61s)
+    assert.ok(mockStorage.length >= 3);
+    fakeNow += 61_000;
+    await campaignApi.fetchCampaignsList();
+    assert.equal(campaignsFetchCount, 3);
+
+    // 5. Mutation: submitCampaignVote invalidates campaigns + detail + profile caches immediately
+    await campaignApi.fetchCampaignDetail('advent-nativity', 'viewer_1', 'exceptions', 80);
+    await campaignApi.fetchContributorProfile('viewer_1');
+    assert.equal(detailFetchCount, 2);
+    assert.equal(profileFetchCount, 2);
+
+    await campaignApi.submitCampaignVote({
+      wordKey: 'w1',
+      verdict: 'yes',
+      voterUid: 'viewer_1',
+      contributorName: 'Tester',
+      campaignSlug: 'advent-nativity',
+    });
+
+    const listAfterVote = await campaignApi.fetchCampaignsList();
+    await campaignApi.fetchCampaignDetail('advent-nativity', 'viewer_1', 'exceptions', 80);
+    await campaignApi.fetchContributorProfile('viewer_1');
+    assert.equal(campaignsFetchCount, 4);
+    assert.equal(listAfterVote.campaigns[0].awaitingSecondWitnessCount, 4);
+    assert.equal(detailFetchCount, 3);
+    assert.equal(profileFetchCount, 3);
+
+    // 6. Mutation: approveCleanVerse invalidates caches
+    await campaignApi.approveCleanVerse({
+      bookId: 'isaiah',
+      chapter: 7,
+      verse: 14,
+      manuscriptId: '1qisa-a',
+      voterUid: 'viewer_1',
+      contributorName: 'Tester',
+      campaignSlug: 'advent-nativity',
+    });
+    await campaignApi.fetchCampaignsList();
+    assert.equal(campaignsFetchCount, 5);
+
+    // 7. Mutation: saveContributorProfile invalidates profile + campaign caches
+    await campaignApi.saveContributorProfile('Updated Scribe', 'advent-nativity');
+    await campaignApi.fetchContributorProfile('viewer_1');
+    await campaignApi.fetchCampaignsList();
+    assert.equal(profileFetchCount, 4);
+    assert.equal(campaignsFetchCount, 6);
+  } finally {
+    opsCache.invalidateOpsCache();
+    globalThis.fetch = origFetch;
+    Date.now = origDateNow;
+    if (hadSessionStorage) {
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: origSessionStorage,
+      });
+    } else {
+      delete globalThis.sessionStorage;
+    }
+  }
+});
+
+test('wordValidationApi deduplicates verse word GETs across StrictMode AbortSignal and invalidates on vote', async () => {
+  const origFetch = globalThis.fetch;
+  const hadSessionStorage = 'sessionStorage' in globalThis;
+  const origSessionStorage = globalThis.sessionStorage;
+  const mockStorage = createMockSessionStorage();
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: mockStorage,
+  });
+
+  opsCache.invalidateOpsCache();
+
+  let wordGetCount = 0;
+  let campaignsGetCount = 0;
+
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/api/validations/word?')) {
+      wordGetCount += 1;
+      await new Promise((r) => setTimeout(r, 15));
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          items: [
+            {
+              wordKey: 'gen:1:1:1qisa-a:0',
+              manuscriptId: '1qisa-a',
+              wordIdx: 0,
+              status: wordGetCount === 1 ? 'unvalidated' : 'validated',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    if (u.endsWith('/api/campaigns')) {
+      campaignsGetCount += 1;
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          campaigns: [campaignApi.DEFAULT_FEATURED_CAMPAIGN],
+          globalStats: {
+            totalWords: 0,
+            confirmedWords: 0,
+            proposedWords: 0,
+            flaggedWords: 0,
+            aiWords: 0,
+            pctComplete: 0,
+            contributorCount: 0,
+            totalVotes: 0,
+          },
+          leaderboard: [],
+          activity: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    if (u.endsWith('/api/validations/vote') && init?.method === 'POST') {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          wordKey: 'gen:1:1:1qisa-a:0',
+          status: 'validated',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    throw new Error(`Unexpected fetch URL: ${u}`);
+  };
+
+  try {
+    // Prime campaigns cache
+    await campaignApi.fetchCampaignsList();
+    assert.equal(campaignsGetCount, 1);
+
+    // Concurrent mount simulation (StrictMode mount 1 aborts while mount 2 waits on same in-flight fetch)
+    const c1 = new AbortController();
+    const c2 = new AbortController();
+    const p1 = api.fetchVerseWordValidations('genesis', 1, 1, 'viewer_2', c1.signal);
+    const p2 = api.fetchVerseWordValidations('genesis', 1, 1, 'viewer_2', c2.signal);
+    c1.abort();
+
+    await assert.rejects(() => p1, (err) => err?.name === 'AbortError');
+    const res2 = await p2;
+    assert.equal(wordGetCount, 1);
+    assert.equal(res2['gen:1:1:1qisa-a:0']?.status, 'unvalidated');
+
+    // Subsequent call within TTL hits cache
+    const resCached = await api.fetchVerseWordValidations('genesis', 1, 1, 'viewer_2');
+    assert.equal(wordGetCount, 1);
+    assert.equal(resCached['gen:1:1:1qisa-a:0']?.status, 'unvalidated');
+
+    // Mutation via submitWordValidationVote invalidates both word validation & campaigns caches
+    const voteRes = await api.submitWordValidationVote({
+      wordKey: 'gen:1:1:1qisa-a:0',
+      verdict: 'yes',
+      voterUid: 'viewer_2',
+      contributorName: 'Tester',
+      wordMeta: {
+        wordKey: 'gen:1:1:1qisa-a:0',
+        manuscriptId: '1qisa-a',
+        manuscriptName: '1QIsa-a',
+        siglum: '1QIsa-a',
+        dateDisplay: '125 BCE',
+        language: 'Hebrew',
+        folio: '1',
+        imagePath: '/img.jpg',
+        imageWidth: 1000,
+        imageHeight: 800,
+        bookId: 'genesis',
+        bookName: 'Genesis',
+        chapter: 1,
+        verse: 1,
+        wordIdx: 0,
+        origWord: 'בְּרֵאשִׁית',
+        ancientWord: 'בראשית',
+        translit: 'bereshit',
+        gloss: 'in the beginning',
+        fullVerseEn: 'In the beginning',
+        englishPhrase: 'In the beginning',
+        precisionSource: 'ai',
+        aiBoxPct: AI_BOX,
+      },
+    });
+    assert.equal(voteRes?.ok, true);
+
+    const resFresh = await api.fetchVerseWordValidations('genesis', 1, 1, 'viewer_2');
+    assert.equal(wordGetCount, 2);
+    assert.equal(resFresh['gen:1:1:1qisa-a:0']?.status, 'validated');
+
+    await campaignApi.fetchCampaignsList();
+    assert.equal(campaignsGetCount, 2);
+  } finally {
+    opsCache.invalidateOpsCache();
+    globalThis.fetch = origFetch;
+    if (hadSessionStorage) {
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: origSessionStorage,
+      });
+    } else {
+      delete globalThis.sessionStorage;
+    }
+  }
+});
+
+test('opsCache does not poison cache when invalidated while an earlier GET is still in flight', async () => {
+  const origDateNow = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  opsCache.invalidateOpsCache();
+
+  let resolveFirstFetch;
+  let fetchCalls = 0;
+
+  try {
+    const firstPromise = opsCache.getOrFetchCached(
+      'campaigns:list:test',
+      () => {
+        fetchCalls += 1;
+        return new Promise((resolve) => {
+          resolveFirstFetch = resolve;
+        });
+      },
+      { ttlMs: 60_000, persistSession: false },
+    );
+
+    // Mutation happens before first GET settles
+    opsCache.invalidateOpsCache('campaigns:');
+
+    // Stale first GET settles after invalidation
+    resolveFirstFetch({ version: 'stale' });
+    const firstResult = await firstPromise;
+    assert.deepEqual(firstResult, { version: 'stale' });
+
+    // Next read MUST NOT get the stale value from cache
+    const secondResult = await opsCache.getOrFetchCached(
+      'campaigns:list:test',
+      async () => {
+        fetchCalls += 1;
+        return { version: 'fresh' };
+      },
+      { ttlMs: 60_000, persistSession: false },
+    );
+    assert.equal(fetchCalls, 2);
+    assert.deepEqual(secondResult, { version: 'fresh' });
+  } finally {
+    opsCache.invalidateOpsCache();
+    Date.now = origDateNow;
+  }
+});
+
 
