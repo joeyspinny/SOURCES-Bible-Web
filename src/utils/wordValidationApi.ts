@@ -1,4 +1,10 @@
 import type { BboxRectPct } from './bboxFixClient';
+import {
+  DEFAULT_OPS_CACHE_TTL_MS,
+  OPS_CACHE_PREFIXES,
+  getOrFetchCached,
+  invalidateValidationAndCampaignCaches,
+} from './opsCache';
 import { DEFAULT_OPS_URL, resolveOpsEndpoint } from './telemetry';
 
 export const VOTER_UID_STORAGE_KEY = 'scrollseek_voter_uid_v1';
@@ -221,25 +227,35 @@ export async function fetchVerseWordValidations(
   signal?: AbortSignal,
 ): Promise<Record<string, WordValidationRecord>> {
   const baseUrl = getOpsBaseUrl();
-  const url = `${baseUrl}/api/validations/word?book=${encodeURIComponent(bookId)}&chapter=${chapter}&verse=${verse}&voterUid=${encodeURIComponent(voterUid)}`;
-  const res = await fetch(url, {
-    signal,
-    headers: { Accept: 'application/json' },
-  });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
-  }
-  const data = (await res.json()) as { ok?: boolean; items?: WordValidationRecord[] } | null;
-  if (!data?.ok || !Array.isArray(data.items)) {
-    return {};
-  }
-  const byKey: Record<string, WordValidationRecord> = {};
-  for (const item of data.items) {
-    if (item && item.wordKey) {
-      byKey[item.wordKey] = item;
-    }
-  }
-  return byKey;
+  const cacheKey = `${OPS_CACHE_PREFIXES.VALIDATIONS_WORD}${baseUrl}:${encodeURIComponent(bookId)}:${chapter}:${verse}:${encodeURIComponent(voterUid)}`;
+
+  return getOrFetchCached(
+    cacheKey,
+    async () => {
+      const url = `${baseUrl}/api/validations/word?book=${encodeURIComponent(bookId)}&chapter=${chapter}&verse=${verse}&voterUid=${encodeURIComponent(voterUid)}`;
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as { ok?: boolean; items?: WordValidationRecord[] } | null;
+      if (!data?.ok) {
+        throw new Error('Unexpected response from word validation server');
+      }
+      if (!Array.isArray(data.items)) {
+        return {};
+      }
+      const byKey: Record<string, WordValidationRecord> = {};
+      for (const item of data.items) {
+        if (item && item.wordKey) {
+          byKey[item.wordKey] = item;
+        }
+      }
+      return byKey;
+    },
+    { ttlMs: DEFAULT_OPS_CACHE_TTL_MS, persistSession: true, signal },
+  );
 }
 
 export async function submitWordValidationVote(
@@ -271,7 +287,11 @@ export async function submitWordValidationVote(
     return null;
   }
   const data = (await res.json()) as SubmitWordValidationVoteResponse;
-  return data?.ok ? data : null;
+  if (!data?.ok) {
+    return null;
+  }
+  invalidateValidationAndCampaignCaches();
+  return data;
 }
 
 export interface ResolvedWordBoxValidation {
