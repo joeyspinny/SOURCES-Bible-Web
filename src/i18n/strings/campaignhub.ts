@@ -1,7 +1,7 @@
 // UI chrome strings for CampaignHub.
 export default {
   en: {
-    "campaignHub.defaultTitle": "Advent & Nativity Scrolls",
+    "campaignHub.defaultTitle": "Approve Proposed Mappings",
     "campaignHub.loadingProgress": "Loading campaign progress…",
     "campaignHub.updating": "Updating…",
     "campaignHub.queueModeAria": "Verification queue mode",
@@ -193,7 +193,7 @@ export default {
     "campaignHub.tooHardSub": "Faded ink, damaged scroll, or dense script (e.g. Sinaiticus)",
   },
   es: {
-    "campaignHub.defaultTitle": "Rollos de Adviento y Natividad",
+    "campaignHub.defaultTitle": "Aprobar mapeos propuestos",
     "campaignHub.loadingProgress": "Cargando progreso de la campaña…",
     "campaignHub.updating": "Actualizando…",
     "campaignHub.queueModeAria": "Modo de cola de verificación",

@@ -142,6 +142,27 @@ type SortField =
 
 const ORIENTATION_SEEN_KEY = 'sources-web-orientation-seen-v1';
 
+function parseReviewDeepLinkParams(search: string): {
+  wordIndex: number | null;
+  ms: string | null;
+  review: boolean;
+} {
+  if (!search) return { wordIndex: null, ms: null, review: false };
+  const params = new URLSearchParams(search);
+  const rawWi = params.get('wi')?.trim();
+  let wordIndex: number | null = null;
+  if (rawWi !== undefined && rawWi !== null && rawWi !== '') {
+    const num = Number(rawWi);
+    if (Number.isInteger(num) && num >= 0) {
+      wordIndex = num;
+    }
+  }
+  const ms = params.get('ms')?.trim() || null;
+  const rawReview = params.get('review')?.trim().toLowerCase();
+  const review = rawReview === '1' || rawReview === 'true';
+  return { wordIndex, ms, review };
+}
+
 function getInitialOrientationState(): { isOpen: boolean; startTour: boolean } {
   if (typeof window === 'undefined') {
     return { isOpen: false, startTour: false };
@@ -207,6 +228,13 @@ export function App(): React.ReactElement {
         : { hasDeepLink: false },
     []
   );
+  const initialReviewParams = useMemo(
+    () =>
+      typeof window !== 'undefined'
+        ? parseReviewDeepLinkParams(window.location.search)
+        : { wordIndex: null, ms: null, review: false },
+    []
+  );
   const initialValidBookId = useMemo(() => {
     if (!initialDeepLink.book) return null;
     if (booksById[initialDeepLink.book]) return initialDeepLink.book;
@@ -218,6 +246,10 @@ export function App(): React.ReactElement {
     );
     return match?.id ?? null;
   }, [initialDeepLink.book, booksById, dataset.books]);
+
+  const initialHasVerseTarget = Boolean(
+    initialValidBookId && (initialDeepLink.v !== undefined || initialDeepLink.mode === 'read')
+  );
 
   const initialValidSourceId = useMemo(() => {
     if (!initialDeepLink.source) return null;
@@ -237,10 +269,12 @@ export function App(): React.ReactElement {
     !initialValidBookId && initialDeepLink.section ? initialDeepLink.section : 'explore'
   );
   const [campaignHubOpen, setCampaignHubOpen] = useState<boolean>(
-    initialDeepLink.game === 'campaign'
+    initialDeepLink.game === 'campaign' && !initialHasVerseTarget
   );
   const [campaignSlug, setCampaignSlug] = useState<string>(
-    initialDeepLink.campaign || 'advent-nativity'
+    initialDeepLink.campaign && initialDeepLink.campaign !== 'advent-nativity'
+      ? initialDeepLink.campaign
+      : 'community-second-witness'
   );
   const [campaignsAwaitingCount, setCampaignsAwaitingCount] = useState<number>(0);
   const [storyExampleId, setStoryExampleId] = useState<string | null>(
@@ -301,18 +335,30 @@ export function App(): React.ReactElement {
   const activeCrossRefOrigin = crossRefStack[crossRefStack.length - 1] ?? null;
   // One-time initial deep-link seeds (never overwritten by outgoing inspect callbacks to prevent ping-pong loops)
   const [initialDeepLinkWord, setInitialDeepLinkWord] = useState<string | null>(
-    initialDeepLink.w ?? null
+    initialDeepLink.w ??
+      (initialReviewParams.wordIndex !== null ? String(initialReviewParams.wordIndex) : null)
+  );
+  const [initialDeepLinkWordIndex, setInitialDeepLinkWordIndex] = useState<number | null>(
+    initialReviewParams.wordIndex
   );
   const [initialDeepLinkWitness, setInitialDeepLinkWitness] = useState<string | null>(
-    initialDeepLink.ms ?? null
+    initialDeepLink.ms ?? initialReviewParams.ms ?? null
+  );
+  const [autoHighlightReview, setAutoHighlightReview] = useState<boolean>(
+    initialReviewParams.review
   );
   const [initialWordQuery, setInitialWordQuery] = useState<PixelWordQuery | null>(null);
   const [wordTargetNonce, setWordTargetNonce] = useState<number>(0);
   const [isResolvingConcordanceWord, setIsResolvingConcordanceWord] = useState<boolean>(false);
   const concordanceResolveSeqRef = useRef<number>(0);
   // Outgoing synced URL state updated by VerseScrollFlowInspector
-  const [verseWordParam, setVerseWordParam] = useState<string | null>(initialDeepLink.w ?? null);
-  const [verseWitnessId, setVerseWitnessId] = useState<string | null>(initialDeepLink.ms ?? null);
+  const [verseWordParam, setVerseWordParam] = useState<string | null>(
+    initialDeepLink.w ??
+      (initialReviewParams.wordIndex !== null ? String(initialReviewParams.wordIndex) : null)
+  );
+  const [verseWitnessId, setVerseWitnessId] = useState<string | null>(
+    initialDeepLink.ms ?? initialReviewParams.ms ?? null
+  );
   const [shareCardPayload, setShareCardPayload] = useState<ShareCardPayload | null>(null);
 
   const [selectedTradition, setSelectedTradition] = useState<ManuscriptTradition | null>(null);
@@ -545,6 +591,7 @@ export function App(): React.ReactElement {
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseDeepLink(window.location.search, window.location.pathname);
+      const reviewParams = parseReviewDeepLinkParams(window.location.search);
       if (parsed.codex) {
         setCodexReaderState({
           codexId: parsed.codex,
@@ -554,13 +601,20 @@ export function App(): React.ReactElement {
       } else {
         setCodexReaderState(null);
       }
-      if (parsed.game === 'campaign') {
+      const matchedBook = parsed.book ? booksById[parsed.book] : undefined;
+      const hasVerseTarget = Boolean(
+        matchedBook && (parsed.v !== undefined || parsed.mode === 'read'),
+      );
+      if (parsed.game === 'campaign' && !hasVerseTarget) {
         setCampaignHubOpen(true);
-        if (parsed.campaign) setCampaignSlug(parsed.campaign);
+        if (parsed.campaign) {
+          setCampaignSlug(
+            parsed.campaign === 'advent-nativity' ? 'community-second-witness' : parsed.campaign,
+          );
+        }
         return;
       }
       setCampaignHubOpen(false);
-      const matchedBook = parsed.book ? booksById[parsed.book] : undefined;
       if (matchedBook) {
         setTopSection('explore');
         setSelectedBookId(matchedBook.id);
@@ -571,6 +625,18 @@ export function App(): React.ReactElement {
         setVerseInspectorTab(parsed.tab ?? 'scroll');
         setTargetCommentatorId(parsed.commentator ?? null);
         setCrossRefStack([]);
+        const targetMs = parsed.ms ?? reviewParams.ms ?? null;
+        const targetWord =
+          parsed.w ?? (reviewParams.wordIndex !== null ? String(reviewParams.wordIndex) : null);
+        setInitialDeepLinkWitness(targetMs);
+        setVerseWitnessId(targetMs);
+        setInitialDeepLinkWord(targetWord);
+        setVerseWordParam(targetWord);
+        setInitialDeepLinkWordIndex(reviewParams.wordIndex);
+        setAutoHighlightReview(reviewParams.review);
+        if (targetMs || targetWord !== null || reviewParams.wordIndex !== null || reviewParams.review) {
+          setWordTargetNonce((n) => n + 1);
+        }
       } else {
         setZoomedBookId(null);
         setSelectedBookId(null);
@@ -1380,7 +1446,9 @@ export function App(): React.ReactElement {
       setTargetCommentatorId(null);
       setCrossRefStack([]);
       setInitialDeepLinkWord(null);
+      setInitialDeepLinkWordIndex(null);
       setInitialDeepLinkWitness(null);
+      setAutoHighlightReview(false);
       setVerseWordParam(null);
       setVerseWitnessId(null);
       telemetry.trackScrollOpen(bookId);
@@ -1566,6 +1634,10 @@ export function App(): React.ReactElement {
         search = rawDeepLink.startsWith('?') ? rawDeepLink : `?${rawDeepLink}`;
       }
       const dl = parseDeepLink(search, pathname);
+      const reviewParams = parseReviewDeepLinkParams(search);
+
+      setProfileDrawerOpen(false);
+      setNotificationsDrawerOpen(false);
 
       if (dl.codex) {
         setCampaignHubOpen(false);
@@ -1578,19 +1650,6 @@ export function App(): React.ReactElement {
         return;
       }
 
-      if (dl.game === 'campaign' || dl.campaign) {
-        setCodexReaderState(null);
-        setIsTourActive(false);
-        setIsOrientationOpen(false);
-        setActiveManuscriptId(null);
-        if (dl.campaign) {
-          setCampaignSlug(dl.campaign);
-        }
-        setCampaignHubOpen(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-
       if (dl.book) {
         const matchedBook =
           booksById[dl.book] ??
@@ -1600,18 +1659,27 @@ export function App(): React.ReactElement {
               b.name.toLowerCase() === dl.book ||
               b.abbreviation.toLowerCase() === dl.book,
           );
-        if (matchedBook) {
+        if (matchedBook && (dl.v !== undefined || dl.ch !== undefined || dl.mode === 'read' || !dl.campaign)) {
           setCodexReaderState(null);
           setCampaignHubOpen(false);
-          if (dl.v !== undefined || dl.mode === 'read') {
+          if (dl.v !== undefined || dl.ch !== undefined || dl.mode === 'read') {
             handleJumpToPassage(matchedBook.id, dl.ch ?? 1, dl.v);
-            if (dl.ms) {
-              setInitialDeepLinkWitness(dl.ms);
-              setVerseWitnessId(dl.ms);
+            const targetMs = dl.ms ?? reviewParams.ms;
+            const targetWord =
+              dl.w ?? (reviewParams.wordIndex !== null ? String(reviewParams.wordIndex) : null);
+            if (targetMs) {
+              setInitialDeepLinkWitness(targetMs);
+              setVerseWitnessId(targetMs);
             }
-            if (dl.w) {
-              setInitialDeepLinkWord(dl.w);
-              setVerseWordParam(dl.w);
+            if (targetWord !== null) {
+              setInitialDeepLinkWord(targetWord);
+              setVerseWordParam(targetWord);
+            }
+            if (reviewParams.wordIndex !== null) {
+              setInitialDeepLinkWordIndex(reviewParams.wordIndex);
+            }
+            setAutoHighlightReview(reviewParams.review);
+            if (targetMs || targetWord !== null || reviewParams.wordIndex !== null || reviewParams.review) {
               setWordTargetNonce((n) => n + 1);
             }
             if (dl.tab) {
@@ -1622,6 +1690,23 @@ export function App(): React.ReactElement {
           }
           return;
         }
+      }
+
+      if (dl.game === 'campaign' || dl.campaign) {
+        setCodexReaderState(null);
+        setIsTourActive(false);
+        setIsOrientationOpen(false);
+        setActiveManuscriptId(null);
+        if (dl.campaign) {
+          setCampaignSlug(
+            dl.campaign === 'advent-nativity' ? 'community-second-witness' : dl.campaign,
+          );
+        } else {
+          setCampaignSlug('community-second-witness');
+        }
+        setCampaignHubOpen(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
       }
 
       if (dl.source && manuscriptsById[dl.source]) {
@@ -2081,10 +2166,13 @@ export function App(): React.ReactElement {
                     activeInspectorTab={verseInspectorTab}
                     translationId={translationId}
                     initialWordParam={initialDeepLinkWord}
+                    initialWordIndex={initialDeepLinkWordIndex}
                     initialWordQuery={initialWordQuery}
                     wordTargetNonce={wordTargetNonce}
                     isResolvingWordTarget={isResolvingConcordanceWord}
                     initialWitnessId={initialDeepLinkWitness}
+                    initialManuscript={initialDeepLinkWitness}
+                    autoHighlightReview={autoHighlightReview}
                     targetCommentatorId={targetCommentatorId}
                     crossRefOrigin={activeCrossRefOrigin}
                     crossRefDepth={crossRefStack.length}

@@ -348,6 +348,11 @@ function getCampaignCoverageMetrics(camp: CampaignSummary | null) {
 
 function getCampaignFocusPill(camp: CampaignSummary, t: TranslateFn): string {
   const exceptions = camp.exceptionQueueCount ?? camp.needsHumanWords ?? 0;
+  if (camp.slug === 'community-second-witness') {
+    return camp.awaitingSecondWitnessCount > 0
+      ? t('campaignHub.awaitingShort', { n: camp.awaitingSecondWitnessCount })
+      : (camp.seasonTag || 'Community 2nd Witness');
+  }
   if (camp.slug === 'finish-jonah') {
     return exceptions > 0
       ? t('campaignHub.pillJonahEx', { n: exceptions })
@@ -606,7 +611,7 @@ function buildInsightChipLabel(bundle: WordInsightBundle | null, t: TranslateFn)
 
 export const CampaignHub: React.FC<CampaignHubProps> = ({
   isOpen = true,
-  initialCampaignSlug = 'advent-nativity',
+  initialCampaignSlug = 'community-second-witness',
   hasExternalModalOpen = false,
   onClose,
   onExploreConcordance,
@@ -770,7 +775,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           fetchContributorProfile(voterUid).catch(() => null),
         ]);
         if (Array.isArray(listRes.campaigns)) {
-          setCampaigns(listRes.campaigns);
+          setCampaigns(listRes.campaigns.filter((c) => c.slug !== 'advent-nativity'));
         }
         if (Array.isArray(listRes.activity)) {
           setGlobalActivity(listRes.activity);
@@ -876,7 +881,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   }, [activeSlug, campaigns, detail]);
 
   const visibleQueue = useMemo(() => {
-    const raw = detail?.queue ?? [];
+    const rawQueue = detail?.queue ?? [];
+    const raw =
+      rawQueue.length > 0
+        ? rawQueue
+        : (detail?.verses ?? []).flatMap((v) =>
+            v.words.filter((w) => w.status === 'proposed' || w.needsSecondWitness),
+          );
     const unskipped = raw.filter((w) => !skippedKeys[w.wordKey]);
     return unskipped.length > 0 ? unskipped : raw;
   }, [detail, skippedKeys]);

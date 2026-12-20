@@ -184,6 +184,34 @@ function extractCodexFolio(
   return inLabel ? { codexId: rawId, folio: inLabel[1].toLowerCase() } : null;
 }
 
+function normalizeWitnessAlias(raw: string): string {
+  const lower = raw.trim().toLowerCase();
+  if (
+    lower === '1qisa' ||
+    lower === '1qisaa' ||
+    lower === '1qisa-a' ||
+    lower === 'dss-isaiah' ||
+    lower === 'great-isaiah-scroll'
+  ) {
+    return '1qisa-a';
+  }
+  if (lower === 'vaticanus') return 'codex-vaticanus';
+  if (lower === 'sinaiticus') return 'codex-sinaiticus';
+  if (lower === 'leningrad') return 'leningrad-codex';
+  return lower;
+}
+
+function matchesWitnessId(
+  candidateId: string | undefined | null,
+  targetRaw: string | undefined | null,
+): boolean {
+  if (!candidateId || !targetRaw) return false;
+  const c = candidateId.trim().toLowerCase();
+  const t = targetRaw.trim().toLowerCase();
+  if (c === t) return true;
+  return normalizeWitnessAlias(c) === normalizeWitnessAlias(t);
+}
+
 export interface VerseInspectSnapshot {
   wordParam: string | null;
   witnessId: string | null;
@@ -204,10 +232,13 @@ export interface VerseScrollFlowInspectorProps {
   manuscripts: Manuscript[];
   manuscriptsById: Map<string, Manuscript>;
   initialWordParam?: string | null;
+  initialWordIndex?: number | null;
   initialWordQuery?: PixelWordQuery | null;
   wordTargetNonce?: number;
   isResolvingWordTarget?: boolean;
   initialWitnessId?: string | null;
+  initialManuscript?: string | null;
+  autoHighlightReview?: boolean;
   targetCommentatorId?: string | null;
   crossRefOrigin?: CrossRefOrigin | null;
   crossRefDepth?: number;
@@ -1136,10 +1167,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   manuscripts,
   manuscriptsById,
   initialWordParam,
+  initialWordIndex = null,
   initialWordQuery,
   wordTargetNonce = 0,
   isResolvingWordTarget = false,
   initialWitnessId,
+  initialManuscript = null,
+  autoHighlightReview = false,
   targetCommentatorId = null,
   crossRefOrigin = null,
   crossRefDepth = 0,
@@ -1154,6 +1188,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onReturnFromCrossRef,
   onBeforeFirstFix,
 }) => {
+  const effectiveInitialWitnessId = initialWitnessId ?? initialManuscript ?? null;
+  const effectiveInitialWordParam =
+    initialWordParam ??
+    (initialWordIndex !== null && initialWordIndex !== undefined ? String(initialWordIndex) : null);
   const { t, lang } = useLanguage();
   const insightsEs = useLocalizedInsights();
   const {
@@ -1862,6 +1900,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   useEffect(() => {
     if (wordTargetNonce > 0) {
       appliedDeepLinkKeyRef.current = '';
+      appliedWitnessKeyRef.current = '';
       setDeepLinkAppliedKey('');
     }
   }, [wordTargetNonce]);
@@ -2833,15 +2872,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (targetItem) handleSelectWordChip(targetItem);
   };
 
-  // Apply deep-linked witness (?ms=...) at most ONCE per verse load (after pixel witnesses finish loading)
+  // Apply deep-linked witness (?ms=...) at most ONCE per verse/nonce load (after pixel witnesses finish loading)
   useEffect(() => {
-    if (!initialWitnessId || pixelsLoading) return;
-    const verseKey = `${book.id}:${chapter}:${verse}`;
+    if (!effectiveInitialWitnessId || pixelsLoading) return;
+    const verseKey = `${book.id}:${chapter}:${verse}:${wordTargetNonce}`;
     if (appliedWitnessKeyRef.current === verseKey) return;
-    const target = initialWitnessId.trim().toLowerCase();
 
-    const pxIdx = primaryPixelWitnesses.findIndex(
-      (w) => w.manuscriptId.toLowerCase() === target,
+    const pxIdx = primaryPixelWitnesses.findIndex((w) =>
+      matchesWitnessId(w.manuscriptId, effectiveInitialWitnessId),
     );
     if (pxIdx >= 0) {
       setWitnessMode('primary');
@@ -2850,8 +2888,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       return;
     }
 
-    const hlIdx = sameLanguageExactHighlights.findIndex(
-      (h) => h.manuscriptId.toLowerCase() === target,
+    const hlIdx = sameLanguageExactHighlights.findIndex((h) =>
+      matchesWitnessId(h.manuscriptId, effectiveInitialWitnessId),
     );
     if (hlIdx >= 0) {
       setWitnessMode('primary');
@@ -2862,14 +2900,21 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
     if (
       secondaryGreekLxxWitness &&
-      (secondaryGreekLxxWitness.pixelWitness?.manuscriptId.toLowerCase() === target ||
-        secondaryGreekLxxWitness.exactHighlight?.manuscriptId.toLowerCase() === target)
+      (matchesWitnessId(
+        secondaryGreekLxxWitness.pixelWitness?.manuscriptId,
+        effectiveInitialWitnessId,
+      ) ||
+        matchesWitnessId(
+          secondaryGreekLxxWitness.exactHighlight?.manuscriptId,
+          effectiveInitialWitnessId,
+        ))
     ) {
       setWitnessMode('secondary-lxx');
       appliedWitnessKeyRef.current = verseKey;
     }
   }, [
-    initialWitnessId,
+    effectiveInitialWitnessId,
+    wordTargetNonce,
     pixelsLoading,
     book.id,
     chapter,
@@ -2879,36 +2924,53 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     secondaryGreekLxxWitness,
   ]);
 
-  // Apply deep-linked or Concordance target word (?word=<index|strongs|word> + initialWordQuery),
+  // Apply deep-linked or Concordance target word (?word=<index|strongs|word>, ?wi=<index>, + initialWordQuery),
   // waiting until word resolution, pixel witnesses, and any deep-linked witness have settled.
   useEffect(() => {
     if (isResolvingWordTarget || pixelsLoading || allKeyWordItems.length === 0) return;
-    if (!initialWordParam && !initialWordQuery) return;
+    if (
+      !effectiveInitialWordParam &&
+      !initialWordQuery &&
+      (initialWordIndex === null || initialWordIndex === undefined)
+    ) {
+      return;
+    }
 
     const targetKey = `${book.id}:${chapter}:${verse}:${wordTargetNonce}`;
     if (appliedDeepLinkKeyRef.current === targetKey) return;
 
     // If a deep-linked witness was requested and exists in loaded witnesses, wait for it to be active first
-    if (initialWitnessId) {
-      const targetMs = initialWitnessId.trim().toLowerCase();
-      const activeMsId = (
-        activePixelWitness?.manuscriptId ??
-        activeHighlight?.manuscriptId ??
-        ''
-      ).toLowerCase();
+    if (effectiveInitialWitnessId) {
+      const activeMsId =
+        activePixelWitness?.manuscriptId ?? activeHighlight?.manuscriptId ?? '';
       const targetExists =
-        primaryPixelWitnesses.some((w) => w.manuscriptId.toLowerCase() === targetMs) ||
-        sameLanguageExactHighlights.some((h) => h.manuscriptId.toLowerCase() === targetMs) ||
-        secondaryGreekLxxWitness?.pixelWitness?.manuscriptId.toLowerCase() === targetMs ||
-        secondaryGreekLxxWitness?.exactHighlight?.manuscriptId.toLowerCase() === targetMs;
-      if (targetExists && activeMsId !== targetMs) {
+        primaryPixelWitnesses.some((w) =>
+          matchesWitnessId(w.manuscriptId, effectiveInitialWitnessId),
+        ) ||
+        sameLanguageExactHighlights.some((h) =>
+          matchesWitnessId(h.manuscriptId, effectiveInitialWitnessId),
+        ) ||
+        matchesWitnessId(
+          secondaryGreekLxxWitness?.pixelWitness?.manuscriptId,
+          effectiveInitialWitnessId,
+        ) ||
+        matchesWitnessId(
+          secondaryGreekLxxWitness?.exactHighlight?.manuscriptId,
+          effectiveInitialWitnessId,
+        );
+      if (targetExists && !matchesWitnessId(activeMsId, effectiveInitialWitnessId)) {
         return;
       }
     }
 
-    const raw = (initialWordParam || '').trim();
-    const numIdx = raw !== '' ? Number(raw) : NaN;
-    const isNumericParam = raw !== '' && Number.isInteger(numIdx) && numIdx >= 0;
+    const raw = (effectiveInitialWordParam || '').trim();
+    const numIdx =
+      initialWordIndex !== null && initialWordIndex !== undefined
+        ? initialWordIndex
+        : raw !== ''
+          ? Number(raw)
+          : NaN;
+    const isNumericParam = Number.isInteger(numIdx) && numIdx >= 0;
 
     let matchedColIdx = selectedColumnIdx;
     let matchedItem: KeyWordBridgeItem | undefined;
@@ -2986,7 +3048,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         if (colMatch) {
           matchedColIdx = colMatch.colIdx;
           matchedItem = colMatch.item;
-        } else if (!initialWitnessId && primaryPixelWitnesses.length > 1) {
+        } else if (!effectiveInitialWitnessId && primaryPixelWitnesses.length > 1) {
           // If the oldest witness omitted the searched word (e.g. a textual variant), check sibling witnesses
           for (let wIdx = 0; wIdx < primaryPixelWitnesses.length; wIdx += 1) {
             if (wIdx === selectedWitnessIdx && witnessMode === 'primary') continue;
@@ -3014,6 +3076,20 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       }
     } else if (isNumericParam) {
       if (activeWitnessColumns.length > 0) {
+        // First match by canonical word index (wd.idx) so exact ?wi=<idx> selects the exact pixel word
+        for (let colIdx = 0; colIdx < activeWitnessColumns.length; colIdx += 1) {
+          const col = activeWitnessColumns[colIdx];
+          const pxIdx = col.words.findIndex((wd, arrIdx) => (wd.idx ?? arrIdx) === numIdx);
+          if (pxIdx >= 0) {
+            appliedDeepLinkKeyRef.current = targetKey;
+            setDeepLinkAppliedKey(targetKey);
+            if (colIdx !== selectedColumnIdx) {
+              setSelectedColumnIdx(colIdx);
+            }
+            handleSelectPixelWord(col, pxIdx);
+            return;
+          }
+        }
         let offset = 0;
         for (let colIdx = 0; colIdx < columnLogicalWordsList.length; colIdx += 1) {
           const colItems = columnLogicalWordsList[colIdx];
@@ -3086,10 +3162,11 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     }
   }, [
     isResolvingWordTarget,
-    initialWordParam,
+    effectiveInitialWordParam,
+    initialWordIndex,
     initialWordQuery,
     wordTargetNonce,
-    initialWitnessId,
+    effectiveInitialWitnessId,
     pixelsLoading,
     book.id,
     chapter,
@@ -3124,25 +3201,26 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     if (!onInspectStateChange) return;
 
     const currentTargetKey = `${book.id}:${chapter}:${verse}:${wordTargetNonce}`;
-    const targetMs = initialWitnessId?.trim().toLowerCase() || '';
-    const activeMsId = (
-      activePixelWitness?.manuscriptId ??
-      activeHighlight?.manuscriptId ??
-      ''
-    ).toLowerCase();
+    const targetMs = effectiveInitialWitnessId?.trim() || '';
+    const activeMsId =
+      activePixelWitness?.manuscriptId ?? activeHighlight?.manuscriptId ?? '';
     const targetWitnessExists = Boolean(
       targetMs &&
-        (primaryPixelWitnesses.some((w) => w.manuscriptId.toLowerCase() === targetMs) ||
-          sameLanguageExactHighlights.some((h) => h.manuscriptId.toLowerCase() === targetMs) ||
-          secondaryGreekLxxWitness?.pixelWitness?.manuscriptId.toLowerCase() === targetMs ||
-          secondaryGreekLxxWitness?.exactHighlight?.manuscriptId.toLowerCase() === targetMs),
+        (primaryPixelWitnesses.some((w) => matchesWitnessId(w.manuscriptId, targetMs)) ||
+          sameLanguageExactHighlights.some((h) => matchesWitnessId(h.manuscriptId, targetMs)) ||
+          matchesWitnessId(secondaryGreekLxxWitness?.pixelWitness?.manuscriptId, targetMs) ||
+          matchesWitnessId(secondaryGreekLxxWitness?.exactHighlight?.manuscriptId, targetMs)),
     );
     const isAwaitingDeepLink =
       Boolean(isResolvingWordTarget) ||
       pixelsLoading ||
-      (Boolean(initialWordParam || initialWordQuery) &&
+      (Boolean(
+        effectiveInitialWordParam ||
+          initialWordQuery ||
+          (initialWordIndex !== null && initialWordIndex !== undefined),
+      ) &&
         appliedDeepLinkKeyRef.current !== currentTargetKey) ||
-      (Boolean(targetMs) && targetWitnessExists && activeMsId !== targetMs);
+      (Boolean(targetMs) && targetWitnessExists && !matchesWitnessId(activeMsId, targetMs));
     if (isAwaitingDeepLink) return;
 
     const activeWitnessId =
@@ -4953,6 +5031,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 className={`vsf-web-validation-bar ${primaryResolvedValidation.cssClass}`}
                 data-testid="web-validation-bar"
                 data-validation-state={primaryResolvedValidation.state}
+                data-auto-highlight-review={autoHighlightReview ? 'true' : undefined}
               >
                 {primaryResolvedValidation.state === 'proposed' && !isEditingBox && (
                   <div className="vsf-val-proposal-banner" data-testid="web-proposal-banner">

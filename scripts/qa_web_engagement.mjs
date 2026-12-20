@@ -318,10 +318,10 @@ function createOpsMockState() {
         verseRef: 'Matthew 1:1',
         manuscriptId: 'codex-vaticanus',
         manuscriptName: 'Codex Vaticanus',
-        campaignId: 'advent-nativity',
+        campaignId: 'community-second-witness',
         needsSecondWitness: true,
-        deepLink: '?campaign=advent-nativity&book=matthew&chapter=1&verse=1&review=1',
-        reviewDeepLink: '?campaign=advent-nativity&book=matthew&chapter=1&verse=1&review=1',
+        deepLink: '?book=matthew&chapter=1&verse=1&ms=codex-vaticanus&wi=0&review=1',
+        reviewDeepLink: '?book=matthew&chapter=1&verse=1&ms=codex-vaticanus&wi=0&review=1',
         authorName: 'Elena Vance',
         authorIsPublic: true,
         likeCount: 4,
@@ -636,7 +636,9 @@ async function installOpsMockRoutes(page, mock) {
         ok: true,
         stats: mock.state.feedStats,
         nextReviewDeepLink:
-          nextReviewItem?.reviewDeepLink || nextReviewItem?.deepLink || '?campaign=advent-nativity',
+          nextReviewItem?.reviewDeepLink ||
+          nextReviewItem?.deepLink ||
+          '?campaign=community-second-witness',
         items: items.slice(0, limit),
       });
     }
@@ -657,7 +659,7 @@ async function installOpsMockRoutes(page, mock) {
       const suggestedReviewDeepLink =
         (target?.needsSecondWitness ? target.reviewDeepLink || target.deepLink : null) ||
         nextReviewItem?.reviewDeepLink ||
-        '?campaign=advent-nativity';
+        '?campaign=community-second-witness';
 
       return sendJson(200, {
         ok: true,
@@ -669,15 +671,74 @@ async function installOpsMockRoutes(page, mock) {
       });
     }
 
+    if (pathname === '/api/validations/word' && method === 'GET') {
+      const bookParam = (url.searchParams.get('book') || '').toLowerCase();
+      const chParam = Number(url.searchParams.get('chapter') || 0);
+      const vParam = Number(url.searchParams.get('verse') || 0);
+      if (bookParam === 'matthew' && chParam === 1 && vParam === 1) {
+        return sendJson(200, {
+          ok: true,
+          items: [
+            {
+              wordKey: 'codex-vaticanus:matthew:1:1:0',
+              manuscriptId: 'codex-vaticanus',
+              wordIdx: 0,
+              status: 'proposed',
+              displayState: 'proposed',
+              yesVotes: 0,
+              noVotes: 0,
+              damagedVotes: 0,
+              flagged: false,
+              proposedByName: 'Elena Vance',
+              proposedByUid: 'anon-elena-v',
+              needsSecondWitness: true,
+              latestProposalBoxPct: { x: 11.2, y: 16.36, w: 8.5, h: 2.73 },
+              displayBoxPct: { x: 11.2, y: 16.36, w: 8.5, h: 2.73 },
+            },
+          ],
+        });
+      }
+      if (bookParam === 'isaiah' && chParam === 1 && vParam === 5) {
+        return sendJson(200, {
+          ok: true,
+          items: [
+            {
+              wordKey: '1qisa-a:isaiah:1:5:1',
+              manuscriptId: '1qisa-a',
+              wordIdx: 1,
+              status: 'proposed',
+              displayState: 'proposed',
+              yesVotes: 0,
+              noVotes: 0,
+              damagedVotes: 0,
+              flagged: false,
+              proposedByName: 'Elena Vance',
+              proposedByUid: 'anon-elena-v',
+              needsSecondWitness: true,
+              latestProposalBoxPct: { x: 12.1, y: 22.25, w: 4.5, h: 2.25 },
+              displayBoxPct: { x: 12.1, y: 22.25, w: 4.5, h: 2.25 },
+            },
+          ],
+        });
+      }
+      return sendJson(200, { ok: true, items: [] });
+    }
+
     if (pathname === '/api/campaigns' && method === 'GET') {
       return sendJson(200, {
         ok: true,
         campaigns: [
           {
-            slug: 'advent-nativity',
-            title: 'Advent & Nativity Manuscripts',
-            subtitle: 'Codex Vaticanus & Sinaiticus word alignments',
+            slug: 'community-second-witness',
+            title: 'Approve Proposed Mappings',
+            seasonTag: 'Community 2nd Witness',
+            subtitle: 'Confirm or refine word boxes proposed by fellow readers',
+            description:
+              'Review user-proposed word alignments across ancient manuscripts and confirm as a 2nd witness.',
             featured: true,
+            status: 'active',
+            manuscripts: ['codex-vaticanus', '1qisa-a', 'codex-sinaiticus', 'leningrad-codex'],
+            targetVersesCount: 1,
             totalWords: 120,
             confirmedWords: 80,
             proposedWords: 9,
@@ -690,6 +751,20 @@ async function installOpsMockRoutes(page, mock) {
           {
             slug: 'vaticanus-nt-witness',
             title: 'Codex Vaticanus NT Alignment',
+            seasonTag: 'New Testament Uncial',
+            subtitle: '4th-century parchment witness',
+            description: 'Verify Codex Vaticanus NT word alignments.',
+            featured: false,
+            status: 'active',
+            manuscripts: ['codex-vaticanus'],
+            targetVersesCount: 10,
+            totalWords: 100,
+            confirmedWords: 60,
+            proposedWords: 3,
+            flaggedWords: 0,
+            aiWords: 37,
+            pctComplete: 60,
+            contributorCount: 8,
             awaitingSecondWitnessCount: 3,
           },
         ],
@@ -698,13 +773,67 @@ async function installOpsMockRoutes(page, mock) {
 
     if (pathname.startsWith('/api/campaigns/') && method === 'GET') {
       const slug = decodeURIComponent(pathname.slice('/api/campaigns/'.length));
+      const proposedWord = {
+        wordKey: 'codex-vaticanus:matthew:1:1:0',
+        manuscriptId: 'codex-vaticanus',
+        manuscriptName: 'Codex Vaticanus',
+        siglum: 'Codex B',
+        dateDisplay: 'c. 325 CE',
+        language: 'Koine Greek',
+        folio: 'p.1235',
+        imagePath: '/images/vaticanus/p_1235.jpg',
+        imageWidth: 1000,
+        imageHeight: 1094,
+        bookId: 'matthew',
+        bookName: 'Matthew',
+        chapter: 1,
+        verse: 1,
+        wordIdx: 0,
+        origWord: 'Βίβλος',
+        ancientWord: 'ΒΙΒΛΟΣ',
+        translit: 'biblos',
+        gloss: 'book',
+        fullVerseEn: 'The book of the genealogy of Jesus Christ, the son of David, the son of Abraham.',
+        englishPhrase: 'book',
+        precisionSource: 'kraken-ctc-verified',
+        aiBoxPct: { x: 11.2, y: 16.36, w: 8.5, h: 2.73 },
+        validatedBoxPct: null,
+        latestProposalBoxPct: { x: 11.2, y: 16.36, w: 8.5, h: 2.73 },
+        displayBoxPct: { x: 11.2, y: 16.36, w: 8.5, h: 2.73 },
+        effectiveBoxPct: { x: 11.2, y: 16.36, w: 8.5, h: 2.73 },
+        displayState: 'proposed',
+        status: 'proposed',
+        yesVotes: 0,
+        noVotes: 0,
+        damagedVotes: 0,
+        flagged: false,
+        proposals: [],
+        proposedByName: 'Elena Vance',
+        proposedByUid: 'anon-elena-v',
+        proposedAt: Date.now() - 18 * 60 * 1000,
+        confirmedByNames: [],
+        needsSecondWitness: true,
+        campaignSlug: slug,
+        validatedBy: null,
+        validatedAt: null,
+        createdAt: Date.now() - 18 * 60 * 1000,
+        updatedAt: Date.now() - 18 * 60 * 1000,
+        userVerdict: null,
+        userProposedBoxPct: null,
+      };
       return sendJson(200, {
         ok: true,
         campaign: {
           slug,
-          title: slug === 'advent-nativity' ? 'Advent & Nativity Manuscripts' : slug,
-          subtitle: 'Codex Vaticanus & Sinaiticus word alignments',
+          title: slug === 'community-second-witness' ? 'Approve Proposed Mappings' : slug,
+          seasonTag: 'Community 2nd Witness',
+          subtitle: 'Confirm or refine word boxes proposed by fellow readers',
+          description:
+            'Review user-proposed word alignments across ancient manuscripts and confirm as a 2nd witness.',
           featured: true,
+          status: 'active',
+          manuscripts: ['codex-vaticanus', '1qisa-a', 'codex-sinaiticus', 'leningrad-codex'],
+          targetVersesCount: 1,
           totalWords: 120,
           confirmedWords: 80,
           proposedWords: 9,
@@ -714,17 +843,27 @@ async function installOpsMockRoutes(page, mock) {
           contributorCount: 14,
           awaitingSecondWitnessCount: 9,
         },
-        stats: {
-          totalWords: 120,
-          confirmedWords: 80,
-          proposedWords: 9,
-          flaggedWords: 0,
-          aiWords: 31,
-          pctComplete: 67,
-          contributorCount: 14,
-          totalVotes: 240,
-        },
-        items: [],
+        verses: [
+          {
+            ref: 'Matthew 1:1',
+            bookId: 'matthew',
+            bookName: 'Matthew',
+            chapter: 1,
+            verse: 1,
+            fullVerseEn: 'The book of the genealogy of Jesus Christ, the son of David, the son of Abraham.',
+            confirmedCount: 0,
+            proposedCount: 1,
+            flaggedCount: 0,
+            aiCount: 0,
+            totalCount: 1,
+            pctComplete: 0,
+            words: [proposedWord],
+          },
+        ],
+        queue: [proposedWord],
+        leaderboard: [],
+        globalLeaderboard: [],
+        recentActivity: [],
       });
     }
 
@@ -1323,7 +1462,7 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     });
     recordCheck('notifications_drawer_escape_close', true, 'Escape dismissed notifications-drawer');
 
-    // 7. ?feed=1 Deep Link & 2nd Witness Review Jump -> Closes Drawer & Opens CampaignHub
+    // 7. ?feed=1 Deep Link & 2nd Witness Review Jump -> Lands directly on Matthew 1:1 in VerseScrollFlowInspector (NOT CampaignHub)
     logStep('?feed=1 deep link and 2nd witness review jump');
     await page.goto(`${baseUrl}/?feed=1`, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForSelector('[data-testid="engagement-profile-drawer"]', { state: 'visible', timeout: 25000 });
@@ -1339,15 +1478,136 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       state: 'detached',
       timeout: 10000,
     });
-    await page.waitForSelector('[data-testid="campaign-hub"]', { state: 'visible', timeout: 25000 });
-
-    const postJumpOverflowX = await page.evaluate(() =>
-      Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+    await page.waitForSelector('[data-testid="book-verse-view"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="vsf-pixels-section"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="web-proposal-banner"]', { state: 'visible', timeout: 25000 });
+    await page.waitForFunction(
+      () => {
+        const vatTab = document.querySelector('[data-testid="vsf-witness-tab-codex-vaticanus"]');
+        const wordLabel = document.querySelector('[data-testid="web-validation-word-label"]');
+        return (
+          vatTab?.getAttribute('aria-selected') === 'true' &&
+          /ΒΙΒΛΟΣ/i.test(wordLabel?.textContent || '')
+        );
+      },
+      { timeout: 15000 },
     );
+
+    const jumpAudit = await page.evaluate(() => {
+      const refText = document.querySelector('.cbs-verse-slim-ref')?.textContent?.trim() || '';
+      const wordText =
+        document.querySelector('[data-testid="web-validation-word-label"]')?.textContent?.trim() || '';
+      const vatSelected =
+        document
+          .querySelector('[data-testid="vsf-witness-tab-codex-vaticanus"]')
+          ?.getAttribute('aria-selected') || '';
+      const confirmVisible = Boolean(
+        document.querySelector('[data-testid="web-confirm-proposal-btn"]'),
+      );
+      const adjustVisible = Boolean(
+        document.querySelector('[data-testid="web-adjust-proposal-btn"]'),
+      );
+      const campaignHubCount = document.querySelectorAll('[data-testid="campaign-hub"]').length;
+      return {
+        refText,
+        wordText,
+        vatSelected,
+        confirmVisible,
+        adjustVisible,
+        campaignHubCount,
+        overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+      };
+    });
+
+    if (screenshotsDir && vp.vw === 1440) {
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-feed-jump-1440.png') });
+    }
+
     recordCheck(
       'feed_deep_link_and_second_witness_jump',
-      feedTabSelected === 'true' && postJumpOverflowX === 0,
-      `feedTabSelected=${feedTabSelected} campaignHubVisible=true overflowX=${postJumpOverflowX}px`,
+      feedTabSelected === 'true' &&
+        jumpAudit.campaignHubCount === 0 &&
+        /Matthew\s+1:1/i.test(jumpAudit.refText) &&
+        jumpAudit.vatSelected === 'true' &&
+        /ΒΙΒΛΟΣ/i.test(jumpAudit.wordText) &&
+        jumpAudit.confirmVisible &&
+        jumpAudit.adjustVisible &&
+        jumpAudit.overflowX === 0,
+      JSON.stringify(jumpAudit),
+    );
+
+    // 7b. Direct URL Load with ?book=isaiah&chapter=1&verse=5&ms=1qisa&wi=1&review=1
+    logStep('direct URL deep link (?book=isaiah&chapter=1&verse=5&ms=1qisa&wi=1&review=1)');
+    await page.goto(`${baseUrl}/?book=isaiah&chapter=1&verse=5&ms=1qisa&wi=1&review=1`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 90000,
+    });
+    await page.waitForSelector('[data-testid="book-verse-view"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="vsf-pixels-section"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="web-proposal-banner"]', { state: 'visible', timeout: 25000 });
+    await page.waitForFunction(
+      () => {
+        const dssTab = document.querySelector('[data-testid="vsf-witness-tab-1qisa-a"]');
+        const wordLabel = document.querySelector('[data-testid="web-validation-word-label"]');
+        return (
+          dssTab?.getAttribute('aria-selected') === 'true' &&
+          /מה/.test(wordLabel?.textContent || '')
+        );
+      },
+      { timeout: 15000 },
+    );
+
+    const directUrlAudit = await page.evaluate(() => ({
+      refText: document.querySelector('.cbs-verse-slim-ref')?.textContent?.trim() || '',
+      wordText:
+        document.querySelector('[data-testid="web-validation-word-label"]')?.textContent?.trim() || '',
+      dssSelected:
+        document.querySelector('[data-testid="vsf-witness-tab-1qisa-a"]')?.getAttribute('aria-selected') ||
+        '',
+      confirmVisible: Boolean(document.querySelector('[data-testid="web-confirm-proposal-btn"]')),
+      adjustVisible: Boolean(document.querySelector('[data-testid="web-adjust-proposal-btn"]')),
+      campaignHubCount: document.querySelectorAll('[data-testid="campaign-hub"]').length,
+      overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+    }));
+
+    recordCheck(
+      'direct_url_exact_verse_ms_wi_deep_link',
+      directUrlAudit.campaignHubCount === 0 &&
+        /Isaiah\s+1:5/i.test(directUrlAudit.refText) &&
+        directUrlAudit.dssSelected === 'true' &&
+        /מה/.test(directUrlAudit.wordText) &&
+        directUrlAudit.confirmVisible &&
+        directUrlAudit.adjustVisible &&
+        directUrlAudit.overflowX === 0,
+      JSON.stringify(directUrlAudit),
+    );
+
+    // 7c. Default CampaignHub uses community-second-witness (zero Advent/Nativity holiday copy)
+    logStep('default CampaignHub zero holiday copy');
+    await page.locator('[data-testid="web-nav-campaigns"]').click();
+    await page.waitForSelector('[data-testid="campaign-hub"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="ch-verse-ref"]', { state: 'visible', timeout: 25000 });
+
+    const campaignAudit = await page.evaluate(() => {
+      const hub = document.querySelector('[data-testid="campaign-hub"]');
+      const text = hub?.textContent || '';
+      return {
+        hasHolidayCopy: /Advent\s*&\s*Nativity|Advent\s*·\s*Dec\s*2026/i.test(text),
+        hasCommunityTitle: /Approve Proposed Mappings/i.test(text),
+        hasConfirmProposalBtn: Boolean(
+          document.querySelector('[data-testid="ch-confirm-proposal-btn"]'),
+        ),
+        overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+      };
+    });
+
+    recordCheck(
+      'default_campaign_community_second_witness_no_holiday',
+      !campaignAudit.hasHolidayCopy &&
+        campaignAudit.hasCommunityTitle &&
+        campaignAudit.hasConfirmProposalBtn &&
+        campaignAudit.overflowX === 0,
+      JSON.stringify(campaignAudit),
     );
 
     // 8. Zero JS page errors & zero console errors
@@ -1421,6 +1681,7 @@ async function main() {
       'web-qa-optional-login-1440.png',
       'web-qa-journey-drawer-1440.png',
       'web-qa-feed-1440.png',
+      'web-qa-feed-jump-1440.png',
       'web-qa-leaderboard-drawer-1440.png',
       'web-qa-notifications-1440.png',
       'web-qa-mobile-375.png',

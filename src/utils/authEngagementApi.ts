@@ -1703,7 +1703,7 @@ export async function fetchImprovementsFeed(
         ? raw.nextReviewDeepLink.trim()
         : items.find((i) => i.needsSecondWitness)?.reviewDeepLink ??
           items.find((i) => i.needsSecondWitness)?.deepLink ??
-          '?campaign=advent-nativity';
+          '?campaign=community-second-witness';
 
     const result: ImprovementFeedResponse = {
       ok: raw.ok !== false,
@@ -1737,7 +1737,7 @@ export async function fetchImprovementsFeed(
             feedbackShipped: 0,
             totalLikes: 0,
           },
-          nextReviewDeepLink: parsed.nextReviewDeepLink || '?campaign=advent-nativity',
+          nextReviewDeepLink: parsed.nextReviewDeepLink || '?campaign=community-second-witness',
           items: filterImprovementItems(patchedItems, filter).slice(0, limit),
         };
       } catch {
@@ -1753,7 +1753,7 @@ export async function fetchImprovementsFeed(
         feedbackShipped: 0,
         totalLikes: 0,
       },
-      nextReviewDeepLink: '?campaign=advent-nativity',
+      nextReviewDeepLink: '?campaign=community-second-witness',
       items: [],
     };
   }
@@ -1779,7 +1779,7 @@ export async function toggleImprovementLike(
   const fallbackSuggested =
     (itemHint?.needsSecondWitness ? itemHint.reviewDeepLink || itemHint.deepLink : null) ||
     itemHint?.fallbackNextReviewDeepLink ||
-    '?campaign=advent-nativity';
+    '?campaign=community-second-witness';
 
   localLikes[itemId] = { liked: nextLiked, likeCount: nextCount };
   writeLocalLikesMap(localLikes);

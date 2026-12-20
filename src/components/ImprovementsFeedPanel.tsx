@@ -89,7 +89,7 @@ export const ImprovementsFeedPanel: React.FC<ImprovementsFeedPanelProps> = ({
   const [filter, setFilter] = useState<ImprovementFeedFilter>('all');
   const [items, setItems] = useState<ImprovementFeedItem[]>([]);
   const [stats, setStats] = useState<ImprovementFeedStats>(DEFAULT_STATS);
-  const [nextReviewDeepLink, setNextReviewDeepLink] = useState<string>('?campaign=advent-nativity');
+  const [nextReviewDeepLink, setNextReviewDeepLink] = useState<string>('?campaign=community-second-witness');
   const [loading, setLoading] = useState<boolean>(false);
   const [offline, setOffline] = useState<boolean>(false);
   const [likingId, setLikingId] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export const ImprovementsFeedPanel: React.FC<ImprovementsFeedPanelProps> = ({
       const res = await fetchImprovementsFeed(activeFilter, 40);
       setItems(res.items);
       setStats(res.stats);
-      setNextReviewDeepLink(res.nextReviewDeepLink || '?campaign=advent-nativity');
+      setNextReviewDeepLink(res.nextReviewDeepLink || '?campaign=community-second-witness');
       setOffline(Boolean(res.offline));
     } finally {
       setLoading(false);
@@ -130,7 +130,7 @@ export const ImprovementsFeedPanel: React.FC<ImprovementsFeedPanelProps> = ({
     const fallbackDeepLink =
       (item.needsSecondWitness ? item.reviewDeepLink || item.deepLink : null) ||
       nextReviewDeepLink ||
-      '?campaign=advent-nativity';
+      '?campaign=community-second-witness';
 
     // Optimistic card + volume update
     setItems((prev) =>
@@ -249,7 +249,7 @@ export const ImprovementsFeedPanel: React.FC<ImprovementsFeedPanelProps> = ({
             <button
               type="button"
               className="eh-primary-btn eh-primary-btn--compact"
-              onClick={() => handleJumpDeepLink(nextReviewDeepLink || '?campaign=advent-nativity')}
+              onClick={() => handleJumpDeepLink(nextReviewDeepLink || '?campaign=community-second-witness')}
             >
               <span>Open Validation Campaigns</span>
               <ArrowRight size={14} aria-hidden="true" />

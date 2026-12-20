@@ -78,10 +78,13 @@ export interface BookReadViewProps {
   activeInspectorTab?: VerseInspectorTab;
   translationId: string;
   initialWordParam?: string | null;
+  initialWordIndex?: number | null;
   initialWordQuery?: PixelWordQuery | null;
   wordTargetNonce?: number;
   isResolvingWordTarget?: boolean;
   initialWitnessId?: string | null;
+  initialManuscript?: string | null;
+  autoHighlightReview?: boolean;
   targetCommentatorId?: string | null;
   crossRefOrigin?: CrossRefOrigin | null;
   crossRefDepth?: number;
@@ -163,10 +166,13 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   activeInspectorTab = 'scroll',
   translationId,
   initialWordParam,
+  initialWordIndex = null,
   initialWordQuery,
   wordTargetNonce,
   isResolvingWordTarget,
   initialWitnessId,
+  initialManuscript = null,
+  autoHighlightReview = false,
   targetCommentatorId = null,
   crossRefOrigin = null,
   crossRefDepth = 0,
@@ -752,10 +758,13 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             manuscripts={manuscripts}
             manuscriptsById={manuscriptsMap}
             initialWordParam={initialWordParam}
+            initialWordIndex={initialWordIndex}
             initialWordQuery={initialWordQuery}
             wordTargetNonce={wordTargetNonce}
             isResolvingWordTarget={isResolvingWordTarget}
-            initialWitnessId={initialWitnessId}
+            initialWitnessId={initialWitnessId ?? initialManuscript}
+            initialManuscript={initialManuscript}
+            autoHighlightReview={autoHighlightReview}
             targetCommentatorId={targetCommentatorId}
             crossRefOrigin={crossRefOrigin}
             crossRefDepth={crossRefDepth}

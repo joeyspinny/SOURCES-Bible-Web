@@ -420,16 +420,16 @@ async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 15000):
 }
 
 export const DEFAULT_FEATURED_CAMPAIGN: CampaignSummary = {
-  slug: 'advent-nativity',
-  title: 'Advent & Nativity Scrolls',
-  seasonTag: 'Advent · Dec 2026',
-  subtitle: 'Gaudete Sunday · Active Featured Campaign',
+  slug: 'community-second-witness',
+  title: 'Approve Proposed Mappings',
+  seasonTag: 'Community 2nd Witness',
+  subtitle: 'Confirm or refine word boxes proposed by fellow readers',
   description:
-    'Verify the ancient prophecies and Gospel birth narratives across the Dead Sea Scrolls and 4th-century codices.',
+    'Review user-proposed word alignments across ancient manuscripts and confirm as a 2nd witness to lock them into the open CC0-1.0 archive.',
   featured: true,
   status: 'active',
   manuscripts: ['1qisa-a', 'leningrad-codex', 'codex-vaticanus', 'codex-sinaiticus'],
-  targetVersesCount: 10,
+  targetVersesCount: 0,
   totalWords: 0,
   confirmedWords: 0,
   proposedWords: 0,
@@ -467,8 +467,9 @@ export async function fetchCampaignsSummary(): Promise<CampaignSummary> {
     const res = await fetchCampaignsList();
     const list = Array.isArray(res?.campaigns) ? res.campaigns : [];
     const featured =
-      list.find((c) => c.featured) ??
-      list.find((c) => c.slug === 'advent-nativity') ??
+      list.find((c) => c.slug === 'community-second-witness') ??
+      list.find((c) => c.featured && c.slug !== 'advent-nativity') ??
+      list.find((c) => c.slug !== 'advent-nativity') ??
       list[0];
     return featured ?? DEFAULT_FEATURED_CAMPAIGN;
   } catch {
