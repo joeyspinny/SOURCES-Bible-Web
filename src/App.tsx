@@ -2,13 +2,17 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
+  Bell,
   BookOpen,
   CheckCircle2,
   Compass,
+  Crown,
   Info,
   Layers,
   Navigation,
   ScrollText,
+  Shield,
   Sparkles,
   Table2,
   X,
@@ -32,11 +36,31 @@ import { ScripturePixelsDrawer } from './components/ScripturePixelsDrawer';
 import { CampaignHub } from './components/CampaignHub';
 import { CodexReaderView } from './components/CodexReaderView';
 import {
+  OptionalLoginPrompt,
+  type OptionalLoginReason,
+} from './components/OptionalLoginPrompt';
+import {
+  EngagementProfileDrawer,
+  type EngagementDrawerTab,
+} from './components/EngagementProfileDrawer';
+import { NotificationsDrawer } from './components/NotificationsDrawer';
+import {
   CODEX_FOLIO_PIVOT_EVENT,
   type CodexFolioPivotPayload,
 } from './components/VerseScrollFlowInspector';
 import { UnifiedSearchBox } from './components/UnifiedSearchBox';
 import { fetchCampaignsList } from './utils/campaignApi';
+import {
+  captureAuthTokenFromUrl,
+  fetchAuthMe,
+  fetchNotifications,
+  getAuthEngagementSnapshot,
+  markFirstActionLoginPromptSeen,
+  shouldShowFirstActionLoginPrompt,
+  subscribeAuthEngagement,
+  trackEngagementEvent,
+  type AuthEngagementSnapshot,
+} from './utils/authEngagementApi';
 import {
   useConcordanceSearch,
   type ConcordanceMode,
@@ -335,6 +359,87 @@ export function App(): React.ReactElement {
     isOpen: false,
     datasetId: SPIX_DATASETS[0]?.id ?? 'vaticanus-1jn',
   });
+
+  const [authSnapshot, setAuthSnapshot] = useState<AuthEngagementSnapshot>(() =>
+    getAuthEngagementSnapshot(),
+  );
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
+  const [profileDrawerTab, setProfileDrawerTab] = useState<EngagementDrawerTab>('journey');
+  const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
+  const [loginPromptState, setLoginPromptState] = useState<{
+    isOpen: boolean;
+    reason: OptionalLoginReason;
+  }>({ isOpen: false, reason: 'manual' });
+  const pendingLoginActionRef = useRef<(() => void) | null>(null);
+  const [feedbackOpenNonce, setFeedbackOpenNonce] = useState(0);
+  const trackedMilestonesRef = useRef<Set<string>>(new Set());
+
+  const trackMilestoneOnce = useCallback(
+    (eventKey: string, meta?: Record<string, unknown>) => {
+      if (trackedMilestonesRef.current.has(eventKey)) return;
+      const alreadyDone = getAuthEngagementSnapshot().engagement.milestones.some(
+        (m) => m.key === eventKey && m.completed,
+      );
+      if (alreadyDone) {
+        trackedMilestonesRef.current.add(eventKey);
+        return;
+      }
+      trackedMilestonesRef.current.add(eventKey);
+      void trackEngagementEvent(eventKey, meta, 'milestone');
+    },
+    [],
+  );
+
+  useEffect(() => {
+    captureAuthTokenFromUrl();
+    void fetchAuthMe();
+    void fetchNotifications();
+    return subscribeAuthEngagement((next) => {
+      setAuthSnapshot(next);
+    });
+  }, []);
+
+  const flushPendingLoginAction = useCallback(() => {
+    const action = pendingLoginActionRef.current;
+    pendingLoginActionRef.current = null;
+    if (action) {
+      action();
+    }
+  }, []);
+
+  const requestOptionalLoginOnce = useCallback(
+    (reason: 'fix_mapping' | 'feedback', onProceed: () => void) => {
+      if (!shouldShowFirstActionLoginPrompt()) {
+        onProceed();
+        return;
+      }
+      pendingLoginActionRef.current = onProceed;
+      setLoginPromptState({ isOpen: true, reason });
+    },
+    [],
+  );
+
+  const handleCloseLoginPrompt = useCallback(() => {
+    if (loginPromptState.reason !== 'manual') {
+      markFirstActionLoginPromptSeen();
+    }
+    setLoginPromptState((prev) => ({ ...prev, isOpen: false }));
+    flushPendingLoginAction();
+  }, [flushPendingLoginAction, loginPromptState.reason]);
+
+  const handleContinueWithoutSignIn = useCallback(() => {
+    markFirstActionLoginPromptSeen();
+    setLoginPromptState((prev) => ({ ...prev, isOpen: false }));
+    flushPendingLoginAction();
+  }, [flushPendingLoginAction]);
+
+  const handleSignedInFromPrompt = useCallback(() => {
+    markFirstActionLoginPromptSeen();
+    setLoginPromptState((prev) => ({ ...prev, isOpen: false }));
+    void fetchAuthMe(true);
+    void fetchNotifications();
+    flushPendingLoginAction();
+  }, [flushPendingLoginAction]);
 
   useEffect(() => {
     let cancelled = false;
@@ -635,21 +740,33 @@ export function App(): React.ReactElement {
   useEffect(() => {
     if (!activeManuscriptId) return;
     telemetry.trackCodexOpen(activeManuscriptId);
-  }, [activeManuscriptId]);
+    trackMilestoneOnce('open_manuscript', { manuscriptId: activeManuscriptId });
+  }, [activeManuscriptId, trackMilestoneOnce]);
+
+  useEffect(() => {
+    if (!codexReaderState?.codexId) return;
+    trackMilestoneOnce('open_codex_reader', { codexId: codexReaderState.codexId });
+  }, [codexReaderState?.codexId, trackMilestoneOnce]);
 
   useEffect(() => {
     if (!zoomedBookId || bookMode !== 'read' || readVerse === null) return;
     telemetry.trackVerseOpen(zoomedBookId, selectedChapter, readVerse);
-  }, [bookMode, readVerse, selectedChapter, zoomedBookId]);
+    trackMilestoneOnce('open_manuscript', {
+      bookId: zoomedBookId,
+      chapter: selectedChapter,
+      verse: readVerse,
+    });
+  }, [bookMode, readVerse, selectedChapter, trackMilestoneOnce, zoomedBookId]);
 
   useEffect(() => {
     const q = searchQuery.trim();
     if (!q) return;
     const timer = window.setTimeout(() => {
       telemetry.trackSearch(q);
+      trackMilestoneOnce('run_unified_search', { query: q });
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, trackMilestoneOnce]);
 
   useEffect(() => {
     if (!showMethodologyModal && !concordanceOpen) return;
@@ -756,6 +873,7 @@ export function App(): React.ReactElement {
       clearPendingWordTarget();
       setCampaignHubOpen(false);
       telemetry.trackScrollOpen(bookId);
+      trackMilestoneOnce('explore_3d_bible', { bookId });
       setTopSection('explore');
       setSelectedTradition(null);
       setSelectedCollectionId(null);
@@ -771,7 +889,7 @@ export function App(): React.ReactElement {
       setXrayBookSession(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [booksById, clearPendingWordTarget]
+    [booksById, clearPendingWordTarget, trackMilestoneOnce]
   );
 
   // Opening any book from Canon / Table / Story rotates & opens the collector's volume into its OVERVIEW page
@@ -870,7 +988,7 @@ export function App(): React.ReactElement {
     setPageTurn(null);
   }, []);
 
-  const handleSwitchSection = (section: TopSection, exampleId: string | null = null) => {
+  const handleSwitchSection = useCallback((section: TopSection, exampleId: string | null = null) => {
     clearPendingWordTarget();
     setCampaignHubOpen(false);
     setBookTransition(null);
@@ -885,7 +1003,7 @@ export function App(): React.ReactElement {
     setStoryExampleId(section === 'story' ? exampleId : null);
     setTopSection(section);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [clearPendingWordTarget]);
 
   const handleOpenStoryLiveFolio = useCallback(
     (
@@ -1065,18 +1183,22 @@ export function App(): React.ReactElement {
     setXrayBookSession(null);
   }, []);
 
-  const handleOpenXRayForStrongs = useCallback((strongsCode: string, wordLabel?: string) => {
-    setConcordanceMode('strongs');
-    setConcordanceQuery(strongsCode);
-    setDebouncedConcordanceQuery(strongsCode);
-    setConcordanceStrongsOverride(strongsCode);
-    setConcordanceBookFilter(null);
-    setConcordanceTestamentFilter('all');
-    setConcordanceOpen(true);
-    if (wordLabel) {
-      telemetry.trackSearch(`${strongsCode}:${wordLabel}`);
-    }
-  }, []);
+  const handleOpenXRayForStrongs = useCallback(
+    (strongsCode: string, wordLabel?: string) => {
+      setConcordanceMode('strongs');
+      setConcordanceQuery(strongsCode);
+      setDebouncedConcordanceQuery(strongsCode);
+      setConcordanceStrongsOverride(strongsCode);
+      setConcordanceBookFilter(null);
+      setConcordanceTestamentFilter('all');
+      setConcordanceOpen(true);
+      trackMilestoneOnce('run_unified_search', { strongs: strongsCode });
+      if (wordLabel) {
+        telemetry.trackSearch(`${strongsCode}:${wordLabel}`);
+      }
+    },
+    [trackMilestoneOnce],
+  );
 
   const openXRayVerseInBook = useCallback(
     (
@@ -1255,12 +1377,13 @@ export function App(): React.ReactElement {
       setVerseWordParam(null);
       setVerseWitnessId(null);
       telemetry.trackScrollOpen(bookId);
+      trackMilestoneOnce('explore_3d_bible', { bookId });
       if (verse !== undefined) {
         telemetry.trackVerseOpen(bookId, chapter, verse);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [booksById, clearPendingWordTarget]
+    [booksById, clearPendingWordTarget, trackMilestoneOnce]
   );
 
   const handleOpenUnifiedConcordance = useCallback(
@@ -1274,9 +1397,10 @@ export function App(): React.ReactElement {
       setConcordanceOpen(true);
       if (opts.query.trim()) {
         telemetry.trackSearch(opts.query.trim());
+        trackMilestoneOnce('run_unified_search', { query: opts.query.trim(), mode: opts.mode });
       }
     },
-    []
+    [trackMilestoneOnce]
   );
 
   const handleOpenCodexFromSource = useCallback(
@@ -1368,6 +1492,156 @@ export function App(): React.ReactElement {
       });
     },
     [handleOpenUnifiedConcordance, handleOpenXRayForStrongs],
+  );
+
+  const handleNavigateAction = useCallback(
+    (actionKey: string) => {
+      switch (actionKey) {
+        case 'explore_3d_bible':
+          setCodexReaderState(null);
+          commitReturnToCanon();
+          break;
+        case 'open_codex_reader':
+          setCampaignHubOpen(false);
+          handleOpenCodexFromSource('codex-vaticanus', null, 'Contributor Journey');
+          break;
+        case 'open_manuscript':
+          setCodexReaderState(null);
+          handleSwitchSection('sources');
+          break;
+        case 'tap_original_word':
+          setCodexReaderState(null);
+          handleJumpToPassage('isaiah', 53, 11);
+          break;
+        case 'run_unified_search':
+          setCodexReaderState(null);
+          setCampaignHubOpen(false);
+          handleOpenUnifiedConcordance({ query: '', mode: 'all' });
+          break;
+        case 'validate_word':
+        case 'propose_mapping_fix':
+          setCodexReaderState(null);
+          setIsTourActive(false);
+          setIsOrientationOpen(false);
+          setActiveManuscriptId(null);
+          setCampaignHubOpen(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          break;
+        case 'submit_feedback':
+          setCodexReaderState(null);
+          setFeedbackOpenNonce((n) => n + 1);
+          break;
+        default:
+          break;
+      }
+    },
+    [
+      commitReturnToCanon,
+      handleJumpToPassage,
+      handleOpenCodexFromSource,
+      handleOpenUnifiedConcordance,
+      handleSwitchSection,
+    ],
+  );
+
+  const handleNavigateNotificationDeepLink = useCallback(
+    (rawDeepLink: string) => {
+      if (!rawDeepLink) return;
+      let search = '';
+      let pathname = '';
+      try {
+        const base =
+          typeof window !== 'undefined' ? window.location.origin : 'https://sources-bible.pages.dev';
+        const parsedUrl = new URL(rawDeepLink, base);
+        search = parsedUrl.search;
+        pathname = parsedUrl.pathname;
+      } catch {
+        search = rawDeepLink.startsWith('?') ? rawDeepLink : `?${rawDeepLink}`;
+      }
+      const dl = parseDeepLink(search, pathname);
+
+      if (dl.codex) {
+        setCampaignHubOpen(false);
+        setCodexReaderState({
+          codexId: dl.codex,
+          initialFolio: dl.folio ?? null,
+          initialVerse: null,
+          originLabel: 'Notification',
+        });
+        return;
+      }
+
+      if (dl.game === 'campaign' || dl.campaign) {
+        setCodexReaderState(null);
+        setIsTourActive(false);
+        setIsOrientationOpen(false);
+        setActiveManuscriptId(null);
+        if (dl.campaign) {
+          setCampaignSlug(dl.campaign);
+        }
+        setCampaignHubOpen(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (dl.book) {
+        const matchedBook =
+          booksById[dl.book] ??
+          dataset.books.find(
+            (b) =>
+              b.id.toLowerCase() === dl.book ||
+              b.name.toLowerCase() === dl.book ||
+              b.abbreviation.toLowerCase() === dl.book,
+          );
+        if (matchedBook) {
+          setCodexReaderState(null);
+          setCampaignHubOpen(false);
+          if (dl.v !== undefined || dl.mode === 'read') {
+            handleJumpToPassage(matchedBook.id, dl.ch ?? 1, dl.v);
+            if (dl.ms) {
+              setInitialDeepLinkWitness(dl.ms);
+              setVerseWitnessId(dl.ms);
+            }
+            if (dl.w) {
+              setInitialDeepLinkWord(dl.w);
+              setVerseWordParam(dl.w);
+              setWordTargetNonce((n) => n + 1);
+            }
+            if (dl.tab) {
+              setVerseInspectorTab(dl.tab);
+            }
+          } else {
+            handleEnterBook(matchedBook.id, true);
+          }
+          return;
+        }
+      }
+
+      if (dl.source && manuscriptsById[dl.source]) {
+        setCampaignHubOpen(false);
+        setCodexReaderState(null);
+        setActiveManuscriptId(dl.source);
+        return;
+      }
+
+      if (dl.section) {
+        handleSwitchSection(dl.section, dl.storyExampleId ?? null);
+        return;
+      }
+
+      if (search.includes('feedback') || pathname.includes('feedback')) {
+        setProfileDrawerTab('journey');
+        setProfileDrawerOpen(true);
+      }
+    },
+    [
+      booksById,
+      dataset.books,
+      handleEnterBook,
+      handleJumpToPassage,
+      handleSwitchSection,
+      manuscriptsById,
+    ],
   );
 
   const handleSearchChange = (value: string) => {
@@ -1500,6 +1774,26 @@ export function App(): React.ReactElement {
     zoomedBookIndex >= 0 && zoomedBookIndex < dataset.books.length - 1
       ? dataset.books[zoomedBookIndex + 1]
       : null;
+
+  const profilePillLabel =
+    authSnapshot.authenticated && authSnapshot.user?.displayName
+      ? authSnapshot.user.displayName.trim().split(/\s+/)[0] || authSnapshot.engagement.tierName
+      : authSnapshot.engagement.tierName || 'Explorer';
+
+  const renderHeaderTierIcon = (level: number) => {
+    switch (level) {
+      case 2:
+        return <CheckCircle2 size={13} className="header-profile-pill-icon" aria-hidden="true" />;
+      case 3:
+        return <Award size={13} className="header-profile-pill-icon" aria-hidden="true" />;
+      case 4:
+        return <Shield size={13} className="header-profile-pill-icon" aria-hidden="true" />;
+      case 5:
+        return <Crown size={13} className="header-profile-pill-icon" aria-hidden="true" />;
+      default:
+        return <Sparkles size={13} className="header-profile-pill-icon" aria-hidden="true" />;
+    }
+  };
 
   return (
     <div className={`app-shell${campaignHubOpen ? ' is-campaign-open' : ''}`}>
@@ -1656,6 +1950,41 @@ export function App(): React.ReactElement {
               </button>
             ))}
           </div>
+          <div className="header-account-cluster">
+            <button
+              type="button"
+              className={`header-profile-pill${authSnapshot.authenticated ? ' is-authenticated' : ''}`}
+              data-testid="web-profile-pill"
+              onClick={() => {
+                setProfileDrawerTab('journey');
+                setProfileDrawerOpen(true);
+              }}
+              aria-label={`Contributor profile: ${profilePillLabel} (Tier ${authSnapshot.engagement.tierLevel} ${authSnapshot.engagement.tierName}, ${authSnapshot.engagement.xp} XP)`}
+              title={`Tier ${authSnapshot.engagement.tierLevel} ${authSnapshot.engagement.tierName} · ${authSnapshot.engagement.xp} XP`}
+            >
+              {renderHeaderTierIcon(authSnapshot.engagement.tierLevel)}
+              <span className="header-profile-pill-label">{profilePillLabel}</span>
+            </button>
+            <button
+              type="button"
+              className="header-bell-btn"
+              data-testid="web-notifications-bell"
+              onClick={() => setNotificationsDrawerOpen(true)}
+              aria-label={
+                authSnapshot.unreadNotifications > 0
+                  ? `Notifications (${authSnapshot.unreadNotifications} unread)`
+                  : 'Notifications'
+              }
+              title="Notifications"
+            >
+              <Bell size={14} aria-hidden="true" />
+              {authSnapshot.unreadNotifications > 0 && (
+                <span className="header-bell-badge" data-testid="web-notifications-badge">
+                  {authSnapshot.unreadNotifications > 99 ? '99+' : authSnapshot.unreadNotifications}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -1670,13 +1999,17 @@ export function App(): React.ReactElement {
               isOrientationOpen ||
               Boolean(activeManuscriptId) ||
               Boolean(shareCardPayload) ||
-              Boolean(codexReaderState)
+              Boolean(codexReaderState) ||
+              loginPromptState.isOpen ||
+              profileDrawerOpen ||
+              notificationsDrawerOpen
             }
             onClose={() => setCampaignHubOpen(false)}
             onExploreConcordance={(q) =>
               handleOpenXRayForStrongs(q.strongs || q.originalWord || '', q.gloss)
             }
             onCampaignUpdated={refreshCampaignAwaitingCount}
+            onBeforeFirstFix={(proceed) => requestOptionalLoginOnce('fix_mapping', proceed)}
           />
         ) : zoomedBook ? (
           <section
@@ -1816,6 +2149,7 @@ export function App(): React.ReactElement {
                     onReturnFromCrossRef={handleReturnFromCrossRef}
                     spixDatasets={spixDatasets}
                     onOpenSpixDrawer={handleOpenSpixDrawer}
+                    onBeforeFirstFix={(proceed) => requestOptionalLoginOnce('fix_mapping', proceed)}
                   />
                 ) : (
                   <>
@@ -2408,7 +2742,12 @@ export function App(): React.ReactElement {
                   selectedCollectionId={selectedCollectionId}
                   searchQuery={shelfSearchQuery}
                   testamentFilter="ALL"
-                  onSelectBook={(id) => setSelectedBookId(id)}
+                  onSelectBook={(id) => {
+                    setSelectedBookId(id);
+                    if (id) {
+                      trackMilestoneOnce('explore_3d_bible', { bookId: id });
+                    }
+                  }}
                   onSelectTradition={handleSelectTradition}
                   onSelectCollection={setSelectedCollectionId}
                   onOpenBook={handleEnterBook}
@@ -2889,8 +3228,15 @@ export function App(): React.ReactElement {
       <FeedbackComposer
         app="web"
         triggerPosition="web-default"
-        hideTrigger={Boolean(codexReaderState)}
+        hideTrigger={
+          Boolean(codexReaderState) ||
+          profileDrawerOpen ||
+          notificationsDrawerOpen ||
+          loginPromptState.isOpen
+        }
         hideTriggerOnMobile={campaignHubOpen || Boolean(codexReaderState)}
+        onBeforeFirstFeedback={(proceed) => requestOptionalLoginOnce('feedback', proceed)}
+        openRequestNonce={feedbackOpenNonce}
         context={{
           stage: codexReaderState
             ? 'codex_reader'
@@ -2907,6 +3253,33 @@ export function App(): React.ReactElement {
           sourceId: codexReaderState?.codexId ?? activeManuscriptId,
           sourceName: activeManuscript?.name ?? null,
         }}
+      />
+
+      <OptionalLoginPrompt
+        isOpen={loginPromptState.isOpen}
+        reason={loginPromptState.reason}
+        onClose={handleCloseLoginPrompt}
+        onContinueWithoutSignIn={handleContinueWithoutSignIn}
+        onSignedIn={handleSignedInFromPrompt}
+      />
+
+      <EngagementProfileDrawer
+        isOpen={profileDrawerOpen}
+        initialTab={profileDrawerTab}
+        onClose={() => setProfileDrawerOpen(false)}
+        onRequestSignIn={() => {
+          pendingLoginActionRef.current = null;
+          setProfileDrawerOpen(false);
+          setLoginPromptState({ isOpen: true, reason: 'manual' });
+        }}
+        onNavigateAction={handleNavigateAction}
+        onOpenNotifications={() => setNotificationsDrawerOpen(true)}
+      />
+
+      <NotificationsDrawer
+        isOpen={notificationsDrawerOpen}
+        onClose={() => setNotificationsDrawerOpen(false)}
+        onNavigateDeepLink={(deepLink) => handleNavigateNotificationDeepLink(deepLink)}
       />
     </div>
   );

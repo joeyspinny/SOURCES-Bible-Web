@@ -101,6 +101,7 @@ export interface BookReadViewProps {
   onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
   onNavigateToCrossRef?: (ref: ParsedScriptureRef, fromCommentatorId: string) => void;
   onReturnFromCrossRef?: () => void;
+  onBeforeFirstFix?: (proceed: () => void) => void;
 }
 
 interface HighlightedSpotRef {
@@ -185,6 +186,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
   onXRayStrongs,
   onNavigateToCrossRef,
   onReturnFromCrossRef,
+  onBeforeFirstFix,
 }) => {
   const { t: tr, lang } = useLanguage();
   const { manifest } = useBibleManifest();
@@ -765,6 +767,7 @@ export const BookReadView: React.FC<BookReadViewProps> = ({
             onXRayStrongs={onXRayStrongs}
             onNavigateToCrossRef={onNavigateToCrossRef}
             onReturnFromCrossRef={onReturnFromCrossRef}
+            onBeforeFirstFix={onBeforeFirstFix}
           />
         </div>
 

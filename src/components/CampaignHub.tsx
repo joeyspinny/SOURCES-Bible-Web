@@ -45,6 +45,7 @@ import {
   type ContributorProfile,
 } from '../utils/campaignApi';
 import { formatManuscriptWordScript } from '../utils/wordValidationApi';
+import { trackEngagementEvent } from '../utils/authEngagementApi';
 import '../styles/campaignHub.css';
 import { useLanguage } from '../i18n';
 import { localizeBookName } from '../i18n/bibleBooks';
@@ -67,6 +68,7 @@ export interface CampaignHubProps {
   onClose: () => void;
   onExploreConcordance?: (query: CampaignConcordanceQuery) => void;
   onCampaignUpdated?: () => void;
+  onBeforeFirstFix?: (proceed: () => void) => void;
 }
 
 type CampaignTab = 'verify' | 'verses' | 'stewards';
@@ -609,6 +611,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onClose,
   onExploreConcordance,
   onCampaignUpdated,
+  onBeforeFirstFix,
 }) => {
   const { t, lang } = useLanguage();
   const insightsEs = useLocalizedInsights();
@@ -1221,6 +1224,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       }
 
       if (verdict === 'fix') {
+        void trackEngagementEvent('propose_mapping_fix', {
+          source: 'campaign_hub',
+          wordKey: targetItem.wordKey,
+          campaignSlug: activeCampaign?.slug ?? activeSlug,
+        });
         setToast({
           id: Date.now(),
           tone: 'proposal',
@@ -1240,6 +1248,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           text: t('campaignHub.toastUnreadable', { ref: refLabel, word: wordScript }),
         });
       } else if (res.promoted || isSecondWitnessOnProposal) {
+        void trackEngagementEvent('validate_word', {
+          source: 'campaign_hub',
+          wordKey: targetItem.wordKey,
+          campaignSlug: activeCampaign?.slug ?? activeSlug,
+        });
         const partner =
           res.confirmedByNames?.find(
             (n) => n.toLowerCase() !== displayName.toLowerCase(),
@@ -1250,6 +1263,11 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           text: t('campaignHub.toastConfirmed2nd', { partner, ref: refLabel, word: wordScript }),
         });
       } else {
+        void trackEngagementEvent('validate_word', {
+          source: 'campaign_hub',
+          wordKey: targetItem.wordKey,
+          campaignSlug: activeCampaign?.slug ?? activeSlug,
+        });
         setToast({
           id: Date.now(),
           tone: 'confirmed',
@@ -1299,6 +1317,13 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       }
 
       if (res.approvedCount > 0) {
+        void trackEngagementEvent('approve_clean_verse', {
+          source: 'campaign_hub',
+          bookId: v.bookId,
+          chapter: v.chapter,
+          verse: v.verse,
+          count: res.approvedCount,
+        });
         setToast({
           id: Date.now(),
           tone: 'confirmed',
@@ -2244,10 +2269,17 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               data-testid="ch-adjust-proposal-btn"
               disabled={submitting}
               onClick={() => {
-                setFlagMenuOpen(false);
-                setPeekWordKey(null);
-                setDraftBox(clampBoxPct(activeDisplayBox, 0.35));
-                setIsProposingFix(true);
+                const openFixEditor = () => {
+                  setFlagMenuOpen(false);
+                  setPeekWordKey(null);
+                  setDraftBox(clampBoxPct(activeDisplayBox, 0.35));
+                  setIsProposingFix(true);
+                };
+                if (onBeforeFirstFix) {
+                  onBeforeFirstFix(openFixEditor);
+                } else {
+                  openFixEditor();
+                }
               }}
             >
               <Pencil size={13} aria-hidden="true" />
@@ -2295,10 +2327,17 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               data-testid="ch-propose-fix-btn"
               disabled={submitting}
               onClick={() => {
-                setFlagMenuOpen(false);
-                setPeekWordKey(null);
-                setDraftBox(clampBoxPct(activeDisplayBox, 0.35));
-                setIsProposingFix(true);
+                const openFixEditor = () => {
+                  setFlagMenuOpen(false);
+                  setPeekWordKey(null);
+                  setDraftBox(clampBoxPct(activeDisplayBox, 0.35));
+                  setIsProposingFix(true);
+                };
+                if (onBeforeFirstFix) {
+                  onBeforeFirstFix(openFixEditor);
+                } else {
+                  openFixEditor();
+                }
               }}
             >
               <Pencil size={13} aria-hidden="true" />

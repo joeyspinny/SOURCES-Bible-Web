@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { telemetry } from '../utils/telemetry';
+import { getAuthToken, trackEngagementEvent } from '../utils/authEngagementApi';
 import '../styles/feedback.css';
 
 export type FeedbackCategory = 'Bug' | 'UI' | 'Sources' | 'Idea';
@@ -39,6 +40,8 @@ export interface FeedbackComposerProps {
   triggerPosition?: string;
   hideTrigger?: boolean;
   hideTriggerOnMobile?: boolean;
+  onBeforeFirstFeedback?: (proceed: () => void) => void;
+  openRequestNonce?: number;
 }
 
 interface CapturedScreenshot {
@@ -1242,6 +1245,8 @@ export function FeedbackComposer({
   triggerPosition,
   hideTrigger = false,
   hideTriggerOnMobile = false,
+  onBeforeFirstFeedback,
+  openRequestNonce = 0,
 }: FeedbackComposerProps): React.ReactElement {
   const { t } = useLanguage();
   const [isCapturing, setIsCapturing] = useState(false);
@@ -1429,6 +1434,25 @@ export function FeedbackComposer({
       setIsCapturing(false);
     }
   }, [app, captureRootSelector, context, isCapturing, isOpen]);
+
+  const requestOpenComposer = useCallback(() => {
+    if (isCapturing || isOpen) return;
+    if (onBeforeFirstFeedback) {
+      onBeforeFirstFeedback(() => {
+        void handleOpenComposer();
+      });
+    } else {
+      void handleOpenComposer();
+    }
+  }, [handleOpenComposer, isCapturing, isOpen, onBeforeFirstFeedback]);
+
+  const lastOpenRequestNonceRef = useRef<number>(openRequestNonce);
+  useEffect(() => {
+    if (openRequestNonce > 0 && openRequestNonce !== lastOpenRequestNonceRef.current) {
+      lastOpenRequestNonceRef.current = openRequestNonce;
+      requestOpenComposer();
+    }
+  }, [openRequestNonce, requestOpenComposer]);
 
   const handleCloseComposer = useCallback(() => {
     stopRecordingInternal();
@@ -1741,9 +1765,14 @@ export function FeedbackComposer({
     try {
       const mergedPng = await buildMergedScreenshotDataUrl();
       const payload = buildLocalPayload(mergedPng);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const authToken = getAuthToken();
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
       const res = await fetch(`${activeOps}/api/feedback`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
       });
 
@@ -1765,6 +1794,14 @@ export function FeedbackComposer({
           triage?: { decision?: string; title?: string; summary?: string };
         };
       };
+
+      void trackEngagementEvent('submit_feedback', {
+        app,
+        category,
+        stage: context.stage,
+        screen: context.screen,
+        bookId: context.bookId ?? null,
+      });
 
       const item = data.item;
       const status = item?.status ?? data.status;
@@ -1801,8 +1838,13 @@ export function FeedbackComposer({
       setSubmitting(false);
     }
   }, [
+    app,
     buildLocalPayload,
     buildMergedScreenshotDataUrl,
+    category,
+    context.bookId,
+    context.screen,
+    context.stage,
     hasContent,
     isRecording,
     stopRecordingInternal,
@@ -1818,7 +1860,7 @@ export function FeedbackComposer({
           data-testid="feedback-open-btn"
           data-feedback-ignore="true"
           data-pos={triggerPosition || 'web-default'}
-          onClick={() => void handleOpenComposer()}
+          onClick={requestOpenComposer}
           aria-label={t('feedback.openAria')}
           title={t('feedback.openTitle')}
         >

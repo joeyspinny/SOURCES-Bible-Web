@@ -3811,6 +3811,136 @@ a:hover {
 }
 .lang-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
+/* Quiet Header Profile Pill + Notifications Bell Cluster */
+.header-account-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.header-profile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  background: rgba(252, 250, 246, 0.88);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.header-profile-pill:hover {
+  border-color: rgba(184, 134, 40, 0.55);
+  background: #fdf8ec;
+}
+
+.header-profile-pill.is-authenticated {
+  border-color: rgba(184, 134, 40, 0.48);
+  background: rgba(212, 166, 74, 0.14);
+  color: #6b4712;
+}
+
+.header-profile-pill:focus-visible,
+.header-bell-btn:focus-visible {
+  outline: 2px solid #b88628;
+  outline-offset: 2px;
+}
+
+.header-profile-pill-icon {
+  color: #9e6c14;
+  flex-shrink: 0;
+}
+
+.header-profile-pill-label {
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--rule-hairline);
+  background: rgba(252, 250, 246, 0.88);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.header-bell-btn:hover {
+  border-color: rgba(184, 134, 40, 0.55);
+  background: #fdf8ec;
+  color: var(--ink-primary);
+}
+
+.header-bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #b88628;
+  color: #fffdf8;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+  border: 1.5px solid #f7f4ee;
+  pointer-events: none;
+}
+
+@media (max-width: 1380px) and (min-width: 981px) {
+  .app-header {
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .view-tab {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .unified-search-input {
+    width: clamp(145px, 14.5vw, 215px);
+  }
+
+  .header-pill-btn {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .header-profile-pill {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.73rem;
+  }
+
+  .header-profile-pill-label {
+    max-width: 68px;
+  }
+}
+
 /* ==========================================================================
    Source-First Continuous Codex Reader — Entry CTAs (Journey B & Journey A)
    ========================================================================== */

@@ -128,6 +128,7 @@ import {
   type UserVoteVerdict,
   type WordValidationRecord,
 } from '../utils/wordValidationApi';
+import { getAuthEngagementSnapshot, trackEngagementEvent } from '../utils/authEngagementApi';
 import type { CrossRefOrigin } from './CloudOfWitnessesPanel';
 import type { ParsedScriptureRef } from '../utils/commentaryRefs';
 import type { SpixDatasetDescriptor } from '../types/spix';
@@ -219,6 +220,7 @@ export interface VerseScrollFlowInspectorProps {
   onXRayStrongs?: (strongsCode: string, wordLabel?: string) => void;
   onNavigateToCrossRef?: (ref: ParsedScriptureRef, fromCommentatorId: string) => void;
   onReturnFromCrossRef?: () => void;
+  onBeforeFirstFix?: (proceed: () => void) => void;
 }
 
 interface KeyWordBridgeItem {
@@ -1150,6 +1152,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
   onXRayStrongs,
   onNavigateToCrossRef,
   onReturnFromCrossRef,
+  onBeforeFirstFix,
 }) => {
   const { t, lang } = useLanguage();
   const insightsEs = useLocalizedInsights();
@@ -2771,7 +2774,17 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     });
   };
 
+  const trackTapOriginalWordOnce = () => {
+    const alreadyDone = getAuthEngagementSnapshot().engagement.milestones.some(
+      (m) => m.key === 'tap_original_word' && m.completed,
+    );
+    if (!alreadyDone) {
+      void trackEngagementEvent('tap_original_word', { bookId: book.id, chapter, verse });
+    }
+  };
+
   const handleSelectWordChip = (item: KeyWordBridgeItem) => {
+    trackTapOriginalWordOnce();
     setWordSelection({
       source: 'chip',
       keyWordId: item.id,
@@ -2790,6 +2803,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     const siblings = getSplitSiblingIndices(witness, wordIdx);
     const wd = witness.words[siblings[0] ?? wordIdx];
     if (!wd) return;
+    trackTapOriginalWordOnce();
     setWordSelection({
       source: 'pixel',
       witnessManuscriptId: witness.manuscriptId,
@@ -3614,6 +3628,23 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       });
 
       if (res?.ok) {
+        if (verdict === 'fix') {
+          void trackEngagementEvent('propose_mapping_fix', {
+            source: 'verse_inspector',
+            wordKey,
+            bookId: book.id,
+            chapter,
+            verse,
+          });
+        } else if (verdict === 'yes') {
+          void trackEngagementEvent('validate_word', {
+            source: 'verse_inspector',
+            wordKey,
+            bookId: book.id,
+            chapter,
+            verse,
+          });
+        }
         setValidationByKey((prev) => {
           const existing = prev[wordKey];
           const nextEffectiveBox =
@@ -4955,15 +4986,22 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         disabled={submittingVoteKey === primaryWordKey}
                         onClick={() => {
                           if (!activeEditableBox) return;
-                          if (viewMode !== 'zoomed') {
-                            setViewMode('zoomed');
+                          const openFixEditor = () => {
+                            if (viewMode !== 'zoomed') {
+                              setViewMode('zoomed');
+                            }
+                            const startBox = { ...activeEditableBox };
+                            setIsEditingBox(true);
+                            setDraftBoxPct(startBox);
+                            setEditStartBoxPct(startBox);
+                            setFixSubmitError(null);
+                            setFixJustSubmittedNote(null);
+                          };
+                          if (onBeforeFirstFix) {
+                            onBeforeFirstFix(openFixEditor);
+                          } else {
+                            openFixEditor();
                           }
-                          const startBox = { ...activeEditableBox };
-                          setIsEditingBox(true);
-                          setDraftBoxPct(startBox);
-                          setEditStartBoxPct(startBox);
-                          setFixSubmitError(null);
-                          setFixJustSubmittedNote(null);
                         }}
                       >
                         <span>{t('vsf.adjust')}</span>
@@ -5075,15 +5113,22 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                           setEditStartBoxPct(null);
                           setFixSubmitError(null);
                         } else if (activeEditableBox) {
-                          if (viewMode !== 'zoomed') {
-                            setViewMode('zoomed');
+                          const openFixEditor = () => {
+                            if (viewMode !== 'zoomed') {
+                              setViewMode('zoomed');
+                            }
+                            const startBox = { ...activeEditableBox };
+                            setIsEditingBox(true);
+                            setDraftBoxPct(startBox);
+                            setEditStartBoxPct(startBox);
+                            setFixSubmitError(null);
+                            setFixJustSubmittedNote(null);
+                          };
+                          if (onBeforeFirstFix) {
+                            onBeforeFirstFix(openFixEditor);
+                          } else {
+                            openFixEditor();
                           }
-                          const startBox = { ...activeEditableBox };
-                          setIsEditingBox(true);
-                          setDraftBoxPct(startBox);
-                          setEditStartBoxPct(startBox);
-                          setFixSubmitError(null);
-                          setFixJustSubmittedNote(null);
                         }
                       }}
                     >

@@ -1,0 +1,1453 @@
+import {
+  DEFAULT_OPS_URL,
+  resolveOpsEndpoint,
+} from './telemetry';
+import {
+  getEffectiveContributorName,
+  getStoredContributorName,
+  sanitizeContributorName,
+  setStoredContributorName,
+} from './campaignApi';
+import { getOrCreateVoterUid } from './wordValidationApi';
+
+export const AUTH_TOKEN_STORAGE_KEY = 'sb_auth_token_v1';
+export const FIRST_ACTION_LOGIN_PROMPTED_KEY = 'sb_first_action_login_prompted_v1';
+const AUTH_ENGAGEMENT_CACHE_KEY = 'sb_auth_engagement_cache_v1';
+const NOTIFICATIONS_CACHE_KEY = 'sb_notifications_cache_v1';
+const LEADERBOARD_CACHE_KEY = 'sb_leaderboard_cache_v1';
+
+export type AuthProviderId = 'google' | 'github' | 'email';
+
+export interface AuthProvidersStatus {
+  google: boolean;
+  github: boolean;
+  magicLink: boolean;
+}
+
+export interface AuthProvidersResponse {
+  ok: boolean;
+  providers: AuthProvidersStatus;
+  nativeCallbackScheme: string;
+  authOptional: boolean;
+}
+
+export interface AuthUser {
+  id: string;
+  provider: AuthProviderId | string;
+  email: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  showOnLeaderboard: boolean;
+  xp: number;
+  tierLevel: number;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface EngagementTierDef {
+  level: 1 | 2 | 3 | 4 | 5;
+  id: 'explorer' | 'witness' | 'scribe' | 'steward' | 'co_creator';
+  name: string;
+  minXp: number;
+  tagline: string;
+  unlockSummary: string;
+}
+
+export const ENGAGEMENT_TIERS: EngagementTierDef[] = [
+  {
+    level: 1,
+    id: 'explorer',
+    name: 'Explorer',
+    minXp: 0,
+    tagline: 'Entering the living manuscript archive',
+    unlockSummary: 'Explore the 3D Bible, open manuscripts & codices, search, and read.',
+  },
+  {
+    level: 2,
+    id: 'witness',
+    name: 'Witness',
+    minXp: 100,
+    tagline: 'Confirming word alignments across ancient leaves',
+    unlockSummary: '100+ XP or 2+ word mapping validations in Campaign Hub or Inspector.',
+  },
+  {
+    level: 3,
+    id: 'scribe',
+    name: 'Scribe',
+    minXp: 250,
+    tagline: 'Refining alignments & sharing thoughtful notes',
+    unlockSummary: '250+ XP or 1+ proposed mapping fix or product feedback note.',
+  },
+  {
+    level: 4,
+    id: 'steward',
+    name: 'Steward',
+    minXp: 500,
+    tagline: 'Sustaining trusted scholarly consensus',
+    unlockSummary: '500+ XP or 2+ community-accepted mapping fixes.',
+  },
+  {
+    level: 5,
+    id: 'co_creator',
+    name: 'Co-Creator',
+    minXp: 900,
+    tagline: 'Shaping the archive & product together',
+    unlockSummary: '900+ XP or 1+ accepted mapping fix AND 1+ product feedback acted on.',
+  },
+];
+
+export type EngagementEventKey =
+  | 'explore_3d_bible'
+  | 'open_manuscript'
+  | 'open_codex_reader'
+  | 'tap_original_word'
+  | 'run_unified_search'
+  | 'read_5_minutes'
+  | 'validate_word'
+  | 'approve_clean_verse'
+  | 'propose_mapping_fix'
+  | 'submit_feedback'
+  | 'mapping_accepted'
+  | 'feedback_acted_on'
+  | 'download_offline_pack';
+
+export interface EngagementMilestone {
+  key: string;
+  label: string;
+  description: string;
+  xp: number;
+  completed: boolean;
+  count: number;
+  actionKey?: string;
+}
+
+export interface EngagementCounts {
+  explorations: number;
+  validations: number;
+  proposedFixes: number;
+  acceptedFixes: number;
+  feedbackSubmitted: number;
+  feedbackActedOn: number;
+}
+
+export interface EngagementProfile {
+  actorUid: string;
+  userId: string | null;
+  displayName: string;
+  showOnLeaderboard: boolean;
+  xp: number;
+  tierLevel: 1 | 2 | 3 | 4 | 5;
+  tierName: string;
+  tier: EngagementTierDef;
+  nextTier: EngagementTierDef | null;
+  progressPct: number;
+  xpToNextTier: number;
+  counts: EngagementCounts;
+  milestones: EngagementMilestone[];
+  unreadNotifications: number;
+  rank: number | null;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  actorUid: string;
+  userId: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  xp: number;
+  tierLevel: 1 | 2 | 3 | 4 | 5;
+  tierName: string;
+  acceptedFixesCount: number;
+  feedbackActedOnCount: number;
+  validationsCount: number;
+  isSelf?: boolean;
+}
+
+export interface LeaderboardResponse {
+  ok: boolean;
+  entries: LeaderboardEntry[];
+  self: LeaderboardEntry & { showOnLeaderboard: boolean };
+  totalOptedIn: number;
+  offline?: boolean;
+}
+
+export type NotificationKind =
+  | 'mapping_accepted'
+  | 'feedback_acted_on'
+  | 'tier_up'
+  | 'system';
+
+export interface EngagementNotification {
+  id: string;
+  kind: NotificationKind | string;
+  title: string;
+  body: string;
+  deepLink: string | null;
+  relatedId: string | null;
+  xpAwarded: number;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationsResponse {
+  ok: boolean;
+  unreadCount: number;
+  notifications: EngagementNotification[];
+  offline?: boolean;
+}
+
+export interface AuthMeResponse {
+  ok: boolean;
+  authenticated: boolean;
+  user: AuthUser | null;
+  engagement: EngagementProfile;
+  offline?: boolean;
+}
+
+export interface MagicLinkResponse {
+  ok: boolean;
+  sent?: boolean;
+  email?: string;
+  error?: string;
+  message?: string;
+}
+
+export interface AuthProfileUpdateResponse {
+  ok: boolean;
+  user: AuthUser | null;
+  engagement: EngagementProfile;
+  error?: string;
+}
+
+export interface AuthEngagementSnapshot {
+  initialized: boolean;
+  loading: boolean;
+  offline: boolean;
+  authenticated: boolean;
+  user: AuthUser | null;
+  engagement: EngagementProfile;
+  providers: AuthProvidersStatus;
+  unreadNotifications: number;
+  lastSyncedAt: number | null;
+}
+
+const DEFAULT_MILESTONE_DEFS: Array<{
+  key: EngagementEventKey;
+  label: string;
+  description: string;
+  xp: number;
+  actionKey: string;
+}> = [
+  {
+    key: 'explore_3d_bible',
+    label: 'Explore the 3D Bible library',
+    description: 'Rotate or open a canonical book in the 3D gallery',
+    xp: 15,
+    actionKey: 'explore_3d_bible',
+  },
+  {
+    key: 'open_codex_reader',
+    label: 'Open an ancient manuscript or codex',
+    description: 'Inspect Vaticanus, Sinaiticus, Leningrad, or a Dead Sea Scroll',
+    xp: 15,
+    actionKey: 'open_codex_reader',
+  },
+  {
+    key: 'tap_original_word',
+    label: 'Tap an original Greek or Hebrew word',
+    description: 'View lexicon, pronunciation, and manuscript alignment',
+    xp: 15,
+    actionKey: 'tap_original_word',
+  },
+  {
+    key: 'validate_word',
+    label: 'Validate a manuscript word box',
+    description: 'Confirm or review an alignment in Campaign Hub or Inspector',
+    xp: 15,
+    actionKey: 'validate_word',
+  },
+  {
+    key: 'propose_mapping_fix',
+    label: 'Suggest a mapping fix',
+    description: 'Adjust a misaligned word bounding box on a manuscript leaf',
+    xp: 30,
+    actionKey: 'propose_mapping_fix',
+  },
+  {
+    key: 'submit_feedback',
+    label: 'Share product or source feedback',
+    description: 'Send a note or annotated screenshot to improve the archive',
+    xp: 20,
+    actionKey: 'submit_feedback',
+  },
+];
+
+const ONE_TIME_MILESTONE_XP: Record<string, number> = {
+  explore_3d_bible: 15,
+  open_manuscript: 15,
+  open_codex_reader: 15,
+  tap_original_word: 15,
+  run_unified_search: 15,
+  read_5_minutes: 25,
+  download_offline_pack: 30,
+};
+
+const REPEATABLE_EVENT_XP: Record<string, number> = {
+  validate_word: 15,
+  approve_clean_verse: 25,
+  propose_mapping_fix: 30,
+  submit_feedback: 20,
+  mapping_accepted: 50,
+  feedback_acted_on: 100,
+};
+
+function getOpsBaseUrl(): string {
+  return (resolveOpsEndpoint() || DEFAULT_OPS_URL).replace(/\/$/, '');
+}
+
+export function getEngagementAnonUid(): string {
+  return getOrCreateVoterUid();
+}
+
+function safeReadStorage(key: string): string | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeWriteStorage(key: string, value: string | null): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    if (value === null) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, value);
+    }
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
+export function getAuthToken(): string | null {
+  const raw = safeReadStorage(AUTH_TOKEN_STORAGE_KEY);
+  return raw && raw.trim() ? raw.trim() : null;
+}
+
+export function setAuthToken(token: string | null): void {
+  const clean = token && token.trim() ? token.trim() : null;
+  safeWriteStorage(AUTH_TOKEN_STORAGE_KEY, clean);
+}
+
+/**
+ * Extracts `?auth_token=...` or `#auth_token=...` on OAuth / Magic-Link return
+ * and strips it cleanly from the browser URL via `history.replaceState`.
+ */
+export function captureAuthTokenFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const url = new URL(window.location.href);
+    let captured = url.searchParams.get('auth_token');
+    let mutated = false;
+
+    if (captured) {
+      url.searchParams.delete('auth_token');
+      mutated = true;
+    }
+
+    if (!captured && url.hash) {
+      const hashBody = url.hash.startsWith('#') ? url.hash.slice(1) : url.hash;
+      if (hashBody.includes('auth_token=')) {
+        const hashParams = new URLSearchParams(hashBody);
+        const hashToken = hashParams.get('auth_token');
+        if (hashToken) {
+          captured = hashToken;
+          hashParams.delete('auth_token');
+          const remainingHash = hashParams.toString();
+          url.hash = remainingHash ? `#${remainingHash}` : '';
+          mutated = true;
+        }
+      }
+    }
+
+    if (captured && captured.trim()) {
+      setAuthToken(captured.trim());
+    }
+
+    if (mutated && typeof window.history?.replaceState === 'function') {
+      const cleanPath = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(window.history.state, '', cleanPath || '/');
+    }
+
+    return captured && captured.trim() ? captured.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Capture immediately on client module evaluation so first render sees the token
+captureAuthTokenFromUrl();
+
+export function getTierDef(level: number): EngagementTierDef {
+  const found = ENGAGEMENT_TIERS.find((t) => t.level === level);
+  return found ?? ENGAGEMENT_TIERS[0];
+}
+
+export function computeTierFromMetrics(
+  xp: number,
+  counts: Partial<EngagementCounts>,
+): EngagementTierDef {
+  const validations = counts.validations ?? 0;
+  const proposed = counts.proposedFixes ?? 0;
+  const accepted = counts.acceptedFixes ?? 0;
+  const actedOn = counts.feedbackActedOn ?? 0;
+
+  if (xp >= 900 || (accepted >= 1 && actedOn >= 1)) {
+    return ENGAGEMENT_TIERS[4]; // Co-Creator
+  }
+  if (xp >= 500 || accepted >= 2) {
+    return ENGAGEMENT_TIERS[3]; // Steward
+  }
+  if (xp >= 250 || proposed >= 1) {
+    return ENGAGEMENT_TIERS[2]; // Scribe
+  }
+  if (xp >= 100 || validations >= 2) {
+    return ENGAGEMENT_TIERS[1]; // Witness
+  }
+  return ENGAGEMENT_TIERS[0]; // Explorer
+}
+
+function buildDefaultEngagementProfile(overrides?: Partial<EngagementProfile>): EngagementProfile {
+  const anonUid = getEngagementAnonUid();
+  const storedName = getStoredContributorName() || getEffectiveContributorName(anonUid);
+  const xp = Math.max(0, Number(overrides?.xp ?? 0) || 0);
+  const counts: EngagementCounts = {
+    explorations: overrides?.counts?.explorations ?? 0,
+    validations: overrides?.counts?.validations ?? 0,
+    proposedFixes: overrides?.counts?.proposedFixes ?? 0,
+    acceptedFixes: overrides?.counts?.acceptedFixes ?? 0,
+    feedbackSubmitted: overrides?.counts?.feedbackSubmitted ?? 0,
+    feedbackActedOn: overrides?.counts?.feedbackActedOn ?? 0,
+  };
+  const tier = overrides?.tier ?? computeTierFromMetrics(xp, counts);
+  const nextTier = ENGAGEMENT_TIERS.find((t) => t.level === tier.level + 1) ?? null;
+  const currentFloor = tier.minXp;
+  const nextFloor = nextTier ? nextTier.minXp : tier.minXp;
+  const span = Math.max(1, nextFloor - currentFloor);
+  const progressPct = nextTier
+    ? Math.max(0, Math.min(100, Math.round(((xp - currentFloor) / span) * 100)))
+    : 100;
+  const xpToNextTier = nextTier ? Math.max(0, nextFloor - xp) : 0;
+
+  const existingMilestones = overrides?.milestones;
+  const milestones: EngagementMilestone[] =
+    Array.isArray(existingMilestones) && existingMilestones.length > 0
+      ? existingMilestones
+      : DEFAULT_MILESTONE_DEFS.map((m) => ({
+          key: m.key,
+          label: m.label,
+          description: m.description,
+          xp: m.xp,
+          completed: false,
+          count: 0,
+          actionKey: m.actionKey,
+        }));
+
+  return {
+    actorUid: overrides?.actorUid ?? anonUid,
+    userId: overrides?.userId ?? null,
+    displayName: overrides?.displayName ?? storedName,
+    showOnLeaderboard: Boolean(overrides?.showOnLeaderboard ?? false),
+    xp,
+    tierLevel: tier.level,
+    tierName: tier.name,
+    tier,
+    nextTier,
+    progressPct,
+    xpToNextTier,
+    counts,
+    milestones,
+    unreadNotifications: overrides?.unreadNotifications ?? 0,
+    rank: overrides?.rank ?? null,
+  };
+}
+
+function normalizeUser(raw: unknown): AuthUser | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (!r.id && !r.email && !r.displayName && !r.display_name) return null;
+  const tierLevelRaw = Number(r.tierLevel ?? r.tier_level ?? 1) || 1;
+  return {
+    id: String(r.id ?? ''),
+    provider: String(r.provider ?? 'email'),
+    email: typeof r.email === 'string' ? r.email : null,
+    displayName: String(r.displayName ?? r.display_name ?? 'Contributor'),
+    avatarUrl: typeof (r.avatarUrl ?? r.avatar_url) === 'string'
+      ? String(r.avatarUrl ?? r.avatar_url)
+      : null,
+    showOnLeaderboard: Boolean(r.showOnLeaderboard ?? r.show_on_leaderboard ?? false),
+    xp: Math.max(0, Number(r.xp ?? 0) || 0),
+    tierLevel: Math.max(1, Math.min(5, tierLevelRaw)),
+    createdAt: typeof (r.createdAt ?? r.created_at) === 'string'
+      ? String(r.createdAt ?? r.created_at)
+      : null,
+    updatedAt: typeof (r.updatedAt ?? r.updated_at) === 'string'
+      ? String(r.updatedAt ?? r.updated_at)
+      : null,
+  };
+}
+
+function normalizeEngagementProfile(
+  raw: unknown,
+  fallbackUser?: AuthUser | null,
+): EngagementProfile {
+  if (!raw || typeof raw !== 'object') {
+    return buildDefaultEngagementProfile(
+      fallbackUser
+        ? {
+            userId: fallbackUser.id,
+            displayName: fallbackUser.displayName,
+            showOnLeaderboard: fallbackUser.showOnLeaderboard,
+            xp: fallbackUser.xp,
+          }
+        : undefined,
+    );
+  }
+  const r = raw as Record<string, unknown>;
+  const rawCounts = (r.counts && typeof r.counts === 'object' ? r.counts : {}) as Record<
+    string,
+    unknown
+  >;
+  const counts: EngagementCounts = {
+    explorations: Number(rawCounts.explorations ?? r.explorationsCount ?? 0) || 0,
+    validations: Number(rawCounts.validations ?? r.validationsCount ?? 0) || 0,
+    proposedFixes: Number(rawCounts.proposedFixes ?? r.proposedFixesCount ?? 0) || 0,
+    acceptedFixes: Number(rawCounts.acceptedFixes ?? r.acceptedFixesCount ?? 0) || 0,
+    feedbackSubmitted: Number(rawCounts.feedbackSubmitted ?? r.feedbackSubmittedCount ?? 0) || 0,
+    feedbackActedOn: Number(rawCounts.feedbackActedOn ?? r.feedbackActedOnCount ?? 0) || 0,
+  };
+
+  const xp = Math.max(0, Number(r.xp ?? fallbackUser?.xp ?? 0) || 0);
+  const rawTierLevel = Number(
+    r.tierLevel ??
+      r.tier_level ??
+      (r.tier && typeof r.tier === 'object' ? (r.tier as Record<string, unknown>).level : 0),
+  );
+  const computedTier = computeTierFromMetrics(xp, counts);
+  const tier =
+    rawTierLevel >= 1 && rawTierLevel <= 5
+      ? getTierDef(Math.max(rawTierLevel, computedTier.level))
+      : computedTier;
+
+  const nextTier = ENGAGEMENT_TIERS.find((t) => t.level === tier.level + 1) ?? null;
+  const currentFloor = tier.minXp;
+  const nextFloor = nextTier ? nextTier.minXp : tier.minXp;
+  const span = Math.max(1, nextFloor - currentFloor);
+  const rawProgress = Number(r.progressPct);
+  const progressPct = Number.isFinite(rawProgress)
+    ? Math.max(0, Math.min(100, Math.round(rawProgress)))
+    : nextTier
+      ? Math.max(0, Math.min(100, Math.round(((xp - currentFloor) / span) * 100)))
+      : 100;
+
+  const rawMilestones = Array.isArray(r.milestones) ? r.milestones : [];
+  const milestoneMap = new Map<string, Record<string, unknown>>();
+  for (const m of rawMilestones) {
+    if (m && typeof m === 'object' && typeof (m as Record<string, unknown>).key === 'string') {
+      milestoneMap.set(String((m as Record<string, unknown>).key), m as Record<string, unknown>);
+    }
+  }
+
+  const milestones: EngagementMilestone[] = DEFAULT_MILESTONE_DEFS.map((def) => {
+    const match = milestoneMap.get(def.key);
+    return {
+      key: def.key,
+      label: typeof match?.label === 'string' ? match.label : def.label,
+      description: typeof match?.description === 'string' ? match.description : def.description,
+      xp: Number(match?.xp ?? def.xp) || def.xp,
+      completed: Boolean(match?.completed ?? (Number(match?.count ?? 0) > 0)),
+      count: Number(match?.count ?? (match?.completed ? 1 : 0)) || 0,
+      actionKey: def.actionKey,
+    };
+  });
+
+  // Preserve any extra server-provided milestones not in DEFAULT_MILESTONE_DEFS
+  for (const [key, match] of milestoneMap.entries()) {
+    if (DEFAULT_MILESTONE_DEFS.some((d) => d.key === key)) continue;
+    milestones.push({
+      key,
+      label: String(match.label ?? key),
+      description: String(match.description ?? ''),
+      xp: Number(match.xp ?? 0) || 0,
+      completed: Boolean(match.completed ?? (Number(match.count ?? 0) > 0)),
+      count: Number(match.count ?? (match.completed ? 1 : 0)) || 0,
+      actionKey: typeof match.actionKey === 'string' ? match.actionKey : key,
+    });
+  }
+
+  const anonUid = getEngagementAnonUid();
+  return {
+    actorUid: String(r.actorUid ?? r.actor_uid ?? anonUid),
+    userId:
+      typeof (r.userId ?? r.user_id) === 'string'
+        ? String(r.userId ?? r.user_id)
+        : fallbackUser?.id ?? null,
+    displayName: String(
+      r.displayName ??
+        r.display_name ??
+        fallbackUser?.displayName ??
+        getEffectiveContributorName(anonUid),
+    ),
+    showOnLeaderboard: Boolean(
+      r.showOnLeaderboard ?? r.show_on_leaderboard ?? fallbackUser?.showOnLeaderboard ?? false,
+    ),
+    xp,
+    tierLevel: tier.level,
+    tierName: typeof r.tierName === 'string' ? r.tierName : tier.name,
+    tier,
+    nextTier,
+    progressPct,
+    xpToNextTier: nextTier ? Math.max(0, nextFloor - xp) : 0,
+    counts,
+    milestones,
+    unreadNotifications: Math.max(0, Number(r.unreadNotifications ?? 0) || 0),
+    rank: typeof r.rank === 'number' && Number.isFinite(r.rank) ? r.rank : null,
+  };
+}
+
+function loadCachedSnapshot(): AuthEngagementSnapshot {
+  const defaultEngagement = buildDefaultEngagementProfile();
+  const base: AuthEngagementSnapshot = {
+    initialized: false,
+    loading: false,
+    offline: false,
+    authenticated: false,
+    user: null,
+    engagement: defaultEngagement,
+    providers: { google: false, github: false, magicLink: true },
+    unreadNotifications: 0,
+    lastSyncedAt: null,
+  };
+
+  const raw = safeReadStorage(AUTH_ENGAGEMENT_CACHE_KEY);
+  if (!raw) return base;
+  try {
+    const parsed = JSON.parse(raw) as Partial<AuthEngagementSnapshot>;
+    const user = normalizeUser(parsed.user);
+    const engagement = normalizeEngagementProfile(parsed.engagement, user);
+    return {
+      ...base,
+      authenticated: Boolean(parsed.authenticated && user && getAuthToken()),
+      user: getAuthToken() ? user : null,
+      engagement,
+      providers: parsed.providers ?? base.providers,
+      unreadNotifications: Math.max(
+        0,
+        Number(parsed.unreadNotifications ?? engagement.unreadNotifications ?? 0) || 0,
+      ),
+      lastSyncedAt: typeof parsed.lastSyncedAt === 'number' ? parsed.lastSyncedAt : null,
+    };
+  } catch {
+    return base;
+  }
+}
+
+function persistSnapshot(snapshot: AuthEngagementSnapshot): void {
+  try {
+    safeWriteStorage(
+      AUTH_ENGAGEMENT_CACHE_KEY,
+      JSON.stringify({
+        authenticated: snapshot.authenticated,
+        user: snapshot.user,
+        engagement: snapshot.engagement,
+        providers: snapshot.providers,
+        unreadNotifications: snapshot.unreadNotifications,
+        lastSyncedAt: snapshot.lastSyncedAt,
+      }),
+    );
+  } catch {
+    // Ignore serialization errors
+  }
+}
+
+let currentSnapshot: AuthEngagementSnapshot = loadCachedSnapshot();
+const listeners = new Set<(snapshot: AuthEngagementSnapshot) => void>();
+
+function emitSnapshot(next: Partial<AuthEngagementSnapshot>): AuthEngagementSnapshot {
+  currentSnapshot = {
+    ...currentSnapshot,
+    ...next,
+  };
+  persistSnapshot(currentSnapshot);
+  for (const listener of Array.from(listeners)) {
+    try {
+      listener(currentSnapshot);
+    } catch {
+      // Ignore subscriber callback errors
+    }
+  }
+  return currentSnapshot;
+}
+
+export function getAuthEngagementSnapshot(): AuthEngagementSnapshot {
+  return currentSnapshot;
+}
+
+export function subscribeAuthEngagement(
+  listener: (snapshot: AuthEngagementSnapshot) => void,
+): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/**
+ * Returns true ONLY when the user is unauthenticated AND has not yet seen/dismissed
+ * the one-time optional login prompt (`sb_first_action_login_prompted_v1 !== '1'`).
+ */
+export function shouldShowFirstActionLoginPrompt(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  if (currentSnapshot.authenticated || Boolean(getAuthToken())) return false;
+  return safeReadStorage(FIRST_ACTION_LOGIN_PROMPTED_KEY) !== '1';
+}
+
+export function markFirstActionLoginPromptSeen(): void {
+  safeWriteStorage(FIRST_ACTION_LOGIN_PROMPTED_KEY, '1');
+}
+
+function buildAuthHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...extra,
+  };
+  const token = getAuthToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+let opsEngagementUnavailable = false;
+let opsCircuitBreakerBaseUrl: string | null = null;
+
+function isEngagementApiPath(path: string): boolean {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return /^\/api\/(auth|engagement|notifications)(\/|\?|$)/.test(normalized);
+}
+
+export function isOpsEngagementUnavailable(): boolean {
+  return opsEngagementUnavailable;
+}
+
+async function fetchOpsJson<T>(
+  path: string,
+  init?: RequestInit,
+  timeoutMs = 10000,
+): Promise<T> {
+  const baseUrl = getOpsBaseUrl();
+  if (opsCircuitBreakerBaseUrl !== baseUrl) {
+    opsCircuitBreakerBaseUrl = baseUrl;
+    opsEngagementUnavailable = false;
+  }
+
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const isEngagementRoute = isEngagementApiPath(normalizedPath);
+  if (isEngagementRoute && opsEngagementUnavailable) {
+    throw new Error('Engagement service unavailable in this session');
+  }
+
+  const url = `${baseUrl}${normalizedPath}`;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer =
+    controller && timeoutMs > 0 ? globalThis.setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers: buildAuthHeaders(
+        init?.headers && !(init.headers instanceof Headers) && !Array.isArray(init.headers)
+          ? (init.headers as Record<string, string>)
+          : undefined,
+      ),
+      signal: controller ? controller.signal : init?.signal,
+    });
+    if (res.status === 404 && isEngagementRoute) {
+      opsEngagementUnavailable = true;
+      throw new Error('Engagement service unavailable (404)');
+    }
+    const text = await res.text();
+    let parsed: Record<string, unknown> | null = null;
+    try {
+      parsed = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!res.ok) {
+      const msg =
+        parsed && typeof (parsed.message ?? parsed.error) === 'string'
+          ? String(parsed.message ?? parsed.error)
+          : `Request failed (${res.status})`;
+      throw new Error(msg);
+    }
+    if (!parsed) {
+      throw new Error('Unexpected empty response from server');
+    }
+    return parsed as unknown as T;
+  } finally {
+    if (timer !== null) {
+      globalThis.clearTimeout(timer);
+    }
+  }
+}
+
+let inFlightMePromise: Promise<AuthMeResponse> | null = null;
+
+export async function fetchAuthProviders(): Promise<AuthProvidersResponse> {
+  try {
+    const res = await fetchOpsJson<AuthProvidersResponse>('/api/auth/providers', undefined, 7000);
+    const providers: AuthProvidersStatus = {
+      google: Boolean(res?.providers?.google),
+      github: Boolean(res?.providers?.github),
+      magicLink: res?.providers?.magicLink !== false,
+    };
+    emitSnapshot({ providers });
+    return {
+      ok: true,
+      providers,
+      nativeCallbackScheme: res?.nativeCallbackScheme || 'sourcesbible://auth/callback',
+      authOptional: res?.authOptional !== false,
+    };
+  } catch {
+    return {
+      ok: false,
+      providers: currentSnapshot.providers,
+      nativeCallbackScheme: 'sourcesbible://auth/callback',
+      authOptional: true,
+    };
+  }
+}
+
+export async function fetchAuthMe(force = false): Promise<AuthMeResponse> {
+  if (inFlightMePromise && !force) {
+    return inFlightMePromise;
+  }
+
+  const run = async (): Promise<AuthMeResponse> => {
+    const anonUid = getEngagementAnonUid();
+    emitSnapshot({ loading: true });
+    try {
+      const raw = await fetchOpsJson<{
+        ok: boolean;
+        authenticated?: boolean;
+        user?: unknown;
+        engagement?: unknown;
+      }>(`/api/auth/me?anonUid=${encodeURIComponent(anonUid)}`);
+
+      const authenticated = Boolean(raw.authenticated);
+      if (!authenticated && getAuthToken()) {
+        // Server rejected/expired token
+        setAuthToken(null);
+      }
+
+      const user = authenticated ? normalizeUser(raw.user) : null;
+      if (user?.displayName && !getStoredContributorName()) {
+        setStoredContributorName(user.displayName);
+      }
+      const engagement = normalizeEngagementProfile(raw.engagement, user);
+
+      emitSnapshot({
+        initialized: true,
+        loading: false,
+        offline: false,
+        authenticated: Boolean(authenticated && user),
+        user,
+        engagement,
+        unreadNotifications: engagement.unreadNotifications,
+        lastSyncedAt: Date.now(),
+      });
+
+      return {
+        ok: Boolean(raw.ok),
+        authenticated: Boolean(authenticated && user),
+        user,
+        engagement,
+      };
+    } catch {
+      const fallback = emitSnapshot({
+        initialized: true,
+        loading: false,
+        offline: true,
+      });
+      return {
+        ok: false,
+        authenticated: fallback.authenticated,
+        user: fallback.user,
+        engagement: fallback.engagement,
+        offline: true,
+      };
+    } finally {
+      inFlightMePromise = null;
+    }
+  };
+
+  inFlightMePromise = run();
+  return inFlightMePromise;
+}
+
+export function getOAuthStartUrl(
+  provider: 'google' | 'github',
+  redirectUrl?: string,
+): string {
+  const baseUrl = getOpsBaseUrl();
+  const anonUid = getEngagementAnonUid();
+  const targetRedirect =
+    redirectUrl ??
+    (typeof window !== 'undefined' ? window.location.href : 'https://sources-bible.pages.dev/');
+  const params = new URLSearchParams({
+    redirect: targetRedirect,
+    anonUid,
+    platform: 'web',
+  });
+  return `${baseUrl}/api/auth/start/${encodeURIComponent(provider)}?${params.toString()}`;
+}
+
+export function startOAuthLogin(
+  provider: 'google' | 'github',
+  redirectUrl?: string,
+): void {
+  if (typeof window === 'undefined') return;
+  const startUrl = getOAuthStartUrl(provider, redirectUrl);
+  window.location.assign(startUrl);
+}
+
+export async function requestMagicLink(
+  email: string,
+  displayName?: string,
+  redirectUrl?: string,
+): Promise<MagicLinkResponse> {
+  const cleanEmail = email.trim();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return {
+      ok: false,
+      error: 'Please enter a valid email address.',
+    };
+  }
+
+  const anonUid = getEngagementAnonUid();
+  const targetRedirect =
+    redirectUrl ??
+    (typeof window !== 'undefined' ? window.location.href : 'https://sources-bible.pages.dev/');
+
+  try {
+    const res = await fetchOpsJson<MagicLinkResponse>('/api/auth/magic-link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: cleanEmail,
+        ...(displayName && displayName.trim() ? { displayName: displayName.trim() } : {}),
+        redirectUrl: targetRedirect,
+        anonUid,
+        platform: 'web',
+      }),
+    });
+    return {
+      ok: Boolean(res.ok),
+      sent: Boolean(res.sent ?? res.ok),
+      email: res.email ?? cleanEmail,
+      message: res.message,
+      error: res.error,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to send sign-in link right now.',
+    };
+  }
+}
+
+export async function logoutSession(): Promise<void> {
+  try {
+    if (getAuthToken()) {
+      await fetchOpsJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }, 6000);
+    }
+  } catch {
+    // Proceed with local sign-out even if network fails
+  } finally {
+    setAuthToken(null);
+    emitSnapshot({
+      authenticated: false,
+      user: null,
+      unreadNotifications: 0,
+    });
+    void fetchAuthMe(true);
+  }
+}
+
+export async function updateAuthProfile(patch: {
+  displayName?: string;
+  showOnLeaderboard?: boolean;
+}): Promise<AuthProfileUpdateResponse> {
+  const anonUid = getEngagementAnonUid();
+  const cleanedName =
+    patch.displayName !== undefined ? sanitizeContributorName(patch.displayName) : undefined;
+
+  if (patch.displayName !== undefined && (!cleanedName || cleanedName.length < 2)) {
+    return {
+      ok: false,
+      user: currentSnapshot.user,
+      engagement: currentSnapshot.engagement,
+      error: 'Please enter at least 2 characters for your display name.',
+    };
+  }
+
+  if (cleanedName) {
+    setStoredContributorName(cleanedName);
+  }
+
+  // Optimistic local update
+  const prevEngagement = currentSnapshot.engagement;
+  const optimisticUser = currentSnapshot.user
+    ? {
+        ...currentSnapshot.user,
+        ...(cleanedName ? { displayName: cleanedName } : {}),
+        ...(patch.showOnLeaderboard !== undefined
+          ? { showOnLeaderboard: patch.showOnLeaderboard }
+          : {}),
+      }
+    : null;
+  const optimisticEngagement: EngagementProfile = {
+    ...prevEngagement,
+    ...(cleanedName ? { displayName: cleanedName } : {}),
+    ...(patch.showOnLeaderboard !== undefined
+      ? { showOnLeaderboard: patch.showOnLeaderboard }
+      : {}),
+  };
+
+  emitSnapshot({
+    user: optimisticUser,
+    engagement: optimisticEngagement,
+  });
+
+  try {
+    const res = await fetchOpsJson<{
+      ok: boolean;
+      user?: unknown;
+      engagement?: unknown;
+      error?: string;
+    }>('/api/auth/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(cleanedName ? { displayName: cleanedName } : {}),
+        ...(patch.showOnLeaderboard !== undefined
+          ? { showOnLeaderboard: patch.showOnLeaderboard }
+          : {}),
+        anonUid,
+      }),
+    });
+
+    const user = res.user ? normalizeUser(res.user) : optimisticUser;
+    const engagement = res.engagement
+      ? normalizeEngagementProfile(res.engagement, user)
+      : optimisticEngagement;
+
+    emitSnapshot({
+      offline: false,
+      user,
+      engagement,
+      lastSyncedAt: Date.now(),
+    });
+
+    return {
+      ok: Boolean(res.ok),
+      user,
+      engagement,
+      error: res.error,
+    };
+  } catch (err) {
+    emitSnapshot({ offline: true });
+    return {
+      ok: false,
+      user: optimisticUser,
+      engagement: optimisticEngagement,
+      error: err instanceof Error ? err.message : 'Could not update profile right now.',
+    };
+  }
+}
+
+function applyOptimisticEngagementEvent(
+  prev: EngagementProfile,
+  eventKey: string,
+): EngagementProfile {
+  const milestones = prev.milestones.map((m) => ({ ...m }));
+  const target = milestones.find((m) => m.key === eventKey);
+  const isOneTime = eventKey in ONE_TIME_MILESTONE_XP;
+
+  if (isOneTime && target?.completed) {
+    return prev;
+  }
+
+  const awardedXp =
+    ONE_TIME_MILESTONE_XP[eventKey] ?? REPEATABLE_EVENT_XP[eventKey] ?? 10;
+
+  if (target) {
+    target.completed = true;
+    target.count += 1;
+  }
+
+  const counts: EngagementCounts = { ...prev.counts };
+  if (isOneTime) {
+    counts.explorations += 1;
+  } else if (eventKey === 'validate_word' || eventKey === 'approve_clean_verse') {
+    counts.validations += 1;
+  } else if (eventKey === 'propose_mapping_fix') {
+    counts.proposedFixes += 1;
+  } else if (eventKey === 'mapping_accepted') {
+    counts.acceptedFixes += 1;
+  } else if (eventKey === 'submit_feedback') {
+    counts.feedbackSubmitted += 1;
+  } else if (eventKey === 'feedback_acted_on') {
+    counts.feedbackActedOn += 1;
+  }
+
+  const nextXp = prev.xp + awardedXp;
+  return buildDefaultEngagementProfile({
+    ...prev,
+    xp: nextXp,
+    counts,
+    milestones,
+  });
+}
+
+export async function fetchEngagementMe(): Promise<EngagementProfile> {
+  const anonUid = getEngagementAnonUid();
+  try {
+    const raw = await fetchOpsJson<{ ok: boolean; engagement?: unknown } | Record<string, unknown>>(
+      `/api/engagement/me?anonUid=${encodeURIComponent(anonUid)}`,
+    );
+    const engagementPayload =
+      raw && typeof raw === 'object' && 'engagement' in raw && raw.engagement
+        ? raw.engagement
+        : raw;
+    const engagement = normalizeEngagementProfile(engagementPayload, currentSnapshot.user);
+    emitSnapshot({
+      initialized: true,
+      offline: false,
+      engagement,
+      unreadNotifications: engagement.unreadNotifications,
+      lastSyncedAt: Date.now(),
+    });
+    return engagement;
+  } catch {
+    emitSnapshot({ initialized: true, offline: true });
+    return currentSnapshot.engagement;
+  }
+}
+
+export async function trackEngagementEvent(
+  eventKey: EngagementEventKey | string,
+  meta?: Record<string, unknown>,
+  eventType?: string,
+): Promise<EngagementProfile> {
+  const anonUid = getEngagementAnonUid();
+  const displayName =
+    currentSnapshot.user?.displayName ?? getStoredContributorName() ?? undefined;
+
+  const optimistic = applyOptimisticEngagementEvent(currentSnapshot.engagement, eventKey);
+  emitSnapshot({ engagement: optimistic });
+
+  try {
+    const raw = await fetchOpsJson<{
+      ok: boolean;
+      engagement?: unknown;
+      unreadNotifications?: number;
+    }>('/api/engagement/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        anonUid,
+        eventKey,
+        eventType: eventType ?? (eventKey in ONE_TIME_MILESTONE_XP ? 'milestone' : 'contribution'),
+        ...(meta ? { meta } : {}),
+        ...(displayName ? { displayName } : {}),
+      }),
+    });
+
+    const engagement = raw.engagement
+      ? normalizeEngagementProfile(raw.engagement, currentSnapshot.user)
+      : optimistic;
+
+    emitSnapshot({
+      initialized: true,
+      offline: false,
+      engagement,
+      unreadNotifications:
+        typeof raw.unreadNotifications === 'number'
+          ? raw.unreadNotifications
+          : engagement.unreadNotifications,
+      lastSyncedAt: Date.now(),
+    });
+    return engagement;
+  } catch {
+    emitSnapshot({ offline: true });
+    return optimistic;
+  }
+}
+
+function normalizeLeaderboardEntry(raw: unknown, index: number): LeaderboardEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const xp = Math.max(0, Number(r.xp ?? 0) || 0);
+  const tierLevel = Math.max(
+    1,
+    Math.min(5, Number(r.tierLevel ?? r.tier_level ?? 1) || 1),
+  ) as 1 | 2 | 3 | 4 | 5;
+  const tier = getTierDef(tierLevel);
+  return {
+    rank: Number(r.rank ?? index + 1) || index + 1,
+    actorUid: String(r.actorUid ?? r.actor_uid ?? r.voterUid ?? ''),
+    userId: typeof (r.userId ?? r.user_id) === 'string' ? String(r.userId ?? r.user_id) : null,
+    displayName: String(r.displayName ?? r.display_name ?? 'Contributor'),
+    avatarUrl:
+      typeof (r.avatarUrl ?? r.avatar_url) === 'string'
+        ? String(r.avatarUrl ?? r.avatar_url)
+        : null,
+    xp,
+    tierLevel: tier.level,
+    tierName: typeof r.tierName === 'string' ? r.tierName : tier.name,
+    acceptedFixesCount:
+      Number(r.acceptedFixesCount ?? r.accepted_fixes_count ?? r.proposalsCount ?? 0) || 0,
+    feedbackActedOnCount:
+      Number(r.feedbackActedOnCount ?? r.feedback_acted_on_count ?? 0) || 0,
+    validationsCount:
+      Number(r.validationsCount ?? r.validations_count ?? r.verificationsCount ?? 0) || 0,
+    isSelf: Boolean(r.isSelf),
+  };
+}
+
+export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse> {
+  const anonUid = getEngagementAnonUid();
+  try {
+    const raw = await fetchOpsJson<{
+      ok: boolean;
+      entries?: unknown[];
+      leaderboard?: unknown[];
+      self?: unknown;
+      totalOptedIn?: number;
+    }>(`/api/engagement/leaderboard?anonUid=${encodeURIComponent(anonUid)}&limit=${limit}`);
+
+    const rawList = Array.isArray(raw.entries)
+      ? raw.entries
+      : Array.isArray(raw.leaderboard)
+        ? raw.leaderboard
+        : [];
+    const entries = rawList
+      .map((item, idx) => normalizeLeaderboardEntry(item, idx))
+      .filter((item): item is LeaderboardEntry => Boolean(item));
+
+    const selfNorm = raw.self ? normalizeLeaderboardEntry(raw.self, 0) : null;
+    const snap = currentSnapshot.engagement;
+    const self: LeaderboardEntry & { showOnLeaderboard: boolean } = {
+      rank: selfNorm?.rank ?? snap.rank ?? 0,
+      actorUid: selfNorm?.actorUid ?? snap.actorUid,
+      userId: selfNorm?.userId ?? snap.userId,
+      displayName: selfNorm?.displayName ?? snap.displayName,
+      avatarUrl: selfNorm?.avatarUrl ?? currentSnapshot.user?.avatarUrl ?? null,
+      xp: selfNorm?.xp ?? snap.xp,
+      tierLevel: selfNorm?.tierLevel ?? snap.tierLevel,
+      tierName: selfNorm?.tierName ?? snap.tierName,
+      acceptedFixesCount: selfNorm?.acceptedFixesCount ?? snap.counts.acceptedFixes,
+      feedbackActedOnCount: selfNorm?.feedbackActedOnCount ?? snap.counts.feedbackActedOn,
+      validationsCount: selfNorm?.validationsCount ?? snap.counts.validations,
+      isSelf: true,
+      showOnLeaderboard: Boolean(
+        (raw.self && typeof raw.self === 'object'
+          ? (raw.self as Record<string, unknown>).showOnLeaderboard ??
+            (raw.self as Record<string, unknown>).show_on_leaderboard
+          : undefined) ?? snap.showOnLeaderboard,
+      ),
+    };
+
+    const result: LeaderboardResponse = {
+      ok: Boolean(raw.ok),
+      entries,
+      self,
+      totalOptedIn: Number(raw.totalOptedIn ?? entries.length) || entries.length,
+    };
+    safeWriteStorage(LEADERBOARD_CACHE_KEY, JSON.stringify(result));
+    return result;
+  } catch {
+    const cachedRaw = safeReadStorage(LEADERBOARD_CACHE_KEY);
+    if (cachedRaw) {
+      try {
+        const parsed = JSON.parse(cachedRaw) as LeaderboardResponse;
+        return { ...parsed, offline: true };
+      } catch {
+        // Fallback below
+      }
+    }
+    const snap = currentSnapshot.engagement;
+    return {
+      ok: false,
+      offline: true,
+      entries: [],
+      totalOptedIn: 0,
+      self: {
+        rank: snap.rank ?? 0,
+        actorUid: snap.actorUid,
+        userId: snap.userId,
+        displayName: snap.displayName,
+        avatarUrl: currentSnapshot.user?.avatarUrl ?? null,
+        xp: snap.xp,
+        tierLevel: snap.tierLevel,
+        tierName: snap.tierName,
+        acceptedFixesCount: snap.counts.acceptedFixes,
+        feedbackActedOnCount: snap.counts.feedbackActedOn,
+        validationsCount: snap.counts.validations,
+        isSelf: true,
+        showOnLeaderboard: snap.showOnLeaderboard,
+      },
+    };
+  }
+}
+
+function normalizeNotification(raw: unknown): EngagementNotification | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (!r.id) return null;
+  return {
+    id: String(r.id),
+    kind: String(r.kind ?? 'system'),
+    title: String(r.title ?? 'Archive Update'),
+    body: String(r.body ?? ''),
+    deepLink:
+      typeof (r.deepLink ?? r.deep_link) === 'string' && String(r.deepLink ?? r.deep_link).trim()
+        ? String(r.deepLink ?? r.deep_link).trim()
+        : null,
+    relatedId:
+      typeof (r.relatedId ?? r.related_id) === 'string'
+        ? String(r.relatedId ?? r.related_id)
+        : null,
+    xpAwarded: Math.max(0, Number(r.xpAwarded ?? r.xp_awarded ?? 0) || 0),
+    isRead: Boolean(r.isRead ?? r.is_read ?? false),
+    createdAt: String(r.createdAt ?? r.created_at ?? new Date().toISOString()),
+  };
+}
+
+export async function fetchNotifications(limit = 40): Promise<NotificationsResponse> {
+  const anonUid = getEngagementAnonUid();
+  try {
+    const raw = await fetchOpsJson<{
+      ok: boolean;
+      unreadCount?: number;
+      notifications?: unknown[];
+    }>(`/api/notifications?anonUid=${encodeURIComponent(anonUid)}&limit=${limit}`);
+
+    const notifications = (Array.isArray(raw.notifications) ? raw.notifications : [])
+      .map(normalizeNotification)
+      .filter((item): item is EngagementNotification => Boolean(item));
+
+    const unreadCount =
+      typeof raw.unreadCount === 'number'
+        ? Math.max(0, raw.unreadCount)
+        : notifications.filter((n) => !n.isRead).length;
+
+    emitSnapshot({
+      offline: false,
+      unreadNotifications: unreadCount,
+      engagement: {
+        ...currentSnapshot.engagement,
+        unreadNotifications: unreadCount,
+      },
+    });
+
+    const result: NotificationsResponse = {
+      ok: Boolean(raw.ok),
+      unreadCount,
+      notifications,
+    };
+    safeWriteStorage(NOTIFICATIONS_CACHE_KEY, JSON.stringify(result));
+    return result;
+  } catch {
+    const cachedRaw = safeReadStorage(NOTIFICATIONS_CACHE_KEY);
+    if (cachedRaw) {
+      try {
+        const parsed = JSON.parse(cachedRaw) as NotificationsResponse;
+        return { ...parsed, offline: true };
+      } catch {
+        // Fallback below
+      }
+    }
+    return {
+      ok: false,
+      offline: true,
+      unreadCount: currentSnapshot.unreadNotifications,
+      notifications: [],
+    };
+  }
+}
+
+export async function markNotificationRead(
+  id: string,
+): Promise<{ ok: boolean; unreadCount: number }> {
+  const anonUid = getEngagementAnonUid();
+  const nextUnread = Math.max(0, currentSnapshot.unreadNotifications - 1);
+  emitSnapshot({
+    unreadNotifications: nextUnread,
+    engagement: {
+      ...currentSnapshot.engagement,
+      unreadNotifications: nextUnread,
+    },
+  });
+
+  try {
+    const res = await fetchOpsJson<{ ok: boolean; unreadCount?: number }>(
+      '/api/notifications/read',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, anonUid }),
+      },
+    );
+    const serverUnread =
+      typeof res.unreadCount === 'number' ? Math.max(0, res.unreadCount) : nextUnread;
+    emitSnapshot({
+      unreadNotifications: serverUnread,
+      engagement: {
+        ...currentSnapshot.engagement,
+        unreadNotifications: serverUnread,
+      },
+    });
+    return { ok: Boolean(res.ok), unreadCount: serverUnread };
+  } catch {
+    return { ok: false, unreadCount: nextUnread };
+  }
+}
+
+export async function markAllNotificationsRead(): Promise<{ ok: boolean; unreadCount: number }> {
+  const anonUid = getEngagementAnonUid();
+  emitSnapshot({
+    unreadNotifications: 0,
+    engagement: {
+      ...currentSnapshot.engagement,
+      unreadNotifications: 0,
+    },
+  });
+
+  try {
+    const res = await fetchOpsJson<{ ok: boolean; unreadCount?: number }>(
+      '/api/notifications/read-all',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ anonUid }),
+      },
+    );
+    return { ok: Boolean(res.ok), unreadCount: 0 };
+  } catch {
+    return { ok: false, unreadCount: 0 };
+  }
+}
