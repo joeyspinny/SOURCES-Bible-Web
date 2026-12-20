@@ -588,7 +588,7 @@
 
 .eh-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
   border-radius: 10px;
@@ -597,19 +597,29 @@
 }
 
 .eh-tab-btn {
+  min-width: 0;
   min-height: 36px;
+  padding: 0 6px;
   border-radius: 8px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--eh-ink-sec);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
-.eh-tab-btn.is-active {
+.eh-tab-btn:hover:not(.is-active) {
+  color: var(--eh-ink);
+}
+
+.eh-tab-btn.is-active,
+.eh-tab-btn[aria-selected='true'] {
   background: var(--eh-paper);
+  border-color: rgba(184, 134, 40, 0.35);
   color: var(--eh-ink);
   box-shadow: 0 1px 3px rgba(44, 34, 24, 0.09);
 }
@@ -1423,6 +1433,309 @@
 }
 
 /* ==========================================================================
+   5b. Shipped Improvements Feed Tab
+   ========================================================================== */
+
+.eh-feed-summary-card {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--eh-paper);
+  border: 1px solid var(--eh-rule);
+}
+
+.eh-feed-summary-card .eh-stats-grid {
+  padding-top: 0;
+}
+
+.eh-feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eh-feed-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--eh-rule-strong);
+  background: var(--eh-paper);
+  color: var(--eh-ink-sec);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.eh-feed-filter-btn:hover:not(.is-active) {
+  border-color: var(--eh-gold);
+  color: var(--eh-ink);
+}
+
+.eh-feed-filter-btn.is-active {
+  border-color: var(--eh-gold);
+  background: var(--eh-gold-soft);
+  color: var(--eh-gold-deep);
+}
+
+.eh-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.eh-feed-card {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--eh-paper);
+  border: 1px solid var(--eh-rule);
+  box-shadow: 0 1px 4px rgba(44, 34, 24, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.eh-feed-card.is-needs-witness {
+  border-color: rgba(184, 134, 40, 0.48);
+  background: #fffcf3;
+}
+
+.eh-feed-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eh-feed-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.eh-feed-kind--witness {
+  background: rgba(217, 119, 6, 0.13);
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.eh-feed-kind--mapping {
+  background: var(--eh-emerald-soft);
+  color: var(--eh-emerald);
+  border: 1px solid rgba(22, 101, 52, 0.25);
+}
+
+.eh-feed-kind--feedback {
+  background: var(--eh-gold-soft);
+  color: var(--eh-gold-deep);
+  border: 1px solid rgba(184, 134, 40, 0.32);
+}
+
+.eh-feed-kind--release {
+  background: var(--eh-linen);
+  color: var(--eh-ink-sec);
+  border: 1px solid var(--eh-rule-strong);
+}
+
+.eh-feed-time {
+  font-size: 0.72rem;
+  color: var(--eh-ink-muted);
+  white-space: nowrap;
+}
+
+.eh-feed-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--eh-ink);
+  overflow-wrap: anywhere;
+}
+
+.eh-feed-summary {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.44;
+  color: var(--eh-ink-sec);
+  overflow-wrap: anywhere;
+}
+
+.eh-feed-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.eh-feed-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--eh-linen);
+  border: 1px solid var(--eh-rule);
+  color: var(--eh-ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eh-feed-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--eh-ink-muted);
+}
+
+.eh-feed-author.is-public {
+  color: var(--eh-gold-deep);
+  font-weight: 600;
+}
+
+.eh-feed-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.eh-feed-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--eh-rule-strong);
+  background: var(--eh-parchment);
+  color: var(--eh-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.eh-feed-like-btn:hover {
+  border-color: var(--eh-gold);
+  background: #fbf6eb;
+}
+
+.eh-feed-like-btn.is-liked {
+  border-color: rgba(168, 52, 46, 0.45);
+  background: rgba(168, 52, 46, 0.09);
+  color: #932a24;
+}
+
+.eh-feed-like-count {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.eh-feed-review-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid #966a19;
+  background: linear-gradient(180deg, #c6922f 0%, #a8781f 100%);
+  color: #fffdf8;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(44, 34, 24, 0.12);
+  transition: filter 140ms ease, transform 100ms ease;
+}
+
+.eh-feed-review-btn:hover {
+  filter: brightness(1.04);
+}
+
+.eh-feed-inspect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--eh-rule-strong);
+  background: var(--eh-paper);
+  color: var(--eh-ink);
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.eh-feed-inspect-btn:hover {
+  border-color: var(--eh-gold);
+  background: #fbf6eb;
+}
+
+.eh-feed-nudge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(184, 134, 40, 0.42);
+  background: #fdf7e7;
+}
+
+.eh-feed-nudge-text {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--eh-ink);
+}
+
+.eh-feed-nudge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(184, 134, 40, 0.55);
+  background: var(--eh-paper);
+  color: var(--eh-gold-deep);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.eh-feed-nudge-btn:hover {
+  border-color: var(--eh-gold);
+  background: #fbf3df;
+}
+
+/* ==========================================================================
    6. Responsive Mobile Bottom Sheet & Touch Targets (<= 640px)
    ========================================================================== */
 
@@ -1469,8 +1782,16 @@
 
   .eh-tab-btn,
   .eh-primary-btn,
-  .eh-subtle-btn {
+  .eh-subtle-btn,
+  .eh-feed-like-btn,
+  .eh-feed-review-btn,
+  .eh-feed-inspect-btn {
     min-height: 44px;
+  }
+
+  .eh-feed-filter-btn,
+  .eh-feed-nudge-btn {
+    min-height: 38px;
   }
 
   .eh-magic-input-row {

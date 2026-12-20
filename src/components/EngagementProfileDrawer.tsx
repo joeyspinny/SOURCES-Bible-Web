@@ -28,9 +28,10 @@ import {
   type LeaderboardResponse,
 } from '../utils/authEngagementApi';
 import { OptionalLoginPrompt } from './OptionalLoginPrompt';
+import { ImprovementsFeedPanel } from './ImprovementsFeedPanel';
 import '../styles/engagementHub.css';
 
-export type EngagementDrawerTab = 'journey' | 'leaderboard';
+export type EngagementDrawerTab = 'journey' | 'feed' | 'leaderboard';
 
 export interface EngagementProfileDrawerProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export interface EngagementProfileDrawerProps {
   onClose: () => void;
   onRequestSignIn?: () => void;
   onNavigateAction?: (actionKey: string) => void;
+  onNavigateDeepLink?: (deepLink: string) => void;
   onOpenNotifications?: () => void;
 }
 
@@ -55,6 +57,7 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
   onClose,
   onRequestSignIn,
   onNavigateAction,
+  onNavigateDeepLink,
   onOpenNotifications,
 }) => {
   const backdropRef = useRef<HTMLDivElement | null>(null);
@@ -266,6 +269,16 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === 'feed'}
+                className={`eh-tab-btn${activeTab === 'feed' ? ' is-active' : ''}`}
+                data-testid="engagement-tab-feed"
+                onClick={() => setActiveTab('feed')}
+              >
+                Feed
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === 'leaderboard'}
                 className={`eh-tab-btn${activeTab === 'leaderboard' ? ' is-active' : ''}`}
                 data-testid="engagement-tab-leaderboard"
@@ -277,13 +290,21 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
           </header>
 
           <div className="eh-drawer-body">
-            {offline && (
+            {offline && activeTab !== 'feed' && (
               <div className="eh-offline-pill">
                 Showing cached local progress · syncs automatically when online
               </div>
             )}
 
-            {activeTab === 'journey' ? (
+            {activeTab === 'feed' ? (
+              <ImprovementsFeedPanel
+                isActive={isOpen && activeTab === 'feed'}
+                onNavigateDeepLink={(deepLink) => {
+                  onClose();
+                  onNavigateDeepLink?.(deepLink);
+                }}
+              />
+            ) : activeTab === 'journey' ? (
               <div className="eh-stack" role="tabpanel" aria-label="Journey">
                 {/* Current Tier Hero Card */}
                 <section className="eh-hero-card">

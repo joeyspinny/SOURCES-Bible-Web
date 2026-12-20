@@ -300,12 +300,93 @@ function createOpsMockState() {
         validationsCount: 22,
       },
     ],
+    feedStats: {
+      mappingsVerified: 142,
+      mappingsProposed: 9,
+      feedbackShipped: 18,
+      totalLikes: 40,
+    },
+    feedItems: [
+      {
+        id: 'val:matt-1-1-biblos',
+        kind: 'mapping_proposed',
+        title: 'Matthew 1:1 — ΒΙΒΛΟΣ',
+        summary: 'Tightened upper ascender bounds on Codex Vaticanus p.1235; awaiting 2nd witness confirmation.',
+        book: 'Matthew',
+        chapter: 1,
+        verse: 1,
+        verseRef: 'Matthew 1:1',
+        manuscriptId: 'codex-vaticanus',
+        manuscriptName: 'Codex Vaticanus',
+        campaignId: 'advent-nativity',
+        needsSecondWitness: true,
+        deepLink: '?campaign=advent-nativity&book=matthew&chapter=1&verse=1&review=1',
+        reviewDeepLink: '?campaign=advent-nativity&book=matthew&chapter=1&verse=1&review=1',
+        authorName: 'Elena Vance',
+        authorIsPublic: true,
+        likeCount: 4,
+        likedByMe: false,
+        createdAt: new Date(now - 18 * 60 * 1000).toISOString(),
+      },
+      {
+        id: 'fix:john-1-14-logos',
+        kind: 'mapping_shipped',
+        title: 'John 1:14 — ΛΟΓΟΣ',
+        summary: 'Second witness confirmed ink margin alignment on Codex Sinaiticus folio 48v.',
+        book: 'John',
+        chapter: 1,
+        verse: 14,
+        verseRef: 'John 1:14',
+        manuscriptId: 'codex-sinaiticus',
+        manuscriptName: 'Codex Sinaiticus',
+        campaignId: null,
+        needsSecondWitness: false,
+        deepLink: '?book=john&chapter=1&verse=14',
+        reviewDeepLink: null,
+        authorName: 'Hidden Scholar',
+        authorIsPublic: false,
+        likeCount: 7,
+        likedByMe: false,
+        createdAt: new Date(now - 75 * 60 * 1000).toISOString(),
+      },
+      {
+        id: 'fb:codex-nav-1',
+        kind: 'feedback_shipped',
+        title: 'Keyboard arrow folio navigation + inline Strong’s chips',
+        summary: 'Community suggestion shipped in the Continuous Codex Reader for faster Greek & Hebrew leaf review.',
+        manuscriptId: 'codex-vaticanus',
+        manuscriptName: 'Codex Vaticanus',
+        needsSecondWitness: false,
+        deepLink: '?codex=codex-vaticanus&folio=p.1235',
+        reviewDeepLink: null,
+        authorName: null,
+        authorIsPublic: false,
+        likeCount: 11,
+        likedByMe: false,
+        createdAt: new Date(now - 5 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        id: 'rel:codex-continuous-reader',
+        kind: 'app_release',
+        title: 'Continuous Codex Reader & 8-Handle Precision Crop',
+        summary: 'Zoomed manuscript reading across Vaticanus, Sinaiticus, and Leningrad with live word-box overlays.',
+        needsSecondWitness: false,
+        deepLink: '?codex=codex-vaticanus',
+        reviewDeepLink: null,
+        authorName: 'SOURCES Team',
+        authorIsPublic: true,
+        likeCount: 18,
+        likedByMe: false,
+        createdAt: new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+      },
+    ],
     recordedRequests: {
       profilePatches: [],
       engagementEvents: [],
       markReadCalls: [],
       markAllReadCalls: 0,
       magicLinks: [],
+      feedLikes: [],
     },
   };
 
@@ -535,16 +616,129 @@ async function installOpsMockRoutes(page, mock) {
       return sendJson(200, { ok: true });
     }
 
+    if (pathname === '/api/improvements/feed' && method === 'GET') {
+      const filter = url.searchParams.get('filter') || 'all';
+      const limit = Math.max(1, Number(url.searchParams.get('limit') || 40) || 40);
+      let items = mock.state.feedItems;
+      if (filter === 'needs_review') {
+        items = items.filter((item) => item.needsSecondWitness);
+      } else if (filter === 'mappings') {
+        items = items.filter(
+          (item) => item.kind === 'mapping_proposed' || item.kind === 'mapping_shipped',
+        );
+      } else if (filter === 'product') {
+        items = items.filter(
+          (item) => item.kind === 'feedback_shipped' || item.kind === 'app_release',
+        );
+      }
+      const nextReviewItem = mock.state.feedItems.find((i) => i.needsSecondWitness);
+      return sendJson(200, {
+        ok: true,
+        stats: mock.state.feedStats,
+        nextReviewDeepLink:
+          nextReviewItem?.reviewDeepLink || nextReviewItem?.deepLink || '?campaign=advent-nativity',
+        items: items.slice(0, limit),
+      });
+    }
+
+    if (pathname === '/api/improvements/like' && method === 'POST') {
+      mock.state.recordedRequests.feedLikes.push(body);
+      const itemId = String(body.itemId || '');
+      const target = mock.state.feedItems.find((i) => i.id === itemId);
+      if (target) {
+        target.likedByMe = !target.likedByMe;
+        target.likeCount = Math.max(0, target.likeCount + (target.likedByMe ? 1 : -1));
+        mock.state.feedStats.totalLikes = Math.max(
+          0,
+          mock.state.feedStats.totalLikes + (target.likedByMe ? 1 : -1),
+        );
+      }
+      const nextReviewItem = mock.state.feedItems.find((i) => i.needsSecondWitness);
+      const suggestedReviewDeepLink =
+        (target?.needsSecondWitness ? target.reviewDeepLink || target.deepLink : null) ||
+        nextReviewItem?.reviewDeepLink ||
+        '?campaign=advent-nativity';
+
+      return sendJson(200, {
+        ok: true,
+        itemId,
+        liked: target ? target.likedByMe : true,
+        likeCount: target ? target.likeCount : 1,
+        isItemNeedingReview: Boolean(target?.needsSecondWitness),
+        suggestedReviewDeepLink,
+      });
+    }
+
     if (pathname === '/api/campaigns' && method === 'GET') {
       return sendJson(200, {
         ok: true,
         campaigns: [
+          {
+            slug: 'advent-nativity',
+            title: 'Advent & Nativity Manuscripts',
+            subtitle: 'Codex Vaticanus & Sinaiticus word alignments',
+            featured: true,
+            totalWords: 120,
+            confirmedWords: 80,
+            proposedWords: 9,
+            flaggedWords: 0,
+            aiWords: 31,
+            pctComplete: 67,
+            contributorCount: 14,
+            awaitingSecondWitnessCount: 9,
+          },
           {
             slug: 'vaticanus-nt-witness',
             title: 'Codex Vaticanus NT Alignment',
             awaitingSecondWitnessCount: 3,
           },
         ],
+      });
+    }
+
+    if (pathname.startsWith('/api/campaigns/') && method === 'GET') {
+      const slug = decodeURIComponent(pathname.slice('/api/campaigns/'.length));
+      return sendJson(200, {
+        ok: true,
+        campaign: {
+          slug,
+          title: slug === 'advent-nativity' ? 'Advent & Nativity Manuscripts' : slug,
+          subtitle: 'Codex Vaticanus & Sinaiticus word alignments',
+          featured: true,
+          totalWords: 120,
+          confirmedWords: 80,
+          proposedWords: 9,
+          flaggedWords: 0,
+          aiWords: 31,
+          pctComplete: 67,
+          contributorCount: 14,
+          awaitingSecondWitnessCount: 9,
+        },
+        stats: {
+          totalWords: 120,
+          confirmedWords: 80,
+          proposedWords: 9,
+          flaggedWords: 0,
+          aiWords: 31,
+          pctComplete: 67,
+          contributorCount: 14,
+          totalVotes: 240,
+        },
+        items: [],
+      });
+    }
+
+    if (pathname === '/api/contributors/profile' && method === 'GET') {
+      return sendJson(200, {
+        ok: true,
+        found: true,
+        profile: {
+          voterUid: anonUid,
+          displayName: mock.state.displayName,
+          verificationsCount: mock.state.counts.validations,
+          proposalsCount: mock.state.counts.proposedFixes,
+          rank: 3,
+        },
       });
     }
 
@@ -949,6 +1143,113 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       `defaultOff=${beforeToggleChecked === 'false'} privateStanding=${privateStandingVisible} patchShowOnLeaderboardTrue=${patchSent} selfInBoard=${selfInBoard}`,
     );
 
+    // Switch to Feed tab (Shipped Improvements Feed)
+    logStep('feed tab');
+    await page.locator('[data-testid="engagement-tab-feed"]').click();
+    await page.waitForSelector('[data-testid="improvements-feed-panel"]', { state: 'visible', timeout: 10000 });
+    await page.waitForSelector('[data-testid="feed-item-card"]', { state: 'visible', timeout: 10000 });
+    await waitForSettledAnimation(page, '[data-testid="engagement-profile-drawer"]');
+
+    const feedInitialAudit = await page.evaluate(() => {
+      const panel = document.querySelector('[data-testid="improvements-feed-panel"]');
+      const drawer = document.querySelector('[data-testid="engagement-profile-drawer"] .eh-drawer');
+      const rect = drawer?.getBoundingClientRect();
+      const cards = Array.from(panel?.querySelectorAll('[data-testid="feed-item-card"]') || []);
+      const panelText = panel?.textContent || '';
+      const verifiedStat = panel?.querySelector('[data-testid="feed-stat-verified"]')?.textContent?.trim();
+      const proposedStat = panel?.querySelector('[data-testid="feed-stat-proposed"]')?.textContent?.trim();
+      const shippedStat = panel?.querySelector('[data-testid="feed-stat-shipped"]')?.textContent?.trim();
+
+      return {
+        cardCount: cards.length,
+        verifiedStat,
+        proposedStat,
+        shippedStat,
+        hasPublicAuthor: panelText.includes('Elena Vance'),
+        hasCommunityFallback: panelText.includes('Community Contributor'),
+        leaksPrivateName: panelText.includes('Hidden Scholar'),
+        overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+        fitsViewport: Boolean(
+          rect &&
+            rect.left >= -1 &&
+            rect.right <= window.innerWidth + 1 &&
+            rect.top >= -1 &&
+            rect.bottom <= window.innerHeight + 1,
+        ),
+      };
+    });
+
+    // Test filter pills: 2nd Witness -> Product -> All
+    await page.locator('[data-testid="feed-filter-needs_review"]').click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 1,
+      { timeout: 8000 },
+    );
+    const needsReviewCount = await page.locator('[data-testid="feed-item-card"]').count();
+
+    await page.locator('[data-testid="feed-filter-product"]').click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 2,
+      { timeout: 8000 },
+    );
+    const productCount = await page.locator('[data-testid="feed-item-card"]').count();
+
+    await page.locator('[data-testid="feed-filter-all"]').click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 4,
+      { timeout: 8000 },
+    );
+
+    // Like first card -> verify count toggles & feed-like-review-nudge appears
+    const firstLikeBtn = page.locator('[data-testid="feed-item-card"]').first().locator('[data-testid="feed-like-btn"]');
+    const likeBeforeText = (await firstLikeBtn.textContent()) || '';
+    await firstLikeBtn.click();
+    await page.waitForSelector('[data-testid="feed-like-review-nudge"]', { state: 'visible', timeout: 8000 });
+    const likeAfterPressed = await firstLikeBtn.getAttribute('aria-pressed');
+    const likeAfterText = (await firstLikeBtn.textContent()) || '';
+    const nudgeText = (await page.locator('[data-testid="feed-like-review-nudge"]').textContent()) || '';
+
+    if (screenshotsDir && vp.vw === 1440) {
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-feed-1440.png') });
+    }
+    if (screenshotsDir && vp.vw === 375) {
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-feed-mobile-375.png') });
+    }
+
+    const feedPostLikeOverflowX = await page.evaluate(() =>
+      Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+    );
+
+    recordCheck(
+      'engagement_drawer_feed_tab_like_and_privacy',
+      feedInitialAudit.cardCount === 4 &&
+        feedInitialAudit.verifiedStat === '142' &&
+        feedInitialAudit.proposedStat === '9' &&
+        feedInitialAudit.shippedStat === '18' &&
+        feedInitialAudit.hasPublicAuthor &&
+        feedInitialAudit.hasCommunityFallback &&
+        !feedInitialAudit.leaksPrivateName &&
+        feedInitialAudit.overflowX === 0 &&
+        feedPostLikeOverflowX === 0 &&
+        feedInitialAudit.fitsViewport &&
+        needsReviewCount === 1 &&
+        productCount === 2 &&
+        likeAfterPressed === 'true' &&
+        likeBeforeText.includes('4') &&
+        likeAfterText.includes('5') &&
+        /2nd-witness review/i.test(nudgeText) &&
+        mock.state.recordedRequests.feedLikes.length >= 1,
+      JSON.stringify({
+        feedInitialAudit,
+        needsReviewCount,
+        productCount,
+        likeAfterPressed,
+        likeBeforeText: likeBeforeText.trim(),
+        likeAfterText: likeAfterText.trim(),
+        feedPostLikeOverflowX,
+      }),
+    );
+
     // Escape closes Engagement Profile Drawer cleanly
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid="engagement-profile-drawer"]', {
@@ -1022,7 +1323,34 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     });
     recordCheck('notifications_drawer_escape_close', true, 'Escape dismissed notifications-drawer');
 
-    // 7. Zero JS page errors & zero console errors
+    // 7. ?feed=1 Deep Link & 2nd Witness Review Jump -> Closes Drawer & Opens CampaignHub
+    logStep('?feed=1 deep link and 2nd witness review jump');
+    await page.goto(`${baseUrl}/?feed=1`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.waitForSelector('[data-testid="engagement-profile-drawer"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="improvements-feed-panel"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="feed-review-btn"]', { state: 'visible', timeout: 25000 });
+
+    const feedTabSelected = await page
+      .locator('[data-testid="engagement-tab-feed"]')
+      .getAttribute('aria-selected');
+
+    await page.locator('[data-testid="feed-review-btn"]').first().click();
+    await page.waitForSelector('[data-testid="engagement-profile-drawer"]', {
+      state: 'detached',
+      timeout: 10000,
+    });
+    await page.waitForSelector('[data-testid="campaign-hub"]', { state: 'visible', timeout: 25000 });
+
+    const postJumpOverflowX = await page.evaluate(() =>
+      Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+    );
+    recordCheck(
+      'feed_deep_link_and_second_witness_jump',
+      feedTabSelected === 'true' && postJumpOverflowX === 0,
+      `feedTabSelected=${feedTabSelected} campaignHubVisible=true overflowX=${postJumpOverflowX}px`,
+    );
+
+    // 8. Zero JS page errors & zero console errors
     recordCheck(
       'zero_page_and_console_errors',
       pageErrors.length === 0 && consoleErrors.length === 0,
@@ -1092,9 +1420,11 @@ async function main() {
       'web-qa-header-1440.png',
       'web-qa-optional-login-1440.png',
       'web-qa-journey-drawer-1440.png',
+      'web-qa-feed-1440.png',
       'web-qa-leaderboard-drawer-1440.png',
       'web-qa-notifications-1440.png',
       'web-qa-mobile-375.png',
+      'web-qa-feed-mobile-375.png',
     ];
     console.log('\nScreenshots:');
     for (const f of expectedShots) {

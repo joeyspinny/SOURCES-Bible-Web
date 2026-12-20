@@ -155,6 +155,7 @@ function getInitialOrientationState(): { isOpen: boolean; startTour: boolean } {
   }
   if (
     params.get('skipIntro') === '1' ||
+    params.get('feed') === '1' ||
     parseDeepLink(window.location.search, window.location.pathname).hasDeepLink
   ) {
     return { isOpen: false, startTour: false };
@@ -363,8 +364,14 @@ export function App(): React.ReactElement {
   const [authSnapshot, setAuthSnapshot] = useState<AuthEngagementSnapshot>(() =>
     getAuthEngagementSnapshot(),
   );
-  const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
-  const [profileDrawerTab, setProfileDrawerTab] = useState<EngagementDrawerTab>('journey');
+  const initialFeedDeepLink = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('feed') === '1';
+  }, []);
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState(initialFeedDeepLink);
+  const [profileDrawerTab, setProfileDrawerTab] = useState<EngagementDrawerTab>(
+    initialFeedDeepLink ? 'feed' : 'journey',
+  );
   const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
   const [loginPromptState, setLoginPromptState] = useState<{
     isOpen: boolean;
@@ -3273,6 +3280,7 @@ export function App(): React.ReactElement {
           setLoginPromptState({ isOpen: true, reason: 'manual' });
         }}
         onNavigateAction={handleNavigateAction}
+        onNavigateDeepLink={(deepLink) => handleNavigateNotificationDeepLink(deepLink)}
         onOpenNotifications={() => setNotificationsDrawerOpen(true)}
       />
 

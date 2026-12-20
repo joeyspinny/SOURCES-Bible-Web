@@ -15,6 +15,8 @@ export const FIRST_ACTION_LOGIN_PROMPTED_KEY = 'sb_first_action_login_prompted_v
 const AUTH_ENGAGEMENT_CACHE_KEY = 'sb_auth_engagement_cache_v1';
 const NOTIFICATIONS_CACHE_KEY = 'sb_notifications_cache_v1';
 const LEADERBOARD_CACHE_KEY = 'sb_leaderboard_cache_v1';
+const IMPROVEMENTS_FEED_CACHE_KEY = 'sb_improvements_feed_cache_v1';
+const IMPROVEMENTS_LIKES_LOCAL_KEY = 'sb_improvements_likes_local_v1';
 
 export type AuthProviderId = 'google' | 'github' | 'email';
 
@@ -229,6 +231,62 @@ export interface AuthEngagementSnapshot {
   providers: AuthProvidersStatus;
   unreadNotifications: number;
   lastSyncedAt: number | null;
+}
+
+export type ImprovementFeedFilter = 'all' | 'needs_review' | 'mappings' | 'product';
+
+export type ImprovementFeedKind =
+  | 'mapping_proposed'
+  | 'mapping_shipped'
+  | 'feedback_shipped'
+  | 'app_release';
+
+export interface ImprovementFeedStats {
+  mappingsVerified: number;
+  mappingsProposed: number;
+  feedbackShipped: number;
+  totalLikes: number;
+}
+
+export interface ImprovementFeedItem {
+  id: string;
+  kind: ImprovementFeedKind | string;
+  title: string;
+  summary: string;
+  book?: string | null;
+  chapter?: number | null;
+  verse?: number | null;
+  verseRef?: string | null;
+  manuscriptId?: string | null;
+  manuscriptName?: string | null;
+  campaignId?: string | null;
+  needsSecondWitness: boolean;
+  deepLink: string | null;
+  reviewDeepLink: string | null;
+  authorName: string | null;
+  authorIsPublic: boolean;
+  authorTierName?: string | null;
+  likeCount: number;
+  likedByMe: boolean;
+  createdAt: string;
+}
+
+export interface ImprovementFeedResponse {
+  ok: boolean;
+  stats: ImprovementFeedStats;
+  nextReviewDeepLink: string;
+  items: ImprovementFeedItem[];
+  offline?: boolean;
+}
+
+export interface ImprovementLikeResponse {
+  ok: boolean;
+  itemId: string;
+  liked: boolean;
+  likeCount: number;
+  isItemNeedingReview: boolean;
+  suggestedReviewDeepLink: string | null;
+  offline?: boolean;
 }
 
 const DEFAULT_MILESTONE_DEFS: Array<{
@@ -731,11 +789,17 @@ function buildAuthHeaders(extra?: Record<string, string>): Record<string, string
 }
 
 let opsEngagementUnavailable = false;
+let opsImprovementsUnavailable = false;
 let opsCircuitBreakerBaseUrl: string | null = null;
 
 function isEngagementApiPath(path: string): boolean {
   const normalized = path.startsWith('/') ? path : `/${path}`;
   return /^\/api\/(auth|engagement|notifications)(\/|\?|$)/.test(normalized);
+}
+
+function isImprovementsApiPath(path: string): boolean {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return /^\/api\/improvements(\/|\?|$)/.test(normalized);
 }
 
 export function isOpsEngagementUnavailable(): boolean {
@@ -751,12 +815,17 @@ async function fetchOpsJson<T>(
   if (opsCircuitBreakerBaseUrl !== baseUrl) {
     opsCircuitBreakerBaseUrl = baseUrl;
     opsEngagementUnavailable = false;
+    opsImprovementsUnavailable = false;
   }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const isEngagementRoute = isEngagementApiPath(normalizedPath);
+  const isImprovementsRoute = isImprovementsApiPath(normalizedPath);
   if (isEngagementRoute && opsEngagementUnavailable) {
     throw new Error('Engagement service unavailable in this session');
+  }
+  if (isImprovementsRoute && opsImprovementsUnavailable) {
+    throw new Error('Improvements feed unavailable in this session');
   }
 
   const url = `${baseUrl}${normalizedPath}`;
@@ -777,6 +846,10 @@ async function fetchOpsJson<T>(
     if (res.status === 404 && isEngagementRoute) {
       opsEngagementUnavailable = true;
       throw new Error('Engagement service unavailable (404)');
+    }
+    if (res.status === 404 && isImprovementsRoute) {
+      opsImprovementsUnavailable = true;
+      throw new Error('Improvements feed unavailable (404)');
     }
     const text = await res.text();
     let parsed: Record<string, unknown> | null = null;
@@ -1449,5 +1522,314 @@ export async function markAllNotificationsRead(): Promise<{ ok: boolean; unreadC
     return { ok: Boolean(res.ok), unreadCount: 0 };
   } catch {
     return { ok: false, unreadCount: 0 };
+  }
+}
+
+type LocalLikeMap = Record<string, { liked: boolean; likeCount: number }>;
+
+function readLocalLikesMap(): LocalLikeMap {
+  const raw = safeReadStorage(IMPROVEMENTS_LIKES_LOCAL_KEY);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as LocalLikeMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalLikesMap(map: LocalLikeMap): void {
+  safeWriteStorage(IMPROVEMENTS_LIKES_LOCAL_KEY, JSON.stringify(map));
+}
+
+function normalizeImprovementFeedItem(raw: unknown): ImprovementFeedItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r.id === 'string' && r.id.trim() ? r.id.trim() : '';
+  if (!id) return null;
+
+  const kind = String(r.kind ?? 'app_release');
+  const needsSecondWitness = Boolean(
+    r.needsSecondWitness ?? r.needs_second_witness ?? kind === 'mapping_proposed',
+  );
+  const authorIsPublic = Boolean(r.authorIsPublic ?? r.author_is_public);
+  const rawAuthorName =
+    typeof (r.authorName ?? r.author_name) === 'string'
+      ? String(r.authorName ?? r.author_name).trim()
+      : '';
+  const authorName = authorIsPublic && rawAuthorName ? rawAuthorName : null;
+
+  const book = typeof r.book === 'string' && r.book.trim() ? r.book.trim() : null;
+  const chapterRaw = Number(r.chapter);
+  const verseRaw = Number(r.verse);
+  const chapter = Number.isFinite(chapterRaw) && chapterRaw > 0 ? Math.floor(chapterRaw) : null;
+  const verse = Number.isFinite(verseRaw) && verseRaw > 0 ? Math.floor(verseRaw) : null;
+  const rawVerseRef =
+    typeof (r.verseRef ?? r.verse_ref) === 'string' && String(r.verseRef ?? r.verse_ref).trim()
+      ? String(r.verseRef ?? r.verse_ref).trim()
+      : book && chapter && verse
+        ? `${book} ${chapter}:${verse}`
+        : null;
+
+  const manuscriptId =
+    typeof (r.manuscriptId ?? r.manuscript_id) === 'string' &&
+    String(r.manuscriptId ?? r.manuscript_id).trim()
+      ? String(r.manuscriptId ?? r.manuscript_id).trim()
+      : null;
+  const manuscriptName =
+    typeof (r.manuscriptName ?? r.manuscript_name ?? r.manuscript) === 'string' &&
+    String(r.manuscriptName ?? r.manuscript_name ?? r.manuscript).trim()
+      ? String(r.manuscriptName ?? r.manuscript_name ?? r.manuscript).trim()
+      : null;
+
+  const deepLink =
+    typeof (r.deepLink ?? r.deep_link) === 'string' && String(r.deepLink ?? r.deep_link).trim()
+      ? String(r.deepLink ?? r.deep_link).trim()
+      : null;
+  const reviewDeepLink =
+    typeof (r.reviewDeepLink ?? r.review_deep_link) === 'string' &&
+    String(r.reviewDeepLink ?? r.review_deep_link).trim()
+      ? String(r.reviewDeepLink ?? r.review_deep_link).trim()
+      : needsSecondWitness
+        ? deepLink
+        : null;
+
+  return {
+    id,
+    kind,
+    title: String(r.title ?? 'Archive Improvement'),
+    summary: String(r.summary ?? r.description ?? ''),
+    book,
+    chapter,
+    verse,
+    verseRef: rawVerseRef,
+    manuscriptId,
+    manuscriptName,
+    campaignId:
+      typeof (r.campaignId ?? r.campaign_id) === 'string' &&
+      String(r.campaignId ?? r.campaign_id).trim()
+        ? String(r.campaignId ?? r.campaign_id).trim()
+        : null,
+    needsSecondWitness,
+    deepLink,
+    reviewDeepLink,
+    authorName,
+    authorIsPublic: Boolean(authorIsPublic && authorName),
+    authorTierName:
+      authorIsPublic &&
+      typeof (r.authorTierName ?? r.author_tier_name) === 'string' &&
+      String(r.authorTierName ?? r.author_tier_name).trim()
+        ? String(r.authorTierName ?? r.author_tier_name).trim()
+        : null,
+    likeCount: Math.max(0, Number(r.likeCount ?? r.like_count ?? 0) || 0),
+    likedByMe: Boolean(r.likedByMe ?? r.liked_by_me ?? false),
+    createdAt: String(r.createdAt ?? r.created_at ?? new Date().toISOString()),
+  };
+}
+
+function filterImprovementItems(
+  items: ImprovementFeedItem[],
+  filter: ImprovementFeedFilter,
+): ImprovementFeedItem[] {
+  if (filter === 'needs_review') {
+    return items.filter((item) => item.needsSecondWitness);
+  }
+  if (filter === 'mappings') {
+    return items.filter(
+      (item) => item.kind === 'mapping_proposed' || item.kind === 'mapping_shipped',
+    );
+  }
+  if (filter === 'product') {
+    return items.filter(
+      (item) => item.kind === 'feedback_shipped' || item.kind === 'app_release',
+    );
+  }
+  return items;
+}
+
+function updateCachedFeedLike(itemId: string, liked: boolean, likeCount: number): void {
+  const cachedRaw = safeReadStorage(IMPROVEMENTS_FEED_CACHE_KEY);
+  if (!cachedRaw) return;
+  try {
+    const parsed = JSON.parse(cachedRaw) as ImprovementFeedResponse;
+    if (!parsed || !Array.isArray(parsed.items)) return;
+    let deltaTotal = 0;
+    const nextItems = parsed.items.map((item) => {
+      if (item.id !== itemId) return item;
+      deltaTotal = likeCount - item.likeCount;
+      return { ...item, likedByMe: liked, likeCount };
+    });
+    const nextStats: ImprovementFeedStats = {
+      ...parsed.stats,
+      totalLikes: Math.max(0, (parsed.stats?.totalLikes ?? 0) + deltaTotal),
+    };
+    safeWriteStorage(
+      IMPROVEMENTS_FEED_CACHE_KEY,
+      JSON.stringify({ ...parsed, stats: nextStats, items: nextItems }),
+    );
+  } catch {
+    // Ignore cache update error
+  }
+}
+
+export async function fetchImprovementsFeed(
+  filter: ImprovementFeedFilter = 'all',
+  limit = 40,
+): Promise<ImprovementFeedResponse> {
+  const anonUid = getEngagementAnonUid();
+  try {
+    const raw = await fetchOpsJson<{
+      ok?: boolean;
+      stats?: Partial<ImprovementFeedStats>;
+      nextReviewDeepLink?: string;
+      items?: unknown[];
+    }>(
+      `/api/improvements/feed?anonUid=${encodeURIComponent(anonUid)}&filter=${encodeURIComponent(filter)}&limit=${encodeURIComponent(String(limit))}`,
+    );
+
+    const items = (Array.isArray(raw.items) ? raw.items : [])
+      .map(normalizeImprovementFeedItem)
+      .filter((item): item is ImprovementFeedItem => Boolean(item));
+
+    const stats: ImprovementFeedStats = {
+      mappingsVerified: Math.max(0, Number(raw.stats?.mappingsVerified ?? 0) || 0),
+      mappingsProposed: Math.max(0, Number(raw.stats?.mappingsProposed ?? 0) || 0),
+      feedbackShipped: Math.max(0, Number(raw.stats?.feedbackShipped ?? 0) || 0),
+      totalLikes: Math.max(0, Number(raw.stats?.totalLikes ?? 0) || 0),
+    };
+
+    const nextReviewDeepLink =
+      typeof raw.nextReviewDeepLink === 'string' && raw.nextReviewDeepLink.trim()
+        ? raw.nextReviewDeepLink.trim()
+        : items.find((i) => i.needsSecondWitness)?.reviewDeepLink ??
+          items.find((i) => i.needsSecondWitness)?.deepLink ??
+          '?campaign=advent-nativity';
+
+    const result: ImprovementFeedResponse = {
+      ok: raw.ok !== false,
+      stats,
+      nextReviewDeepLink,
+      items,
+    };
+
+    if (filter === 'all') {
+      safeWriteStorage(IMPROVEMENTS_FEED_CACHE_KEY, JSON.stringify(result));
+    }
+    return result;
+  } catch {
+    const localLikes = readLocalLikesMap();
+    const cachedRaw = safeReadStorage(IMPROVEMENTS_FEED_CACHE_KEY);
+    if (cachedRaw) {
+      try {
+        const parsed = JSON.parse(cachedRaw) as ImprovementFeedResponse;
+        const patchedItems = (Array.isArray(parsed.items) ? parsed.items : []).map((item) => {
+          const override = localLikes[item.id];
+          return override
+            ? { ...item, likedByMe: override.liked, likeCount: override.likeCount }
+            : item;
+        });
+        return {
+          ok: false,
+          offline: true,
+          stats: parsed.stats ?? {
+            mappingsVerified: 0,
+            mappingsProposed: 0,
+            feedbackShipped: 0,
+            totalLikes: 0,
+          },
+          nextReviewDeepLink: parsed.nextReviewDeepLink || '?campaign=advent-nativity',
+          items: filterImprovementItems(patchedItems, filter).slice(0, limit),
+        };
+      } catch {
+        // Fallback below
+      }
+    }
+    return {
+      ok: false,
+      offline: true,
+      stats: {
+        mappingsVerified: 0,
+        mappingsProposed: 0,
+        feedbackShipped: 0,
+        totalLikes: 0,
+      },
+      nextReviewDeepLink: '?campaign=advent-nativity',
+      items: [],
+    };
+  }
+}
+
+export async function toggleImprovementLike(
+  itemId: string,
+  itemHint?: {
+    likedByMe?: boolean;
+    likeCount?: number;
+    needsSecondWitness?: boolean;
+    reviewDeepLink?: string | null;
+    deepLink?: string | null;
+    fallbackNextReviewDeepLink?: string | null;
+  },
+): Promise<ImprovementLikeResponse> {
+  const anonUid = getEngagementAnonUid();
+  const localLikes = readLocalLikesMap();
+  const prevLiked = Boolean(itemHint?.likedByMe ?? localLikes[itemId]?.liked ?? false);
+  const prevCount = Math.max(0, Number(itemHint?.likeCount ?? localLikes[itemId]?.likeCount ?? 0) || 0);
+  const nextLiked = !prevLiked;
+  const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+  const fallbackSuggested =
+    (itemHint?.needsSecondWitness ? itemHint.reviewDeepLink || itemHint.deepLink : null) ||
+    itemHint?.fallbackNextReviewDeepLink ||
+    '?campaign=advent-nativity';
+
+  localLikes[itemId] = { liked: nextLiked, likeCount: nextCount };
+  writeLocalLikesMap(localLikes);
+  updateCachedFeedLike(itemId, nextLiked, nextCount);
+
+  try {
+    const res = await fetchOpsJson<{
+      ok?: boolean;
+      itemId?: string;
+      liked?: boolean;
+      likeCount?: number;
+      isItemNeedingReview?: boolean;
+      suggestedReviewDeepLink?: string | null;
+    }>('/api/improvements/like', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId, anonUid }),
+    });
+
+    const serverLiked = typeof res.liked === 'boolean' ? res.liked : nextLiked;
+    const serverCount =
+      typeof res.likeCount === 'number' && Number.isFinite(res.likeCount)
+        ? Math.max(0, res.likeCount)
+        : nextCount;
+
+    const latestMap = readLocalLikesMap();
+    latestMap[itemId] = { liked: serverLiked, likeCount: serverCount };
+    writeLocalLikesMap(latestMap);
+    updateCachedFeedLike(itemId, serverLiked, serverCount);
+
+    return {
+      ok: res.ok !== false,
+      itemId: res.itemId || itemId,
+      liked: serverLiked,
+      likeCount: serverCount,
+      isItemNeedingReview: Boolean(res.isItemNeedingReview ?? itemHint?.needsSecondWitness),
+      suggestedReviewDeepLink:
+        typeof res.suggestedReviewDeepLink === 'string' && res.suggestedReviewDeepLink.trim()
+          ? res.suggestedReviewDeepLink.trim()
+          : fallbackSuggested,
+    };
+  } catch {
+    return {
+      ok: false,
+      offline: true,
+      itemId,
+      liked: nextLiked,
+      likeCount: nextCount,
+      isItemNeedingReview: Boolean(itemHint?.needsSecondWitness),
+      suggestedReviewDeepLink: fallbackSuggested,
+    };
   }
 }
