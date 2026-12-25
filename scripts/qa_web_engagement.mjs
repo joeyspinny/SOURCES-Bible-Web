@@ -275,29 +275,83 @@ function createOpsMockState() {
     publicBoardBase: [
       {
         rank: 1,
+        id: 'usr-elena',
         actorUid: 'anon-elena-v',
         userId: 'usr-elena',
         displayName: 'Elena Vance',
+        isAnonymous: false,
+        showOnLeaderboard: true,
+        isSelf: false,
         avatarUrl: null,
         xp: 1120,
+        tier: { level: 5, name: 'Co-Creator' },
         tierLevel: 5,
         tierName: 'Co-Creator',
-        acceptedFixesCount: 9,
-        feedbackActedOnCount: 3,
+        acceptedMappings: 9,
+        acceptedFixes: 9,
+        feedbackActedOn: 3,
+        validations: 41,
         validationsCount: 41,
       },
       {
         rank: 2,
+        id: 'usr-marcus',
         actorUid: 'anon-marcus-k',
         userId: 'usr-marcus',
         displayName: 'Marcus K.',
+        isAnonymous: false,
+        showOnLeaderboard: true,
+        isSelf: false,
         avatarUrl: null,
         xp: 640,
+        tier: { level: 4, name: 'Steward' },
         tierLevel: 4,
         tierName: 'Steward',
-        acceptedFixesCount: 4,
-        feedbackActedOnCount: 1,
+        acceptedMappings: 4,
+        acceptedFixes: 4,
+        feedbackActedOn: 1,
+        validations: 22,
         validationsCount: 22,
+      },
+      {
+        rank: 3,
+        id: 'anon-scribe-853',
+        actorUid: 'anon-scribe-853',
+        userId: null,
+        displayName: 'Anonymous Scribe #853',
+        isAnonymous: true,
+        showOnLeaderboard: false,
+        isSelf: false,
+        avatarUrl: null,
+        xp: 340,
+        tier: { level: 3, name: 'Scribe' },
+        tierLevel: 3,
+        tierName: 'Scribe',
+        acceptedMappings: 2,
+        acceptedFixes: 2,
+        feedbackActedOn: 0,
+        validations: 14,
+        validationsCount: 14,
+      },
+      {
+        rank: 4,
+        id: 'anon-witness-482',
+        actorUid: 'anon-witness-482',
+        userId: null,
+        displayName: 'Anonymous Witness #482',
+        isAnonymous: true,
+        showOnLeaderboard: false,
+        isSelf: false,
+        avatarUrl: null,
+        xp: 155,
+        tier: { level: 2, name: 'Witness' },
+        tierLevel: 2,
+        tierName: 'Witness',
+        acceptedMappings: 0,
+        acceptedFixes: 0,
+        feedbackActedOn: 0,
+        validations: 8,
+        validationsCount: 8,
       },
     ],
     feedStats: {
@@ -440,32 +494,40 @@ function createOpsMockState() {
   }
 
   function buildLeaderboard(anonUid) {
+    const uid = anonUid || 'anon-qa-scholar';
     const selfEntry = {
-      rank: state.showOnLeaderboard ? 3 : 0,
-      actorUid: anonUid || 'anon-qa-scholar',
+      rank: 4,
+      id: state.user?.id ?? uid,
+      actorUid: uid,
       userId: state.user?.id ?? null,
-      displayName: state.displayName,
+      displayName: state.showOnLeaderboard
+        ? state.displayName
+        : `Anonymous ${state.tierName} #719`,
+      isAnonymous: !state.showOnLeaderboard,
+      showOnLeaderboard: state.showOnLeaderboard,
+      isSelf: true,
       avatarUrl: null,
       xp: state.xp,
+      tier: { level: state.tierLevel, name: state.tierName },
       tierLevel: state.tierLevel,
       tierName: state.tierName,
-      acceptedFixesCount: state.counts.acceptedFixes,
-      feedbackActedOnCount: state.counts.feedbackActedOn,
+      acceptedMappings: state.counts.acceptedFixes,
+      acceptedFixes: state.counts.acceptedFixes,
+      feedbackActedOn: state.counts.feedbackActedOn,
+      validations: state.counts.validations,
       validationsCount: state.counts.validations,
-      isSelf: true,
-      showOnLeaderboard: state.showOnLeaderboard,
     };
-    const entries = state.showOnLeaderboard
-      ? [...state.publicBoardBase, selfEntry]
-          .sort((a, b) => b.xp - a.xp)
-          .map((item, idx) => ({ ...item, rank: idx + 1 }))
-      : state.publicBoardBase.map((item, idx) => ({ ...item, rank: idx + 1 }));
+    const entries = [...state.publicBoardBase, selfEntry]
+      .sort((a, b) => b.xp - a.xp)
+      .map((item, idx) => ({ ...item, rank: idx + 1 }));
+    const resolvedSelf = entries.find((item) => item.isSelf) || selfEntry;
 
     return {
       ok: true,
       entries,
-      self: selfEntry,
-      totalOptedIn: entries.length,
+      self: resolvedSelf,
+      totalParticipants: entries.length,
+      totalOptedIn: entries.filter((item) => !item.isAnonymous && item.showOnLeaderboard).length,
     };
   }
 
@@ -1248,6 +1310,10 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     await page.locator('[data-testid="engagement-tab-leaderboard"]').click();
     await page.waitForSelector('[data-testid="leaderboard-optin-toggle"]', { state: 'visible', timeout: 10000 });
     await page.waitForSelector('.eh-board-list', { state: 'visible', timeout: 10000 });
+    await page.waitForFunction(
+      () => document.querySelectorAll('.eh-board-row').length === 5,
+      { timeout: 10000 },
+    );
     await waitForSettledAnimation(page, '[data-testid="engagement-profile-drawer"]');
 
     const beforeToggleChecked = await page
@@ -1257,29 +1323,119 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       .locator('[data-testid="leaderboard-private-standing"]')
       .isVisible();
 
+    const boardAuditBefore = await page.evaluate(() => {
+      const drawer = document.querySelector('[data-testid="engagement-profile-drawer"] .eh-drawer');
+      const rect = drawer?.getBoundingClientRect();
+      const text = drawer?.textContent || '';
+      const rows = Array.from(drawer?.querySelectorAll('.eh-board-row') || []);
+      const anonPills = drawer?.querySelectorAll('[data-testid="leaderboard-anon-pill"]').length || 0;
+      const selfRows = drawer?.querySelectorAll('.eh-board-row.is-self') || [];
+      const selfPills = drawer?.querySelectorAll('[data-testid="leaderboard-self-pill"]').length || 0;
+      const countBadge =
+        drawer?.querySelector('[data-testid="leaderboard-count-badge"]')?.textContent?.trim() || '';
+      return {
+        rowCount: rows.length,
+        anonPills,
+        selfRowCount: selfRows.length,
+        selfPills,
+        selfHasAnonBefore: Boolean(
+          selfRows[0]?.querySelector('[data-testid="leaderboard-anon-pill"]'),
+        ),
+        countBadge,
+        hasToggleCopy: /Off by default\.\s*When off, you still appear on the shared leaderboard under an anonymous placeholder\./i.test(
+          text,
+        ),
+        hasYourStandingAnonHeader: /Your Standing \(Anonymous on Board\)/i.test(text),
+        hasCommunityHeader: /Community Leaderboard/i.test(text),
+        hasCombinedSubtitle: /Desktop & Mobile combined · Private members appear anonymously/i.test(
+          text,
+        ),
+        hasNamedUsers: text.includes('Elena Vance') && text.includes('Marcus K.'),
+        hasAnonymousPlaceholders:
+          text.includes('Anonymous Scribe #853') && text.includes('Anonymous Witness #482'),
+        hasUndefinedText: /\bundefined\b/i.test(text) || /\bNaN\b/.test(text),
+        overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+        fitsViewport: Boolean(
+          rect &&
+            rect.left >= -1 &&
+            rect.right <= window.innerWidth + 1 &&
+            rect.top >= -1 &&
+            rect.bottom <= window.innerHeight + 1,
+        ),
+      };
+    });
+
     if (screenshotsDir && vp.vw === 1440) {
       await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-leaderboard-drawer-1440.png') });
+    }
+    if (screenshotsDir && vp.vw === 375) {
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-leaderboard-mobile-375.png') });
     }
 
     await page.locator('[data-testid="leaderboard-optin-toggle"]').click();
     await page.waitForFunction(
-      () =>
-        document.querySelector('[data-testid="leaderboard-optin-toggle"]')?.getAttribute('aria-checked') ===
-          'true' &&
-        !document.querySelector('[data-testid="leaderboard-private-standing"]') &&
-        document.querySelectorAll('.eh-board-row.is-self').length === 1,
+      () => {
+        const toggleOn =
+          document.querySelector('[data-testid="leaderboard-optin-toggle"]')?.getAttribute('aria-checked') ===
+          'true';
+        const standingGone = !document.querySelector('[data-testid="leaderboard-private-standing"]');
+        const selfRow = document.querySelector('.eh-board-row.is-self');
+        const selfShowsName = Boolean(
+          selfRow &&
+            (selfRow.textContent || '').includes('Scholar Miriam') &&
+            !selfRow.querySelector('[data-testid="leaderboard-anon-pill"]'),
+        );
+        return toggleOn && standingGone && selfShowsName;
+      },
       { timeout: 10000 },
     );
 
     const patchSent = mock.state.recordedRequests.profilePatches.some(
       (p) => p && p.showOnLeaderboard === true,
     );
-    const selfInBoard = await page.locator('.eh-board-row.is-self').count();
+    const afterToggleAudit = await page.evaluate(() => {
+      const drawer = document.querySelector('[data-testid="engagement-profile-drawer"] .eh-drawer');
+      const text = drawer?.textContent || '';
+      const selfRows = drawer?.querySelectorAll('.eh-board-row.is-self') || [];
+      return {
+        selfInBoard: selfRows.length,
+        anonPillsAfter: drawer?.querySelectorAll('[data-testid="leaderboard-anon-pill"]').length || 0,
+        hasUndefinedAfter: /\bundefined\b/i.test(text) || /\bNaN\b/.test(text),
+        overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+      };
+    });
 
     recordCheck(
       'engagement_drawer_leaderboard_optin',
-      beforeToggleChecked === 'false' && privateStandingVisible && patchSent && selfInBoard === 1,
-      `defaultOff=${beforeToggleChecked === 'false'} privateStanding=${privateStandingVisible} patchShowOnLeaderboardTrue=${patchSent} selfInBoard=${selfInBoard}`,
+      beforeToggleChecked === 'false' &&
+        privateStandingVisible &&
+        boardAuditBefore.rowCount === 5 &&
+        boardAuditBefore.anonPills === 3 &&
+        boardAuditBefore.selfRowCount === 1 &&
+        boardAuditBefore.selfPills === 1 &&
+        boardAuditBefore.selfHasAnonBefore &&
+        boardAuditBefore.countBadge === '5 ranked' &&
+        boardAuditBefore.hasToggleCopy &&
+        boardAuditBefore.hasYourStandingAnonHeader &&
+        boardAuditBefore.hasCommunityHeader &&
+        boardAuditBefore.hasCombinedSubtitle &&
+        boardAuditBefore.hasNamedUsers &&
+        boardAuditBefore.hasAnonymousPlaceholders &&
+        !boardAuditBefore.hasUndefinedText &&
+        boardAuditBefore.overflowX === 0 &&
+        boardAuditBefore.fitsViewport &&
+        patchSent &&
+        afterToggleAudit.selfInBoard === 1 &&
+        afterToggleAudit.anonPillsAfter === 2 &&
+        !afterToggleAudit.hasUndefinedAfter &&
+        afterToggleAudit.overflowX === 0,
+      JSON.stringify({
+        beforeToggleChecked,
+        privateStandingVisible,
+        boardAuditBefore,
+        patchSent,
+        afterToggleAudit,
+      }),
     );
 
     // Switch to Feed tab (Shipped Improvements Feed)

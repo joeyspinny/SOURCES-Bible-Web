@@ -163,6 +163,8 @@ export interface LeaderboardEntry {
   feedbackActedOnCount: number;
   validationsCount: number;
   isSelf?: boolean;
+  isAnonymous?: boolean;
+  showOnLeaderboard?: boolean;
 }
 
 export interface LeaderboardResponse {
@@ -170,6 +172,7 @@ export interface LeaderboardResponse {
   entries: LeaderboardEntry[];
   self: LeaderboardEntry & { showOnLeaderboard: boolean };
   totalOptedIn: number;
+  totalParticipants?: number;
   offline?: boolean;
 }
 
@@ -1270,39 +1273,131 @@ export async function trackEngagementEvent(
   }
 }
 
-function normalizeLeaderboardEntry(raw: unknown, index: number): LeaderboardEntry | null {
+function normalizeLeaderboardEntry(
+  raw: unknown,
+  index: number,
+  selfIds?: { actorUid?: string; userId?: string | null },
+  allowZeroRank = false,
+): LeaderboardEntry | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   const xp = Math.max(0, Number(r.xp ?? 0) || 0);
-  const tierLevel = Math.max(
-    1,
-    Math.min(5, Number(r.tierLevel ?? r.tier_level ?? 1) || 1),
-  ) as 1 | 2 | 3 | 4 | 5;
-  const tier = getTierDef(tierLevel);
+  const acceptedFixesCount =
+    Number(
+      r.acceptedFixesCount ??
+        r.accepted_fixes_count ??
+        r.acceptedFixes ??
+        r.acceptedMappings ??
+        r.proposalsCount ??
+        0,
+    ) || 0;
+  const feedbackActedOnCount =
+    Number(
+      r.feedbackActedOnCount ??
+        r.feedback_acted_on_count ??
+        r.feedbackActedOn ??
+        0,
+    ) || 0;
+  const validationsCount =
+    Number(
+      r.validationsCount ??
+        r.validations_count ??
+        r.validations ??
+        r.verificationsCount ??
+        0,
+    ) || 0;
+
+  const tierObj =
+    r.tier && typeof r.tier === 'object' ? (r.tier as Record<string, unknown>) : null;
+  const rawTierLevel = Number(r.tierLevel ?? r.tier_level ?? tierObj?.level ?? 0);
+  const tier =
+    Number.isFinite(rawTierLevel) && rawTierLevel >= 1 && rawTierLevel <= 5
+      ? getTierDef(Math.floor(rawTierLevel))
+      : computeTierFromMetrics(xp, {
+          acceptedFixes: acceptedFixesCount,
+          feedbackActedOn: feedbackActedOnCount,
+          validations: validationsCount,
+        });
+  const tierName =
+    typeof r.tierName === 'string' && r.tierName.trim()
+      ? r.tierName.trim()
+      : typeof tierObj?.name === 'string' && tierObj.name.trim()
+        ? tierObj.name.trim()
+        : tier.name;
+
+  const actorUid = String(r.actorUid ?? r.actor_uid ?? r.voterUid ?? r.id ?? '');
+  const userId =
+    typeof (r.userId ?? r.user_id) === 'string'
+      ? String(r.userId ?? r.user_id)
+      : null;
+
+  const rawShow = r.showOnLeaderboard ?? r.show_on_leaderboard;
+  const rawAnon = r.isAnonymous ?? r.is_anonymous;
+  const showOnLeaderboard =
+    typeof rawShow === 'boolean'
+      ? rawShow
+      : typeof rawAnon === 'boolean'
+        ? !rawAnon
+        : true;
+  const isAnonymous =
+    typeof rawAnon === 'boolean' ? rawAnon : !showOnLeaderboard;
+
+  const isSelf =
+    Boolean(r.isSelf ?? r.is_self) ||
+    Boolean(
+      selfIds &&
+        ((selfIds.userId &&
+          (userId === selfIds.userId || r.id === selfIds.userId)) ||
+          (selfIds.actorUid &&
+            (actorUid === selfIds.actorUid || r.id === selfIds.actorUid))),
+    );
+
+  const rawDisplayName = r.displayName ?? r.display_name;
+  const displayName =
+    typeof rawDisplayName === 'string' && rawDisplayName.trim()
+      ? rawDisplayName.trim()
+      : isAnonymous
+        ? `Anonymous ${tierName}`
+        : 'Contributor';
+
+  const rawRank = Number(r.rank);
+  const rank =
+    Number.isFinite(rawRank) && (rawRank > 0 || (allowZeroRank && rawRank === 0))
+      ? Math.floor(rawRank)
+      : allowZeroRank
+        ? 0
+        : index + 1;
+
+  const rawAvatar = r.avatarUrl ?? r.avatar_url;
+  const avatarUrl =
+    !isAnonymous && typeof rawAvatar === 'string' && rawAvatar.trim()
+      ? rawAvatar.trim()
+      : null;
+
   return {
-    rank: Number(r.rank ?? index + 1) || index + 1,
-    actorUid: String(r.actorUid ?? r.actor_uid ?? r.voterUid ?? ''),
-    userId: typeof (r.userId ?? r.user_id) === 'string' ? String(r.userId ?? r.user_id) : null,
-    displayName: String(r.displayName ?? r.display_name ?? 'Contributor'),
-    avatarUrl:
-      typeof (r.avatarUrl ?? r.avatar_url) === 'string'
-        ? String(r.avatarUrl ?? r.avatar_url)
-        : null,
+    rank,
+    actorUid,
+    userId,
+    displayName,
+    avatarUrl,
     xp,
     tierLevel: tier.level,
-    tierName: typeof r.tierName === 'string' ? r.tierName : tier.name,
-    acceptedFixesCount:
-      Number(r.acceptedFixesCount ?? r.accepted_fixes_count ?? r.proposalsCount ?? 0) || 0,
-    feedbackActedOnCount:
-      Number(r.feedbackActedOnCount ?? r.feedback_acted_on_count ?? 0) || 0,
-    validationsCount:
-      Number(r.validationsCount ?? r.validations_count ?? r.verificationsCount ?? 0) || 0,
-    isSelf: Boolean(r.isSelf),
+    tierName,
+    acceptedFixesCount,
+    feedbackActedOnCount,
+    validationsCount,
+    isSelf,
+    isAnonymous,
+    showOnLeaderboard,
   };
 }
 
 export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse> {
   const anonUid = getEngagementAnonUid();
+  const selfIds = {
+    actorUid: anonUid,
+    userId: currentSnapshot.user?.id ?? currentSnapshot.engagement.userId,
+  };
   try {
     const raw = await fetchOpsJson<{
       ok: boolean;
@@ -1310,6 +1405,9 @@ export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse>
       leaderboard?: unknown[];
       self?: unknown;
       totalOptedIn?: number;
+      total_opted_in?: number;
+      totalParticipants?: number;
+      total_participants?: number;
     }>(`/api/engagement/leaderboard?anonUid=${encodeURIComponent(anonUid)}&limit=${limit}`);
 
     const rawList = Array.isArray(raw.entries)
@@ -1318,16 +1416,28 @@ export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse>
         ? raw.leaderboard
         : [];
     const entries = rawList
-      .map((item, idx) => normalizeLeaderboardEntry(item, idx))
+      .map((item, idx) => normalizeLeaderboardEntry(item, idx, selfIds, false))
       .filter((item): item is LeaderboardEntry => Boolean(item));
 
-    const selfNorm = raw.self ? normalizeLeaderboardEntry(raw.self, 0) : null;
+    const selfNorm = raw.self
+      ? normalizeLeaderboardEntry(raw.self, 0, selfIds, true)
+      : null;
     const snap = currentSnapshot.engagement;
+    const selfShowOnLeaderboard = Boolean(
+      (raw.self && typeof raw.self === 'object'
+        ? (raw.self as Record<string, unknown>).showOnLeaderboard ??
+          (raw.self as Record<string, unknown>).show_on_leaderboard
+        : undefined) ??
+        selfNorm?.showOnLeaderboard ??
+        snap.showOnLeaderboard,
+    );
+    const selfIsAnonymous =
+      selfNorm?.isAnonymous ?? !selfShowOnLeaderboard;
     const self: LeaderboardEntry & { showOnLeaderboard: boolean } = {
       rank: selfNorm?.rank ?? snap.rank ?? 0,
-      actorUid: selfNorm?.actorUid ?? snap.actorUid,
+      actorUid: selfNorm?.actorUid || snap.actorUid,
       userId: selfNorm?.userId ?? snap.userId,
-      displayName: selfNorm?.displayName ?? snap.displayName,
+      displayName: selfNorm?.displayName || snap.displayName,
       avatarUrl: selfNorm?.avatarUrl ?? currentSnapshot.user?.avatarUrl ?? null,
       xp: selfNorm?.xp ?? snap.xp,
       tierLevel: selfNorm?.tierLevel ?? snap.tierLevel,
@@ -1336,19 +1446,33 @@ export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse>
       feedbackActedOnCount: selfNorm?.feedbackActedOnCount ?? snap.counts.feedbackActedOn,
       validationsCount: selfNorm?.validationsCount ?? snap.counts.validations,
       isSelf: true,
-      showOnLeaderboard: Boolean(
-        (raw.self && typeof raw.self === 'object'
-          ? (raw.self as Record<string, unknown>).showOnLeaderboard ??
-            (raw.self as Record<string, unknown>).show_on_leaderboard
-          : undefined) ?? snap.showOnLeaderboard,
-      ),
+      isAnonymous: selfIsAnonymous,
+      showOnLeaderboard: selfShowOnLeaderboard,
     };
+
+    const rawTotalParticipants = Number(
+      raw.totalParticipants ?? raw.total_participants,
+    );
+    const totalParticipants =
+      Number.isFinite(rawTotalParticipants) && rawTotalParticipants >= 0
+        ? Math.floor(rawTotalParticipants)
+        : entries.length;
+
+    const rawTotalOptedIn = Number(raw.totalOptedIn ?? raw.total_opted_in);
+    const computedOptedIn = entries.filter(
+      (entry) => !entry.isAnonymous && entry.showOnLeaderboard !== false,
+    ).length;
+    const totalOptedIn =
+      Number.isFinite(rawTotalOptedIn) && rawTotalOptedIn >= 0
+        ? Math.floor(rawTotalOptedIn)
+        : computedOptedIn;
 
     const result: LeaderboardResponse = {
       ok: Boolean(raw.ok),
       entries,
       self,
-      totalOptedIn: Number(raw.totalOptedIn ?? entries.length) || entries.length,
+      totalOptedIn,
+      totalParticipants,
     };
     safeWriteStorage(LEADERBOARD_CACHE_KEY, JSON.stringify(result));
     return result;
@@ -1357,7 +1481,20 @@ export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse>
     if (cachedRaw) {
       try {
         const parsed = JSON.parse(cachedRaw) as LeaderboardResponse;
-        return { ...parsed, offline: true };
+        const cachedEntries = Array.isArray(parsed.entries)
+          ? parsed.entries
+              .map((item, idx) => normalizeLeaderboardEntry(item, idx, selfIds, false))
+              .filter((item): item is LeaderboardEntry => Boolean(item))
+          : [];
+        return {
+          ...parsed,
+          entries: cachedEntries,
+          totalParticipants:
+            typeof parsed.totalParticipants === 'number'
+              ? parsed.totalParticipants
+              : cachedEntries.length,
+          offline: true,
+        };
       } catch {
         // Fallback below
       }
@@ -1368,6 +1505,7 @@ export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse>
       offline: true,
       entries: [],
       totalOptedIn: 0,
+      totalParticipants: 0,
       self: {
         rank: snap.rank ?? 0,
         actorUid: snap.actorUid,
@@ -1381,6 +1519,7 @@ export async function fetchLeaderboard(limit = 30): Promise<LeaderboardResponse>
         feedbackActedOnCount: snap.counts.feedbackActedOn,
         validationsCount: snap.counts.validations,
         isSelf: true,
+        isAnonymous: !snap.showOnLeaderboard,
         showOnLeaderboard: snap.showOnLeaderboard,
       },
     };
