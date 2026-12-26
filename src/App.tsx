@@ -2,19 +2,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
-  Bell,
   BookOpen,
   CheckCircle2,
   Compass,
-  Crown,
   Info,
   Layers,
+  MessageSquarePlus,
   Navigation,
   ScrollText,
-  Shield,
-  Sparkles,
   Table2,
+  User,
   X,
 } from 'lucide-react';
 import { useBibleData } from './hooks/useBibleData';
@@ -43,7 +40,6 @@ import {
   EngagementProfileDrawer,
   type EngagementDrawerTab,
 } from './components/EngagementProfileDrawer';
-import { NotificationsDrawer } from './components/NotificationsDrawer';
 import {
   CODEX_FOLIO_PIVOT_EVENT,
   type CodexFolioPivotPayload,
@@ -91,6 +87,7 @@ import {
   buildDeepLinkUrl,
   parseDeepLink,
   syncDeepLinkUrl,
+  type CampaignDeepLinkTab,
   type VerseInspectorTab,
 } from './utils/deepLink';
 import {
@@ -269,7 +266,17 @@ export function App(): React.ReactElement {
     !initialValidBookId && initialDeepLink.section ? initialDeepLink.section : 'explore'
   );
   const [campaignHubOpen, setCampaignHubOpen] = useState<boolean>(
-    initialDeepLink.game === 'campaign' && !initialHasVerseTarget
+    (initialDeepLink.game === 'campaign' ||
+      Boolean(initialDeepLink.improvements) ||
+      Boolean(initialDeepLink.item)) &&
+      !initialHasVerseTarget
+  );
+  const [campaignHubTab, setCampaignHubTab] = useState<CampaignDeepLinkTab>(
+    initialDeepLink.campaignTab ??
+      (initialDeepLink.improvements || initialDeepLink.item ? 'improvements' : 'verify')
+  );
+  const [campaignHighlightItemId, setCampaignHighlightItemId] = useState<string | null>(
+    initialDeepLink.item ?? null
   );
   const [campaignSlug, setCampaignSlug] = useState<string>(
     initialDeepLink.campaign && initialDeepLink.campaign !== 'advent-nativity'
@@ -410,15 +417,8 @@ export function App(): React.ReactElement {
   const [authSnapshot, setAuthSnapshot] = useState<AuthEngagementSnapshot>(() =>
     getAuthEngagementSnapshot(),
   );
-  const initialFeedDeepLink = useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return new URLSearchParams(window.location.search).get('feed') === '1';
-  }, []);
-  const [profileDrawerOpen, setProfileDrawerOpen] = useState(initialFeedDeepLink);
-  const [profileDrawerTab, setProfileDrawerTab] = useState<EngagementDrawerTab>(
-    initialFeedDeepLink ? 'feed' : 'journey',
-  );
-  const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
+  const [profileDrawerTab, setProfileDrawerTab] = useState<EngagementDrawerTab>('journey');
   const [loginPromptState, setLoginPromptState] = useState<{
     isOpen: boolean;
     reason: OptionalLoginReason;
@@ -551,6 +551,12 @@ export function App(): React.ReactElement {
     syncDeepLinkUrl({
       game: campaignHubOpen ? 'campaign' : null,
       campaign: campaignHubOpen ? campaignSlug : null,
+      improvements: campaignHubOpen && campaignHubTab === 'improvements',
+      campaignTab: campaignHubOpen ? campaignHubTab : null,
+      item:
+        campaignHubOpen && campaignHubTab === 'improvements'
+          ? campaignHighlightItemId
+          : null,
       codex: codexReaderState?.codexId ?? null,
       folio: codexReaderState?.initialFolio ?? null,
       book: campaignHubOpen ? null : zoomedBookId,
@@ -571,6 +577,8 @@ export function App(): React.ReactElement {
     });
   }, [
     campaignHubOpen,
+    campaignHubTab,
+    campaignHighlightItemId,
     campaignSlug,
     codexReaderState,
     zoomedBookId,
@@ -605,7 +613,15 @@ export function App(): React.ReactElement {
       const hasVerseTarget = Boolean(
         matchedBook && (parsed.v !== undefined || parsed.mode === 'read'),
       );
-      if (parsed.game === 'campaign' && !hasVerseTarget) {
+      if (
+        (parsed.game === 'campaign' || parsed.improvements || parsed.item) &&
+        !hasVerseTarget
+      ) {
+        setCampaignHubTab(
+          parsed.campaignTab ??
+            (parsed.improvements || parsed.item ? 'improvements' : 'verify'),
+        );
+        setCampaignHighlightItemId(parsed.item ?? null);
         setCampaignHubOpen(true);
         if (parsed.campaign) {
           setCampaignSlug(
@@ -615,6 +631,7 @@ export function App(): React.ReactElement {
         return;
       }
       setCampaignHubOpen(false);
+      setCampaignHighlightItemId(null);
       if (matchedBook) {
         setTopSection('explore');
         setSelectedBookId(matchedBook.id);
@@ -1547,6 +1564,8 @@ export function App(): React.ReactElement {
     setIsTourActive(false);
     setIsOrientationOpen(false);
     setActiveManuscriptId(null);
+    setCampaignHubTab('verify');
+    setCampaignHighlightItemId(null);
     setCampaignHubOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -1599,12 +1618,19 @@ export function App(): React.ReactElement {
           setIsTourActive(false);
           setIsOrientationOpen(false);
           setActiveManuscriptId(null);
+          setCampaignHubTab('verify');
+          setCampaignHighlightItemId(null);
           setCampaignHubOpen(true);
           window.scrollTo({ top: 0, behavior: 'smooth' });
           break;
         case 'submit_feedback':
           setCodexReaderState(null);
           setFeedbackOpenNonce((n) => n + 1);
+          break;
+        case 'replay_intro':
+          setCodexReaderState(null);
+          setProfileDrawerOpen(false);
+          handleOpenIntro();
           break;
         default:
           break;
@@ -1614,6 +1640,7 @@ export function App(): React.ReactElement {
       commitReturnToCanon,
       handleJumpToPassage,
       handleOpenCodexFromSource,
+      handleOpenIntro,
       handleOpenUnifiedConcordance,
       handleSwitchSection,
     ],
@@ -1637,7 +1664,6 @@ export function App(): React.ReactElement {
       const reviewParams = parseReviewDeepLinkParams(search);
 
       setProfileDrawerOpen(false);
-      setNotificationsDrawerOpen(false);
 
       if (dl.codex) {
         setCampaignHubOpen(false);
@@ -1692,7 +1718,13 @@ export function App(): React.ReactElement {
         }
       }
 
-      if (dl.game === 'campaign' || dl.campaign) {
+      if (
+        dl.game === 'campaign' ||
+        dl.campaign ||
+        dl.improvements ||
+        dl.campaignTab === 'improvements' ||
+        dl.item
+      ) {
         setCodexReaderState(null);
         setIsTourActive(false);
         setIsOrientationOpen(false);
@@ -1704,6 +1736,11 @@ export function App(): React.ReactElement {
         } else {
           setCampaignSlug('community-second-witness');
         }
+        setCampaignHubTab(
+          dl.campaignTab ??
+            (dl.improvements || dl.item ? 'improvements' : 'verify'),
+        );
+        setCampaignHighlightItemId(dl.item ?? null);
         setCampaignHubOpen(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -1867,26 +1904,6 @@ export function App(): React.ReactElement {
       ? dataset.books[zoomedBookIndex + 1]
       : null;
 
-  const profilePillLabel =
-    authSnapshot.authenticated && authSnapshot.user?.displayName
-      ? authSnapshot.user.displayName.trim().split(/\s+/)[0] || authSnapshot.engagement.tierName
-      : authSnapshot.engagement.tierName || 'Explorer';
-
-  const renderHeaderTierIcon = (level: number) => {
-    switch (level) {
-      case 2:
-        return <CheckCircle2 size={13} className="header-profile-pill-icon" aria-hidden="true" />;
-      case 3:
-        return <Award size={13} className="header-profile-pill-icon" aria-hidden="true" />;
-      case 4:
-        return <Shield size={13} className="header-profile-pill-icon" aria-hidden="true" />;
-      case 5:
-        return <Crown size={13} className="header-profile-pill-icon" aria-hidden="true" />;
-      default:
-        return <Sparkles size={13} className="header-profile-pill-icon" aria-hidden="true" />;
-    }
-  };
-
   return (
     <div className={`app-shell${campaignHubOpen ? ' is-campaign-open' : ''}`}>
       <header className="app-header">
@@ -1962,6 +1979,8 @@ export function App(): React.ReactElement {
               setIsTourActive(false);
               setIsOrientationOpen(false);
               setActiveManuscriptId(null);
+              setCampaignHubTab('verify');
+              setCampaignHighlightItemId(null);
               setCampaignHubOpen(true);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -2008,16 +2027,6 @@ export function App(): React.ReactElement {
           <div className="header-orient-group">
             <button
               type="button"
-              className="header-pill-btn"
-              onClick={handleOpenIntro}
-              data-testid="header-intro-btn"
-              title={t('app.header.introTitle')}
-            >
-              <Sparkles size={13} />
-              <span>{t('app.header.intro')}</span>
-            </button>
-            <button
-              type="button"
               className={`header-pill-btn ${isTourActive ? 'is-active' : ''}`}
               onClick={handleStartGuidedTour}
               data-testid="header-tour-btn"
@@ -2027,6 +2036,21 @@ export function App(): React.ReactElement {
               <span>{t('app.header.tour')}</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="header-feedback-btn"
+            data-testid="header-feedback-btn"
+            onClick={() =>
+              requestOptionalLoginOnce('feedback', () =>
+                setFeedbackOpenNonce((n) => n + 1),
+              )
+            }
+            title={t('feedback.openTitle')}
+            aria-label={t('feedback.openAria')}
+          >
+            <MessageSquarePlus size={14} aria-hidden="true" />
+            <span>{lang === 'es' ? 'Comentarios' : 'Feedback'}</span>
+          </button>
           <div className="lang-switcher" role="group" aria-label={t('app.lang.label')} data-testid="lang-switcher">
             {(['en', 'es'] as const).map((l) => (
               <button
@@ -2051,27 +2075,21 @@ export function App(): React.ReactElement {
                 setProfileDrawerTab('journey');
                 setProfileDrawerOpen(true);
               }}
-              aria-label={`Contributor profile: ${profilePillLabel} (Tier ${authSnapshot.engagement.tierLevel} ${authSnapshot.engagement.tierName}, ${authSnapshot.engagement.xp} XP)`}
-              title={`Tier ${authSnapshot.engagement.tierLevel} ${authSnapshot.engagement.tierName} · ${authSnapshot.engagement.xp} XP`}
-            >
-              {renderHeaderTierIcon(authSnapshot.engagement.tierLevel)}
-              <span className="header-profile-pill-label">{profilePillLabel}</span>
-            </button>
-            <button
-              type="button"
-              className="header-bell-btn"
-              data-testid="web-notifications-bell"
-              onClick={() => setNotificationsDrawerOpen(true)}
               aria-label={
                 authSnapshot.unreadNotifications > 0
-                  ? `Notifications (${authSnapshot.unreadNotifications} unread)`
-                  : 'Notifications'
+                  ? `${lang === 'es' ? 'Perfil' : 'Profile'} (${authSnapshot.unreadNotifications} unread)`
+                  : lang === 'es'
+                    ? 'Perfil'
+                    : 'Profile'
               }
-              title="Notifications"
+              title={`${lang === 'es' ? 'Perfil' : 'Profile'} · Tier ${authSnapshot.engagement.tierLevel} ${authSnapshot.engagement.tierName} · ${authSnapshot.engagement.xp} XP`}
             >
-              <Bell size={14} aria-hidden="true" />
+              <User size={14} className="header-profile-pill-icon" aria-hidden="true" />
+              <span className="header-profile-pill-label">
+                {lang === 'es' ? 'Perfil' : 'Profile'}
+              </span>
               {authSnapshot.unreadNotifications > 0 && (
-                <span className="header-bell-badge" data-testid="web-notifications-badge">
+                <span className="header-profile-unread-badge" data-testid="profile-unread-badge">
                   {authSnapshot.unreadNotifications > 99 ? '99+' : authSnapshot.unreadNotifications}
                 </span>
               )}
@@ -2085,6 +2103,8 @@ export function App(): React.ReactElement {
           <CampaignHub
             isOpen={campaignHubOpen}
             initialCampaignSlug={campaignSlug}
+            initialTab={campaignHubTab}
+            initialHighlightItemId={campaignHighlightItemId}
             hasExternalModalOpen={
               concordanceOpen ||
               showMethodologyModal ||
@@ -2093,13 +2113,16 @@ export function App(): React.ReactElement {
               Boolean(shareCardPayload) ||
               Boolean(codexReaderState) ||
               loginPromptState.isOpen ||
-              profileDrawerOpen ||
-              notificationsDrawerOpen
+              profileDrawerOpen
             }
-            onClose={() => setCampaignHubOpen(false)}
+            onClose={() => {
+              setCampaignHubOpen(false);
+              setCampaignHighlightItemId(null);
+            }}
             onExploreConcordance={(q) =>
               handleOpenXRayForStrongs(q.strongs || q.originalWord || '', q.gloss)
             }
+            onNavigateDeepLink={(deepLink) => handleNavigateNotificationDeepLink(deepLink)}
             onCampaignUpdated={refreshCampaignAwaitingCount}
             onBeforeFirstFix={(proceed) => requestOptionalLoginOnce('fix_mapping', proceed)}
           />
@@ -3326,7 +3349,6 @@ export function App(): React.ReactElement {
         hideTrigger={
           Boolean(codexReaderState) ||
           profileDrawerOpen ||
-          notificationsDrawerOpen ||
           loginPromptState.isOpen
         }
         hideTriggerOnMobile={campaignHubOpen || Boolean(codexReaderState)}
@@ -3369,13 +3391,17 @@ export function App(): React.ReactElement {
         }}
         onNavigateAction={handleNavigateAction}
         onNavigateDeepLink={(deepLink) => handleNavigateNotificationDeepLink(deepLink)}
-        onOpenNotifications={() => setNotificationsDrawerOpen(true)}
-      />
-
-      <NotificationsDrawer
-        isOpen={notificationsDrawerOpen}
-        onClose={() => setNotificationsDrawerOpen(false)}
-        onNavigateDeepLink={(deepLink) => handleNavigateNotificationDeepLink(deepLink)}
+        onOpenAppImprovements={(itemId) => {
+          setProfileDrawerOpen(false);
+          setCodexReaderState(null);
+          setIsTourActive(false);
+          setIsOrientationOpen(false);
+          setActiveManuscriptId(null);
+          setCampaignHubTab('improvements');
+          setCampaignHighlightItemId(itemId ?? null);
+          setCampaignHubOpen(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
     </div>
   );

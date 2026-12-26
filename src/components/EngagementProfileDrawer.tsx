@@ -1,9 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowRight,
+  ArrowUpRight,
   Award,
   Bell,
+  BellOff,
   Check,
+  CheckCheck,
   CheckCircle2,
   ChevronRight,
   Crown,
@@ -20,18 +24,21 @@ import {
   ENGAGEMENT_TIERS,
   fetchAuthMe,
   fetchLeaderboard,
+  fetchNotifications,
   getAuthEngagementSnapshot,
   logoutSession,
+  markAllNotificationsRead,
+  markNotificationRead,
   subscribeAuthEngagement,
   updateAuthProfile,
   type AuthEngagementSnapshot,
+  type EngagementNotification,
   type LeaderboardResponse,
 } from '../utils/authEngagementApi';
 import { OptionalLoginPrompt } from './OptionalLoginPrompt';
-import { ImprovementsFeedPanel } from './ImprovementsFeedPanel';
 import '../styles/engagementHub.css';
 
-export type EngagementDrawerTab = 'journey' | 'feed' | 'leaderboard';
+export type EngagementDrawerTab = 'journey' | 'leaderboard' | 'feed';
 
 export interface EngagementProfileDrawerProps {
   isOpen: boolean;
@@ -41,6 +48,7 @@ export interface EngagementProfileDrawerProps {
   onNavigateAction?: (actionKey: string) => void;
   onNavigateDeepLink?: (deepLink: string) => void;
   onOpenNotifications?: () => void;
+  onOpenAppImprovements?: (itemId?: string) => void;
 }
 
 const TIER_ICONS: Record<number, React.ReactNode> = {
@@ -51,6 +59,20 @@ const TIER_ICONS: Record<number, React.ReactNode> = {
   5: <Crown size={15} />,
 };
 
+function formatRelativeTime(iso: string): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}d ago`;
+  return new Date(ts).toLocaleDateString();
+}
+
 export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = ({
   isOpen,
   initialTab = 'journey',
@@ -58,15 +80,24 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
   onRequestSignIn,
   onNavigateAction,
   onNavigateDeepLink,
-  onOpenNotifications,
+  onOpenAppImprovements,
 }) => {
   const backdropRef = useRef<HTMLDivElement | null>(null);
-  const [activeTab, setActiveTab] = useState<EngagementDrawerTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<'journey' | 'leaderboard'>(
+    initialTab === 'leaderboard' ? 'leaderboard' : 'journey',
+  );
   const [snapshot, setSnapshot] = useState<AuthEngagementSnapshot>(() =>
     getAuthEngagementSnapshot(),
   );
   const [leaderboard, setLeaderboard] = useState<LeaderboardResponse | null>(null);
   const [loadingBoard, setLoadingBoard] = useState(false);
+
+  const [notifications, setNotifications] = useState<EngagementNotification[]>([]);
+  const [notifUnreadCount, setNotifUnreadCount] = useState<number>(
+    () => getAuthEngagementSnapshot().unreadNotifications,
+  );
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
 
   const [nameInput, setNameInput] = useState(snapshot.engagement.displayName);
   const [savingName, setSavingName] = useState(false);
@@ -75,18 +106,39 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
   const [profileError, setProfileError] = useState<string | null>(null);
   const [internalSignInOpen, setInternalSignInOpen] = useState(false);
 
+  const onCloseRef = useRef(onClose);
+  const onOpenAppImprovementsRef = useRef(onOpenAppImprovements);
+  onCloseRef.current = onClose;
+  onOpenAppImprovementsRef.current = onOpenAppImprovements;
+
   useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab);
-      setProfileNotice(null);
-      setProfileError(null);
-      void fetchAuthMe();
+    if (!isOpen) return;
+    if (initialTab === 'feed' && onOpenAppImprovementsRef.current) {
+      onCloseRef.current();
+      onOpenAppImprovementsRef.current();
+      return;
     }
+    let cancelled = false;
+    setActiveTab(initialTab === 'leaderboard' ? 'leaderboard' : 'journey');
+    setProfileNotice(null);
+    setProfileError(null);
+    void fetchAuthMe();
+    setLoadingNotifs(true);
+    void fetchNotifications(40).then((res) => {
+      if (cancelled) return;
+      setNotifications(res.notifications);
+      setNotifUnreadCount(res.unreadCount);
+      setLoadingNotifs(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, initialTab]);
 
   useEffect(() => {
     const unsub = subscribeAuthEngagement((next) => {
       setSnapshot(next);
+      setNotifUnreadCount(next.unreadNotifications);
       setNameInput((prev) => {
         if (!prev.trim()) return next.engagement.displayName;
         return prev;
@@ -135,7 +187,81 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
 
   if (!isOpen) return null;
 
-  const { authenticated, user, engagement, unreadNotifications, offline } = snapshot;
+  const { authenticated, user, engagement, offline } = snapshot;
+
+  const handleMarkAllRead = async () => {
+    if (markingAllRead || notifUnreadCount === 0) return;
+    setMarkingAllRead(true);
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setNotifUnreadCount(0);
+    try {
+      await markAllNotificationsRead();
+    } finally {
+      setMarkingAllRead(false);
+    }
+  };
+
+  const handleNotificationClick = (item: EngagementNotification) => {
+    if (!item.isRead) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
+      );
+      setNotifUnreadCount((c) => Math.max(0, c - 1));
+      void markNotificationRead(item.id);
+    }
+    if (item.deepLink && onNavigateDeepLink) {
+      onClose();
+      onNavigateDeepLink(item.deepLink);
+    }
+  };
+
+  const renderNotifBadge = (item: EngagementNotification) => {
+    if (item.kind === 'mapping_accepted') {
+      return (
+        <span className="eh-notif-badge eh-notif-badge--accepted">
+          +{item.xpAwarded || 50} XP
+        </span>
+      );
+    }
+    if (item.kind === 'feedback_acted_on') {
+      return (
+        <span className="eh-notif-badge eh-notif-badge--cocreator">
+          +{item.xpAwarded || 100} XP · Co-Creator
+        </span>
+      );
+    }
+    if (item.kind === 'tier_up') {
+      return <span className="eh-notif-badge eh-notif-badge--tier">Tier Up</span>;
+    }
+    if (item.xpAwarded > 0) {
+      return (
+        <span className="eh-notif-badge eh-notif-badge--accepted">+{item.xpAwarded} XP</span>
+      );
+    }
+    return null;
+  };
+
+  const renderNotifIcon = (item: EngagementNotification) => {
+    if (item.kind === 'mapping_accepted') {
+      return (
+        <span className="eh-notif-icon eh-notif-icon--accepted" aria-hidden="true">
+          <CheckCircle2 size={15} />
+        </span>
+      );
+    }
+    if (item.kind === 'feedback_acted_on') {
+      return (
+        <span className="eh-notif-icon eh-notif-icon--cocreator" aria-hidden="true">
+          <Sparkles size={15} />
+        </span>
+      );
+    }
+    return (
+      <span className="eh-notif-icon eh-notif-icon--tier" aria-hidden="true">
+        <Crown size={15} />
+      </span>
+    );
+  };
 
   const handleToggleLeaderboardOptIn = async () => {
     if (savingOptIn) return;
@@ -223,27 +349,6 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
                 </h2>
               </div>
               <div className="eh-drawer-header-actions">
-                {onOpenNotifications && (
-                  <button
-                    type="button"
-                    className="eh-icon-btn eh-icon-btn--bell"
-                    onClick={() => {
-                      onClose();
-                      onOpenNotifications();
-                    }}
-                    aria-label={
-                      unreadNotifications > 0
-                        ? `Notifications (${unreadNotifications} unread)`
-                        : 'Notifications'
-                    }
-                    title="Notifications"
-                  >
-                    <Bell size={16} />
-                    {unreadNotifications > 0 && (
-                      <span className="eh-badge-dot">{unreadNotifications}</span>
-                    )}
-                  </button>
-                )}
                 <button
                   type="button"
                   className="eh-icon-btn"
@@ -255,7 +360,7 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
               </div>
             </div>
 
-            <div className="eh-tabs" role="tablist" aria-label="Contributor views">
+            <div className="eh-tabs eh-tabs--two" role="tablist" aria-label="Contributor views">
               <button
                 type="button"
                 role="tab"
@@ -264,17 +369,7 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
                 data-testid="engagement-tab-journey"
                 onClick={() => setActiveTab('journey')}
               >
-                Journey
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'feed'}
-                className={`eh-tab-btn${activeTab === 'feed' ? ' is-active' : ''}`}
-                data-testid="engagement-tab-feed"
-                onClick={() => setActiveTab('feed')}
-              >
-                Feed
+                Profile
               </button>
               <button
                 type="button"
@@ -290,22 +385,14 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
           </header>
 
           <div className="eh-drawer-body">
-            {offline && activeTab !== 'feed' && (
+            {offline && (
               <div className="eh-offline-pill">
                 Showing cached local progress · syncs automatically when online
               </div>
             )}
 
-            {activeTab === 'feed' ? (
-              <ImprovementsFeedPanel
-                isActive={isOpen && activeTab === 'feed'}
-                onNavigateDeepLink={(deepLink) => {
-                  onClose();
-                  onNavigateDeepLink?.(deepLink);
-                }}
-              />
-            ) : activeTab === 'journey' ? (
-              <div className="eh-stack" role="tabpanel" aria-label="Journey">
+            {activeTab === 'journey' ? (
+              <div className="eh-stack" role="tabpanel" aria-label="Profile">
                 {/* Current Tier Hero Card */}
                 <section className="eh-hero-card">
                   <div className="eh-hero-top">
@@ -359,6 +446,107 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
                       <span className="eh-stat-label">Feedback Acted On</span>
                     </div>
                   </div>
+                </section>
+
+                {/* Notifications & Updates Inbox */}
+                <section
+                  className="eh-section-card"
+                  data-testid="profile-notifications-section"
+                  aria-label="Notifications & Updates"
+                >
+                  <div className="eh-section-head eh-notif-section-head">
+                    <div className="eh-notif-heading-row">
+                      <h3 className="eh-section-title">
+                        <Bell size={15} aria-hidden="true" />
+                        <span>Notifications &amp; Updates</span>
+                      </h3>
+                      {notifUnreadCount > 0 && (
+                        <span className="eh-unread-pill" data-testid="profile-notifs-unread-pill">
+                          {notifUnreadCount} unread
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="eh-subtle-btn eh-subtle-btn--compact"
+                      data-testid="notifications-mark-all-read"
+                      disabled={markingAllRead || notifUnreadCount === 0}
+                      onClick={() => void handleMarkAllRead()}
+                    >
+                      <CheckCheck size={13} aria-hidden="true" />
+                      <span>Mark all read</span>
+                    </button>
+                  </div>
+
+                  {loadingNotifs && notifications.length === 0 ? (
+                    <div className="eh-empty-inline">Checking for updates…</div>
+                  ) : notifications.length === 0 ? (
+                    <div
+                      className="eh-empty-state eh-empty-state--compact"
+                      data-testid="notifications-empty-state"
+                    >
+                      <div className="eh-empty-icon" aria-hidden="true">
+                        <BellOff size={18} />
+                      </div>
+                      <h4 className="eh-empty-title">Quiet archive for now</h4>
+                      <p className="eh-empty-desc">
+                        When a manuscript mapping fix you suggested is accepted, or product feedback you shared is acted on, you will see it here.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="eh-notif-list">
+                      {notifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`eh-notif-card${!item.isRead ? ' is-unread' : ''}`}
+                          data-testid={`notification-item-${item.id}`}
+                          onClick={() => handleNotificationClick(item)}
+                        >
+                          {renderNotifIcon(item)}
+                          <div className="eh-notif-content">
+                            <div className="eh-notif-top">
+                              {renderNotifBadge(item)}
+                              <span className="eh-notif-time">
+                                {formatRelativeTime(item.createdAt)}
+                              </span>
+                            </div>
+                            <div className="eh-notif-title">
+                              {!item.isRead && (
+                                <span className="eh-unread-dot" aria-hidden="true" />
+                              )}
+                              <span>{item.title}</span>
+                            </div>
+                            {item.body && <p className="eh-notif-body">{item.body}</p>}
+                            {item.deepLink && (
+                              <span className="eh-notif-link">
+                                <span>Open in archive</span>
+                                <ArrowUpRight size={13} aria-hidden="true" />
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {onOpenAppImprovements && (
+                    <button
+                      type="button"
+                      className="eh-improvements-link-btn"
+                      data-testid="profile-open-improvements-btn"
+                      onClick={() => {
+                        onClose();
+                        onOpenAppImprovements();
+                      }}
+                    >
+                      <span className="eh-improvements-link-copy">
+                        <Sparkles size={14} aria-hidden="true" />
+                        <span>Browse App &amp; Mapping Improvements</span>
+                      </span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  )}
                 </section>
 
                 {/* 5-Level Engagement Ladder */}
@@ -438,6 +626,19 @@ export const EngagementProfileDrawer: React.FC<EngagementProfileDrawerProps> = (
                       );
                     })}
                   </div>
+                  {onNavigateAction && (
+                    <button
+                      type="button"
+                      className="eh-text-link eh-replay-intro-link"
+                      data-testid="profile-replay-intro-btn"
+                      onClick={() => {
+                        onClose();
+                        onNavigateAction('replay_intro');
+                      }}
+                    >
+                      Replay Narrative Intro Essay →
+                    </button>
+                  )}
                 </section>
 
                 {/* Compact Optional Account Card */}

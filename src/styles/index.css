@@ -3819,7 +3819,36 @@ a:hover {
 }
 .lang-btn:focus-visible { outline: 2px solid var(--accent-dss, #a85a32); outline-offset: 1px; }
 
-/* Quiet Header Profile Pill + Notifications Bell Cluster */
+/* Prominent Header Feedback Pill + Unified Profile Pill (with Unread Badge) */
+.header-feedback-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #6b4712;
+  background: linear-gradient(180deg, #fdf8ec 0%, #f5e9cb 100%);
+  border: 1px solid rgba(184, 134, 40, 0.54);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(44, 34, 24, 0.05);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), filter var(--transition-fast);
+}
+
+.header-feedback-btn:hover {
+  border-color: #b88628;
+  filter: brightness(0.98);
+}
+
+.header-feedback-btn:focus-visible {
+  outline: 2px solid #b88628;
+  outline-offset: 2px;
+}
+
 .header-account-cluster {
   display: inline-flex;
   align-items: center;
@@ -3836,7 +3865,7 @@ a:hover {
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink-primary);
-  background: rgba(252, 250, 246, 0.88);
+  background: rgba(252, 250, 246, 0.9);
   border: 1px solid var(--rule-hairline);
   border-radius: 999px;
   cursor: pointer;
@@ -3856,8 +3885,7 @@ a:hover {
   color: #6b4712;
 }
 
-.header-profile-pill:focus-visible,
-.header-bell-btn:focus-visible {
+.header-profile-pill:focus-visible {
   outline: 2px solid #b88628;
   outline-offset: 2px;
 }
@@ -3868,52 +3896,35 @@ a:hover {
 }
 
 .header-profile-pill-label {
-  max-width: 82px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.header-bell-btn {
-  position: relative;
+.header-profile-unread-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--rule-hairline);
-  background: rgba(252, 250, 246, 0.88);
-  color: var(--ink-secondary);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.header-bell-btn:hover {
-  border-color: rgba(184, 134, 40, 0.55);
-  background: #fdf8ec;
-  color: var(--ink-primary);
-}
-
-.header-bell-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
   border-radius: 999px;
   background: #b88628;
   color: #fffdf8;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.65rem;
   font-weight: 700;
-  line-height: 13px;
-  text-align: center;
-  border: 1.5px solid #f7f4ee;
-  pointer-events: none;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+@media (min-width: 981px) {
+  .app-header {
+    height: var(--header-height);
+    flex-wrap: nowrap;
+  }
+
+  .header-controls {
+    flex-wrap: nowrap;
+  }
 }
 
 @media (max-width: 1380px) and (min-width: 981px) {
@@ -3928,24 +3939,30 @@ a:hover {
   }
 
   .unified-search-input {
-    width: clamp(145px, 14.5vw, 215px);
+    width: clamp(140px, 14vw, 210px);
   }
 
-  .header-pill-btn {
-    padding: 5px 9px;
+  .header-pill-btn,
+  .header-feedback-btn,
+  .header-profile-pill {
+    padding: 0 9px;
+    height: 30px;
     font-size: 0.74rem;
   }
 }
 
 @media (max-width: 640px) {
-  .header-profile-pill {
-    height: 30px;
-    padding: 0 8px;
-    font-size: 0.73rem;
+  .header-controls {
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
   }
 
-  .header-profile-pill-label {
-    max-width: 68px;
+  .header-feedback-btn,
+  .header-profile-pill {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 0.73rem;
   }
 }
 

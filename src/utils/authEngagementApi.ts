@@ -236,38 +236,53 @@ export interface AuthEngagementSnapshot {
   lastSyncedAt: number | null;
 }
 
-export type ImprovementFeedFilter = 'all' | 'needs_review' | 'mappings' | 'product';
+export type ImprovementFeedFilter = 'all' | 'app' | 'mappings' | 'needs_review' | 'product';
+
+export type ImprovementFeedSort = 'newest' | 'most_liked' | 'needs_review';
 
 export type ImprovementFeedKind =
   | 'mapping_proposed'
   | 'mapping_shipped'
   | 'feedback_shipped'
+  | 'pull_request'
+  | 'app_commit'
   | 'app_release';
 
 export interface ImprovementFeedStats {
   mappingsVerified: number;
   mappingsProposed: number;
   feedbackShipped: number;
+  pullRequestsShipped: number;
+  totalAppChanges: number;
   totalLikes: number;
 }
 
 export interface ImprovementFeedItem {
   id: string;
   kind: ImprovementFeedKind | string;
+  category: 'mapping' | 'app';
   title: string;
   summary: string;
   book?: string | null;
   chapter?: number | null;
   verse?: number | null;
   verseRef?: string | null;
+  manuscript?: string | null;
   manuscriptId?: string | null;
   manuscriptName?: string | null;
+  wordText?: string | null;
   campaignId?: string | null;
   needsSecondWitness: boolean;
   deepLink: string | null;
   reviewDeepLink: string | null;
+  itemDeepLink?: string | null;
+  githubUrl?: string | null;
+  prNumber?: number | null;
+  commitSha?: string | null;
+  repoName?: string | null;
   authorName: string | null;
   authorIsPublic: boolean;
+  authorTier?: string | null;
   authorTierName?: string | null;
   likeCount: number;
   likedByMe: boolean;
@@ -278,6 +293,7 @@ export interface ImprovementFeedResponse {
   ok: boolean;
   stats: ImprovementFeedStats;
   nextReviewDeepLink: string;
+  highlightedItemId?: string | null;
   items: ImprovementFeedItem[];
   offline?: boolean;
 }
@@ -1681,6 +1697,137 @@ function writeLocalLikesMap(map: LocalLikeMap): void {
   safeWriteStorage(IMPROVEMENTS_LIKES_LOCAL_KEY, JSON.stringify(map));
 }
 
+const FALLBACK_IMPROVEMENT_ITEMS: ImprovementFeedItem[] = [
+  {
+    id: 'commit:web:8ba40a6',
+    kind: 'app_commit',
+    category: 'app',
+    title: 'Fix English/Spanish language persistence & Brave browser intro toggle',
+    summary:
+      'Persists English and Spanish language selections cleanly across sessions and fixes the intro overlay toggle in Brave.',
+    book: null,
+    chapter: null,
+    verse: null,
+    verseRef: null,
+    manuscript: null,
+    manuscriptId: null,
+    manuscriptName: null,
+    wordText: null,
+    campaignId: null,
+    needsSecondWitness: false,
+    deepLink: null,
+    reviewDeepLink: null,
+    itemDeepLink: '?improvements=1&item=commit%3Aweb%3A8ba40a6',
+    githubUrl: 'https://github.com/joeyspinny/SOURCES-Bible-Web/commit/8ba40a6',
+    prNumber: null,
+    commitSha: '8ba40a6',
+    repoName: 'Web',
+    authorName: 'SOURCES Team',
+    authorIsPublic: true,
+    authorTier: null,
+    authorTierName: null,
+    likeCount: 0,
+    likedByMe: false,
+    createdAt: '2026-12-26T16:10:00Z',
+  },
+  {
+    id: 'pr:web:15',
+    kind: 'pull_request',
+    category: 'app',
+    title: 'PR #15: Client TTL cache, request dedup, and bounded polling',
+    summary:
+      'Deduplicates overlapping manuscript and campaign requests with a client-side TTL cache and bounded polling.',
+    book: null,
+    chapter: null,
+    verse: null,
+    verseRef: null,
+    manuscript: null,
+    manuscriptId: null,
+    manuscriptName: null,
+    wordText: null,
+    campaignId: null,
+    needsSecondWitness: false,
+    deepLink: null,
+    reviewDeepLink: null,
+    itemDeepLink: '?improvements=1&item=pr%3Aweb%3A15',
+    githubUrl: 'https://github.com/joeyspinny/SOURCES-Bible-Web/pull/15',
+    prNumber: 15,
+    commitSha: null,
+    repoName: 'Web',
+    authorName: 'SOURCES Team',
+    authorIsPublic: true,
+    authorTier: null,
+    authorTierName: null,
+    likeCount: 0,
+    likedByMe: false,
+    createdAt: '2026-12-24T18:00:00Z',
+  },
+  {
+    id: 'pr:web:13',
+    kind: 'pull_request',
+    category: 'app',
+    title: 'PR #13: Spanish translations + EN/ES language switcher',
+    summary:
+      'Adds full Spanish localization across the reader, manuscript catalog, and validation workspace with a quick EN/ES switcher.',
+    book: null,
+    chapter: null,
+    verse: null,
+    verseRef: null,
+    manuscript: null,
+    manuscriptId: null,
+    manuscriptName: null,
+    wordText: null,
+    campaignId: null,
+    needsSecondWitness: false,
+    deepLink: null,
+    reviewDeepLink: null,
+    itemDeepLink: '?improvements=1&item=pr%3Aweb%3A13',
+    githubUrl: 'https://github.com/joeyspinny/SOURCES-Bible-Web/pull/13',
+    prNumber: 13,
+    commitSha: null,
+    repoName: 'Web',
+    authorName: 'SOURCES Team',
+    authorIsPublic: true,
+    authorTier: null,
+    authorTierName: null,
+    likeCount: 0,
+    likedByMe: false,
+    createdAt: '2026-12-23T18:00:00Z',
+  },
+  {
+    id: 'pr:web:9',
+    kind: 'pull_request',
+    category: 'app',
+    title: 'PR #9: Scripture Pixels v1.1.0 word-level ink alignment flywheel',
+    summary:
+      'Launches word-level manuscript bounding-box verification, 2nd-witness consensus, and open CC0 .spix.json patch export.',
+    book: null,
+    chapter: null,
+    verse: null,
+    verseRef: null,
+    manuscript: null,
+    manuscriptId: null,
+    manuscriptName: null,
+    wordText: null,
+    campaignId: null,
+    needsSecondWitness: false,
+    deepLink: null,
+    reviewDeepLink: null,
+    itemDeepLink: '?improvements=1&item=pr%3Aweb%3A9',
+    githubUrl: 'https://github.com/joeyspinny/SOURCES-Bible-Web/pull/9',
+    prNumber: 9,
+    commitSha: null,
+    repoName: 'Web',
+    authorName: 'SOURCES Team',
+    authorIsPublic: true,
+    authorTier: null,
+    authorTierName: null,
+    likeCount: 0,
+    likedByMe: false,
+    createdAt: '2026-12-21T18:00:00Z',
+  },
+];
+
 function normalizeImprovementFeedItem(raw: unknown): ImprovementFeedItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -1688,6 +1835,12 @@ function normalizeImprovementFeedItem(raw: unknown): ImprovementFeedItem | null 
   if (!id) return null;
 
   const kind = String(r.kind ?? 'app_release');
+  const category: 'mapping' | 'app' =
+    r.category === 'mapping' || r.category === 'app'
+      ? r.category
+      : kind === 'mapping_proposed' || kind === 'mapping_shipped'
+        ? 'mapping'
+        : 'app';
   const needsSecondWitness = Boolean(
     r.needsSecondWitness ?? r.needs_second_witness ?? kind === 'mapping_proposed',
   );
@@ -1720,6 +1873,11 @@ function normalizeImprovementFeedItem(raw: unknown): ImprovementFeedItem | null 
     String(r.manuscriptName ?? r.manuscript_name ?? r.manuscript).trim()
       ? String(r.manuscriptName ?? r.manuscript_name ?? r.manuscript).trim()
       : null;
+  const wordText =
+    typeof (r.wordText ?? r.word_text) === 'string' &&
+    String(r.wordText ?? r.word_text).trim()
+      ? String(r.wordText ?? r.word_text).trim()
+      : null;
 
   const deepLink =
     typeof (r.deepLink ?? r.deep_link) === 'string' && String(r.deepLink ?? r.deep_link).trim()
@@ -1732,18 +1890,48 @@ function normalizeImprovementFeedItem(raw: unknown): ImprovementFeedItem | null 
       : needsSecondWitness
         ? deepLink
         : null;
+  const itemDeepLink =
+    typeof (r.itemDeepLink ?? r.item_deep_link) === 'string' &&
+    String(r.itemDeepLink ?? r.item_deep_link).trim()
+      ? String(r.itemDeepLink ?? r.item_deep_link).trim()
+      : `?improvements=1&item=${encodeURIComponent(id)}`;
+
+  const githubUrl =
+    typeof (r.githubUrl ?? r.github_url) === 'string' && String(r.githubUrl ?? r.github_url).trim()
+      ? String(r.githubUrl ?? r.github_url).trim()
+      : null;
+  const prNumberRaw = Number(r.prNumber ?? r.pr_number);
+  const prNumber = Number.isFinite(prNumberRaw) && prNumberRaw > 0 ? Math.floor(prNumberRaw) : null;
+  const commitSha =
+    typeof (r.commitSha ?? r.commit_sha) === 'string' && String(r.commitSha ?? r.commit_sha).trim()
+      ? String(r.commitSha ?? r.commit_sha).trim()
+      : null;
+  const repoName =
+    typeof (r.repoName ?? r.repo_name) === 'string' && String(r.repoName ?? r.repo_name).trim()
+      ? String(r.repoName ?? r.repo_name).trim()
+      : null;
+
+  const rawTier =
+    authorIsPublic &&
+    typeof (r.authorTier ?? r.authorTierName ?? r.author_tier_name) === 'string' &&
+    String(r.authorTier ?? r.authorTierName ?? r.author_tier_name).trim()
+      ? String(r.authorTier ?? r.authorTierName ?? r.author_tier_name).trim()
+      : null;
 
   return {
     id,
     kind,
+    category,
     title: String(r.title ?? 'Archive Improvement'),
     summary: String(r.summary ?? r.description ?? ''),
     book,
     chapter,
     verse,
     verseRef: rawVerseRef,
+    manuscript: manuscriptName,
     manuscriptId,
     manuscriptName,
+    wordText,
     campaignId:
       typeof (r.campaignId ?? r.campaign_id) === 'string' &&
       String(r.campaignId ?? r.campaign_id).trim()
@@ -1752,38 +1940,86 @@ function normalizeImprovementFeedItem(raw: unknown): ImprovementFeedItem | null 
     needsSecondWitness,
     deepLink,
     reviewDeepLink,
+    itemDeepLink,
+    githubUrl,
+    prNumber,
+    commitSha,
+    repoName,
     authorName,
     authorIsPublic: Boolean(authorIsPublic && authorName),
-    authorTierName:
-      authorIsPublic &&
-      typeof (r.authorTierName ?? r.author_tier_name) === 'string' &&
-      String(r.authorTierName ?? r.author_tier_name).trim()
-        ? String(r.authorTierName ?? r.author_tier_name).trim()
-        : null,
+    authorTier: rawTier,
+    authorTierName: rawTier,
     likeCount: Math.max(0, Number(r.likeCount ?? r.like_count ?? 0) || 0),
     likedByMe: Boolean(r.likedByMe ?? r.liked_by_me ?? false),
     createdAt: String(r.createdAt ?? r.created_at ?? new Date().toISOString()),
   };
 }
 
+function normalizeFeedFilter(filter: ImprovementFeedFilter): 'all' | 'app' | 'mappings' | 'needs_review' {
+  if (filter === 'product' || filter === 'app') return 'app';
+  if (filter === 'mappings' || filter === 'needs_review') return filter;
+  return 'all';
+}
+
 function filterImprovementItems(
   items: ImprovementFeedItem[],
   filter: ImprovementFeedFilter,
 ): ImprovementFeedItem[] {
-  if (filter === 'needs_review') {
+  const normalized = normalizeFeedFilter(filter);
+  if (normalized === 'needs_review') {
     return items.filter((item) => item.needsSecondWitness);
   }
-  if (filter === 'mappings') {
+  if (normalized === 'mappings') {
     return items.filter(
-      (item) => item.kind === 'mapping_proposed' || item.kind === 'mapping_shipped',
+      (item) =>
+        item.category === 'mapping' ||
+        item.kind === 'mapping_proposed' ||
+        item.kind === 'mapping_shipped',
     );
   }
-  if (filter === 'product') {
+  if (normalized === 'app') {
     return items.filter(
-      (item) => item.kind === 'feedback_shipped' || item.kind === 'app_release',
+      (item) =>
+        item.category === 'app' ||
+        item.kind === 'feedback_shipped' ||
+        item.kind === 'pull_request' ||
+        item.kind === 'app_commit' ||
+        item.kind === 'app_release',
     );
   }
   return items;
+}
+
+function sortImprovementItems(
+  items: ImprovementFeedItem[],
+  sort: ImprovementFeedSort = 'newest',
+): ImprovementFeedItem[] {
+  const copy = [...items];
+  copy.sort((a, b) => {
+    if (sort === 'most_liked') {
+      if (b.likeCount !== a.likeCount) return b.likeCount - a.likeCount;
+    } else if (sort === 'needs_review') {
+      if (a.needsSecondWitness !== b.needsSecondWitness) {
+        return a.needsSecondWitness ? -1 : 1;
+      }
+    }
+    const ta = Date.parse(a.createdAt) || 0;
+    const tb = Date.parse(b.createdAt) || 0;
+    return tb - ta;
+  });
+  return copy;
+}
+
+function ensureHighlightedItemInList(
+  fullPool: ImprovementFeedItem[],
+  sliced: ImprovementFeedItem[],
+  itemId?: string | null,
+): ImprovementFeedItem[] {
+  if (!itemId) return sliced;
+  if (sliced.some((item) => item.id === itemId)) return sliced;
+  const match = fullPool.find((item) => item.id === itemId);
+  if (!match) return sliced;
+  return [match, ...sliced.slice(0, Math.max(0, sliced.length - 1))];
 }
 
 function updateCachedFeedLike(itemId: string, liked: boolean, likeCount: number): void {
@@ -1814,26 +2050,49 @@ function updateCachedFeedLike(itemId: string, liked: boolean, likeCount: number)
 export async function fetchImprovementsFeed(
   filter: ImprovementFeedFilter = 'all',
   limit = 40,
+  options?: { sort?: ImprovementFeedSort; itemId?: string | null },
 ): Promise<ImprovementFeedResponse> {
   const anonUid = getEngagementAnonUid();
+  const normalizedFilter = normalizeFeedFilter(filter);
+  const sort: ImprovementFeedSort = options?.sort ?? 'newest';
+  const itemId = options?.itemId?.trim() || null;
+
+  const params = new URLSearchParams({
+    anonUid,
+    filter: normalizedFilter,
+    sort,
+    limit: String(limit),
+  });
+  if (itemId) {
+    params.set('item', itemId);
+  }
+
   try {
     const raw = await fetchOpsJson<{
       ok?: boolean;
       stats?: Partial<ImprovementFeedStats>;
       nextReviewDeepLink?: string;
+      highlightedItemId?: string | null;
       items?: unknown[];
-    }>(
-      `/api/improvements/feed?anonUid=${encodeURIComponent(anonUid)}&filter=${encodeURIComponent(filter)}&limit=${encodeURIComponent(String(limit))}`,
-    );
+    }>(`/api/improvements/feed?${params.toString()}`);
 
     const items = (Array.isArray(raw.items) ? raw.items : [])
       .map(normalizeImprovementFeedItem)
       .filter((item): item is ImprovementFeedItem => Boolean(item));
 
+    const feedbackShipped = Math.max(0, Number(raw.stats?.feedbackShipped ?? 0) || 0);
+    const pullRequestsShipped = Math.max(0, Number(raw.stats?.pullRequestsShipped ?? 0) || 0);
+    const totalAppChanges = Math.max(
+      0,
+      Number(raw.stats?.totalAppChanges ?? 0) || feedbackShipped + pullRequestsShipped,
+    );
+
     const stats: ImprovementFeedStats = {
       mappingsVerified: Math.max(0, Number(raw.stats?.mappingsVerified ?? 0) || 0),
       mappingsProposed: Math.max(0, Number(raw.stats?.mappingsProposed ?? 0) || 0),
-      feedbackShipped: Math.max(0, Number(raw.stats?.feedbackShipped ?? 0) || 0),
+      feedbackShipped,
+      pullRequestsShipped,
+      totalAppChanges,
       totalLikes: Math.max(0, Number(raw.stats?.totalLikes ?? 0) || 0),
     };
 
@@ -1844,14 +2103,20 @@ export async function fetchImprovementsFeed(
           items.find((i) => i.needsSecondWitness)?.deepLink ??
           '?campaign=community-second-witness';
 
+    const highlightedItemId =
+      typeof raw.highlightedItemId === 'string' && raw.highlightedItemId.trim()
+        ? raw.highlightedItemId.trim()
+        : itemId;
+
     const result: ImprovementFeedResponse = {
       ok: raw.ok !== false,
       stats,
       nextReviewDeepLink,
+      highlightedItemId,
       items,
     };
 
-    if (filter === 'all') {
+    if (normalizedFilter === 'all' && sort === 'newest' && !itemId) {
       safeWriteStorage(IMPROVEMENTS_FEED_CACHE_KEY, JSON.stringify(result));
     }
     return result;
@@ -1861,39 +2126,79 @@ export async function fetchImprovementsFeed(
     if (cachedRaw) {
       try {
         const parsed = JSON.parse(cachedRaw) as ImprovementFeedResponse;
-        const patchedItems = (Array.isArray(parsed.items) ? parsed.items : []).map((item) => {
+        const rawPool = Array.isArray(parsed.items) && parsed.items.length > 0
+          ? parsed.items.map(normalizeImprovementFeedItem).filter((i): i is ImprovementFeedItem => Boolean(i))
+          : FALLBACK_IMPROVEMENT_ITEMS;
+        const patchedItems = rawPool.map((item) => {
           const override = localLikes[item.id];
           return override
             ? { ...item, likedByMe: override.liked, likeCount: override.likeCount }
             : item;
         });
+        const filtered = sortImprovementItems(
+          filterImprovementItems(patchedItems, normalizedFilter),
+          sort,
+        );
+        const finalItems = ensureHighlightedItemInList(
+          filtered,
+          filtered.slice(0, limit),
+          itemId,
+        );
+        const feedbackShipped = Math.max(0, Number(parsed.stats?.feedbackShipped ?? 0) || 0);
+        const pullRequestsShipped = Math.max(0, Number(parsed.stats?.pullRequestsShipped ?? 0) || 0);
+        const totalAppChanges = Math.max(
+          0,
+          Number(parsed.stats?.totalAppChanges ?? 0) || feedbackShipped + pullRequestsShipped,
+        );
         return {
           ok: false,
           offline: true,
-          stats: parsed.stats ?? {
-            mappingsVerified: 0,
-            mappingsProposed: 0,
-            feedbackShipped: 0,
-            totalLikes: 0,
+          stats: {
+            mappingsVerified: Math.max(0, Number(parsed.stats?.mappingsVerified ?? 0) || 0),
+            mappingsProposed: Math.max(0, Number(parsed.stats?.mappingsProposed ?? 0) || 0),
+            feedbackShipped,
+            pullRequestsShipped,
+            totalAppChanges,
+            totalLikes: Math.max(0, Number(parsed.stats?.totalLikes ?? 0) || 0),
           },
           nextReviewDeepLink: parsed.nextReviewDeepLink || '?campaign=community-second-witness',
-          items: filterImprovementItems(patchedItems, filter).slice(0, limit),
+          highlightedItemId: itemId,
+          items: finalItems,
         };
       } catch {
         // Fallback below
       }
     }
+
+    const fallbackPool = FALLBACK_IMPROVEMENT_ITEMS.map((item) => {
+      const override = localLikes[item.id];
+      return override
+        ? { ...item, likedByMe: override.liked, likeCount: override.likeCount }
+        : item;
+    });
+    const filtered = sortImprovementItems(
+      filterImprovementItems(fallbackPool, normalizedFilter),
+      sort,
+    );
+    const finalItems = ensureHighlightedItemInList(
+      filtered,
+      filtered.slice(0, limit),
+      itemId,
+    );
     return {
       ok: false,
       offline: true,
       stats: {
         mappingsVerified: 0,
         mappingsProposed: 0,
-        feedbackShipped: 0,
-        totalLikes: 0,
+        feedbackShipped: 1,
+        pullRequestsShipped: 3,
+        totalAppChanges: fallbackPool.length,
+        totalLikes: fallbackPool.reduce((sum, item) => sum + item.likeCount, 0),
       },
       nextReviewDeepLink: '?campaign=community-second-witness',
-      items: [],
+      highlightedItemId: itemId,
+      items: finalItems,
     };
   }
 }

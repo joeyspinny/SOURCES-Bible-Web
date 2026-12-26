@@ -2,6 +2,8 @@ import { VALID_TRANSLATION_IDS, normalizeTranslationId } from '../data/translati
 
 export type VerseInspectorTab = 'scroll' | 'spix' | 'witnesses';
 
+export type CampaignDeepLinkTab = 'verify' | 'verses' | 'stewards' | 'improvements';
+
 export type SupportedCodexId =
   | 'codex-vaticanus'
   | 'leningrad-codex'
@@ -14,6 +16,9 @@ export interface DeepLinkState {
   storyExampleId?: string;
   game?: string;
   campaign?: string;
+  campaignTab?: CampaignDeepLinkTab;
+  improvements?: boolean;
+  item?: string;
   codex?: SupportedCodexId;
   folio?: string;
   ch?: number;
@@ -34,6 +39,9 @@ export interface BuildDeepLinkParams {
   storyExampleId?: string | null;
   game?: string | null;
   campaign?: string | null;
+  campaignTab?: CampaignDeepLinkTab | null;
+  improvements?: boolean;
+  item?: string | null;
   codex?: SupportedCodexId | null;
   folio?: string | null;
   ch?: number | null;
@@ -56,6 +64,19 @@ function parseCodexParam(raw: string | null): SupportedCodexId | undefined {
     clean === 'codex-vaticanus' ||
     clean === 'leningrad-codex' ||
     clean === 'codex-sinaiticus'
+  ) {
+    return clean;
+  }
+  return undefined;
+}
+
+function parseCampaignTabParam(raw: string | null): CampaignDeepLinkTab | undefined {
+  const clean = raw?.trim().toLowerCase();
+  if (
+    clean === 'verify' ||
+    clean === 'verses' ||
+    clean === 'stewards' ||
+    clean === 'improvements'
   ) {
     return clean;
   }
@@ -96,9 +117,26 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
 
   const commentator = params.get('commentator')?.trim().toLowerCase() || undefined;
 
+  const rawImprovements = params.get('improvements')?.trim().toLowerCase();
+  const rawFeed = params.get('feed')?.trim().toLowerCase();
+  const item = params.get('item')?.trim() || undefined;
+  const parsedCampaignTab = parseCampaignTabParam(params.get('tab'));
+
   const rawGame = params.get('game')?.trim().toLowerCase() || undefined;
   const rawCampaign = params.get('campaign')?.trim().toLowerCase() || undefined;
-  const game = rawGame === 'campaign' || rawCampaign ? 'campaign' : rawGame;
+  const improvements =
+    rawImprovements === '1' ||
+    rawImprovements === 'true' ||
+    rawFeed === '1' ||
+    rawFeed === 'true' ||
+    parsedCampaignTab === 'improvements' ||
+    Boolean(item && !rawBook && !source && !codex);
+
+  const campaignTab: CampaignDeepLinkTab | undefined =
+    parsedCampaignTab ?? (improvements ? 'improvements' : undefined);
+
+  const game =
+    rawGame === 'campaign' || rawCampaign || improvements ? 'campaign' : rawGame;
   const campaign = rawCampaign;
 
   const rawSection = params.get('section')?.trim().toLowerCase();
@@ -114,7 +152,7 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     .split('/')
     .filter(Boolean);
 
-  if (cleanPath.length > 0 && !rawBook && !source && !codex && !section && !game) {
+  if (cleanPath.length > 0 && !rawBook && !source && !codex && !section && !game && !improvements) {
     const first = normalizeBookSlug(cleanPath[0]);
     if (first === 'story') {
       section = 'story';
@@ -144,7 +182,14 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
   }
 
   const hasDeepLink = Boolean(
-    rawBook || source || codex || section === 'story' || section === 'sources' || game === 'campaign',
+    rawBook ||
+      source ||
+      codex ||
+      section === 'story' ||
+      section === 'sources' ||
+      game === 'campaign' ||
+      improvements ||
+      item,
   );
 
   return {
@@ -154,6 +199,9 @@ export function parseDeepLink(search: string, pathname = ''): DeepLinkState {
     storyExampleId,
     game,
     campaign,
+    campaignTab,
+    improvements: improvements || undefined,
+    item,
     codex,
     folio,
     ch,
@@ -187,10 +235,18 @@ export function buildDeepLinkUrl(params: BuildDeepLinkParams): string {
       q.set('folio', params.folio);
     }
   }
-  if (params.game === 'campaign') {
+  if (params.improvements || (params.game === 'campaign' && params.campaignTab === 'improvements')) {
+    q.set('improvements', '1');
+    if (params.item) {
+      q.set('item', params.item);
+    }
+  } else if (params.game === 'campaign') {
     q.set('game', 'campaign');
     if (params.campaign) {
       q.set('campaign', params.campaign);
+    }
+    if (params.campaignTab && params.campaignTab !== 'verify') {
+      q.set('tab', params.campaignTab);
     }
   } else if (params.book) {
     q.set('book', params.book);

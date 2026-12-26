@@ -596,6 +596,10 @@
   border: 1px solid var(--eh-rule);
 }
 
+.eh-tabs--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .eh-tab-btn {
   min-width: 0;
   min-height: 36px;
@@ -1466,6 +1470,20 @@
   gap: 8px;
 }
 
+.eh-empty-state--compact {
+  padding: 18px 14px;
+  gap: 5px;
+}
+
+.eh-empty-state--compact .eh-empty-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.eh-empty-state--compact .eh-empty-title {
+  font-size: 1.06rem;
+}
+
 .eh-empty-icon {
   width: 44px;
   height: 44px;
@@ -1491,6 +1509,56 @@
   font-size: 0.82rem;
   line-height: 1.48;
   color: var(--eh-ink-sec);
+}
+
+.eh-notif-section-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eh-subtle-btn--compact {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.75rem;
+}
+
+.eh-improvements-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(184, 134, 40, 0.42);
+  background: linear-gradient(180deg, #fdf9ef 0%, #f6ebd1 100%);
+  color: #6b4712;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 100ms ease;
+}
+
+.eh-improvements-link-btn:hover {
+  border-color: var(--eh-gold);
+  background: linear-gradient(180deg, #fffcf4 0%, #f9efd8 100%);
+}
+
+.eh-improvements-link-btn:active {
+  transform: scale(0.99);
+}
+
+.eh-improvements-link-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.eh-replay-intro-link {
+  align-self: flex-start;
+  margin-top: 2px;
 }
 
 /* ==========================================================================
@@ -1844,15 +1912,17 @@
   .eh-tab-btn,
   .eh-primary-btn,
   .eh-subtle-btn,
+  .eh-improvements-link-btn,
   .eh-feed-like-btn,
   .eh-feed-review-btn,
   .eh-feed-inspect-btn {
     min-height: 44px;
   }
 
+  .eh-subtle-btn.eh-subtle-btn--compact,
   .eh-feed-filter-btn,
   .eh-feed-nudge-btn {
-    min-height: 38px;
+    min-height: 36px;
   }
 
   .eh-magic-input-row {

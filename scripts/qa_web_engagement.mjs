@@ -358,12 +358,35 @@ function createOpsMockState() {
       mappingsVerified: 142,
       mappingsProposed: 9,
       feedbackShipped: 18,
+      pullRequestsShipped: 4,
+      totalAppChanges: 22,
       totalLikes: 40,
     },
     feedItems: [
       {
+        id: 'commit:web:8ba40a6',
+        kind: 'app_commit',
+        category: 'app',
+        title: 'Fix English/Spanish language persistence & Brave browser intro toggle',
+        summary: 'Persists EN/ES language selections cleanly across sessions and fixes the intro overlay toggle in Brave.',
+        needsSecondWitness: false,
+        deepLink: null,
+        reviewDeepLink: null,
+        itemDeepLink: '?improvements=1&item=commit%3Aweb%3A8ba40a6',
+        githubUrl: 'https://github.com/joeyspinny/SOURCES-Bible-Web/commit/8ba40a6',
+        prNumber: null,
+        commitSha: '8ba40a6',
+        repoName: 'Web',
+        authorName: 'SOURCES Team',
+        authorIsPublic: true,
+        likeCount: 6,
+        likedByMe: false,
+        createdAt: new Date(now - 10 * 60 * 1000).toISOString(),
+      },
+      {
         id: 'val:matt-1-1-biblos',
         kind: 'mapping_proposed',
+        category: 'mapping',
         title: 'Matthew 1:1 — ΒΙΒΛΟΣ',
         summary: 'Tightened upper ascender bounds on Codex Vaticanus p.1235; awaiting 2nd witness confirmation.',
         book: 'Matthew',
@@ -372,10 +395,16 @@ function createOpsMockState() {
         verseRef: 'Matthew 1:1',
         manuscriptId: 'codex-vaticanus',
         manuscriptName: 'Codex Vaticanus',
+        wordText: 'ΒΙΒΛΟΣ',
         campaignId: 'community-second-witness',
         needsSecondWitness: true,
         deepLink: '?book=matthew&chapter=1&verse=1&ms=codex-vaticanus&wi=0&review=1',
         reviewDeepLink: '?book=matthew&chapter=1&verse=1&ms=codex-vaticanus&wi=0&review=1',
+        itemDeepLink: '?improvements=1&item=val%3Amatt-1-1-biblos',
+        githubUrl: null,
+        prNumber: null,
+        commitSha: null,
+        repoName: null,
         authorName: 'Elena Vance',
         authorIsPublic: true,
         likeCount: 4,
@@ -383,8 +412,29 @@ function createOpsMockState() {
         createdAt: new Date(now - 18 * 60 * 1000).toISOString(),
       },
       {
+        id: 'pr:web:15',
+        kind: 'pull_request',
+        category: 'app',
+        title: 'PR #15: Client TTL cache, request dedup, and bounded polling',
+        summary: 'Deduplicates overlapping manuscript and campaign fetches with a client TTL cache and bounded polling.',
+        needsSecondWitness: false,
+        deepLink: null,
+        reviewDeepLink: null,
+        itemDeepLink: '?improvements=1&item=pr%3Aweb%3A15',
+        githubUrl: 'https://github.com/joeyspinny/SOURCES-Bible-Web/pull/15',
+        prNumber: 15,
+        commitSha: null,
+        repoName: 'Web',
+        authorName: 'SOURCES Team',
+        authorIsPublic: true,
+        likeCount: 15,
+        likedByMe: false,
+        createdAt: new Date(now - 45 * 60 * 1000).toISOString(),
+      },
+      {
         id: 'fix:john-1-14-logos',
         kind: 'mapping_shipped',
+        category: 'mapping',
         title: 'John 1:14 — ΛΟΓΟΣ',
         summary: 'Second witness confirmed ink margin alignment on Codex Sinaiticus folio 48v.',
         book: 'John',
@@ -393,10 +443,16 @@ function createOpsMockState() {
         verseRef: 'John 1:14',
         manuscriptId: 'codex-sinaiticus',
         manuscriptName: 'Codex Sinaiticus',
+        wordText: 'ΛΟΓΟΣ',
         campaignId: null,
         needsSecondWitness: false,
         deepLink: '?book=john&chapter=1&verse=14',
         reviewDeepLink: null,
+        itemDeepLink: '?improvements=1&item=fix%3Ajohn-1-14-logos',
+        githubUrl: null,
+        prNumber: null,
+        commitSha: null,
+        repoName: null,
         authorName: 'Hidden Scholar',
         authorIsPublic: false,
         likeCount: 7,
@@ -404,8 +460,29 @@ function createOpsMockState() {
         createdAt: new Date(now - 75 * 60 * 1000).toISOString(),
       },
       {
+        id: 'pr:web:13',
+        kind: 'pull_request',
+        category: 'app',
+        title: 'PR #13: Spanish translations + EN/ES language switcher',
+        summary: 'Adds full Spanish localization across the reader, manuscript catalog, and validation workspace.',
+        needsSecondWitness: false,
+        deepLink: null,
+        reviewDeepLink: null,
+        itemDeepLink: '?improvements=1&item=pr%3Aweb%3A13',
+        githubUrl: 'https://github.com/joeyspinny/SOURCES-Bible-Web/pull/13',
+        prNumber: 13,
+        commitSha: null,
+        repoName: 'Web',
+        authorName: 'SOURCES Team',
+        authorIsPublic: true,
+        likeCount: 12,
+        likedByMe: false,
+        createdAt: new Date(now - 5 * 60 * 60 * 1000).toISOString(),
+      },
+      {
         id: 'fb:codex-nav-1',
         kind: 'feedback_shipped',
+        category: 'app',
         title: 'Keyboard arrow folio navigation + inline Strong’s chips',
         summary: 'Community suggestion shipped in the Continuous Codex Reader for faster Greek & Hebrew leaf review.',
         manuscriptId: 'codex-vaticanus',
@@ -413,25 +490,16 @@ function createOpsMockState() {
         needsSecondWitness: false,
         deepLink: '?codex=codex-vaticanus&folio=p.1235',
         reviewDeepLink: null,
+        itemDeepLink: '?improvements=1&item=fb%3Acodex-nav-1',
+        githubUrl: null,
+        prNumber: null,
+        commitSha: null,
+        repoName: 'Web',
         authorName: null,
         authorIsPublic: false,
         likeCount: 11,
         likedByMe: false,
-        createdAt: new Date(now - 5 * 60 * 60 * 1000).toISOString(),
-      },
-      {
-        id: 'rel:codex-continuous-reader',
-        kind: 'app_release',
-        title: 'Continuous Codex Reader & 8-Handle Precision Crop',
-        summary: 'Zoomed manuscript reading across Vaticanus, Sinaiticus, and Leningrad with live word-box overlays.',
-        needsSecondWitness: false,
-        deepLink: '?codex=codex-vaticanus',
-        reviewDeepLink: null,
-        authorName: 'SOURCES Team',
-        authorIsPublic: true,
-        likeCount: 18,
-        likedByMe: false,
-        createdAt: new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+        createdAt: new Date(now - 9 * 60 * 60 * 1000).toISOString(),
       },
     ],
     recordedRequests: {
@@ -679,20 +747,50 @@ async function installOpsMockRoutes(page, mock) {
     }
 
     if (pathname === '/api/improvements/feed' && method === 'GET') {
-      const filter = url.searchParams.get('filter') || 'all';
+      const rawFilter = url.searchParams.get('filter') || 'all';
+      const filter = rawFilter === 'product' ? 'app' : rawFilter;
+      const sort = url.searchParams.get('sort') || 'newest';
+      const itemId = url.searchParams.get('item') || null;
       const limit = Math.max(1, Number(url.searchParams.get('limit') || 40) || 40);
-      let items = mock.state.feedItems;
+      let items = [...mock.state.feedItems];
       if (filter === 'needs_review') {
         items = items.filter((item) => item.needsSecondWitness);
       } else if (filter === 'mappings') {
         items = items.filter(
-          (item) => item.kind === 'mapping_proposed' || item.kind === 'mapping_shipped',
+          (item) =>
+            item.category === 'mapping' ||
+            item.kind === 'mapping_proposed' ||
+            item.kind === 'mapping_shipped',
         );
-      } else if (filter === 'product') {
+      } else if (filter === 'app') {
         items = items.filter(
-          (item) => item.kind === 'feedback_shipped' || item.kind === 'app_release',
+          (item) =>
+            item.category === 'app' ||
+            item.kind === 'feedback_shipped' ||
+            item.kind === 'pull_request' ||
+            item.kind === 'app_commit' ||
+            item.kind === 'app_release',
         );
       }
+
+      items.sort((a, b) => {
+        if (sort === 'most_liked' && b.likeCount !== a.likeCount) {
+          return b.likeCount - a.likeCount;
+        }
+        if (sort === 'needs_review' && a.needsSecondWitness !== b.needsSecondWitness) {
+          return a.needsSecondWitness ? -1 : 1;
+        }
+        return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      });
+
+      let sliced = items.slice(0, limit);
+      if (itemId && !sliced.some((i) => i.id === itemId)) {
+        const pinned = mock.state.feedItems.find((i) => i.id === itemId);
+        if (pinned) {
+          sliced = [pinned, ...sliced.slice(0, Math.max(0, limit - 1))];
+        }
+      }
+
       const nextReviewItem = mock.state.feedItems.find((i) => i.needsSecondWitness);
       return sendJson(200, {
         ok: true,
@@ -701,7 +799,8 @@ async function installOpsMockRoutes(page, mock) {
           nextReviewItem?.reviewDeepLink ||
           nextReviewItem?.deepLink ||
           '?campaign=community-second-witness',
-        items: items.slice(0, limit),
+        highlightedItemId: itemId,
+        items: sliced,
       });
     }
 
@@ -971,25 +1070,28 @@ async function measureHeaderGeometry(page) {
     const controlsEl = document.querySelector('.header-controls');
     const searchEl = document.querySelector('[data-testid="unified-search-container"]');
     const langEl = document.querySelector('[data-testid="lang-switcher"]');
+    const feedbackEl = document.querySelector('[data-testid="header-feedback-btn"]');
     const pillEl = document.querySelector('[data-testid="web-profile-pill"]');
-    const bellEl = document.querySelector('[data-testid="web-notifications-bell"]');
-    const badgeEl = document.querySelector('[data-testid="web-notifications-badge"]');
+    const unreadBadgeEl = document.querySelector('[data-testid="profile-unread-badge"]');
 
     return {
       innerWidth: window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
       overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+      introCount: document.querySelectorAll('[data-testid="header-intro-btn"]').length,
+      bellCount: document.querySelectorAll('[data-testid="web-notifications-bell"]').length,
       header: rectOf(headerEl),
       brand: rectOf(brandEl),
       nav: rectOf(navEl),
       controls: rectOf(controlsEl),
       search: rectOf(searchEl),
       lang: rectOf(langEl),
+      feedbackBtn: rectOf(feedbackEl),
       profilePill: rectOf(pillEl),
-      bellBtn: rectOf(bellEl),
-      bellBadge: rectOf(badgeEl),
+      unreadBadge: rectOf(unreadBadgeEl),
+      feedbackBtnText: feedbackEl?.textContent?.trim() || '',
       profilePillText: pillEl?.textContent?.trim() || '',
-      bellBadgeText: badgeEl?.textContent?.trim() || '',
+      unreadBadgeText: unreadBadgeEl?.textContent?.trim() || '',
     };
   });
 }
@@ -1024,9 +1126,9 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     logStep('goto /');
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForSelector('.app-header', { state: 'visible', timeout: 90000 });
+    await page.waitForSelector('[data-testid="header-feedback-btn"]', { state: 'visible', timeout: 90000 });
     await page.waitForSelector('[data-testid="web-profile-pill"]', { state: 'visible', timeout: 90000 });
-    await page.waitForSelector('[data-testid="web-notifications-bell"]', { state: 'visible', timeout: 90000 });
-    await page.waitForSelector('[data-testid="web-notifications-badge"]', { state: 'visible', timeout: 90000 });
+    await page.waitForSelector('[data-testid="profile-unread-badge"]', { state: 'visible', timeout: 90000 });
     await page.waitForTimeout(300);
 
     const launchPromptCount = await page.locator('[data-testid="optional-login-prompt"]').count();
@@ -1046,9 +1148,21 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     const hdr = await measureHeaderGeometry(page);
     const headerIssues = [];
     if (hdr.overflowX > 0) headerIssues.push(`overflowX=${hdr.overflowX}px`);
+    if (hdr.introCount !== 0) headerIssues.push(`header-intro-btn should be removed, found ${hdr.introCount}`);
+    if (hdr.bellCount !== 0) headerIssues.push(`web-notifications-bell should be removed, found ${hdr.bellCount}`);
     if (!hdr.header) headerIssues.push('header missing');
     else if (vp.isDesktop && hdr.header.height > 80) {
       headerIssues.push(`desktop header height=${hdr.header.height}px > 80px`);
+    }
+    if (!hdr.feedbackBtn) {
+      headerIssues.push('header-feedback-btn not visible');
+    } else {
+      if (hdr.feedbackBtn.left < 0 || hdr.feedbackBtn.right > vp.vw) {
+        headerIssues.push(`header-feedback-btn clipped horizontally (${hdr.feedbackBtn.left}..${hdr.feedbackBtn.right} vs 0..${vp.vw})`);
+      }
+      if (hdr.header && hdr.feedbackBtn.bottom > hdr.header.bottom + 2) {
+        headerIssues.push(`header-feedback-btn overflows header bottom`);
+      }
     }
     if (!hdr.profilePill) {
       headerIssues.push('web-profile-pill not visible');
@@ -1060,18 +1174,8 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
         headerIssues.push(`web-profile-pill overflows header bottom`);
       }
     }
-    if (!hdr.bellBtn) {
-      headerIssues.push('web-notifications-bell not visible');
-    } else {
-      if (hdr.bellBtn.left < 0 || hdr.bellBtn.right > vp.vw) {
-        headerIssues.push(`web-notifications-bell clipped horizontally (${hdr.bellBtn.left}..${hdr.bellBtn.right} vs 0..${vp.vw})`);
-      }
-      if (hdr.header && hdr.bellBtn.bottom > hdr.header.bottom + 2) {
-        headerIssues.push(`web-notifications-bell overflows header bottom`);
-      }
-    }
-    if (hdr.profilePill && hdr.bellBtn && rectsOverlap(hdr.profilePill, hdr.bellBtn, 1)) {
-      headerIssues.push('web-profile-pill overlaps web-notifications-bell');
+    if (hdr.profilePill && hdr.feedbackBtn && rectsOverlap(hdr.profilePill, hdr.feedbackBtn, 1)) {
+      headerIssues.push('web-profile-pill overlaps header-feedback-btn');
     }
     if (hdr.profilePill && hdr.lang && rectsOverlap(hdr.profilePill, hdr.lang, 1)) {
       headerIssues.push('web-profile-pill overlaps lang-switcher');
@@ -1085,21 +1189,21 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     if (vp.isDesktop && hdr.nav && hdr.controls && rectsOverlap(hdr.nav, hdr.controls, 1)) {
       headerIssues.push('view-switcher overlaps header-controls');
     }
-    if (!hdr.bellBadge || hdr.bellBadgeText !== '2') {
-      headerIssues.push(`expected unread bell badge "2", got "${hdr.bellBadgeText}"`);
+    if (!hdr.unreadBadge || hdr.unreadBadgeText !== '2') {
+      headerIssues.push(`expected profile unread badge "2", got "${hdr.unreadBadgeText}"`);
     }
 
     recordCheck(
       'header_slop_audit',
       headerIssues.length === 0,
       headerIssues.length === 0
-        ? `headerH=${hdr.header?.height}px overflowX=${hdr.overflowX}px pill="${hdr.profilePillText}" badge="${hdr.bellBadgeText}"`
+        ? `headerH=${hdr.header?.height}px overflowX=${hdr.overflowX}px feedback="${hdr.feedbackBtnText}" pill="${hdr.profilePillText}" badge="${hdr.unreadBadgeText}"`
         : headerIssues.join('; '),
     );
 
     if (screenshotsDir && vp.vw === 1440) {
       logStep('screenshot header');
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-header-1440.png') });
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-new-header-1440.png') });
     }
 
     // 2. Unified Search + Reading Scripture (Zero Login Wall)
@@ -1164,11 +1268,11 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       `promptCount=${codexCheck.promptCount} wordBoxCount=${codexCheck.wordBoxCount} overflowX=${codexCheck.overflowX}px`,
     );
 
-    // Return home for First-Time-Only Optional Login Prompt, Profile Drawer, and Notifications Drawer
-    logStep('return home for feedback/drawers');
+    // Return home for First-Time-Only Optional Login Prompt and Consolidated Profile + Notifications Drawer
+    logStep('return home for feedback/profile');
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await page.waitForSelector('[data-testid="feedback-open-btn"]', { state: 'visible', timeout: 90000 });
-    await page.waitForSelector('[data-testid="web-notifications-badge"]', { state: 'visible', timeout: 90000 });
+    await page.waitForSelector('[data-testid="header-feedback-btn"]', { state: 'visible', timeout: 90000 });
+    await page.waitForSelector('[data-testid="profile-unread-badge"]', { state: 'visible', timeout: 90000 });
     const tableBtn = page.locator('[data-testid="explore-mode-table"]');
     if (await tableBtn.isVisible().catch(() => false)) {
       await tableBtn.click({ timeout: 60000 });
@@ -1176,9 +1280,9 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     }
     await page.waitForTimeout(200);
 
-    // 4. First-Time-Only Optional Login Prompt
-    logStep('first feedback click');
-    await page.locator('[data-testid="feedback-open-btn"]').click();
+    // 4. First-Time-Only Optional Login Prompt via header-feedback-btn
+    logStep('first header-feedback-btn click');
+    await page.locator('[data-testid="header-feedback-btn"]').click();
     await page.waitForSelector('[data-testid="optional-login-prompt"]', { state: 'visible', timeout: 10000 });
     await waitForSettledAnimation(page, '[data-testid="optional-login-prompt"]');
 
@@ -1221,10 +1325,6 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       JSON.stringify(modalAudit),
     );
 
-    if (screenshotsDir && vp.vw === 1440) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-optional-login-1440.png') });
-    }
-
     // Click "Continue without signing in" -> dismisses modal AND immediately opens Feedback Composer
     logStep('continue guest -> feedback');
     await page.locator('[data-testid="auth-continue-guest-btn"]').click();
@@ -1240,11 +1340,11 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     // Close Feedback Composer
     await page.locator('button[aria-label="Close feedback studio"]').click();
     await page.waitForSelector('[data-testid="feedback-text-input"]', { state: 'detached', timeout: 25000 });
-    await page.waitForSelector('[data-testid="feedback-open-btn"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="header-feedback-btn"]', { state: 'visible', timeout: 25000 });
 
-    // Click Feedback a 2nd time -> MUST NOT show OptionalLoginPrompt again
-    logStep('second feedback click');
-    await page.locator('[data-testid="feedback-open-btn"]').click();
+    // Click header-feedback-btn a 2nd time -> MUST NOT show OptionalLoginPrompt again
+    logStep('second header-feedback-btn click');
+    await page.locator('[data-testid="header-feedback-btn"]').click();
     await page.waitForSelector('[data-testid="feedback-text-input"]', { state: 'visible', timeout: 25000 });
     const secondPromptCount = await page.locator('[data-testid="optional-login-prompt"]').count();
 
@@ -1257,26 +1357,44 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     await page.locator('button[aria-label="Close feedback studio"]').click();
     await page.waitForSelector('[data-testid="feedback-text-input"]', { state: 'detached', timeout: 25000 });
 
-    // 5. Engagement Profile Drawer (Journey & Leaderboard tabs)
-    logStep('profile drawer');
+    // 5. Consolidated Engagement Profile Drawer (Explorer/Tier bar + Embedded Notifications + Leaderboard)
+    logStep('profile drawer with embedded notifications');
     await page.locator('[data-testid="web-profile-pill"]').click();
     await page.waitForSelector('[data-testid="engagement-profile-drawer"]', { state: 'visible', timeout: 10000 });
+    await page.waitForSelector('[data-testid="profile-notifications-section"]', { state: 'visible', timeout: 10000 });
+    await page.waitForSelector('[data-testid="notification-item-notif-mapping-accepted-1"]', {
+      state: 'visible',
+      timeout: 10000,
+    });
+    await page.waitForSelector('[data-testid="notification-item-notif-feedback-acted-1"]', {
+      state: 'visible',
+      timeout: 10000,
+    });
     await waitForSettledAnimation(page, '[data-testid="engagement-profile-drawer"]');
 
-    const journeyAudit = await page.evaluate(() => {
+    const profileNotifAudit = await page.evaluate(() => {
       const drawer = document.querySelector('[data-testid="engagement-profile-drawer"] .eh-drawer');
       const rect = drawer?.getBoundingClientRect();
+      const text = drawer?.textContent || '';
       const ladderText = drawer?.querySelector('.eh-ladder-list')?.textContent || '';
       const requiredTiers = ['Explorer', 'Witness', 'Scribe', 'Steward', 'Co-Creator'];
       const missingTiers = requiredTiers.filter((t) => !ladderText.includes(t));
       const checklistItems = drawer?.querySelectorAll('.eh-checklist .eh-check-item').length || 0;
       const journeyTabSelected =
         drawer?.querySelector('[data-testid="engagement-tab-journey"]')?.getAttribute('aria-selected') === 'true';
+      const notifSection = drawer?.querySelector('[data-testid="profile-notifications-section"]');
+      const notifText = notifSection?.textContent || '';
 
       return {
         journeyTabSelected,
+        hasTierChip: /Tier\s+3\s*·\s*Scribe/i.test(text),
         missingTiers,
         checklistItems,
+        hasNotificationsSection: Boolean(notifSection),
+        hasMappingAcceptedXp: /\+50\s*XP/i.test(notifText),
+        hasFeedbackActedOnCoCreator: /\+100\s*XP/i.test(notifText) && /Co-Creator/i.test(notifText),
+        unreadCardCount: notifSection?.querySelectorAll('.eh-notif-card.is-unread').length || 0,
+        hasOpenImprovementsBtn: Boolean(drawer?.querySelector('[data-testid="profile-open-improvements-btn"]')),
         overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
         fitsViewport: Boolean(
           rect &&
@@ -1288,22 +1406,37 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       };
     });
 
-    recordCheck(
-      'engagement_drawer_journey_tab',
-      journeyAudit.journeyTabSelected &&
-        journeyAudit.missingTiers.length === 0 &&
-        journeyAudit.checklistItems >= 6 &&
-        journeyAudit.overflowX === 0 &&
-        journeyAudit.fitsViewport,
-      JSON.stringify(journeyAudit),
-    );
-
     if (screenshotsDir && vp.vw === 1440) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-journey-drawer-1440.png') });
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-profile-notifs-1440.png') });
     }
     if (screenshotsDir && vp.vw === 375) {
       await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-mobile-375.png') });
     }
+
+    await page.locator('[data-testid="notifications-mark-all-read"]').click();
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('[data-testid="profile-unread-badge"]').length === 0 &&
+        document.querySelectorAll('.eh-notif-card.is-unread').length === 0,
+      { timeout: 10000 },
+    );
+
+    recordCheck(
+      'profile_drawer_tier_and_embedded_notifications',
+      profileNotifAudit.journeyTabSelected &&
+        profileNotifAudit.hasTierChip &&
+        profileNotifAudit.missingTiers.length === 0 &&
+        profileNotifAudit.checklistItems >= 6 &&
+        profileNotifAudit.hasNotificationsSection &&
+        profileNotifAudit.hasMappingAcceptedXp &&
+        profileNotifAudit.hasFeedbackActedOnCoCreator &&
+        profileNotifAudit.unreadCardCount === 2 &&
+        profileNotifAudit.hasOpenImprovementsBtn &&
+        profileNotifAudit.overflowX === 0 &&
+        profileNotifAudit.fitsViewport &&
+        mock.state.recordedRequests.markAllReadCalls >= 1,
+      JSON.stringify(profileNotifAudit),
+    );
 
     // Switch to Leaderboard tab
     logStep('leaderboard tab');
@@ -1364,13 +1497,6 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
         ),
       };
     });
-
-    if (screenshotsDir && vp.vw === 1440) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-leaderboard-drawer-1440.png') });
-    }
-    if (screenshotsDir && vp.vw === 375) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-leaderboard-mobile-375.png') });
-    }
 
     await page.locator('[data-testid="leaderboard-optin-toggle"]').click();
     await page.waitForFunction(
@@ -1438,113 +1564,6 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       }),
     );
 
-    // Switch to Feed tab (Shipped Improvements Feed)
-    logStep('feed tab');
-    await page.locator('[data-testid="engagement-tab-feed"]').click();
-    await page.waitForSelector('[data-testid="improvements-feed-panel"]', { state: 'visible', timeout: 10000 });
-    await page.waitForSelector('[data-testid="feed-item-card"]', { state: 'visible', timeout: 10000 });
-    await waitForSettledAnimation(page, '[data-testid="engagement-profile-drawer"]');
-
-    const feedInitialAudit = await page.evaluate(() => {
-      const panel = document.querySelector('[data-testid="improvements-feed-panel"]');
-      const drawer = document.querySelector('[data-testid="engagement-profile-drawer"] .eh-drawer');
-      const rect = drawer?.getBoundingClientRect();
-      const cards = Array.from(panel?.querySelectorAll('[data-testid="feed-item-card"]') || []);
-      const panelText = panel?.textContent || '';
-      const verifiedStat = panel?.querySelector('[data-testid="feed-stat-verified"]')?.textContent?.trim();
-      const proposedStat = panel?.querySelector('[data-testid="feed-stat-proposed"]')?.textContent?.trim();
-      const shippedStat = panel?.querySelector('[data-testid="feed-stat-shipped"]')?.textContent?.trim();
-
-      return {
-        cardCount: cards.length,
-        verifiedStat,
-        proposedStat,
-        shippedStat,
-        hasPublicAuthor: panelText.includes('Elena Vance'),
-        hasCommunityFallback: panelText.includes('Community Contributor'),
-        leaksPrivateName: panelText.includes('Hidden Scholar'),
-        overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
-        fitsViewport: Boolean(
-          rect &&
-            rect.left >= -1 &&
-            rect.right <= window.innerWidth + 1 &&
-            rect.top >= -1 &&
-            rect.bottom <= window.innerHeight + 1,
-        ),
-      };
-    });
-
-    // Test filter pills: 2nd Witness -> Product -> All
-    await page.locator('[data-testid="feed-filter-needs_review"]').click();
-    await page.waitForFunction(
-      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 1,
-      { timeout: 8000 },
-    );
-    const needsReviewCount = await page.locator('[data-testid="feed-item-card"]').count();
-
-    await page.locator('[data-testid="feed-filter-product"]').click();
-    await page.waitForFunction(
-      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 2,
-      { timeout: 8000 },
-    );
-    const productCount = await page.locator('[data-testid="feed-item-card"]').count();
-
-    await page.locator('[data-testid="feed-filter-all"]').click();
-    await page.waitForFunction(
-      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 4,
-      { timeout: 8000 },
-    );
-
-    // Like first card -> verify count toggles & feed-like-review-nudge appears
-    const firstLikeBtn = page.locator('[data-testid="feed-item-card"]').first().locator('[data-testid="feed-like-btn"]');
-    const likeBeforeText = (await firstLikeBtn.textContent()) || '';
-    await firstLikeBtn.click();
-    await page.waitForSelector('[data-testid="feed-like-review-nudge"]', { state: 'visible', timeout: 8000 });
-    const likeAfterPressed = await firstLikeBtn.getAttribute('aria-pressed');
-    const likeAfterText = (await firstLikeBtn.textContent()) || '';
-    const nudgeText = (await page.locator('[data-testid="feed-like-review-nudge"]').textContent()) || '';
-
-    if (screenshotsDir && vp.vw === 1440) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-feed-1440.png') });
-    }
-    if (screenshotsDir && vp.vw === 375) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-feed-mobile-375.png') });
-    }
-
-    const feedPostLikeOverflowX = await page.evaluate(() =>
-      Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
-    );
-
-    recordCheck(
-      'engagement_drawer_feed_tab_like_and_privacy',
-      feedInitialAudit.cardCount === 4 &&
-        feedInitialAudit.verifiedStat === '142' &&
-        feedInitialAudit.proposedStat === '9' &&
-        feedInitialAudit.shippedStat === '18' &&
-        feedInitialAudit.hasPublicAuthor &&
-        feedInitialAudit.hasCommunityFallback &&
-        !feedInitialAudit.leaksPrivateName &&
-        feedInitialAudit.overflowX === 0 &&
-        feedPostLikeOverflowX === 0 &&
-        feedInitialAudit.fitsViewport &&
-        needsReviewCount === 1 &&
-        productCount === 2 &&
-        likeAfterPressed === 'true' &&
-        likeBeforeText.includes('4') &&
-        likeAfterText.includes('5') &&
-        /2nd-witness review/i.test(nudgeText) &&
-        mock.state.recordedRequests.feedLikes.length >= 1,
-      JSON.stringify({
-        feedInitialAudit,
-        needsReviewCount,
-        productCount,
-        likeAfterPressed,
-        likeBeforeText: likeBeforeText.trim(),
-        likeAfterText: likeAfterText.trim(),
-        feedPostLikeOverflowX,
-      }),
-    );
-
     // Escape closes Engagement Profile Drawer cleanly
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-testid="engagement-profile-drawer"]', {
@@ -1553,87 +1572,188 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
     });
     recordCheck('engagement_drawer_escape_close', true, 'Escape dismissed engagement-profile-drawer');
 
-    // 6. Notifications Drawer
-    logStep('notifications drawer');
-    await page.locator('[data-testid="web-notifications-bell"]').click();
-    await page.waitForSelector('[data-testid="notifications-drawer"]', { state: 'visible', timeout: 10000 });
-    await page.waitForSelector('[data-testid="notification-item-notif-mapping-accepted-1"]', {
-      state: 'visible',
-      timeout: 10000,
+    // 6. ?improvements=1&item=commit:web:8ba40a6 Deep Link -> Opens CampaignHub directly on App Improvements tab
+    logStep('?improvements=1&item=commit:web:8ba40a6 deep link');
+    await page.goto(`${baseUrl}/?improvements=1&item=commit:web:8ba40a6`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 90000,
     });
-    await page.waitForSelector('[data-testid="notification-item-notif-feedback-acted-1"]', {
+    await page.waitForSelector('[data-testid="campaign-hub"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="ch-tab-improvements"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="improvements-feed-panel"]', { state: 'visible', timeout: 25000 });
+    await page.waitForSelector('[data-testid="feed-item-card"][data-item-id="commit:web:8ba40a6"]', {
       state: 'visible',
-      timeout: 10000,
+      timeout: 25000,
     });
-    await waitForSettledAnimation(page, '[data-testid="notifications-drawer"]');
+    await page.waitForTimeout(350);
 
-    const notifAudit = await page.evaluate(() => {
-      const drawer = document.querySelector('[data-testid="notifications-drawer"] .eh-drawer');
-      const rect = drawer?.getBoundingClientRect();
-      const text = drawer?.textContent || '';
+    const improvementsAudit = await page.evaluate(() => {
+      const tabs = Array.from(document.querySelectorAll('[data-testid="ch-tabs"] .ch-tab-btn'));
+      const tabIds = tabs.map((el) => el.getAttribute('data-testid'));
+      const stewardsIdx = tabIds.indexOf('ch-tab-stewards');
+      const impIdx = tabIds.indexOf('ch-tab-improvements');
+      const impTabActive = document
+        .querySelector('[data-testid="ch-tab-improvements"]')
+        ?.classList.contains('is-active');
+
+      const panel = document.querySelector('[data-testid="improvements-feed-panel"]');
+      const panelText = panel?.textContent || '';
+      const highlightedCard = document.querySelector(
+        '[data-testid="feed-item-card"][data-item-id="commit:web:8ba40a6"]',
+      );
+      const githubHref =
+        highlightedCard?.querySelector('[data-testid="feed-github-link"]')?.getAttribute('href') || '';
+      const hasLinkedBadge = Boolean(
+        highlightedCard?.querySelector('[data-testid="feed-linked-badge"]'),
+      );
+      const hasCopyBtn = Boolean(
+        highlightedCard?.querySelector('[data-testid="feed-copy-link-btn"]'),
+      );
+
       return {
-        hasMappingAcceptedXp: /\+50\s*XP/i.test(text),
-        hasFeedbackActedOnCoCreator: /\+100\s*XP/i.test(text) && /Co-Creator/i.test(text),
-        unreadCardCount: drawer?.querySelectorAll('.eh-notif-card.is-unread').length || 0,
+        isNextToStewards: stewardsIdx >= 0 && impIdx === stewardsIdx + 1,
+        impTabActive: Boolean(impTabActive),
+        cardCount: panel?.querySelectorAll('[data-testid="feed-item-card"]').length || 0,
+        verifiedStat: panel?.querySelector('[data-testid="feed-stat-verified"]')?.textContent?.trim(),
+        proposedStat: panel?.querySelector('[data-testid="feed-stat-proposed"]')?.textContent?.trim(),
+        shippedStat: panel?.querySelector('[data-testid="feed-stat-shipped"]')?.textContent?.trim(),
+        isHighlightedClass: Boolean(highlightedCard?.classList.contains('is-highlighted')),
+        hasLinkedBadge,
+        hasCopyBtn,
+        githubHref,
+        hasPublicAuthor: panelText.includes('Elena Vance'),
+        hasCommunityFallback: panelText.includes('Community Contributor'),
+        leaksPrivateName: panelText.includes('Hidden Scholar'),
         overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
-        fitsViewport: Boolean(
-          rect &&
-            rect.left >= -1 &&
-            rect.right <= window.innerWidth + 1 &&
-            rect.top >= -1 &&
-            rect.bottom <= window.innerHeight + 1,
-        ),
       };
     });
 
     if (screenshotsDir && vp.vw === 1440) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-notifications-1440.png') });
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-campaign-improvements-1440.png') });
+    }
+    if (screenshotsDir && vp.vw === 375) {
+      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-campaign-improvements-375.png') });
     }
 
-    await page.locator('[data-testid="notifications-mark-all-read"]').click();
+    // Test Copy Link button on highlighted item
+    const copyBtn = page
+      .locator('[data-testid="feed-item-card"][data-item-id="commit:web:8ba40a6"] [data-testid="feed-copy-link-btn"]');
+    await copyBtn.click();
     await page.waitForFunction(
       () =>
-        document.querySelectorAll('[data-testid="web-notifications-badge"]').length === 0 &&
-        document.querySelectorAll('.eh-notif-card.is-unread').length === 0 &&
-        document.querySelectorAll('.eh-unread-pill').length === 0,
-      { timeout: 10000 },
+        /Copied!/i.test(
+          document.querySelector(
+            '[data-testid="feed-item-card"][data-item-id="commit:web:8ba40a6"] [data-testid="feed-copy-link-btn"]',
+          )?.textContent || '',
+        ),
+      { timeout: 5000 },
     );
+    const copiedLabel = (await copyBtn.textContent())?.trim() || '';
+
+    // Test switching filters: In-App Improvements (4) -> Verse Mappings (2) -> Needs 2nd Witness (1) -> All (6)
+    await page.locator('[data-testid="feed-filter-app"]').click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 4,
+      { timeout: 8000 },
+    );
+    const appCount = await page.locator('[data-testid="feed-item-card"]').count();
+
+    await page.locator('[data-testid="feed-filter-mappings"]').click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 2,
+      { timeout: 8000 },
+    );
+    const mappingsCount = await page.locator('[data-testid="feed-item-card"]').count();
+
+    await page.locator('[data-testid="feed-filter-needs_review"]').click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 1,
+      { timeout: 8000 },
+    );
+    const needsReviewCount = await page.locator('[data-testid="feed-item-card"]').count();
+
+    await page.locator('[data-testid="feed-filter-all"]').click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="feed-item-card"]').length === 6,
+      { timeout: 8000 },
+    );
+
+    // Test Sort selector: Most Liked puts PR #15 (15 likes) first; Needs Review First puts val:matt-1-1-biblos first
+    await page.locator('[data-testid="feed-sort-select"]').selectOption('most_liked');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="feed-item-card"]')?.getAttribute('data-item-id') ===
+        'pr:web:15',
+      { timeout: 8000 },
+    );
+    const firstMostLikedId = await page
+      .locator('[data-testid="feed-item-card"]')
+      .first()
+      .getAttribute('data-item-id');
+
+    await page.locator('[data-testid="feed-sort-select"]').selectOption('needs_review');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-testid="feed-item-card"]')?.getAttribute('data-item-id') ===
+        'val:matt-1-1-biblos',
+      { timeout: 8000 },
+    );
+    const firstNeedsReviewId = await page
+      .locator('[data-testid="feed-item-card"]')
+      .first()
+      .getAttribute('data-item-id');
+
+    // Like val:matt-1-1-biblos -> verify count increments (4 -> 5) and nudge appears
+    const witnessCard = page.locator('[data-testid="feed-item-card"][data-item-id="val:matt-1-1-biblos"]');
+    const witnessLikeBtn = witnessCard.locator('[data-testid="feed-like-btn"]');
+    const likeBeforeText = (await witnessLikeBtn.textContent()) || '';
+    await witnessLikeBtn.click();
+    await page.waitForSelector('[data-testid="feed-like-review-nudge"]', { state: 'visible', timeout: 8000 });
+    const likeAfterPressed = await witnessLikeBtn.getAttribute('aria-pressed');
+    const likeAfterText = (await witnessLikeBtn.textContent()) || '';
+    const nudgeText = (await page.locator('[data-testid="feed-like-review-nudge"]').textContent()) || '';
 
     recordCheck(
-      'notifications_drawer_and_mark_all_read',
-      notifAudit.hasMappingAcceptedXp &&
-        notifAudit.hasFeedbackActedOnCoCreator &&
-        notifAudit.unreadCardCount === 2 &&
-        notifAudit.overflowX === 0 &&
-        notifAudit.fitsViewport &&
-        mock.state.recordedRequests.markAllReadCalls >= 1,
-      `${JSON.stringify(notifAudit)} markAllReadCalls=${mock.state.recordedRequests.markAllReadCalls}`,
+      'campaign_hub_app_improvements_tab_highlight_filter_sort',
+      improvementsAudit.isNextToStewards &&
+        improvementsAudit.impTabActive &&
+        improvementsAudit.cardCount === 6 &&
+        improvementsAudit.verifiedStat === '142' &&
+        improvementsAudit.proposedStat === '9' &&
+        improvementsAudit.shippedStat === '22' &&
+        improvementsAudit.isHighlightedClass &&
+        improvementsAudit.hasLinkedBadge &&
+        improvementsAudit.hasCopyBtn &&
+        improvementsAudit.githubHref === 'https://github.com/joeyspinny/SOURCES-Bible-Web/commit/8ba40a6' &&
+        improvementsAudit.hasPublicAuthor &&
+        improvementsAudit.hasCommunityFallback &&
+        !improvementsAudit.leaksPrivateName &&
+        improvementsAudit.overflowX === 0 &&
+        /Copied!/i.test(copiedLabel) &&
+        appCount === 4 &&
+        mappingsCount === 2 &&
+        needsReviewCount === 1 &&
+        firstMostLikedId === 'pr:web:15' &&
+        firstNeedsReviewId === 'val:matt-1-1-biblos' &&
+        likeAfterPressed === 'true' &&
+        likeBeforeText.includes('4') &&
+        likeAfterText.includes('5') &&
+        /2nd-witness review/i.test(nudgeText) &&
+        mock.state.recordedRequests.feedLikes.length >= 1,
+      JSON.stringify({
+        improvementsAudit,
+        copiedLabel,
+        appCount,
+        mappingsCount,
+        needsReviewCount,
+        firstMostLikedId,
+        firstNeedsReviewId,
+      }),
     );
 
-    // Escape closes Notifications Drawer cleanly
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('[data-testid="notifications-drawer"]', {
-      state: 'detached',
-      timeout: 8000,
-    });
-    recordCheck('notifications_drawer_escape_close', true, 'Escape dismissed notifications-drawer');
-
-    // 7. ?feed=1 Deep Link & 2nd Witness Review Jump -> Lands directly on Matthew 1:1 in VerseScrollFlowInspector (NOT CampaignHub)
-    logStep('?feed=1 deep link and 2nd witness review jump');
-    await page.goto(`${baseUrl}/?feed=1`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await page.waitForSelector('[data-testid="engagement-profile-drawer"]', { state: 'visible', timeout: 25000 });
-    await page.waitForSelector('[data-testid="improvements-feed-panel"]', { state: 'visible', timeout: 25000 });
-    await page.waitForSelector('[data-testid="feed-review-btn"]', { state: 'visible', timeout: 25000 });
-
-    const feedTabSelected = await page
-      .locator('[data-testid="engagement-tab-feed"]')
-      .getAttribute('aria-selected');
-
-    await page.locator('[data-testid="feed-review-btn"]').first().click();
-    await page.waitForSelector('[data-testid="engagement-profile-drawer"]', {
-      state: 'detached',
-      timeout: 10000,
-    });
+    // 7. Clicking 2nd Witness Review -> Lands directly on Matthew 1:1 in VerseScrollFlowInspector (NOT CampaignHub)
+    logStep('2nd witness review jump from App Improvements');
+    await witnessCard.locator('[data-testid="feed-review-btn"]').click();
     await page.waitForSelector('[data-testid="book-verse-view"]', { state: 'visible', timeout: 25000 });
     await page.waitForSelector('[data-testid="vsf-pixels-section"]', { state: 'visible', timeout: 25000 });
     await page.waitForSelector('[data-testid="web-proposal-banner"]', { state: 'visible', timeout: 25000 });
@@ -1675,14 +1795,9 @@ async function runViewportSuite(browser, baseUrl, vp, screenshotsDir) {
       };
     });
 
-    if (screenshotsDir && vp.vw === 1440) {
-      await page.screenshot({ path: path.join(screenshotsDir, 'web-qa-feed-jump-1440.png') });
-    }
-
     recordCheck(
       'feed_deep_link_and_second_witness_jump',
-      feedTabSelected === 'true' &&
-        jumpAudit.campaignHubCount === 0 &&
+      jumpAudit.campaignHubCount === 0 &&
         /Matthew\s+1:1/i.test(jumpAudit.refText) &&
         jumpAudit.vatSelected === 'true' &&
         /ΒΙΒΛΟΣ/i.test(jumpAudit.wordText) &&
@@ -1833,15 +1948,11 @@ async function main() {
     }
 
     const expectedShots = [
-      'web-qa-header-1440.png',
-      'web-qa-optional-login-1440.png',
-      'web-qa-journey-drawer-1440.png',
-      'web-qa-feed-1440.png',
-      'web-qa-feed-jump-1440.png',
-      'web-qa-leaderboard-drawer-1440.png',
-      'web-qa-notifications-1440.png',
+      'web-qa-new-header-1440.png',
+      'web-qa-profile-notifs-1440.png',
+      'web-qa-campaign-improvements-1440.png',
+      'web-qa-campaign-improvements-375.png',
       'web-qa-mobile-375.png',
-      'web-qa-feed-mobile-375.png',
     ];
     console.log('\nScreenshots:');
     for (const f of expectedShots) {

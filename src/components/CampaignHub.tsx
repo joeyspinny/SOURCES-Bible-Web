@@ -46,6 +46,7 @@ import {
 } from '../utils/campaignApi';
 import { formatManuscriptWordScript } from '../utils/wordValidationApi';
 import { trackEngagementEvent } from '../utils/authEngagementApi';
+import { ImprovementsFeedPanel } from './ImprovementsFeedPanel';
 import '../styles/campaignHub.css';
 import { useLanguage } from '../i18n';
 import { localizeBookName } from '../i18n/bibleBooks';
@@ -61,17 +62,21 @@ export interface CampaignConcordanceQuery {
   sourceVerseRef?: string;
 }
 
+export type CampaignTab = 'verify' | 'verses' | 'stewards' | 'improvements';
+
 export interface CampaignHubProps {
   isOpen?: boolean;
   initialCampaignSlug?: string;
+  initialTab?: CampaignTab;
+  initialHighlightItemId?: string | null;
   hasExternalModalOpen?: boolean;
   onClose: () => void;
   onExploreConcordance?: (query: CampaignConcordanceQuery) => void;
   onCampaignUpdated?: () => void;
   onBeforeFirstFix?: (proceed: () => void) => void;
+  onNavigateDeepLink?: (deepLink: string) => void;
 }
 
-type CampaignTab = 'verify' | 'verses' | 'stewards';
 type VerseFilter = 'all' | 'needs-witness' | 'unverified';
 type LeaderboardScope = 'campaign' | 'all-time';
 type BoxVisualKind = 'confirmed' | 'user-validated' | 'proposed' | 'flagged' | 'ai';
@@ -612,11 +617,14 @@ function buildInsightChipLabel(bundle: WordInsightBundle | null, t: TranslateFn)
 export const CampaignHub: React.FC<CampaignHubProps> = ({
   isOpen = true,
   initialCampaignSlug = 'community-second-witness',
+  initialTab,
+  initialHighlightItemId = null,
   hasExternalModalOpen = false,
   onClose,
   onExploreConcordance,
   onCampaignUpdated,
   onBeforeFirstFix,
+  onNavigateDeepLink,
 }) => {
   const { t, lang } = useLanguage();
   const insightsEs = useLocalizedInsights();
@@ -650,7 +658,17 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     }
   }, [initialCampaignSlug]);
 
-  const [activeTab, setActiveTab] = useState<CampaignTab>('verify');
+  const [activeTab, setActiveTab] = useState<CampaignTab>(() =>
+    initialHighlightItemId ? 'improvements' : (initialTab ?? 'verify'),
+  );
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialHighlightItemId) {
+      setActiveTab('improvements');
+    } else if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab, initialHighlightItemId]);
   const [queueMode, setQueueMode] = useState<CampaignQueueMode>('exceptions');
   const [queueSwitching, setQueueSwitching] = useState<boolean>(false);
   const [verseFilter, setVerseFilter] = useState<VerseFilter>('all');
@@ -2512,6 +2530,15 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             >
               <span>{t('campaignHub.tabStewards')}</span>
             </button>
+
+            <button
+              type="button"
+              className={`ch-tab-btn${activeTab === 'improvements' ? ' is-active' : ''}`}
+              data-testid="ch-tab-improvements"
+              onClick={() => setActiveTab('improvements')}
+            >
+              <span>{t('campaignHub.tabImprovements')}</span>
+            </button>
           </nav>
 
           {!isMobile && activeTab === 'verify' && detail && renderModeToggle(false)}
@@ -2560,14 +2587,14 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           </div>
         )}
 
-        {loading && !detail ? (
+        {activeTab !== 'improvements' && loading && !detail ? (
           <div className="ch-empty-queue-card">
             <h2 className="ch-empty-queue-title">{t('campaignHub.opening')}</h2>
             <p className="ch-empty-queue-body">
               {t('campaignHub.loadingBody')}
             </p>
           </div>
-        ) : loadError && !detail ? (
+        ) : activeTab !== 'improvements' && loadError && !detail ? (
           <div className="ch-empty-queue-card">
             <h2 className="ch-empty-queue-title">{t('campaignHub.connPaused')}</h2>
             <p className="ch-empty-queue-body">{loadError}</p>
@@ -3472,6 +3499,18 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                 </a>
               </div>
             </section>
+          </div>
+        )}
+
+        {/* ================= TAB 4: APP IMPROVEMENTS ================= */}
+        {activeTab === 'improvements' && (
+          <div className="ch-improvements-wrap" data-testid="ch-improvements-board">
+            <ImprovementsFeedPanel
+              isActive={isOpen && activeTab === 'improvements'}
+              variant="embedded"
+              highlightItemId={initialHighlightItemId}
+              onNavigateDeepLink={onNavigateDeepLink}
+            />
           </div>
         )}
       </main>
