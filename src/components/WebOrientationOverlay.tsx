@@ -18,7 +18,7 @@ export function WebOrientationOverlay({
   onClose,
   onStartTour,
 }: WebOrientationOverlayProps): React.ReactElement | null {
-  const { t } = useLanguage();
+  const { lang, setLang, t } = useLanguage();
   const { header: NARRATIVE_ESSAY_HEADER, chapters: NARRATIVE_ESSAY_CHAPTERS } =
     useLocalizedNarrativeIntro();
   const [introIndex, setIntroIndex] = useState<number>(0);
@@ -102,7 +102,7 @@ export function WebOrientationOverlay({
       onClick={onClose}
     >
       <div className="wo-dialog" onClick={(e) => e.stopPropagation()}>
-        {/* Top Header: Segmented Hairline Progress + Chapter Counter + Skip */}
+        {/* Top Header: Segmented Hairline Progress + Chapter Counter + Language + Skip */}
         <header className="wo-header">
           <div
             className="wo-progress-bar"
@@ -138,14 +138,37 @@ export function WebOrientationOverlay({
               </span>
             </div>
 
-            <button
-              type="button"
-              className="wo-skip-btn"
-              data-testid="web-orient-skip-btn"
-              onClick={onClose}
-            >
-              {t('orient.skip')}
-            </button>
+            <div className="wo-header-actions">
+              <div
+                className="lang-switcher wo-lang-switcher"
+                role="group"
+                aria-label={t('app.lang.label')}
+                data-testid="orient-lang-switcher"
+              >
+                {(['en', 'es'] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    className={`lang-btn ${lang === l ? 'is-active' : ''}`}
+                    aria-pressed={lang === l}
+                    onClick={() => setLang(l)}
+                    lang={l}
+                    title={l === 'en' ? 'English' : 'Español'}
+                    data-testid={`orient-lang-${l}`}
+                  >
+                    {l.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="wo-skip-btn"
+                data-testid="web-orient-skip-btn"
+                onClick={onClose}
+              >
+                {t('orient.skip')}
+              </button>
+            </div>
           </div>
         </header>
 

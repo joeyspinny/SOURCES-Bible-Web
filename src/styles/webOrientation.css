@@ -123,6 +123,13 @@
   min-width: 0;
 }
 
+.wo-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .wo-phase-pill {
   display: inline-flex;
   align-items: center;

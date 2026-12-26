@@ -3787,29 +3787,37 @@ a:hover {
 /* Language switcher (EN/ES) */
 .lang-switcher {
   display: inline-flex;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  align-items: center;
+  padding: 2px;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid rgba(44, 34, 24, 0.18);
   border-radius: 999px;
-  overflow: hidden;
   flex-shrink: 0;
+  gap: 1px;
 }
 .lang-btn {
   background: transparent;
   border: 0;
-  color: inherit;
-  opacity: 0.7;
+  border-radius: 999px;
+  color: var(--ink-secondary, #5c4d3c);
   font: inherit;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  padding: 4px 9px;
+  padding: 4px 8px;
+  line-height: 1.2;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
 }
-.lang-btn:hover { opacity: 1; }
+.lang-btn:hover {
+  color: var(--ink-primary, #2c2218);
+  background: rgba(44, 34, 24, 0.06);
+}
 .lang-btn.is-active {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.14);
+  color: #6b470c;
+  background: rgba(184, 134, 40, 0.2);
 }
-.lang-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.lang-btn:focus-visible { outline: 2px solid var(--accent-dss, #a85a32); outline-offset: 1px; }
 
 /* Quiet Header Profile Pill + Notifications Bell Cluster */
 .header-account-cluster {
