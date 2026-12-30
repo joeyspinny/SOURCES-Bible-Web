@@ -703,7 +703,7 @@ function loadCachedSnapshot(): AuthEngagementSnapshot {
     authenticated: false,
     user: null,
     engagement: defaultEngagement,
-    providers: { google: false, github: false, magicLink: true },
+    providers: { google: true, github: false, magicLink: false },
     unreadNotifications: 0,
     lastSyncedAt: null,
   };
@@ -719,7 +719,7 @@ function loadCachedSnapshot(): AuthEngagementSnapshot {
       authenticated: Boolean(parsed.authenticated && user && getAuthToken()),
       user: getAuthToken() ? user : null,
       engagement,
-      providers: parsed.providers ?? base.providers,
+      providers: base.providers,
       unreadNotifications: Math.max(
         0,
         Number(parsed.unreadNotifications ?? engagement.unreadNotifications ?? 0) || 0,
