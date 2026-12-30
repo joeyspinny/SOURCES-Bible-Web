@@ -14,6 +14,7 @@ import {
   deriveScholarHandle,
   getEffectiveContributorName,
   getOrCreateVoterUid,
+  getStoredAuthToken,
   getStoredContributorName,
   sanitizeContributorName,
 } from './wordValidationApi';
@@ -389,9 +390,19 @@ async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 15000):
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer =
     controller && timeoutMs > 0 ? globalThis.setTimeout(() => controller.abort(), timeoutMs) : null;
+  const headers: Record<string, string> = {
+    ...(init?.headers && !(init.headers instanceof Headers) && !Array.isArray(init.headers)
+      ? (init.headers as Record<string, string>)
+      : {}),
+  };
+  const authToken = getStoredAuthToken();
+  if (authToken && !headers.Authorization) {
+    headers.Authorization = `Bearer ${authToken}`;
+  }
   try {
     const res = await fetch(url, {
       ...init,
+      headers,
       signal: controller ? controller.signal : init?.signal,
     });
     const text = await res.text();

@@ -1264,12 +1264,24 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
           text: t('campaignHub.toastProposalLive'),
         });
       } else if (verdict === 'down') {
+        void trackEngagementEvent('validate_word', {
+          source: 'campaign_hub',
+          verdict: 'down',
+          wordKey: targetItem.wordKey,
+          campaignSlug: activeCampaign?.slug ?? activeSlug,
+        });
         setToast({
           id: Date.now(),
           tone: 'flagged',
           text: t('campaignHub.toastFlagged', { ref: refLabel, word: wordScript }),
         });
       } else if (verdict === 'unreadable') {
+        void trackEngagementEvent('validate_word', {
+          source: 'campaign_hub',
+          verdict: 'unreadable',
+          wordKey: targetItem.wordKey,
+          campaignSlug: activeCampaign?.slug ?? activeSlug,
+        });
         setSkippedKeys((prev) => ({ ...prev, [targetItem.wordKey]: true }));
         setToast({
           id: Date.now(),

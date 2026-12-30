@@ -637,15 +637,28 @@ function normalizeEngagementProfile(
     }
   }
 
+  const countFallbackForKey = (key: string): number => {
+    if (key === 'validate_word') return counts.validations;
+    if (key === 'propose_mapping_fix') return counts.proposedFixes;
+    if (key === 'submit_feedback') return counts.feedbackSubmitted;
+    return 0;
+  };
+
   const milestones: EngagementMilestone[] = DEFAULT_MILESTONE_DEFS.map((def) => {
-    const match = milestoneMap.get(def.key);
+    const match =
+      milestoneMap.get(def.key) ??
+      (def.key === 'propose_mapping_fix' ? milestoneMap.get('propose_fix') : undefined);
+    const fallbackCount = countFallbackForKey(def.key);
+    const rawCount = Number(match?.count ?? (match?.completed ? 1 : 0)) || 0;
+    const count = Math.max(rawCount, fallbackCount);
+    const completed = Boolean(match?.completed) || count > 0;
     return {
       key: def.key,
       label: typeof match?.label === 'string' ? match.label : def.label,
       description: typeof match?.description === 'string' ? match.description : def.description,
       xp: Number(match?.xp ?? def.xp) || def.xp,
-      completed: Boolean(match?.completed ?? (Number(match?.count ?? 0) > 0)),
-      count: Number(match?.count ?? (match?.completed ? 1 : 0)) || 0,
+      completed,
+      count,
       actionKey: def.actionKey,
     };
   });
@@ -653,6 +666,7 @@ function normalizeEngagementProfile(
   // Preserve any extra server-provided milestones not in DEFAULT_MILESTONE_DEFS
   for (const [key, match] of milestoneMap.entries()) {
     if (DEFAULT_MILESTONE_DEFS.some((d) => d.key === key)) continue;
+    if (key === 'propose_fix') continue;
     milestones.push({
       key,
       label: String(match.label ?? key),
@@ -691,6 +705,74 @@ function normalizeEngagementProfile(
     milestones,
     unreadNotifications: Math.max(0, Number(r.unreadNotifications ?? 0) || 0),
     rank: typeof r.rank === 'number' && Number.isFinite(r.rank) ? r.rank : null,
+  };
+}
+
+export function mergeEngagementProfilesMonotonic(
+  prev: EngagementProfile,
+  incoming: EngagementProfile,
+): EngagementProfile {
+  // On explicit sign-out (authenticated user -> guest) or switching to a different userId,
+  // do not carry over the previous authenticated user's progress.
+  if (prev.userId && (!incoming.userId || incoming.userId !== prev.userId)) {
+    return incoming;
+  }
+
+  const prevByKey = new Map<string, EngagementMilestone>();
+  for (const m of prev.milestones) {
+    prevByKey.set(m.key, m);
+  }
+
+  const seen = new Set<string>();
+  const milestones: EngagementMilestone[] = incoming.milestones.map((incM) => {
+    seen.add(incM.key);
+    const prevM = prevByKey.get(incM.key);
+    const count = Math.max(prevM?.count ?? 0, incM.count ?? 0);
+    const completed = Boolean(prevM?.completed || incM.completed || count > 0);
+    return {
+      ...incM,
+      completed,
+      count: completed ? Math.max(1, count) : count,
+    };
+  });
+
+  for (const prevM of prev.milestones) {
+    if (!seen.has(prevM.key)) {
+      milestones.push({ ...prevM });
+    }
+  }
+
+  const counts: EngagementCounts = {
+    explorations: Math.max(prev.counts.explorations, incoming.counts.explorations),
+    validations: Math.max(prev.counts.validations, incoming.counts.validations),
+    proposedFixes: Math.max(prev.counts.proposedFixes, incoming.counts.proposedFixes),
+    acceptedFixes: Math.max(prev.counts.acceptedFixes, incoming.counts.acceptedFixes),
+    feedbackSubmitted: Math.max(prev.counts.feedbackSubmitted, incoming.counts.feedbackSubmitted),
+    feedbackActedOn: Math.max(prev.counts.feedbackActedOn, incoming.counts.feedbackActedOn),
+  };
+
+  const xp = Math.max(prev.xp, incoming.xp);
+  const computedTier = computeTierFromMetrics(xp, counts);
+  const tier = getTierDef(Math.max(prev.tierLevel, incoming.tierLevel, computedTier.level));
+  const nextTier = ENGAGEMENT_TIERS.find((t) => t.level === tier.level + 1) ?? null;
+  const currentFloor = tier.minXp;
+  const nextFloor = nextTier ? nextTier.minXp : tier.minXp;
+  const span = Math.max(1, nextFloor - currentFloor);
+  const progressPct = nextTier
+    ? Math.max(0, Math.min(100, Math.round(((xp - currentFloor) / span) * 100)))
+    : 100;
+
+  return {
+    ...incoming,
+    xp,
+    tierLevel: tier.level,
+    tierName: tier.name,
+    tier,
+    nextTier,
+    progressPct,
+    xpToNextTier: nextTier ? Math.max(0, nextFloor - xp) : 0,
+    counts,
+    milestones,
   };
 }
 
@@ -948,7 +1030,11 @@ export async function fetchAuthMe(force = false): Promise<AuthMeResponse> {
       if (user?.displayName && !getStoredContributorName()) {
         setStoredContributorName(user.displayName);
       }
-      const engagement = normalizeEngagementProfile(raw.engagement, user);
+      const serverEngagement = normalizeEngagementProfile(raw.engagement, user);
+      const engagement = mergeEngagementProfilesMonotonic(
+        currentSnapshot.engagement,
+        serverEngagement,
+      );
 
       emitSnapshot({
         initialized: true,
@@ -1072,6 +1158,7 @@ export async function logoutSession(): Promise<void> {
     emitSnapshot({
       authenticated: false,
       user: null,
+      engagement: buildDefaultEngagementProfile({ userId: null }),
       unreadNotifications: 0,
     });
     void fetchAuthMe(true);
@@ -1143,8 +1230,11 @@ export async function updateAuthProfile(patch: {
 
     const user = res.user ? normalizeUser(res.user) : optimisticUser;
     const engagement = res.engagement
-      ? normalizeEngagementProfile(res.engagement, user)
-      : optimisticEngagement;
+      ? mergeEngagementProfilesMonotonic(
+          currentSnapshot.engagement,
+          normalizeEngagementProfile(res.engagement, user),
+        )
+      : currentSnapshot.engagement;
 
     emitSnapshot({
       offline: false,
@@ -1170,20 +1260,22 @@ export async function updateAuthProfile(patch: {
   }
 }
 
-function applyOptimisticEngagementEvent(
+export function applyOptimisticEngagementEvent(
   prev: EngagementProfile,
   eventKey: string,
 ): EngagementProfile {
+  const canonicalKey = eventKey === 'propose_fix' ? 'propose_mapping_fix' : eventKey;
+  const milestoneKey = canonicalKey === 'approve_clean_verse' ? 'validate_word' : canonicalKey;
   const milestones = prev.milestones.map((m) => ({ ...m }));
-  const target = milestones.find((m) => m.key === eventKey);
-  const isOneTime = eventKey in ONE_TIME_MILESTONE_XP;
+  const target = milestones.find((m) => m.key === milestoneKey);
+  const isOneTime = canonicalKey in ONE_TIME_MILESTONE_XP;
 
   if (isOneTime && target?.completed) {
     return prev;
   }
 
   const awardedXp =
-    ONE_TIME_MILESTONE_XP[eventKey] ?? REPEATABLE_EVENT_XP[eventKey] ?? 10;
+    ONE_TIME_MILESTONE_XP[canonicalKey] ?? REPEATABLE_EVENT_XP[canonicalKey] ?? 10;
 
   if (target) {
     target.completed = true;
@@ -1193,15 +1285,15 @@ function applyOptimisticEngagementEvent(
   const counts: EngagementCounts = { ...prev.counts };
   if (isOneTime) {
     counts.explorations += 1;
-  } else if (eventKey === 'validate_word' || eventKey === 'approve_clean_verse') {
+  } else if (canonicalKey === 'validate_word' || canonicalKey === 'approve_clean_verse') {
     counts.validations += 1;
-  } else if (eventKey === 'propose_mapping_fix') {
+  } else if (canonicalKey === 'propose_mapping_fix') {
     counts.proposedFixes += 1;
-  } else if (eventKey === 'mapping_accepted') {
+  } else if (canonicalKey === 'mapping_accepted') {
     counts.acceptedFixes += 1;
-  } else if (eventKey === 'submit_feedback') {
+  } else if (canonicalKey === 'submit_feedback') {
     counts.feedbackSubmitted += 1;
-  } else if (eventKey === 'feedback_acted_on') {
+  } else if (canonicalKey === 'feedback_acted_on') {
     counts.feedbackActedOn += 1;
   }
 
@@ -1224,7 +1316,11 @@ export async function fetchEngagementMe(): Promise<EngagementProfile> {
       raw && typeof raw === 'object' && 'engagement' in raw && raw.engagement
         ? raw.engagement
         : raw;
-    const engagement = normalizeEngagementProfile(engagementPayload, currentSnapshot.user);
+    const serverEngagement = normalizeEngagementProfile(engagementPayload, currentSnapshot.user);
+    const engagement = mergeEngagementProfilesMonotonic(
+      currentSnapshot.engagement,
+      serverEngagement,
+    );
     emitSnapshot({
       initialized: true,
       offline: false,
@@ -1244,11 +1340,12 @@ export async function trackEngagementEvent(
   meta?: Record<string, unknown>,
   eventType?: string,
 ): Promise<EngagementProfile> {
+  const canonicalKey = eventKey === 'propose_fix' ? 'propose_mapping_fix' : eventKey;
   const anonUid = getEngagementAnonUid();
   const displayName =
     currentSnapshot.user?.displayName ?? getStoredContributorName() ?? undefined;
 
-  const optimistic = applyOptimisticEngagementEvent(currentSnapshot.engagement, eventKey);
+  const optimistic = applyOptimisticEngagementEvent(currentSnapshot.engagement, canonicalKey);
   emitSnapshot({ engagement: optimistic });
 
   try {
@@ -1261,16 +1358,19 @@ export async function trackEngagementEvent(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         anonUid,
-        eventKey,
-        eventType: eventType ?? (eventKey in ONE_TIME_MILESTONE_XP ? 'milestone' : 'contribution'),
+        eventKey: canonicalKey,
+        eventType: eventType ?? (canonicalKey in ONE_TIME_MILESTONE_XP ? 'milestone' : 'contribution'),
         ...(meta ? { meta } : {}),
         ...(displayName ? { displayName } : {}),
       }),
     });
 
     const engagement = raw.engagement
-      ? normalizeEngagementProfile(raw.engagement, currentSnapshot.user)
-      : optimistic;
+      ? mergeEngagementProfilesMonotonic(
+          currentSnapshot.engagement,
+          normalizeEngagementProfile(raw.engagement, currentSnapshot.user),
+        )
+      : currentSnapshot.engagement;
 
     emitSnapshot({
       initialized: true,

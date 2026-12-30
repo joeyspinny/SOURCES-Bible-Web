@@ -1527,6 +1527,10 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
   // Interactive Bounding-Box Fixer + 4-State Word Validation state
   const [isEditingBox, setIsEditingBox] = useState(false);
+  const [selectedSplitTarget, setSelectedSplitTarget] = useState<{
+    wordIdx: number;
+    segIdx: number;
+  } | null>(null);
   const [draftBoxPct, setDraftBoxPct] = useState<BboxRectPct | null>(null);
   const [editStartBoxPct, setEditStartBoxPct] = useState<BboxRectPct | null>(null);
   const [localBoxOverrides] = useState<
@@ -1826,7 +1830,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         return;
       }
 
-      const inEditableBox = Boolean(targetEl?.closest('[data-testid="vsf-editable-bbox"]'));
+      const inEditableBox = Boolean(
+        targetEl?.closest('[data-testid="vsf-editable-bbox"], [data-testid="vsf-editable-sibling-bbox"]'),
+      );
       if (!inEditableBox && folioZoomRef.current > 1.02) {
         panStateRef.current = {
           pointerId: e.pointerId,
@@ -2838,10 +2844,58 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     });
   };
 
-  const handleSelectPixelWord = (witness: PixelWitnessEntry, wordIdx: number) => {
+  const handleSelectPixelWord = (
+    witness: PixelWitnessEntry,
+    wordIdx: number,
+    segIdx = 0,
+  ) => {
     const siblings = getSplitSiblingIndices(witness, wordIdx);
     const wd = witness.words[siblings[0] ?? wordIdx];
     if (!wd) return;
+    setSelectedSplitTarget({ wordIdx, segIdx });
+    if (
+      isEditingBox &&
+      activePixelWitness?.manuscriptId === witness.manuscriptId &&
+      activePixelWordIndices.includes(wordIdx)
+    ) {
+      const targetWd = witness.words[wordIdx];
+      const segs = targetWd ? getWordEntryBoxes(targetWd) : [];
+      const targetSeg = segs[segIdx] ?? segs[0];
+      if (targetSeg?.pct) {
+        const canonicalIdx = targetWd.idx ?? wordIdx;
+        const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
+        const ovKey = getLocalBboxOverrideKey(
+          book.id,
+          chapter,
+          verse,
+          witness.manuscriptId,
+          wordIdx,
+        );
+        const fallbackSegPct =
+          segIdx === 0 && localBoxOverrides[ovKey]?.pct ? localBoxOverrides[ovKey].pct : targetSeg.pct;
+        const resolved =
+          segIdx === 0
+            ? resolveWordBoxValidation(
+                validationByKey[wKey],
+                localUserVotes[wKey],
+                fallbackSegPct,
+                voterUid,
+                {
+                  status: targetWd.status,
+                  alignerMethod: targetWd.alignerMethod,
+                  confidence: targetWd.confidence,
+                  precision: witness.precision,
+                },
+              )
+            : null;
+        const startBox = { ...(resolved?.box ?? fallbackSegPct) };
+        setDraftBoxPct(startBox);
+        setEditStartBoxPct(startBox);
+        setFixSubmitError(null);
+        setFixJustSubmittedNote(null);
+      }
+      return;
+    }
     trackTapOriginalWordOnce();
     setWordSelection({
       source: 'pixel',
@@ -3670,6 +3724,21 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       setFixJustSubmittedNote(null);
     }
 
+    let engagementTracked = false;
+    const fireEngagementEvent = () => {
+      if (engagementTracked) return;
+      engagementTracked = true;
+      const engagementKey = verdict === 'fix' ? 'propose_mapping_fix' : 'validate_word';
+      void trackEngagementEvent(engagementKey, {
+        source: 'verse_inspector',
+        verdict,
+        wordKey,
+        bookId: book.id,
+        chapter,
+        verse,
+      });
+    };
+
     try {
       const contributorName = getEffectiveContributorName(voterUid);
       const res = await submitWordValidationVote({
@@ -3705,24 +3774,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         },
       });
 
+      fireEngagementEvent();
+
       if (res?.ok) {
-        if (verdict === 'fix') {
-          void trackEngagementEvent('propose_mapping_fix', {
-            source: 'verse_inspector',
-            wordKey,
-            bookId: book.id,
-            chapter,
-            verse,
-          });
-        } else if (verdict === 'yes') {
-          void trackEngagementEvent('validate_word', {
-            source: 'verse_inspector',
-            wordKey,
-            bookId: book.id,
-            chapter,
-            verse,
-          });
-        }
         setValidationByKey((prev) => {
           const existing = prev[wordKey];
           const nextEffectiveBox =
@@ -3777,6 +3831,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       }
     } catch {
       // Graceful offline fallback: optimistic local state remains preserved
+      fireEngagementEvent();
     } finally {
       setSubmittingVoteKey((curr) => (curr === wordKey ? null : curr));
       if (verdict === 'fix' || verdict === 'unreadable') {
@@ -4446,24 +4501,40 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     };
     const crop = computeZoomCropGeometry(steadyCropWitness, activePixelWordIndices, imgAspect);
 
+    const activeSet = new Set(activePixelWordIndices);
     const firstActiveIdx = activePixelWordIndices[0];
-    const primaryWd = activePixelWord;
+    const activeEditWordIdx =
+      selectedSplitTarget && activeSet.has(selectedSplitTarget.wordIdx)
+        ? selectedSplitTarget.wordIdx
+        : firstActiveIdx;
+    const primaryWd =
+      activeEditWordIdx !== undefined
+        ? (witness.words[activeEditWordIdx] ?? activePixelWord)
+        : activePixelWord;
     const primaryWordIdx =
-      primaryWd && firstActiveIdx !== undefined ? (primaryWd.idx ?? firstActiveIdx) : undefined;
+      primaryWd && activeEditWordIdx !== undefined ? (primaryWd.idx ?? activeEditWordIdx) : undefined;
     const primaryWordKey =
       primaryWordIdx !== undefined
         ? `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${primaryWordIdx}`
         : null;
     const primaryOverrideKey =
-      firstActiveIdx !== undefined
-        ? getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, firstActiveIdx)
+      activeEditWordIdx !== undefined
+        ? getLocalBboxOverrideKey(book.id, chapter, verse, witness.manuscriptId, activeEditWordIdx)
         : '';
     const savedLocalOverride = primaryOverrideKey ? localBoxOverrides[primaryOverrideKey]?.pct : undefined;
+    const primarySegs = primaryWd ? getWordEntryBoxes(primaryWd) : [];
+    const activeEditSegIdx =
+      selectedSplitTarget &&
+      selectedSplitTarget.wordIdx === activeEditWordIdx &&
+      selectedSplitTarget.segIdx >= 0 &&
+      selectedSplitTarget.segIdx < primarySegs.length
+        ? selectedSplitTarget.segIdx
+        : 0;
 
     const primaryOriginalBox: BboxRectPct | null = primaryWd
       ? (() => {
-          const seg0 = getWordEntryBoxes(primaryWd)[0];
-          return seg0?.pct && seg0.pct.w > 0 ? { ...seg0.pct } : null;
+          const segTarget = primarySegs[activeEditSegIdx] ?? primarySegs[0];
+          return segTarget?.pct && segTarget.pct.w > 0 ? { ...segTarget.pct } : null;
         })()
       : null;
 
@@ -4497,7 +4568,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     });
 
     // Collect active boxes (applying 5-state validated/proposed box or live drag draft)
-    const activeBoxList: Array<{ wordIdx: number; word: PixelWordEntry; pct: PixelBox }> = [];
+    const activeBoxList: Array<{ wordIdx: number; segIdx: number; word: PixelWordEntry; pct: PixelBox }> = [];
     for (const idx of activePixelWordIndices) {
       const wd = witness.words[idx];
       if (!wd) continue;
@@ -4519,13 +4590,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               )
             : null;
         const effPct =
-          idx === firstActiveIdx && sIdx === 0 && isEditingBox && draftBoxPct
+          idx === activeEditWordIdx && sIdx === activeEditSegIdx && isEditingBox && draftBoxPct
             ? draftBoxPct
             : resolvedSeg
               ? resolvedSeg.box
               : fallbackSegPct;
         if (effPct && effPct.w > 0 && effPct.h > 0) {
-          activeBoxList.push({ wordIdx: idx, word: wd, pct: effPct });
+          activeBoxList.push({ wordIdx: idx, segIdx: sIdx, word: wd, pct: effPct });
         }
       });
     }
@@ -4536,10 +4607,18 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       savedLocalOverride ||
       primaryOriginalBox;
 
-    const widestActiveBox =
-      activeBoxList.length > 0
-        ? activeBoxList.reduce((best, cur) => (cur.pct.w > best.pct.w ? cur : best))
+    const selectedActiveBox =
+      selectedSplitTarget && activeSet.has(selectedSplitTarget.wordIdx)
+        ? activeBoxList.find(
+            (b) => b.wordIdx === selectedSplitTarget.wordIdx && b.segIdx === activeEditSegIdx,
+          ) ?? null
         : null;
+
+    const widestActiveBox =
+      selectedActiveBox ??
+      (activeBoxList.length > 0
+        ? activeBoxList.reduce((best, cur) => (cur.pct.w > best.pct.w ? cur : best))
+        : null);
 
     const loupeFocusBox: ScrollHighlightBox = widestActiveBox
       ? {
@@ -4554,9 +4633,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
           width: witness.verseBoxPct.w,
           height: witness.verseBoxPct.h,
         };
-    const loupe = computeLoupeGeometry(loupeFocusBox, imgAspect, 16 / 9);
+    const loupe = computeLoupeGeometry(loupeFocusBox, imgAspect, 16 / 7.5);
 
-    const activeSet = new Set(activePixelWordIndices);
     const splitLines = Array.from(
       new Set(
         activePixelWordIndices
@@ -4738,14 +4816,26 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                 </div>
               )}
 
-              {isSplitAcrossLines && (
-                <span className="vsf-linear-inline-meta">
-                  Lines {splitLines.join(' → ')} linked
-                </span>
-              )}
-
               {renderReadFullFolioBtn(witness.manuscriptId, witness.folio)}
             </div>
+
+            {isSplitAcrossLines && (
+              <div
+                className="vsf-multiline-split-badge"
+                data-testid="vsf-multiline-split-badge"
+                role="note"
+              >
+                <span className="vsf-multiline-split-dot" aria-hidden="true" />
+                <span>
+                  {splitLines.length === 2
+                    ? 'Split across 2 lines — dotted line links both halves of this word'
+                    : `Split across ${splitLines.length} lines — dotted line links all parts of this word`}
+                </span>
+                <span className="vsf-multiline-split-lines">
+                  L.{splitLines.join(' → ')}
+                </span>
+              </div>
+            )}
 
             {viewMode === 'zoomed' ? (
               <div className={`vsf-zoom-crop-frame ${isEditingBox ? 'is-editing-box' : ''}`}>
@@ -4796,29 +4886,37 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                         />
                       )}
 
-                      {activeBoxList.length === 2 && !isEditingBox && (
+                      {activeBoxList.length >= 2 && (
                         <svg
                           className="vsf-zoom-connector-svg"
                           viewBox="0 0 100 100"
                           preserveAspectRatio="none"
                           aria-hidden="true"
+                          style={{ pointerEvents: 'none' }}
                         >
-                          <line
-                            x1={activeBoxList[0].pct.x + activeBoxList[0].pct.w / 2}
-                            y1={activeBoxList[0].pct.y + activeBoxList[0].pct.h / 2}
-                            x2={activeBoxList[1].pct.x + activeBoxList[1].pct.w / 2}
-                            y2={activeBoxList[1].pct.y + activeBoxList[1].pct.h / 2}
-                            stroke="#ffd56b"
-                            strokeWidth="0.22"
-                            strokeDasharray="0.55 0.4"
-                            strokeOpacity="0.88"
-                          />
+                          {activeBoxList.slice(0, -1).map((segBox, segConnIdx) => {
+                            const nextBox = activeBoxList[segConnIdx + 1];
+                            return (
+                              <line
+                                key={`conn-${segConnIdx}`}
+                                x1={segBox.pct.x + segBox.pct.w / 2}
+                                y1={segBox.pct.y + segBox.pct.h / 2}
+                                x2={nextBox.pct.x + nextBox.pct.w / 2}
+                                y2={nextBox.pct.y + nextBox.pct.h / 2}
+                                stroke="#ffd56b"
+                                strokeWidth="0.24"
+                                strokeDasharray="0.55 0.4"
+                                strokeOpacity="0.92"
+                                style={{ pointerEvents: 'none' }}
+                              />
+                            );
+                          })}
                         </svg>
                       )}
 
                       {witness.words.map((wd, wIdx) => {
                         const isActive = activeSet.has(wIdx);
-                        const isFirstActive = isActive && firstActiveIdx === wIdx;
+                        const isPrimaryDisplay = isActive && wIdx === activeEditWordIdx;
                         const canonicalIdx = wd.idx ?? wIdx;
                         const wKey = `${witness.manuscriptId}:${book.id}:${chapter}:${verse}:${canonicalIdx}`;
                         const ovKey = getLocalBboxOverrideKey(
@@ -4845,8 +4943,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                             voterUid,
                             { status: wd.status, alignerMethod: wd.alignerMethod, confidence: wd.confidence, precision: witness.precision },
                           );
-                          const isEditableTarget = isEditingBox && isFirstActive && sIdx === 0 && draftBoxPct;
-                          const box = isEditableTarget
+                          const isEditableTarget =
+                            isEditingBox &&
+                            wIdx === activeEditWordIdx &&
+                            sIdx === activeEditSegIdx &&
+                            Boolean(draftBoxPct);
+                          const isEditableSibling = isEditingBox && isActive && !isEditableTarget;
+                          const box = isEditableTarget && draftBoxPct
                             ? draftBoxPct
                             : sIdx === 0
                               ? boxResolved.box
@@ -4865,7 +4968,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                             ];
                             return (
                               <div
-                                key={`pxedit-${witness.manuscriptId}-${wIdx}`}
+                                key={`pxedit-${witness.manuscriptId}-${wIdx}-${sIdx}`}
                                 className="vsf-pixel-word-box is-active is-draggable"
                                 data-testid="vsf-editable-bbox"
                                 style={{
@@ -4897,8 +5000,14 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                             <button
                               key={`pxbox-${witness.manuscriptId}-${wIdx}-${sIdx}`}
                               type="button"
-                              className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''}`}
-                              data-testid={isFirstActive && sIdx === 0 ? 'vsf-active-word-box' : undefined}
+                              className={`vsf-pixel-word-box ${boxResolved.cssClass} ${isActive ? 'is-active' : ''} ${isEditableSibling ? 'is-editable-sibling' : ''}`}
+                              data-testid={
+                                isEditableSibling
+                                  ? 'vsf-editable-sibling-bbox'
+                                  : isPrimaryDisplay && sIdx === activeEditSegIdx
+                                    ? 'vsf-active-word-box'
+                                    : undefined
+                              }
                               data-validation-state={boxResolved.state}
                               data-active-word={isActive ? 'true' : 'false'}
                               style={{
@@ -4907,11 +5016,29 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                                 width: `${box.w}%`,
                                 height: `${box.h}%`,
                               }}
-                              onClick={() => handleSelectPixelWord(witness, wIdx)}
+                              onPointerDown={
+                                isEditableSibling
+                                  ? (e) => {
+                                      if (e.pointerType === 'mouse' && e.button !== 0) return;
+                                      const startBox = { ...box };
+                                      setSelectedSplitTarget({ wordIdx: wIdx, segIdx: sIdx });
+                                      setDraftBoxPct(startBox);
+                                      setEditStartBoxPct(startBox);
+                                      setFixSubmitError(null);
+                                      setFixJustSubmittedNote(null);
+                                      startBboxDrag(e, 'move', startBox);
+                                    }
+                                  : undefined
+                              }
+                              onClick={() => handleSelectPixelWord(witness, wIdx, sIdx)}
                               aria-label={`${wd.orig} (${wordScriptDisplay}) — "${wd.gloss}"${wd.strongs ? ` [${wd.strongs}]` : ''}`}
-                              title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`}
+                              title={
+                                isEditableSibling
+                                  ? `Click or drag to adjust this segment (${wd.ancient || wordScriptDisplay})`
+                                  : `${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”${wd.strongs ? ` (${wd.strongs})` : ''}`
+                              }
                             >
-                              {isFirstActive && sIdx === 0 && displayTagLabel && (
+                              {isPrimaryDisplay && sIdx === activeEditSegIdx && displayTagLabel && (
                                 <span className={`vsf-pixel-word-tag ${boxResolved.cssClass}`}>
                                   {displayTagLabel}
                                 </span>
@@ -5011,7 +5138,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                                   width: `${box.w}%`,
                                   height: `${box.h}%`,
                                 }}
-                                onClick={() => handleSelectPixelWord(witness, wIdx)}
+                                onClick={() => handleSelectPixelWord(witness, wIdx, sIdx)}
                                 title={`${wd.orig} · ${wordScriptDisplay} — “${wd.gloss}”`}
                               />
                             );
@@ -5264,6 +5391,9 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
                       Drag or stretch the box around{' '}
                       <strong>{formattedAncient || displayAncient}</strong> ({primaryWd.orig}), then
                       submit your suggested position—or flag it if the scroll alignment is off.
+                      {isSplitAcrossLines
+                        ? ' Click or drag either linked segment to move or resize that half.'
+                        : ''}
                     </span>
                   </div>
                   <div className="vsf-bbox-editor-controls">

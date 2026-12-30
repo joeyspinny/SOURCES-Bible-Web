@@ -7,10 +7,21 @@ import {
 } from './opsCache';
 import { DEFAULT_OPS_URL, resolveOpsEndpoint } from './telemetry';
 
+export const AUTH_TOKEN_STORAGE_KEY = 'sb_auth_token_v1';
 export const VOTER_UID_STORAGE_KEY = 'scrollseek_voter_uid_v1';
 export const USER_VOTES_STORAGE_KEY = 'sources_word_user_votes_v1';
 export const CONTRIBUTOR_NAME_KEY = 'sources_contributor_name_v1';
 export const CONTRIBUTOR_PROMPT_SEEN_KEY = 'sources_contributor_prompt_seen_v1';
+
+export function getStoredAuthToken(): string | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    return raw && raw.trim() ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
 
 export type WordBoxValidationState = 'confirmed' | 'user_validated' | 'proposed' | 'flagged' | 'ai';
 export type UserVoteVerdict = 'yes' | 'down' | 'fix' | 'unreadable';
@@ -233,9 +244,12 @@ export async function fetchVerseWordValidations(
     cacheKey,
     async () => {
       const url = `${baseUrl}/api/validations/word?book=${encodeURIComponent(bookId)}&chapter=${chapter}&verse=${verse}&voterUid=${encodeURIComponent(voterUid)}`;
-      const res = await fetch(url, {
-        headers: { Accept: 'application/json' },
-      });
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      const authToken = getStoredAuthToken();
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
+      const res = await fetch(url, { headers });
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -278,9 +292,15 @@ export async function submitWordValidationVote(
     wordMeta: params.wordMeta,
   };
 
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const authToken = getStoredAuthToken();
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
+  }
+
   const res = await fetch(`${baseUrl}/api/validations/vote`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
   if (!res.ok) {
