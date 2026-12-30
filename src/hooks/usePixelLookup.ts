@@ -72,6 +72,7 @@ export interface PixelWordQuery {
   gloss?: string;
   translit?: string;
   englishPhraseMatch?: string;
+  occurrenceIndex?: number;
 }
 
 export interface UseVersePixelsResult {
@@ -791,12 +792,23 @@ export function getSplitSiblingIndices(witness: PixelWitnessEntry, targetIndex: 
   return Array.from(siblings).sort((a, b) => a - b);
 }
 
-export function findBestMatchingWordIndicesWithScore(
+export interface MatchedWordOccurrence {
+  indices: number[];
+  score: number;
+}
+
+/**
+ * Finds all distinct logical word occurrences in `witness` that best match `query`.
+ * Each occurrence bundles true multi-line split siblings together via `getSplitSiblingIndices`,
+ * while keeping repeated occurrences of the same word in a verse (e.g. both "Judah" tokens
+ * in Isaiah 1:1) strictly separate.
+ */
+export function findMatchingWordOccurrences(
   witness: PixelWitnessEntry | null | undefined,
   query: PixelWordQuery | null | undefined,
-): { indices: number[]; score: number } {
+): MatchedWordOccurrence[] {
   if (!witness || !Array.isArray(witness.words) || witness.words.length === 0 || !query) {
-    return { indices: [], score: 0 };
+    return [];
   }
 
   const scored = witness.words.map((wd, idx) => ({
@@ -809,23 +821,112 @@ export function findBestMatchingWordIndicesWithScore(
     if (item.score > maxScore) maxScore = item.score;
   }
 
-  if (maxScore <= 0) return { indices: [], score: 0 };
+  if (maxScore <= 0) return [];
 
-  const matched = new Set<number>();
   const threshold = maxScore >= 95 ? maxScore - 2 : maxScore;
+  const clustersByStart = new Map<number, { indices: Set<number>; score: number }>();
 
   for (const item of scored) {
-    if (item.score >= threshold) {
-      for (const sib of getSplitSiblingIndices(witness, item.idx)) {
-        matched.add(sib);
+    if (item.score < threshold) continue;
+    const sibs = getSplitSiblingIndices(witness, item.idx);
+    const startIdx = sibs[0] ?? item.idx;
+    const existing = clustersByStart.get(startIdx);
+    if (existing) {
+      for (const s of sibs) existing.indices.add(s);
+      if (item.score > existing.score) existing.score = item.score;
+    } else {
+      clustersByStart.set(startIdx, {
+        indices: new Set(sibs),
+        score: item.score,
+      });
+    }
+  }
+
+  return Array.from(clustersByStart.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([, cluster]) => ({
+      indices: Array.from(cluster.indices).sort((a, b) => a - b),
+      score: cluster.score,
+    }));
+}
+
+/**
+ * Returns the 0-based occurrence ordinal of `wordIndex` among logical occurrences
+ * of the same word (by Strong's code or normalized script) within `witness`.
+ */
+export function getWordOccurrenceIndex(
+  witness: PixelWitnessEntry | null | undefined,
+  wordIndex: number,
+): number {
+  if (!witness || !Array.isArray(witness.words)) return 0;
+  const target = witness.words[wordIndex];
+  if (!target) return 0;
+
+  const targetSibs = getSplitSiblingIndices(witness, wordIndex);
+  const targetCanonical = targetSibs[0] ?? wordIndex;
+
+  const targetStrongs = normalizeStrongsCode(target.strongs);
+  const targetHeb = normalizeHebrew(target.fullAncient || target.ancient || target.orig || '');
+  const targetGreek = normalizeGreek(target.fullAncient || target.ancient || target.orig || '');
+
+  const seenStarts = new Set<number>();
+  let ordinal = 0;
+
+  for (let i = 0; i < targetCanonical; i += 1) {
+    const sibs = getSplitSiblingIndices(witness, i);
+    const start = sibs[0] ?? i;
+    if (start >= targetCanonical || seenStarts.has(start)) continue;
+    seenStarts.add(start);
+
+    const cand = witness.words[start];
+    if (!cand) continue;
+
+    if (targetStrongs) {
+      if (normalizeStrongsCode(cand.strongs) === targetStrongs) {
+        ordinal += 1;
+      }
+      continue;
+    }
+    if (targetHeb) {
+      const candHeb = normalizeHebrew(cand.fullAncient || cand.ancient || cand.orig || '');
+      if (candHeb && candHeb === targetHeb) {
+        ordinal += 1;
+      }
+      continue;
+    }
+    if (targetGreek) {
+      const candGreek = normalizeGreek(cand.fullAncient || cand.ancient || cand.orig || '');
+      if (candGreek && candGreek === targetGreek) {
+        ordinal += 1;
       }
     }
   }
 
-  return {
-    indices: Array.from(matched).sort((a, b) => a - b),
-    score: maxScore,
-  };
+  return ordinal;
+}
+
+export function findBestMatchingWordIndicesWithScore(
+  witness: PixelWitnessEntry | null | undefined,
+  query: PixelWordQuery | null | undefined,
+): { indices: number[]; score: number } {
+  const occurrences = findMatchingWordOccurrences(witness, query);
+  if (occurrences.length === 0) {
+    return { indices: [], score: 0 };
+  }
+
+  const occIdx = query?.occurrenceIndex;
+  if (typeof occIdx === 'number' && Number.isInteger(occIdx) && occIdx >= 0) {
+    const picked = occurrences[Math.min(occIdx, occurrences.length - 1)];
+    return { indices: picked.indices, score: picked.score };
+  }
+
+  let best = occurrences[0];
+  for (let i = 1; i < occurrences.length; i += 1) {
+    if (occurrences[i].score > best.score) {
+      best = occurrences[i];
+    }
+  }
+  return { indices: best.indices, score: best.score };
 }
 
 export function findBestMatchingWordIndices(

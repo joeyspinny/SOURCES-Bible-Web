@@ -3233,6 +3233,124 @@ a:hover {
   color: var(--ink-muted);
 }
 
+/* Hebrew Morphological Breakdown inside Stroke Loupe word study card */
+.vsf-hebrew-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(176, 146, 94, 0.28);
+  background: rgba(249, 243, 230, 0.72);
+}
+
+.vsf-morph-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vsf-morph-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.vsf-morph-tag {
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: rgba(125, 89, 24, 0.1);
+  color: #5b4114;
+  border: 1px solid rgba(156, 115, 39, 0.22);
+}
+
+.vsf-morph-segments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.vsf-morph-seg {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(176, 146, 94, 0.34);
+  background: rgba(255, 253, 248, 0.92);
+  min-width: 0;
+}
+
+.vsf-morph-seg.is-prefix {
+  border-color: rgba(182, 121, 38, 0.38);
+  background: rgba(253, 245, 229, 0.95);
+}
+
+.vsf-morph-seg.is-root {
+  border-color: rgba(138, 96, 26, 0.52);
+  background: rgba(255, 250, 236, 0.98);
+}
+
+.vsf-morph-seg.is-suffix {
+  border-color: rgba(66, 119, 102, 0.36);
+  background: rgba(238, 247, 243, 0.92);
+}
+
+.vsf-morph-seg-top {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  line-height: 1.2;
+}
+
+.vsf-morph-seg-heb {
+  font-family: var(--font-hebrew, 'Ezra SIL', 'SBL Hebrew', 'Times New Roman', serif);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #2b2113;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.vsf-morph-seg-translit {
+  font-size: 0.72rem;
+  font-style: italic;
+  font-weight: 600;
+  color: #6b4c12;
+}
+
+.vsf-morph-seg.is-suffix .vsf-morph-seg-translit {
+  color: #265948;
+}
+
+.vsf-morph-seg-label {
+  font-size: 0.67rem;
+  line-height: 1.25;
+  color: var(--ink-secondary);
+}
+
+.vsf-morph-plus {
+  align-self: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(125, 89, 24, 0.6);
+  user-select: none;
+}
+
+.vsf-morph-derivation {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
 .vsf-loupe-def-block {
   display: flex;
   flex-direction: column;
