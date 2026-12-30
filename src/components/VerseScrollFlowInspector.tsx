@@ -57,12 +57,17 @@ import {
   findBestMatchingWordIndicesWithScore,
   getWordEntryBoxes,
   getSplitSiblingIndices,
+  getWordOccurrenceIndex,
   normalizeStrongsCode,
   type PixelBox,
   type PixelWitnessEntry,
   type PixelWordEntry,
   type PixelWordQuery,
 } from '../hooks/usePixelLookup';
+import {
+  analyzeHebrewWord,
+  normalizeHebrewConsonants,
+} from '../utils/hebrewMorphology';
 import {
   useLexiconEntry,
   normalizeStrongs,
@@ -270,7 +275,13 @@ interface KeyWordBridgeItem {
 
 type WordSelectionState =
   | { source: 'default' }
-  | { source: 'chip'; keyWordId: string; query: PixelWordQuery }
+  | {
+      source: 'chip';
+      keyWordId: string;
+      witnessManuscriptId?: string;
+      pixelIndices?: number[];
+      query: PixelWordQuery;
+    }
   | { source: 'english'; englishWord: string; tokenIdx: number; query: PixelWordQuery }
   | {
       source: 'pixel';
@@ -1986,20 +1997,30 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     scriptLanguage === 'Aramaic' ||
     (scriptLanguage !== 'Greek' && book.testament === 'OT');
 
-  // Build lookup map of transliteration from originalVerse.words so pixel word-exact items display translit
+  // Build lookup map of surface transliteration from originalVerse.words so pixel word-exact items display accurate inflected translit
   const origWordByStrongsOrForm = useMemo(() => {
+    const byIdx = new Map<number, string>();
     const byStrongs = new Map<string, string>();
     const byOrig = new Map<string, string>();
-    for (const ow of originalVerse?.words ?? []) {
+    const byNormHeb = new Map<string, string>();
+    const origWords = originalVerse?.words ?? [];
+    for (let idx = 0; idx < origWords.length; idx += 1) {
+      const ow = origWords[idx];
+      if (!ow.translit) continue;
+      byIdx.set(idx, ow.translit);
       const s = normalizeStrongsCode(ow.strongs);
-      if (s && ow.translit && !byStrongs.has(s)) {
+      if (s && !byStrongs.has(s)) {
         byStrongs.set(s, ow.translit);
       }
-      if (ow.orig && ow.translit && !byOrig.has(ow.orig)) {
+      if (ow.orig && !byOrig.has(ow.orig)) {
         byOrig.set(ow.orig, ow.translit);
       }
+      const nh = normalizeHebrewConsonants(ow.orig || ow.ancient || '');
+      if (nh && !byNormHeb.has(nh)) {
+        byNormHeb.set(nh, ow.translit);
+      }
     }
-    return { byStrongs, byOrig };
+    return { byIdx, byStrongs, byOrig, byNormHeb };
   }, [originalVerse]);
 
   const buildLogicalPixelWords = useMemo(
@@ -2042,10 +2063,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
               : undefined;
 
         const sNorm = normalizeStrongsCode(w.strongs);
+        const nh = normalizeHebrewConsonants(w.orig || ancientCombined || w.ancient || '');
+        const idxCandidate =
+          typeof w.idx === 'number' &&
+          originalVerse?.words?.[w.idx] &&
+          (!sNorm || normalizeStrongsCode(originalVerse.words[w.idx].strongs) === sNorm)
+            ? origWordByStrongsOrForm.byIdx.get(w.idx)
+            : undefined;
         const translit =
           w.translit ||
-          (sNorm ? origWordByStrongsOrForm.byStrongs.get(sNorm) : undefined) ||
+          idxCandidate ||
           origWordByStrongsOrForm.byOrig.get(w.orig) ||
+          (nh ? origWordByStrongsOrForm.byNormHeb.get(nh) : undefined) ||
+          (sNorm ? origWordByStrongsOrForm.byStrongs.get(sNorm) : undefined) ||
           '';
 
         items.push({
@@ -2063,7 +2093,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
       return items;
     },
-    [origWordByStrongsOrForm],
+    [origWordByStrongsOrForm, originalVerse],
   );
 
   // Logical words for every column of the active pixel witness (merges hyphenated multi-line splits)
@@ -2226,6 +2256,21 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     ) {
       return wordSelection.pixelIndices;
     }
+    if (
+      wordSelection.source === 'chip' &&
+      wordSelection.witnessManuscriptId === activePixelWitness.manuscriptId &&
+      wordSelection.pixelIndices &&
+      wordSelection.pixelIndices.length > 0
+    ) {
+      return wordSelection.pixelIndices;
+    }
+    if (
+      wordSelection.source === 'default' &&
+      activeWord?.pixelIndices &&
+      activeWord.pixelIndices.length > 0
+    ) {
+      return activeWord.pixelIndices;
+    }
     if (activePixelQuery) {
       const matched = findBestMatchingWordIndices(activePixelWitness, activePixelQuery);
       if (matched.length > 0) return matched;
@@ -2234,7 +2279,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       return getSplitSiblingIndices(activePixelWitness, 0);
     }
     return [];
-  }, [activePixelWitness, wordSelection, activePixelQuery]);
+  }, [activePixelWitness, wordSelection, activePixelQuery, activeWord]);
 
   const activePixelWord: PixelWordEntry | null =
     activePixelWitness && activePixelWordIndices.length > 0
@@ -2630,6 +2675,28 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     esLexiconMap,
   ]);
 
+  const getKeyWordIdentityKey = (item: KeyWordBridgeItem): string => {
+    const s = normalizeStrongsCode(item.strongs);
+    if (s) return `s:${s}`;
+    const heb = normalizeHebrewConsonants(item.ancient || item.orig || '');
+    if (heb) return `h:${heb}`;
+    return `t:${String(item.ancient || item.orig || item.gloss || '').trim().toLowerCase()}`;
+  };
+
+  const activeWordOccurrenceInfo = useMemo(() => {
+    if (!activeWord || allKeyWordItems.length === 0) return { ordinal: 0, total: 1 };
+    const key = getKeyWordIdentityKey(activeWord);
+    let ordinal = 0;
+    let total = 0;
+    for (let i = 0; i < allKeyWordItems.length; i += 1) {
+      if (getKeyWordIdentityKey(allKeyWordItems[i]) === key) {
+        if (i < activeWordIndex) ordinal += 1;
+        total += 1;
+      }
+    }
+    return { ordinal, total: Math.max(1, total) };
+  }, [activeWord, activeWordIndex, allKeyWordItems]);
+
   const relatedEnglishTokenIndices = useMemo(() => {
     const set = new Set<number>();
     if (!displayedEnglishText || englishCandidates.length === 0) return set;
@@ -2639,11 +2706,12 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       .filter((t) => t.isWord && t.clean.length >= 2)
       .map((t) => t.clean);
 
+    const matchedToks: EnglishToken[] = [];
     for (const tok of englishTokens) {
       if (!tok.isWord || !tok.clean) continue;
       if (isSpanishVerse && SPANISH_STOP_WORDS.has(tok.clean)) continue;
       if (cleanCandidates.includes(tok.clean)) {
-        set.add(tok.tokenIdx);
+        matchedToks.push(tok);
         continue;
       }
       if (tok.clean.length >= 4) {
@@ -2654,19 +2722,54 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             (cand.startsWith(tok.clean.slice(0, prefixLen)) ||
               tok.clean.startsWith(cand.slice(0, prefixLen)))
           ) {
-            set.add(tok.tokenIdx);
+            matchedToks.push(tok);
             break;
           }
         }
       }
     }
+
+    // When the same root word appears multiple times in a verse (e.g. "Judah" twice in Isaiah 1:1)
+    // and matched English tokens are repetitions of the same word, highlight only the matching occurrence.
+    if (activeWordOccurrenceInfo.total > 1 && matchedToks.length > 1) {
+      const uniqueClean = new Set(matchedToks.map((t) => t.clean));
+      if (uniqueClean.size === 1) {
+        const picked =
+          matchedToks[Math.min(activeWordOccurrenceInfo.ordinal, matchedToks.length - 1)];
+        if (picked) {
+          set.add(picked.tokenIdx);
+          return set;
+        }
+      }
+    }
+
+    for (const tok of matchedToks) {
+      set.add(tok.tokenIdx);
+    }
     return set;
-  }, [displayedEnglishText, englishCandidates, englishTokens, isSpanishVerse]);
+  }, [
+    displayedEnglishText,
+    englishCandidates,
+    englishTokens,
+    isSpanishVerse,
+    activeWordOccurrenceInfo,
+  ]);
 
   const handleClickEnglishWord = (tok: EnglishToken) => {
     if (!tok.isWord || !tok.clean) return;
 
-    let query: PixelWordQuery = { englishWord: tok.clean };
+    let englishOccurrenceIndex = 0;
+    for (const candidateTok of englishTokens) {
+      if (candidateTok.tokenIdx === tok.tokenIdx) break;
+      if (candidateTok.isWord && candidateTok.clean === tok.clean) {
+        englishOccurrenceIndex += 1;
+      }
+    }
+
+    let query: PixelWordQuery = {
+      englishWord: tok.clean,
+      occurrenceIndex: englishOccurrenceIndex,
+    };
 
     const enrichFromWordEntry = (wd: {
       strongs?: string;
@@ -2685,6 +2788,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         gloss: wd.gloss || query.gloss,
         translit: wd.translit || query.translit,
         englishPhraseMatch: wd.englishPhraseMatch || query.englishPhraseMatch,
+        occurrenceIndex: query.occurrenceIndex,
       };
     };
 
@@ -2830,9 +2934,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
 
   const handleSelectWordChip = (item: KeyWordBridgeItem) => {
     trackTapOriginalWordOnce();
+    const itemKey = getKeyWordIdentityKey(item);
+    let occurrenceIndex = 0;
+    for (const candidate of allKeyWordItems) {
+      if (candidate.id === item.id) break;
+      if (getKeyWordIdentityKey(candidate) === itemKey) {
+        occurrenceIndex += 1;
+      }
+    }
     setWordSelection({
       source: 'chip',
       keyWordId: item.id,
+      witnessManuscriptId: activePixelWitness?.manuscriptId,
+      pixelIndices: item.pixelIndices,
       query: {
         strongs: item.strongs,
         orig: item.orig,
@@ -2840,6 +2954,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         gloss: item.gloss,
         translit: item.translit,
         englishPhraseMatch: item.englishPhraseMatch,
+        occurrenceIndex,
       },
     });
   };
@@ -2897,6 +3012,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       return;
     }
     trackTapOriginalWordOnce();
+    const occurrenceIndex = getWordOccurrenceIndex(witness, siblings[0] ?? wordIdx);
     setWordSelection({
       source: 'pixel',
       witnessManuscriptId: witness.manuscriptId,
@@ -2908,6 +3024,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         gloss: wd.gloss,
         translit: wd.translit,
         englishPhraseMatch: wd.englishPhraseMatch,
+        occurrenceIndex,
       },
     });
   };
@@ -3440,6 +3557,19 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       manuscriptFolio = `fol. ${resolvedPrimaryFolio.folio}`;
     }
 
+    const shareOriginalWord = activePixelWord?.orig || activeWord?.orig || lexiconEntry?.lemma || '';
+    const shareScrollLetters = activePixelWord?.fullAncient || activePixelWord?.ancient || activeWord?.ancient || '';
+    const shareGloss = activePixelWord?.gloss || activeWord?.gloss || lexiconEntry?.shortDef || '';
+    const shareHebrewBreakdown = lexiconIsHebrew
+      ? analyzeHebrewWord({
+          orig: shareOriginalWord,
+          ancient: shareScrollLetters,
+          surfaceTranslit: activeWord?.translit || activePixelWord?.translit || '',
+          gloss: shareGloss,
+          lexiconEntry,
+        })
+      : null;
+
     const sharePayload: VerseShareCardPayload = {
       kind: 'verse',
       bookName: displayBookName,
@@ -3450,13 +3580,17 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
       englishText: displayedEnglishText || `${displayBookName} ${chapter}:${verse}`,
       accentColor: pal.leather,
       goldColor: pal.gold,
-      scrollLetters: activePixelWord?.fullAncient || activePixelWord?.ancient || activeWord?.ancient || '',
-      originalWord: activePixelWord?.orig || activeWord?.orig || lexiconEntry?.lemma || '',
-      transliteration: lexiconEntry?.translit || activeWord?.translit || activePixelWord?.translit,
-      pronunciation: lexiconEntry?.pronunciation,
+      scrollLetters: shareScrollLetters,
+      originalWord: shareOriginalWord,
+      transliteration:
+        shareHebrewBreakdown?.surfaceTranslit ||
+        activeWord?.translit ||
+        activePixelWord?.translit ||
+        lexiconEntry?.translit,
+      pronunciation: shareHebrewBreakdown?.surfacePronunciation || lexiconEntry?.pronunciation,
       partOfSpeech: lexiconEntry?.partOfSpeech,
       strongs: lexiconEntry?.strongs || canonicalActiveStrongs || undefined,
-      gloss: activePixelWord?.gloss || activeWord?.gloss || lexiconEntry?.shortDef || '',
+      gloss: shareGloss,
       shortDef: lexiconEntry?.shortDef,
       isHebrew: lexiconIsHebrew,
       manuscriptName,
@@ -3850,12 +3984,33 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     manuscriptId?: string | null;
     language?: string | null;
   }) => {
-    const translit = lexiconEntry?.translit || activeWord?.translit || activePixelWord?.translit || '';
-    const pronunciation = lexiconEntry?.pronunciation || '';
     const strongsLabel = lexiconEntry?.strongs || canonicalActiveStrongs || '';
     const partOfSpeech = lexiconEntry?.partOfSpeech || '';
     const shortDef = lexiconEntry?.shortDef || '';
     const glossDisplay = opts.gloss || activeWord?.gloss || '';
+    const surfaceTranslitRaw = activeWord?.translit || activePixelWord?.translit || '';
+    const hebrewBreakdown = !opts.isGreek
+      ? analyzeHebrewWord({
+          orig: opts.originalForm || lexiconEntry?.lemma || '',
+          ancient: opts.scrollLetters || '',
+          surfaceTranslit: surfaceTranslitRaw,
+          gloss: glossDisplay,
+          lexiconEntry,
+        })
+      : null;
+    const translit =
+      hebrewBreakdown?.surfaceTranslit ||
+      surfaceTranslitRaw ||
+      lexiconEntry?.translit ||
+      '';
+    const pronunciation =
+      hebrewBreakdown?.surfacePronunciation || lexiconEntry?.pronunciation || '';
+    const showHebrewBreakdown = Boolean(
+      hebrewBreakdown &&
+        (hebrewBreakdown.segments.length > 0 ||
+          hebrewBreakdown.grammarTags.length > 0 ||
+          hebrewBreakdown.derivation),
+    );
     const rawWordInsights = getWordInsights({
       strongs: strongsLabel || activeStrongsCode,
       originalWord: opts.originalForm || lexiconEntry?.lemma || null,
@@ -3934,6 +4089,50 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
             )}
           </div>
         </div>
+
+        {showHebrewBreakdown && hebrewBreakdown && (
+          <div className="vsf-hebrew-breakdown" data-testid="vsf-hebrew-breakdown">
+            <div className="vsf-morph-header">
+              <span className="vsf-loupe-metric-label">{t('vsf.loupe.breakdown')}</span>
+              {hebrewBreakdown.grammarTags.length > 0 && (
+                <div className="vsf-morph-tags">
+                  {hebrewBreakdown.grammarTags.map((tag) => (
+                    <span key={tag} className="vsf-morph-tag">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            {hebrewBreakdown.segments.length > 0 && (
+              <div className="vsf-morph-segments">
+                {hebrewBreakdown.segments.map((seg, idx) => (
+                  <React.Fragment key={`${seg.role}-${seg.hebrew}-${idx}`}>
+                    {idx > 0 && (
+                      <span className="vsf-morph-plus" aria-hidden="true">
+                        +
+                      </span>
+                    )}
+                    <div className={`vsf-morph-seg is-${seg.role}`}>
+                      <div className="vsf-morph-seg-top">
+                        <span className="vsf-morph-seg-heb">{seg.hebrew}</span>
+                        {seg.translit && (
+                          <span className="vsf-morph-seg-translit">{seg.translit}</span>
+                        )}
+                      </div>
+                      <span className="vsf-morph-seg-label">{seg.label}</span>
+                    </div>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+            {hebrewBreakdown.derivation && (
+              <p className="vsf-morph-derivation">
+                <strong>{t('vsf.loupe.derivation')}:</strong> {hebrewBreakdown.derivation}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="vsf-loupe-def-block" data-testid="vsf-loupe-definition">
           <div className="vsf-loupe-def-head">
