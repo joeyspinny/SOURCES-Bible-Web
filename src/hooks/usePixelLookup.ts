@@ -72,6 +72,8 @@ export interface PixelWordQuery {
   gloss?: string;
   translit?: string;
   englishPhraseMatch?: string;
+  wordIndex?: number;
+  occurrenceIndex?: number;
 }
 
 export interface UseVersePixelsResult {
@@ -811,16 +813,32 @@ export function findBestMatchingWordIndicesWithScore(
 
   if (maxScore <= 0) return { indices: [], score: 0 };
 
-  const matched = new Set<number>();
   const threshold = maxScore >= 95 ? maxScore - 2 : maxScore;
+  const topCandidates = scored.filter((item) => item.score >= threshold);
 
-  for (const item of scored) {
-    if (item.score >= threshold) {
-      for (const sib of getSplitSiblingIndices(witness, item.idx)) {
-        matched.add(sib);
+  // When multiple distinct words match with top score (e.g. duplicate occurrences of "Yehudah" in Isaiah 1:1),
+  // pick the single best occurrence rather than conflating distinct distant words together into one selection.
+  let bestIdx = topCandidates[0].idx;
+  if (topCandidates.length > 1) {
+    if (typeof query.wordIndex === 'number') {
+      let bestDist = Infinity;
+      for (const cand of topCandidates) {
+        const dist = Math.abs(cand.idx - query.wordIndex);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = cand.idx;
+        }
       }
+    } else if (
+      typeof query.occurrenceIndex === 'number' &&
+      query.occurrenceIndex >= 0 &&
+      query.occurrenceIndex < topCandidates.length
+    ) {
+      bestIdx = topCandidates[query.occurrenceIndex].idx;
     }
   }
+
+  const matched = new Set<number>(getSplitSiblingIndices(witness, bestIdx));
 
   return {
     indices: Array.from(matched).sort((a, b) => a - b),
