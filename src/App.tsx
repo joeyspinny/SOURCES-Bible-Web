@@ -49,6 +49,7 @@ import { fetchCampaignsList } from './utils/campaignApi';
 import {
   captureAuthTokenFromUrl,
   fetchAuthMe,
+  fetchAuthProviders,
   fetchNotifications,
   getAuthEngagementSnapshot,
   markFirstActionLoginPromptSeen,
@@ -445,6 +446,7 @@ export function App(): React.ReactElement {
 
   useEffect(() => {
     captureAuthTokenFromUrl();
+    void fetchAuthProviders();
     void fetchAuthMe();
     void fetchNotifications();
     return subscribeAuthEngagement((next) => {
