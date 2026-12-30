@@ -270,7 +270,7 @@ interface KeyWordBridgeItem {
 
 type WordSelectionState =
   | { source: 'default' }
-  | { source: 'chip'; keyWordId: string; query: PixelWordQuery }
+  | { source: 'chip'; keyWordId: string; query: PixelWordQuery; pixelIndices?: number[] }
   | { source: 'english'; englishWord: string; tokenIdx: number; query: PixelWordQuery }
   | {
       source: 'pixel';
@@ -2226,6 +2226,13 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     ) {
       return wordSelection.pixelIndices;
     }
+    if (
+      wordSelection.source === 'chip' &&
+      wordSelection.pixelIndices &&
+      wordSelection.pixelIndices.length > 0
+    ) {
+      return wordSelection.pixelIndices;
+    }
     if (activePixelQuery) {
       const matched = findBestMatchingWordIndices(activePixelWitness, activePixelQuery);
       if (matched.length > 0) return matched;
@@ -2833,6 +2840,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     setWordSelection({
       source: 'chip',
       keyWordId: item.id,
+      pixelIndices: item.pixelIndices,
       query: {
         strongs: item.strongs,
         orig: item.orig,
@@ -2840,6 +2848,7 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
         gloss: item.gloss,
         translit: item.translit,
         englishPhraseMatch: item.englishPhraseMatch,
+        wordIndex: item.pixelIndices?.[0],
       },
     });
   };
