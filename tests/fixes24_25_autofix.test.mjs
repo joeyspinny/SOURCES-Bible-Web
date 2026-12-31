@@ -9,6 +9,12 @@ const REPO_ROOT = pathResolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'react') {
+      return {
+        shortCircuit: true,
+        url: 'data:text/javascript,export function useState(v) { return [v, () => {}]; } export function useEffect() {} export default { useState, useEffect };',
+      };
+    }
     if (
       (specifier.startsWith('./') || specifier.startsWith('../')) &&
       !/\.(ts|tsx|js|mjs|json)$/i.test(specifier)

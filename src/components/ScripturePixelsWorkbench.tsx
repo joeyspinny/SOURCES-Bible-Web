@@ -380,8 +380,8 @@ export const ScripturePixelsWorkbench: React.FC<ScripturePixelsWorkbenchProps> =
         maxY = Math.max(maxY, b[1] + b[3]);
       }
 
-      const bw = Math.max(0.03, maxX - minX);
-      const bh = Math.max(0.02, maxY - minY);
+      const bw = Math.max(0.005, maxX - minX);
+      const bh = Math.max(0.005, maxY - minY);
       const padX = Math.max(minPadding, bw * 1.15);
       const padY = Math.max(minPadding * 0.65, bh * 2.2);
 

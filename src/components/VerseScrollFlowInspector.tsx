@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { assetUrl } from '../utils/assetUrl';
+import { computeLoupeGeometry } from '../utils/loupeGeometry';
 import { useLanguage, type Lang } from '../i18n';
 import { localizeBookName, localizeTradition } from '../i18n/bibleBooks';
 import {
@@ -827,31 +828,7 @@ function deriveAncientFallback(text: string, isHebrew: boolean): string {
     .join('');
 }
 
-function computeLoupeGeometry(
-  box: ScrollHighlightBox,
-  imgAspect: number,
-  loupeAspect = 16 / 9,
-): {
-  cx: number;
-  cy: number;
-  scale: number;
-  reticleWidthPct: number;
-  reticleHeightPct: number;
-} {
-  const safeW = Math.max(2.5, Math.min(100, box.width));
-  const safeH = Math.max(1.8, Math.min(100, box.height));
-  const cx = Math.max(0, Math.min(100, box.x + safeW / 2));
-  const cy = Math.max(0, Math.min(100, box.y + safeH / 2));
-
-  const scaleX = 56 / safeW;
-  const scaleY = (52 * imgAspect) / (safeH * loupeAspect);
-  const scale = Math.max(1.8, Math.min(11.5, Math.min(scaleX, scaleY)));
-
-  const reticleWidthPct = Math.min(92, safeW * scale);
-  const reticleHeightPct = Math.min(92, (safeH * scale * loupeAspect) / imgAspect);
-
-  return { cx, cy, scale, reticleWidthPct, reticleHeightPct };
-}
+export { computeLoupeGeometry };
 
 interface ZoomCropGeometry {
   cropX: number;
@@ -3539,8 +3516,8 @@ export const VerseScrollFlowInspector: React.FC<VerseScrollFlowInspectorProps> =
     const startClientY = e.clientY;
     const start = { ...initialBox };
     bboxPreDragSnapshotRef.current = start;
-    const minW = 1.2;
-    const minH = 1.2;
+    const minW = 0.2;
+    const minH = 0.2;
     let cancelled = false;
 
     const onPointerMove = (ev: PointerEvent) => {
